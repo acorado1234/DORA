@@ -60,7 +60,7 @@ async function sinSesion(sql: string) {
 }
 
 async function crearPerfil(p: Persona, nombre: string) {
-  await como(p, `insert into perfiles (id, nombre, rol, area, confirmo_mayoria_en) values ($1, $2, 'Docente', 'matematica', now())`, [PERSONAS[p], nombre]);
+  await como(p, `insert into perfiles (id, nombre, rol, intereses, confirmo_mayoria_en) values ($1, $2, 'Docente', '{matematica}', now())`, [PERSONAS[p], nombre]);
 }
 
 const enHoras = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
@@ -81,18 +81,26 @@ afterAll(async () => {
 describe('perfiles', () => {
   it('sin confirmar 18+ no hay perfil', async () => {
     await expect(
-      como('ana', `insert into perfiles (id, nombre, rol, area) values ($1, 'Ana', 'Docente', 'matematica')`, [PERSONAS.ana]),
+      como('ana', `insert into perfiles (id, nombre, rol, intereses) values ($1, 'Ana', 'Docente', '{matematica}')`, [PERSONAS.ana]),
     ).rejects.toThrow(/confirmo_mayoria_en/);
   });
 
   it('cada quien crea solo su propio perfil', async () => {
     await expect(
-      como('ana', `insert into perfiles (id, nombre, rol, area, confirmo_mayoria_en) values ($1, 'Beto falso', 'Docente', 'arte', now())`, [PERSONAS.beto]),
+      como('ana', `insert into perfiles (id, nombre, rol, intereses, confirmo_mayoria_en) values ($1, 'Beto falso', 'Docente', '{arte}', now())`, [PERSONAS.beto]),
     ).rejects.toThrow(/row-level security/);
     for (const [p, n] of [['ana', 'Ana López'], ['beto', 'Beto Ruiz'], ['caro', 'Caro Paz'], ['dani', 'Dani Sol'], ['eli', 'Eli Mar'], ['admin', 'Admin DORA']] as const) {
       await crearPerfil(p, n);
     }
     await db.query('insert into admins (perfil_id) values ($1)', [PERSONAS.admin]);
+  });
+
+  it('los intereses: de 1 a 5 y solo de la lista oficial', async () => {
+    const cambiar = (lista: string) => como('ana', `update perfiles set intereses = $1 where id = $2`, [lista, PERSONAS.ana]);
+    await expect(cambiar('{}')).rejects.toThrow(/perfiles_intereses_cantidad/);
+    await expect(cambiar('{matematica,arte,musica,baile,deporte,lectura}')).rejects.toThrow(/perfiles_intereses_cantidad/);
+    await expect(cambiar('{magia}')).rejects.toThrow(/perfiles_intereses_validos/);
+    await cambiar('{arte,baile,musica}');
   });
 
   it('nadie edita el perfil de otra persona', async () => {

@@ -12,7 +12,7 @@ export type Perfil = {
   id: string;
   nombre: string;
   rol: string;
-  area: string;
+  intereses: string[];
   institucionId: string | null;
 };
 
@@ -29,12 +29,12 @@ export async function obtenerPerfil(usuarioId: string): Promise<Perfil | null> {
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
     .from('perfiles')
-    .select('id, nombre, rol, area, institucion_id')
+    .select('id, nombre, rol, intereses, institucion_id')
     .eq('id', usuarioId)
     .maybeSingle();
   if (error) throw new Error('No se pudo leer el perfil: ' + error.message);
   if (!data) return null;
-  return { id: data.id, nombre: data.nombre, rol: data.rol, area: data.area, institucionId: data.institucion_id };
+  return { id: data.id, nombre: data.nombre, rol: data.rol, intereses: data.intereses ?? [], institucionId: data.institucion_id };
 }
 
 /** Para páginas que exigen sesión: si no hay, manda a /entrar. */

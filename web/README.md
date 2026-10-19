@@ -52,8 +52,17 @@ web/
 
 Desde ahí, cada push a `main` se publica solo, y cada pull request trae su propia vista previa.
 
+## Migraciones en producción
+
+Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull request que trae la migración.
+
+| Migración | Estado |
+|---|---|
+| `20261019190000_inicial.sql` | ✅ aplicada (19 oct 2026) |
+| `20261019230000_varios_intereses.sql` | ⏳ correr en SQL Editor **antes** de fusionar su pull request (Issue #1) |
+
 ## Cambiar la base de datos
 
-Nunca se edita una migración ya aplicada. Cada cambio es un archivo nuevo en `supabase/migrations/`
+Nunca se edita una migración ya aplicada. **Orden de siempre:** rama → pull request → correr el SQL en Supabase → fusionar (si se fusiona antes, Vercel publica código que espera una base que todavía no existe). Cada cambio es un archivo nuevo en `supabase/migrations/`
 (`AAAAMMDDHHMMSS_que_cambia.sql`) con su prueba en `supabase/pruebas/`. `npm test` debe pasar.
 Toda tabla nueva: `enable row level security`, políticas explícitas y permisos por columna.

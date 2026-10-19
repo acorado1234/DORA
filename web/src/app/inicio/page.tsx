@@ -23,16 +23,24 @@ const PROXIMO = [
 
 async function Saludo() {
   const { perfil } = await exigirPerfil();
-  const area = buscarArea(perfil.area);
+  const intereses = perfil.intereses.map(buscarArea).filter((a) => a !== undefined);
+  const principal = intereses[0];
   return (
     <section className={ui.tarjeta}>
       <div className={estilos.persona}>
-        <span className={estilos.avatar} style={{ background: area?.color }} aria-hidden="true">{iniciales(perfil.nombre)}</span>
+        <span className={estilos.avatar} style={{ background: principal?.color }} aria-hidden="true">{iniciales(perfil.nombre)}</span>
         <div>
           <p className={ui.titulo}>Hola, {perfil.nombre.split(' ')[0]}</p>
-          <p className={ui.nota}>{perfil.rol}{area ? ` · ${area.nombre}` : ''}</p>
+          <p className={ui.nota}>{perfil.rol}</p>
         </div>
       </div>
+      {intereses.length > 0 && (
+        <ul className={estilos.intereses} aria-label="Lo que te mueve">
+          {intereses.map((a) => (
+            <li key={a.id} style={{ '--c': a.color } as React.CSSProperties}><i aria-hidden="true" />{a.nombre}</li>
+          ))}
+        </ul>
+      )}
       <p>Ya sos parte de DORA. Estamos terminando de mudar todo a esta casa nueva:</p>
       <ul className={estilos.lista}>
         {PROXIMO.map((p) => (

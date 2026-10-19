@@ -6,7 +6,7 @@
 import { redirect } from 'next/navigation';
 import { exigirUsuario } from '@/datos/sesion';
 import { crearClienteServidor } from '@/datos/supabase/servidor';
-import { limpiarNombre, validarPerfil, type DatosPerfil, type ErroresPerfil } from '@/dominio/perfiles';
+import { limpiarIntereses, limpiarNombre, validarPerfil, type DatosPerfil, type ErroresPerfil } from '@/dominio/perfiles';
 
 export type EstadoPerfil = { errores: ErroresPerfil; datos?: DatosPerfil; general?: string };
 
@@ -15,7 +15,7 @@ export async function guardarPerfil(_previo: EstadoPerfil, formulario: FormData)
   const datos: DatosPerfil = {
     nombre: limpiarNombre(String(formulario.get('nombre') ?? '')),
     rol: String(formulario.get('rol') ?? ''),
-    area: String(formulario.get('area') ?? ''),
+    intereses: limpiarIntereses(formulario.getAll('intereses').map(String)),
     mayorDeEdad: formulario.get('mayorDeEdad') === 'si',
   };
   const errores = validarPerfil(datos);
@@ -26,7 +26,7 @@ export async function guardarPerfil(_previo: EstadoPerfil, formulario: FormData)
     id: usuario.id,
     nombre: datos.nombre,
     rol: datos.rol,
-    area: datos.area,
+    intereses: datos.intereses,
     confirmo_mayoria_en: new Date().toISOString(),
   });
   if (error && error.code !== '23505') {

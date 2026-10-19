@@ -1,17 +1,22 @@
 'use client';
 /**
- * FORMULARIO PERFIL: nombre, quién sos, lo que más te mueve y la confirmación de 18+.
+ * FORMULARIO PERFIL: nombre, quién sos, lo que te mueve (de 1 a 5) y la confirmación de 18+.
  */
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { guardarPerfil, type EstadoPerfil } from '@/app/bienvenida/acciones';
 import { AREAS, ROLES } from '@/dominio/catalogos';
-import { NOMBRE_MAX } from '@/dominio/perfiles';
+import { INTERESES_MAX, NOMBRE_MAX } from '@/dominio/perfiles';
+import estilos from './formularios.module.css';
 import ui from '@/componentes/ui/ui.module.css';
 
 const INICIAL: EstadoPerfil = { errores: {} };
 
 export function FormularioPerfil() {
   const [{ errores, datos, general }, accion, guardando] = useActionState(guardarPerfil, INICIAL);
+  const [elegidos, setElegidos] = useState<string[]>(datos?.intereses ?? []);
+  const lleno = elegidos.length >= INTERESES_MAX;
+  const alternar = (id: string) =>
+    setElegidos((actual) => (actual.includes(id) ? actual.filter((x) => x !== id) : [...actual, id]));
 
   return (
     <form action={accion} className={ui.tarjeta} noValidate>
@@ -27,23 +32,32 @@ export function FormularioPerfil() {
         {errores.nombre && <p className={ui.error}>{errores.nombre}</p>}
       </div>
 
-      <div className={ui.dos}>
-        <div className={ui.campo}>
-          <label className={ui.etiqueta} htmlFor="rol">¿Quién sos?</label>
-          <select className={ui.entrada} id="rol" name="rol" defaultValue={datos?.rol ?? ROLES[0]}>
-            {ROLES.map((r) => <option key={r}>{r}</option>)}
-          </select>
-          {errores.rol && <p className={ui.error}>{errores.rol}</p>}
-        </div>
-        <div className={ui.campo}>
-          <label className={ui.etiqueta} htmlFor="area">Lo que más te mueve</label>
-          <select className={ui.entrada} id="area" name="area" defaultValue={datos?.area ?? ''}>
-            <option value="" disabled>Elegí</option>
-            {AREAS.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-          </select>
-          {errores.area && <p className={ui.error}>{errores.area}</p>}
-        </div>
+      <div className={ui.campo}>
+        <label className={ui.etiqueta} htmlFor="rol">¿Quién sos?</label>
+        <select className={ui.entrada} id="rol" name="rol" defaultValue={datos?.rol ?? ROLES[0]}>
+          {ROLES.map((r) => <option key={r}>{r}</option>)}
+        </select>
+        {errores.rol && <p className={ui.error}>{errores.rol}</p>}
       </div>
+
+      <fieldset className={estilos.grupo} aria-describedby="intereses-ayuda">
+        <legend className={ui.etiqueta}>Lo que te mueve</legend>
+        <p id="intereses-ayuda" className={ui.nota}>Elegí hasta {INTERESES_MAX}. Llevás {elegidos.length}.</p>
+        <div className={estilos.chips}>
+          {AREAS.map((a) => {
+            const activo = elegidos.includes(a.id);
+            return (
+              <label key={a.id} className={estilos.chip} style={{ '--c': a.color } as React.CSSProperties}>
+                <input type="checkbox" name="intereses" value={a.id} checked={activo}
+                  disabled={!activo && lleno} onChange={() => alternar(a.id)} />
+                <i aria-hidden="true" />
+                {a.nombre}
+              </label>
+            );
+          })}
+        </div>
+        {errores.intereses && <p className={ui.error}>{errores.intereses}</p>}
+      </fieldset>
 
       <label className={ui.casilla}>
         <input type="checkbox" name="mayorDeEdad" value="si" defaultChecked={datos?.mayorDeEdad} />
