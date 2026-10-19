@@ -1,0 +1,61 @@
+/**
+ * MARCA (estilos): el isotipo con su luz y la atmósfera cósmica de la portada.
+ * El arco cromático va solo como luz difusa detrás, nunca como franja.
+ */
+.grande {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0 6px;
+}
+.chica { display: flex; align-items: center; gap: 10px; }
+
+.grande .isotipo { filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 22px #9be7ffaa); }
+.chica .isotipo { filter: drop-shadow(0 0 4px #ffffffaa) drop-shadow(0 0 10px #9be7ff88); }
+.grande .palabra { height: auto; filter: drop-shadow(0 0 14px #ffffff55); }
+.chica .palabra { height: 16px; width: auto; }
+
+.prisma {
+  position: absolute;
+  top: -60px;
+  left: 50%;
+  width: 300px;
+  height: 300px;
+  margin-left: -150px;
+  border-radius: 50%;
+  background: conic-gradient(from 20deg, #ff4fd8, #8a5cff, #3d7bff, #3fe0ff, #5cffb0, #ffe45c, #ff9a3d, #ff4fd8);
+  filter: blur(46px);
+  opacity: 0.42;
+  z-index: -1;
+  animation: girar 24s linear infinite;
+}
+.nucleo {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 170px;
+  height: 170px;
+  margin-left: -85px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffffcc, #ffffff00 70%);
+  filter: blur(12px);
+  opacity: 0.5;
+  z-index: -1;
+}
+.destello {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 2px;
+  height: 150px;
+  margin-left: -1px;
+  background: linear-gradient(transparent, #fff, transparent);
+  opacity: 0.7;
+  z-index: -1;
+}
+.horizontal { transform: rotate(90deg); }
+
+@keyframes girar { to { transform: rotate(360deg); } }

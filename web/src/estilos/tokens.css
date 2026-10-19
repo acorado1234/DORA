@@ -1,0 +1,36 @@
+/**
+ * TOKENS: colores, fuentes, radios y medidas de toda DORA.
+ * Una sola fuente de verdad: si querés cambiar un color en toda la app, se cambia aquí.
+ * Regla de marca: el arco cromático vive solo en los difuminados del fondo (base.css);
+ * en la interfaz mandan los blancos luminosos (--acento). Nada de turquesa ni verde en botones.
+ */
+:root {
+  --bg: #05060b;
+  --surface: #0d0f17;
+  --surface-2: #151826;
+  --surface-3: #1e2233;
+  --linea: #2c3047;
+  --tinta: #f1f0fa;
+  --tenue: #aeb0c2;
+  --apagado: #80839a;
+
+  --acento: #f1eeff;          /* luz principal: textos destacados, bordes activos, foco */
+  --acento-oscuro: #2e2660;   /* fondo lavanda profundo */
+  --sobre-acento: #0a0a12;    /* texto encima de un botón con --acento */
+  --boton-luz: linear-gradient(180deg, #ffffff, #ecebf4);
+
+  --aviso: #f2c14e;
+  --peligro: #ff8a80;
+
+  --fuente-titulo: var(--font-michroma), 'Quicksand', system-ui, sans-serif;
+  --fuente-texto: var(--font-quicksand), system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --radio-sm: 12px;
+  --radio: 16px;
+  --radio-lg: 22px;
+  --ancho-app: 480px;
+  --gutter: max(16px, env(safe-area-inset-left, 0px));
+  --toque: 48px;              /* objetivo táctil mínimo */
+
+  color-scheme: dark;
+}

@@ -16,6 +16,14 @@ Leé esto antes de tocar el repo. El mapa completo está en `docs/ARQUITECTURA.m
 - Nada de código muerto ni comentarios viejos: lo que se reemplaza, se borra.
 - Forma nueva de datos = documentada en `docs/ARQUITECTURA.md` (sección Datos) antes de usarse.
 
+## Plataforma real (`web/`)
+- Mapa y pasos de conexión en `web/README.md`. Antes de escribir código de Next.js, leé la guía que corresponda en `web/node_modules/next/dist/docs/`: es Next 16 y cambió mucho (ej. `proxy.ts` en vez de middleware, `cookies()` asíncrono, Cache Components).
+- Capas: `app/` → `componentes/` → `datos/` → `dominio/`. Las reglas de DORA van en `dominio/` con su prueba. Las páginas nunca hablan con Supabase directo: pasan por `datos/`.
+- Toda lectura de sesión va dentro de un `<Suspense>` (Cache Components lo exige).
+- La base se cambia solo con una migración nueva en `web/supabase/migrations/` + su prueba en `web/supabase/pruebas/`. Nunca se edita una migración ya aplicada. Toda tabla con RLS y permisos por columna.
+- `cd web && npm run revisar` debe pasar antes de cada commit. GitHub lo corre en cada push.
+- Nunca pongas en el repo ni en el chat la `service_role` ni la contraseña de la base.
+
 ## Nunca
 - Escribir, borrar ni "limpiar" datos reales de la base de la app. Las pruebas corren en modo local.
 - Inventar personas, comunidades o publicaciones.

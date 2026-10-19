@@ -1,0 +1,59 @@
+# DORA · Plataforma real (`web/`)
+
+La versión de DORA que va al mercado: **Next.js 16 + TypeScript + Supabase**, publicada en **Vercel**.
+El prototipo (`../app/`) sigue vivo mientras migramos función por función.
+
+## Comandos
+
+```bash
+npm install        # una vez
+npm run dev        # app en http://localhost:3000 (necesita .env.local)
+npm test           # reglas de DORA + seguridad de la base (Postgres en memoria)
+npm run revisar    # tipos + estilo + pruebas + build (lo mismo que corre GitHub)
+```
+
+## Dónde vive cada cosa
+
+```
+web/
+├── src/
+│   ├── dominio/      ← REGLAS de DORA en TypeScript puro (nacer con 5, estados de evento, perfil 18+). Con pruebas.
+│   ├── datos/        ← única puerta a Supabase: sesión, perfil y consultas. Las páginas nunca hablan con la base directo.
+│   ├── componentes/  ← piezas de interfaz reutilizables (marca, formularios, ui).
+│   ├── estilos/      ← tokens.css (colores y medidas: única fuente) y base.css (cielo de fondo).
+│   ├── app/          ← RUTAS: cada carpeta es una página. Delgadas: arman componentes y llaman a datos/.
+│   └── proxy.ts      ← corre antes de cada página: renueva la sesión.
+├── supabase/
+│   ├── migrations/   ← el modelo de datos en SQL, con todas las reglas de seguridad (RLS).
+│   └── pruebas/      ← prueban esas reglas como si fueran personas intentando hacer trampa.
+└── scripts/copiar-marca.mjs ← trae los logos desde ../marca (la única fuente de la marca).
+```
+
+**Regla de capas:** `app/` → `componentes/` → `datos/` → `dominio/`. Una capa solo usa las de su derecha. `dominio/` no importa nada de React ni de Supabase.
+
+## Conectar Supabase (una vez)
+
+1. **Crear las tablas:** en Supabase → **SQL Editor** → *New query* → pegá todo `supabase/migrations/20261019190000_inicial.sql` → **Run**.
+2. **Correo de entrada:** Supabase → **Authentication → URL Configuration**:
+   - *Site URL*: la dirección de Vercel (ej. `https://dora.vercel.app`).
+   - *Redirect URLs*: agregá `https://TU-DOMINIO/auth/confirmar` y `http://localhost:3000/auth/confirmar`.
+3. **Variables:** copiá `.env.example` como `.env.local` con *Project URL* y la *publishable/anon key* (Project Settings → API). Nunca la `service_role`.
+4. **Hacerte admin** (después de entrar una vez con tu correo): en SQL Editor:
+   ```sql
+   insert into public.admins (perfil_id)
+   select id from auth.users where email = 'TU-CORREO';
+   ```
+
+## Conectar Vercel (una vez)
+
+*Add New → Project →* importar **DORA** con:
+- **Root Directory:** `web`
+- **Environment Variables:** `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+
+Desde ahí, cada push a `main` se publica solo, y cada pull request trae su propia vista previa.
+
+## Cambiar la base de datos
+
+Nunca se edita una migración ya aplicada. Cada cambio es un archivo nuevo en `supabase/migrations/`
+(`AAAAMMDDHHMMSS_que_cambia.sql`) con su prueba en `supabase/pruebas/`. `npm test` debe pasar.
+Toda tabla nueva: `enable row level security`, políticas explícitas y permisos por columna.

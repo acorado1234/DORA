@@ -15,7 +15,8 @@ npm run revisar      # construye app/dist/dora.html y corre la prueba de humo
 
 | Carpeta | Qué guarda |
 |---|---|
-| `app/fuente/` | **El código de la app**, partido en piezas: `estilos/` (CSS) y `js/` (por capas). |
+| `web/` | **La plataforma real** (Next.js + TypeScript + Supabase). Guía en `web/README.md`. |
+| `app/fuente/` | **El prototipo**, partido en piezas: `estilos/` (CSS) y `js/` (por capas). |
 | `app/piezas.json` | El orden en que se unen las piezas. |
 | `app/dist/` | La app ya unida en un archivo (se genera; no se sube a git). |
 | `centro/` | El Centro de DORA: panel del equipo automático. |
@@ -26,6 +27,10 @@ npm run revisar      # construye app/dist/dora.html y corre la prueba de humo
 | `CLAUDE.md` | Reglas de trabajo para Claude Code. |
 
 ## Tecnologías
+
+**Plataforma real (`web/`):** Next.js 16, React 19, TypeScript, Supabase (Postgres + autenticación), Vercel, Vitest y PGlite para pruebas.
+
+**Prototipo (`app/`):**
 
 - **HTML, CSS y JavaScript** sin frameworks.
 - **Python** (biblioteca estándar) para construir y para generar la marca.

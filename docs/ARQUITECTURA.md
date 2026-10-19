@@ -2,7 +2,19 @@
 
 Este documento es el mapa: qué es cada cosa, dónde vive y dónde se cambia cuando algo falla.
 
-## La idea en una frase
+## Dos apps en el mismo repo
+
+| | Prototipo (`app/`) | Plataforma real (`web/`) |
+|---|---|---|
+| Para qué | Mostrar y probar hoy | Lo que sale al mercado (meta: enero 2027) |
+| Tecnología | HTML + CSS + JS en piezas, un solo archivo al publicar | Next.js 16 + TypeScript + Supabase (Postgres) |
+| Dónde corre | Artifact de Claude | Vercel, con dominio propio |
+| Cuentas | Las de Claude | Propias: correo con enlace mágico |
+| Seguridad | La del prototipo | Reglas en la base (RLS) probadas automáticamente |
+
+Migramos **función por función** del prototipo a `web/`. Cuando algo ya existe en `web/`, el prototipo deja de recibir mejoras de eso. El mapa detallado de `web/` está en `web/README.md`.
+
+## Prototipo: la idea en una frase
 
 Escribimos la app **en piezas pequeñas** (`app/fuente/`). Un constructor las **une en un solo archivo** (`app/dist/dora.html`) en el orden de `app/piezas.json`. Ese archivo es el que se publica.
 
@@ -31,6 +43,12 @@ DORA/
 │   │       ├── acciones/      ← qué pasa al tocar cada botón
 │   │       └── arranque.js    ← conecta la base de Claude o arranca en modo local
 │   └── dist/                  ← (se genera, no se sube a git)
+├── web/                       ← PLATAFORMA REAL (Next.js + Supabase): ver web/README.md
+│   ├── src/dominio/           ← reglas de DORA, puras y probadas
+│   ├── src/datos/             ← única puerta a la base
+│   ├── src/app/               ← páginas
+│   └── supabase/              ← modelo de datos SQL + pruebas de seguridad
+├── .github/workflows/         ← pruebas automáticas en cada push
 ├── centro/                    ← panel del equipo automático
 ├── marca/                     ← logos oficiales (la app los toma de aquí) + scripts
 ├── herramientas/construir.py  ← el constructor
@@ -98,4 +116,5 @@ Colecciones en la base de la app (Claude `db`): `posts`, `eventos`, `pedidos`, `
 - `js/acciones/acciones.js` tiene 155 líneas en un solo objeto `A`. Siguiente corte: separarlo por tema (comunidades, eventos, publicaciones, perfil).
 - `centro/index.html` todavía es un solo archivo.
 - Fotos guardadas como texto dentro de cada post (ítem b08 del backlog).
-- Plataforma propia (base con autenticación y hosting): plan del Arquitecto, ítem a20261019f.
+- Plataforma propia: en marcha en `web/` (semana 1: cimientos, login, perfil 18+, modelo de datos con RLS).
+- Unirse a una institución hoy no pide aprobación: cualquiera puede declararse miembro. Antes de abrir contenido "solo comunidad" en instituciones, la membresía debe aprobarla su gestor.
