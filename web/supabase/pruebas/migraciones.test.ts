@@ -33,8 +33,9 @@ describe('20261019230000_varios_intereses', () => {
 
     const { rows } = await db.query<{ intereses: string[] }>('select intereses from public.perfiles where id = $1', [id]);
     expect(rows).toEqual([{ intereses: ['tecnologia'] }]);
-    const columnas = await db.query(`select 1 from information_schema.columns where table_name = 'perfiles' and column_name = 'area'`);
-    expect(columnas.rows).toHaveLength(0);
+    // El código viejo sigue pudiendo leer `area` mientras se publica el nuevo.
+    const viejo = await db.query<{ area: string }>('select area from public.perfiles where id = $1', [id]);
+    expect(viejo.rows).toEqual([{ area: 'tecnologia' }]);
     await db.close();
   });
 });

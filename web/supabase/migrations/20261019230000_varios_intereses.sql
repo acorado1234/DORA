@@ -2,6 +2,11 @@
 -- Issue #1: una persona puede tener VARIOS intereses (de 1 a 5).
 -- Antes: perfiles.area (un solo texto). Ahora: perfiles.intereses (lista).
 -- Los perfiles que ya existen conservan su interés: se copia a la lista.
+--
+-- Se hace en dos tiempos para que la app en vivo nunca se rompa:
+--   1) ESTA migración agrega `intereses` y deja `area` (ya opcional), así el
+--      código viejo sigue leyendo mientras se publica el nuevo.
+--   2) Una migración posterior borra `area`, cuando el código nuevo ya esté en vivo.
 -- =====================================================================
 
 alter table public.perfiles add column intereses text[] not null default '{}';
@@ -19,7 +24,8 @@ alter table public.perfiles
 
 comment on column public.perfiles.intereses is 'Ids de AREAS (web/src/dominio/catalogos.ts). De 1 a 5, sin repetir.';
 
--- La columna vieja se va (sus permisos por columna se van con ella).
-alter table public.perfiles drop column area;
+-- La columna vieja queda opcional mientras convive el código viejo; se borra después.
+alter table public.perfiles alter column area drop not null;
+comment on column public.perfiles.area is 'OBSOLETA: reemplazada por intereses. Se borra en una migración posterior.';
 
 grant insert (intereses), update (intereses) on public.perfiles to authenticated;
