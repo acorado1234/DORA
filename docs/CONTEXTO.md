@@ -30,14 +30,14 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
   - Hay un botón de reportar.
 - Meta: tenerla lista para el primer taller de enero de 2027.
 
-## Centro de DORA
-- Enlace: https://claude.ai/artifact/7NsWvD3PfToeiohKzMWMoi
-- Ahí viven el manual del equipo (RUNBOOK.md), este contexto, los archivos de marca y el código.
-- También el backlog, la bitácora y la decisión de identidad.
-- El equipo automático trabaja desde ahí:
-  - Producto: lunes, miércoles y viernes
-  - QA: martes, jueves y sábado
-  - Arquitecto: domingo
+## Dónde vive todo
+- **Código:** repositorio privado https://github.com/acorado1234/DORA (fuente de verdad). El mapa está en `docs/ARQUITECTURA.md`.
+- **Centro:** https://claude.ai/artifact/7NsWvD3PfToeiohKzMWMoi — backlog, bitácora, pedidos de Adrián y estado del equipo.
+- **Manual del equipo:** `docs/RUNBOOK.md` en el repo.
+- El equipo automático trabaja sobre el repo:
+  - Producto: lunes a sábado, 8:59 a. m.
+  - QA: martes, jueves y sábado, 5:50 p. m.
+  - Arquitecto: todos los días, 7:57 p. m. (domingo turno completo)
 
 ## La app
 - Enlace: https://claude.ai/artifact/4NaBZifFS8SPQ9oojUrNyk
@@ -50,9 +50,9 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
   - miembros
   - reportes y solicitudes de verificación
 - El directorio arranca con 30 instituciones reales; cualquiera puede agregar la suya.
+- Ya reconoce a cada persona por su cuenta en cualquier dispositivo (v10).
 - Falta:
   - panel para verificar instituciones y revisar reportes
-  - cuentas reales (hoy cada persona se reconoce por su teléfono)
   - avisos cuando un evento despega
 
 ## Identidad visual (decidida el 18 oct 2026: Ruta A)
