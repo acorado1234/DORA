@@ -31,6 +31,7 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
 - Meta: tenerla lista para el primer taller de enero de 2027.
 
 ## Dónde vive todo
+- **Plataforma real:** https://dora-eight-sable.vercel.app (Vercel + Supabase). Adrián es admin.
 - **Código:** repositorio privado https://github.com/acorado1234/DORA (fuente de verdad). El mapa está en `docs/ARQUITECTURA.md`.
 - **Centro:** https://claude.ai/artifact/7NsWvD3PfToeiohKzMWMoi — backlog, bitácora, pedidos de Adrián y estado del equipo.
 - **Manual del equipo:** `docs/RUNBOOK.md` en el repo.

@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   title: { default: 'DORA', template: '%s · DORA' },
   description: 'Las comunidades que aprenden, enseñan y crean en Guatemala, en un solo lugar.',
   applicationName: 'DORA',
+  other: { google: 'notranslate' },
 };
 
 export const viewport: Viewport = {
@@ -25,7 +26,8 @@ export const viewport: Viewport = {
 
 export default function Marco({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es-GT" className={`${michroma.variable} ${quicksand.variable}`}>
+    // translate="no": el traductor de Chrome rompe las apps hechas con React (le cambia el texto a React por debajo).
+    <html lang="es-GT" translate="no" className={`${michroma.variable} ${quicksand.variable}`}>
       <body>{children}</body>
     </html>
   );
