@@ -26,13 +26,21 @@ function buscarChromium() {
 }
 
 const navegador = await chromium.launch({ executablePath: buscarChromium(), args: ['--headless=new'] });
-const pagina = await (await navegador.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'America/Guatemala', locale: 'es-GT' });
+// Prueba determinista: misma hora y mismo "azar" en cada corrida, así dos capturas
+// de la misma versión salen idénticas y cualquier diferencia es un cambio real.
+await contexto.clock.setFixedTime(new Date('2026-10-19T12:00:00-06:00'));
+await contexto.addInitScript(() => {
+  let s = 20261019;
+  Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+});
+const pagina = await contexto.newPage();
 const errores = [];
 pagina.on('pageerror', e => errores.push(e.message));
 pagina.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
 
 const espera = t => pagina.waitForTimeout(t || 200);
-const captura = n => pagina.screenshot({ path: join(capturas, n + '.png') });
+const captura = n => pagina.screenshot({ path: join(capturas, n + '.png'), animations: 'disabled' });
 const pasos = [];
 const paso = async (nombre, fn) => { await fn(); pasos.push('✓ ' + nombre); };
 
