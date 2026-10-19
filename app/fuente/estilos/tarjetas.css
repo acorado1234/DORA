@@ -11,4 +11,4 @@
 .seg button[aria-pressed="true"]{background:var(--surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-strong)}
 .composer{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line-strong);background:var(--surface);border-radius:20px;padding:12px 14px;color:var(--muted)}
 .composer .fake{flex:1;min-width:0;font-weight:600}
-.composer .ico{width:36px;height:36px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;color:var(--teal-hi);flex-shrink:0}
+.composer .ico{width:36px;height:36px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;color:var(--acento);flex-shrink:0}

@@ -16,7 +16,6 @@
 .steps .n{background:#F4F3FA;color:#0A0A12}
 .chip[aria-pressed="true"]{background:#F4F3FA;border-color:#F4F3FA;color:#0A0A12;box-shadow:0 0 16px -4px #ffffff80}
 .hero .wm{height:auto;width:236px;margin-top:10px}
-.hero .tagimg{height:auto;width:236px}
 .wm{height:16px}
 .prism{opacity:.42}
 .streak{background:linear-gradient(90deg,transparent,#BFEFFF 30%,#FFFFFF 50%,#FFD6F3 70%,transparent);opacity:.55}

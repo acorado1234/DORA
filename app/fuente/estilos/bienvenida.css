@@ -12,7 +12,4 @@
 .hero .iso{width:104px;height:116px;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 22px #9BE7FFaa)}
 .wm{display:block;height:17px;width:auto}
 .hero .wm{height:46px;margin-top:6px;filter:drop-shadow(0 0 14px #ffffff55)}
-.tagimg{display:block;height:11px;width:auto;opacity:.92}
-.hero .wordmark{font-size:40px;letter-spacing:.34em;padding-left:.34em}
-.hero .tagline{font-size:10.5px}
 .hero p.lead{font-size:16.5px;color:var(--muted);max-width:340px;margin-top:6px}

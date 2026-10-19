@@ -4,6 +4,6 @@
  * las convierte en data URI con @recurso(ruta).
  */
 var ISO='@recurso(marca/isotipo-original.png)';
-var WORD='@recurso(marca/dora-palabra-actual.svg)',TAG='@recurso(marca/archivo/lema-libera-tu-potencial.svg)';
+var WORD='@recurso(marca/dora-palabra-actual.svg)';
 var NACE=5; /* una comunidad abierta nace cuando llega a 5 miembros */
 

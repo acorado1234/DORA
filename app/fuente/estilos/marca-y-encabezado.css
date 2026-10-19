@@ -2,8 +2,6 @@
  * MARCA Y ENCABEZADO: isotipo, palabra DORA, barra superior, avatares y títulos.
  */
 .iso{display:block;object-fit:contain}
-.wordmark{font-family:var(--font-display);letter-spacing:.32em;font-size:20px;line-height:1;padding-left:.32em}
-.tagline{font-family:var(--font-display);letter-spacing:.42em;font-size:9.5px;color:var(--muted);text-transform:uppercase}
 .brand{display:flex;align-items:center;gap:10px}
 .brand .iso{width:26px;height:29px;filter:drop-shadow(0 0 4px #ffffffaa) drop-shadow(0 0 10px #9BE7FF88)}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:linear-gradient(var(--bg) 70%,#04080B00);padding-block:14px 10px}
@@ -14,4 +12,4 @@
 .avbtn{border:none;background:none;padding:0;border-radius:50%}
 .h-title{font-family:var(--font-display);font-size:17px;letter-spacing:.06em;line-height:1.3}
 .h-sub{font-family:var(--font-display);font-size:13.5px;letter-spacing:.06em;display:flex;align-items:center;gap:8px}
-.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--teal-hi)}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acento)}

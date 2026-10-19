@@ -15,6 +15,6 @@ function pedCard(p,w){
     (p.detalle?'<div class="post-text muted">'+esc(p.detalle)+'</div>':'')+(p.area?'<div class="row" style="gap:6px">'+pill(p.area)+'</div>':'')+
     '<div class="votes"><span class="big">'+v+'</span><div class="grow"><div class="bar"><i style="width:'+Math.min(100,Math.round(v/meta*100))+'%"></i></div><div class="note" style="margin-top:4px">'+(v>=meta?'¡Hay grupo! Ya se puede armar el evento.':'Faltan '+(meta-v)+' para llegar a '+meta)+'</div></div></div>'+
     (ev?'<button type="button" class="linkbtn" data-a="ev" data-id="'+ev.id+'" style="width:100%;text-align:left">'+ic('rocket',18)+'<span>'+esc(p.tomado.nombre)+' lo enseña · ver evento</span></button>':
-    '<div class="two"><button type="button" class="btn btn-soft btn-sm" data-a="votar" data-id="'+p.id+'" aria-pressed="'+(!!yo)+'"'+(yo?' style="color:var(--teal-hi)"':'')+'>'+ic(yo?'check':'hand',17)+(yo?'Lo quiero':'Yo también')+'</button><button type="button" class="btn btn-primary btn-sm" data-a="ensenar" data-id="'+p.id+'">'+ic('idea',17)+'Yo lo enseño</button></div>')+'</article>';
+    '<div class="two"><button type="button" class="btn btn-soft btn-sm" data-a="votar" data-id="'+p.id+'" aria-pressed="'+(!!yo)+'"'+(yo?' style="color:var(--acento)"':'')+'>'+ic(yo?'check':'hand',17)+(yo?'Lo quiero':'Yo también')+'</button><button type="button" class="btn btn-primary btn-sm" data-a="ensenar" data-id="'+p.id+'">'+ic('idea',17)+'Yo lo enseño</button></div>')+'</article>';
 }
 

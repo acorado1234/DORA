@@ -3,14 +3,16 @@
  * Si querés cambiar un color o una fuente en toda la app, se cambia aquí y solo aquí.
  */
 /* Layout: app de una columna (máx. 480px) sobre cielo nocturno; barra de pestañas fija abajo con botón central.
-   Paleta del manual: azul noche #232D3F, verde #2B2550, turquesa #008170 + turquesa claro para texto sobre oscuro. */
+   Paleta: fondos casi negros, texto claro y un único acento de luz blanca-lavanda (--acento).
+   El color del arco cromático vive solo en los difuminados del fondo (base.css), nunca en botones. */
 :root{
   --bg:#05060B; --surface:#0D0F17; --surface-2:#151826; --surface-3:#1E2233;
   --line-strong:#2C3047;
   --ink:#F1F0FA; --muted:#AEB0C2; --dim:#80839A;
-  --navy:#232D3F; --green:#2B2550; --teal:#2E2660; --teal-hi:#F1EEFF; --on-teal:#0A0A12;
+  --acento:#F1EEFF;        /* luz principal: textos destacados, bordes activos, foco */
+  --acento-oscuro:#2E2660; /* fondo lavanda profundo */
+  --sobre-acento:#0A0A12;  /* texto encima de un botón o chip con --acento */
   --warn:#F2C14E; --danger:#FF8A80;
-  --spectrum:linear-gradient(90deg,#3FE0FF,#5CFFB0,#FFE45C,#FF9A3D,#FF4FD8,#8A5CFF);
   --font-display:'Michroma','Quicksand',system-ui,sans-serif;
   --font-body:'Quicksand',system-ui,-apple-system,'Segoe UI',sans-serif;
   color-scheme:dark;

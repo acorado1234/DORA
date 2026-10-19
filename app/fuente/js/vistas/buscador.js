@@ -2,7 +2,7 @@
  * BUSCADOR: el combo para elegir institución o comunidad.
  */
 /* --- buscador de instituciones y comunidades --- */
-function comRow(c){return cav(c,'sm')+'<span class="grow"><b>'+esc(c.nombre)+'</b>'+(c.verificado?' <span style="color:var(--teal-hi)">'+ic('verified',14)+'</span>':'')+'<br><span class="note">'+esc(comSub(c))+(c.tipo!=='institucion'?' · '+pl(nMiem(c.id),'miembro','miembros'):'')+'</span></span>';}
+function comRow(c){return cav(c,'sm')+'<span class="grow"><b>'+esc(c.nombre)+'</b>'+(c.verificado?' <span style="color:var(--acento)">'+ic('verified',14)+'</span>':'')+'<br><span class="note">'+esc(comSub(c))+(c.tipo!=='institucion'?' · '+pl(nMiem(c.id),'miembro','miembros'):'')+'</span></span>';}
 function comboList(ctx){
   var q=norm(ui.cq[ctx]),soloInst=ctx!=='buscar';
   if(ui.nueva&&ui.nueva.ctx===ctx){var n=ui.nueva;

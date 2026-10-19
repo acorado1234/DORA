@@ -3,5 +3,5 @@
  */
 .ped{display:flex;flex-direction:column;gap:12px}
 .votes{display:flex;align-items:center;gap:12px}
-.votes .big{font-family:var(--font-display);font-size:22px;color:var(--teal-hi);min-width:42px}
+.votes .big{font-family:var(--font-display);font-size:22px;color:var(--acento);min-width:42px}
 

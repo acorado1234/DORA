@@ -3,7 +3,7 @@
  */
 /* --- comunidades (explorar) --- */
 function ccard(c){var n=nMiem(c.id),nac=nacio(c);
-  return '<button type="button" class="ccard" data-a="com" data-id="'+esc(c.id)+'" style="--c:'+comColor(c)+'"><span class="cv">'+cav(c)+'</span><span class="cb"><b>'+esc(c.nombre)+'</b><span class="note">'+esc(comSub(c))+'</span><span class="note">'+(c.verificado?'<span style="color:var(--teal-hi)">'+ic('verified',12)+' Oficial</span> · ':'')+(nac?pl(n,'miembro','miembros'):'Por nacer · '+n+'/'+NACE)+'</span></span></button>';}
+  return '<button type="button" class="ccard" data-a="com" data-id="'+esc(c.id)+'" style="--c:'+comColor(c)+'"><span class="cv">'+cav(c)+'</span><span class="cb"><b>'+esc(c.nombre)+'</b><span class="note">'+esc(comSub(c))+'</span><span class="note">'+(c.verificado?'<span style="color:var(--acento)">'+ic('verified',12)+' Oficial</span> · ':'')+(nac?pl(n,'miembro','miembros'):'Por nacer · '+n+'/'+NACE)+'</span></span></button>';}
 function vExplorar(){
   var all=Object.keys(IX.coms).map(function(k){return IX.coms[k];});
   var abiertas=all.filter(function(c){return c.tipo!=='institucion';});

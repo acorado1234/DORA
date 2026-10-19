@@ -17,7 +17,7 @@ function evSheet(id){
   if(e.descripcion)h+='<div class="post-text">'+esc(e.descripcion)+'</div>';
   h+='<div class="card'+(ui.burst===id?' burst':'')+'" style="padding:14px">'+tipBar(e)+(ins.length?'<div class="row" style="margin-top:12px;gap:10px"><div class="faces">'+ins.slice(0,6).map(function(v){return av(v.nombre,v.uid,'sm');}).join('')+'</div><span class="note">'+esc(ins.slice(0,2).map(function(v){return String(v.nombre||'').split(' ')[0]+(v.cupos>1?' (+'+(v.cupos-1)+')':'');}).join(', '))+(ins.length>2?' y '+(ins.length-2)+' más':'')+'</span></div>':'')+'</div>';
   if(e.modalidad==='virtual'){
-    if(ok&&(yo||org)&&url)h+='<a class="linkbtn" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" style="border-color:var(--teal-hi)">'+ic('video',18)+'<span>Entrar a la reunión</span></a>';
+    if(ok&&(yo||org)&&url)h+='<a class="linkbtn" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" style="border-color:var(--acento)">'+ic('video',18)+'<span>Entrar a la reunión</span></a>';
     else if(org&&!url&&vivo(e))h+='<div class="lock">'+ic('link',18)+'<span>Todavía no pusiste el enlace de la reunión.</span></div>';
     else if(url&&vivo(e))h+='<div class="lock">'+ic('lock',18)+'<span>'+(ok?'Inscribite para ver el enlace.':'El enlace aparece cuando el evento despega.')+'</span></div>';
   }
