@@ -1,0 +1,9 @@
+/**
+ * ESTADOS VACÍOS Y PASOS: pantallas sin contenido y listas de pasos numerados.
+ */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:26px 18px}
+.empty .iso{width:46px;height:52px;opacity:.9}
+.steps{display:flex;flex-direction:column;gap:10px;text-align:left;width:100%}
+.steps button{display:flex;gap:12px;align-items:center;width:100%;border:1px solid var(--line-strong);background:var(--surface-2);border-radius:16px;padding:12px 14px;color:var(--ink);text-align:left;font-weight:600}
+.steps .n{width:30px;height:30px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:700;flex-shrink:0}
+

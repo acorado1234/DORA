@@ -1,0 +1,18 @@
+/**
+ * BIENVENIDA: pantalla de entrada (hero con prisma, núcleo de luz y destellos).
+ */
+.onb{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding-block:calc(30px + env(safe-area-inset-top,0px)) 40px}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;padding:10px 0 18px;position:relative;isolation:isolate}
+.prism{position:absolute;top:-60px;left:50%;width:300px;height:300px;margin-left:-150px;border-radius:50%;background:conic-gradient(from 20deg,#FF4FD8,#8A5CFF,#3D7BFF,#3FE0FF,#5CFFB0,#FFE45C,#FF9A3D,#FF4FD8);filter:blur(46px);opacity:.55;z-index:-1;animation:spin 24s linear infinite}
+.core{position:absolute;top:0;left:50%;width:170px;height:170px;margin-left:-85px;border-radius:50%;background:radial-gradient(circle,#ffffffcc,#ffffff00 70%);filter:blur(12px);opacity:.5;z-index:-1}
+.streak{position:absolute;top:70px;left:50%;width:660px;height:8px;margin-left:-330px;transform:rotate(-20deg);background:linear-gradient(90deg,transparent,#3FE0FF 15%,#5CFFB0 30%,#FFE45C 45%,#FF9A3D 58%,#FF4FD8 72%,#8A5CFF 86%,transparent);filter:blur(4px);opacity:.6;z-index:-1}
+.flare{position:absolute;top:10px;left:50%;width:2px;height:150px;margin-left:-1px;background:linear-gradient(transparent,#fff,transparent);opacity:.7;z-index:-1}
+.flare.h{transform:rotate(90deg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero .iso{width:104px;height:116px;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 22px #9BE7FFaa)}
+.wm{display:block;height:17px;width:auto}
+.hero .wm{height:46px;margin-top:6px;filter:drop-shadow(0 0 14px #ffffff55)}
+.tagimg{display:block;height:11px;width:auto;opacity:.92}
+.hero .wordmark{font-size:40px;letter-spacing:.34em;padding-left:.34em}
+.hero .tagline{font-size:10.5px}
+.hero p.lead{font-size:16.5px;color:var(--muted);max-width:340px;margin-top:6px}

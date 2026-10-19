@@ -2,5 +2,10 @@ node_modules/
 __pycache__/
 *.pyc
 .DS_Store
-capturas/
 *.log
+
+# se genera con npm run construir
+app/dist/
+
+# capturas de las pruebas
+pruebas/capturas/

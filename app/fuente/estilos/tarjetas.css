@@ -1,0 +1,14 @@
+/**
+ * TARJETAS: .card base, brillo .glow, selector segmentado .seg y el compositor
+ * ("¿Qué querés compartir?").
+ */
+.card{background:var(--surface);border:1px solid var(--line-strong);border-radius:22px;padding:16px}
+.glow{position:relative;overflow:hidden}
+.glow::before{content:"";position:absolute;inset:-40% -20% auto auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,#8A5CFF40,#00817000 70%);pointer-events:none}
+.seg{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;background:var(--surface);border:1px solid var(--line-strong);border-radius:16px;padding:4px;gap:4px}
+.seg button{border:none;background:none;border-radius:12px;min-height:40px;font-weight:700;font-size:13.5px;color:var(--muted);padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.seg button svg{flex-shrink:0}
+.seg button[aria-pressed="true"]{background:var(--surface-3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.composer{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line-strong);background:var(--surface);border-radius:20px;padding:12px 14px;color:var(--muted)}
+.composer .fake{flex:1;min-width:0;font-weight:600}
+.composer .ico{width:36px;height:36px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;color:var(--teal-hi);flex-shrink:0}

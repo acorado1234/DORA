@@ -1,0 +1,21 @@
+/**
+ * HOJAS: paneles que suben desde abajo (fondo oscuro, cabecera, opciones,
+ * avisos, foto y comentarios).
+ */
+/* hojas */
+.scrim{position:fixed;inset:0;background:#000000B3;z-index:20;animation:fade .2s ease both}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;animation:rise .26s cubic-bezier(.2,.8,.2,1) both}
+.sheet>.wrap{background:var(--surface);border:1px solid var(--line-strong);border-bottom:none;border-radius:26px 26px 0 0;max-height:90vh;overflow:auto;overscroll-behavior:contain;padding-top:10px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--line-strong);margin:0 auto 12px}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.sheet-head h2{font-size:20px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.x{width:40px;height:40px;border-radius:50%;border:none;background:var(--surface-2);color:var(--ink);display:grid;place-items:center;flex-shrink:0}
+.opt{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:1px solid var(--line-strong);background:var(--surface-2);border-radius:18px;padding:14px;color:var(--ink)}
+.opt.hero-opt{border-color:#B9A8FF80;background:linear-gradient(120deg,#2B2550,#0D0F17 75%)}
+.opt .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex-shrink:0}
+.note{font-size:12.5px;color:var(--muted)}
+.warnbox{display:flex;gap:10px;align-items:flex-start;background:#F2C14E14;border:1px solid #F2C14E40;border-radius:14px;padding:12px 14px;font-size:13px;color:#F5DE9F}
+.warnbox svg{flex-shrink:0;margin-top:1px}
+.photo-pick{display:grid;place-items:center;gap:6px;width:100%;aspect-ratio:16/9;max-width:100%;border:1.5px dashed var(--line-strong);border-radius:16px;color:var(--muted);text-align:center;cursor:pointer;background:var(--bg);font-weight:700}
+.comment{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line-strong)}
+.comment:last-child{border-bottom:none}

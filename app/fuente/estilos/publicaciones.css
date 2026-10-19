@@ -1,0 +1,31 @@
+/**
+ * PUBLICACIONES: post del feed, cabecera, insignias (.badge), píldoras de área,
+ * imagen, enlaces y barra de acciones (me gusta, comentar, compartir).
+ */
+.post{display:flex;flex-direction:column;gap:12px}
+.post-head{display:flex;gap:12px;align-items:flex-start}
+.post-head .who{flex:1;min-width:0}
+.name{font-weight:700}
+.meta{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.why{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--teal-hi);margin:-2px 0 -4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.why svg{flex-shrink:0}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.b-material{background:#8A5CFF24;color:var(--teal-hi)}
+.b-proyecto{background:#F2C14E22;color:var(--warn)}
+.b-oficial{background:#2B2550;color:#E6E0FF}
+.b-ver{background:#D9D0FF22;color:var(--teal-hi);padding:2px 8px}
+.b-gris{background:var(--surface-3);color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.pill.plain{--c:#C9D6E8}
+.post-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.post-title{font-weight:700;font-size:16.5px;line-height:1.3}
+.prompt{background:var(--bg);border:1px dashed var(--line-strong);border-radius:14px;padding:12px 14px;font-size:14px;color:#DCDDED;white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+.post-img{width:100%;max-width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;display:block;background:var(--surface-2)}
+.linkbtn{display:flex;align-items:center;gap:10px;border:1px solid var(--line-strong);background:var(--surface-2);border-radius:14px;padding:12px 14px;color:var(--ink);text-decoration:none;font-weight:700;overflow:hidden}
+.linkbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actions{display:flex;gap:4px;border-top:1px solid var(--line-strong);padding-top:8px;margin-top:2px}
+.act{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border:none;background:none;border-radius:12px;color:var(--muted);font-weight:700;font-size:13.5px;text-decoration:none;white-space:nowrap}
+.act:hover{background:var(--surface-2)}
+.act[aria-pressed="true"]{color:var(--teal-hi)}
+.kebab{border:none;background:none;color:var(--dim);width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex-shrink:0}

@@ -1,0 +1,22 @@
+/**
+ * ACENTOS DE LUZ: sobrescribe acentos con blancos luminosos (regla de marca:
+ * el color vive solo en los difuminados del fondo). Va al final a propósito.
+ */
+
+/* acentos de luz blanca: el color vive solo en los difuminados del fondo */
+.btn-primary{background:linear-gradient(180deg,#FFFFFF,#ECEBF4);color:#0A0A12;box-shadow:inset 0 1px 0 #fff,0 10px 30px -12px #ffffffb3,0 0 0 1px #ffffff40}
+.fab{background:linear-gradient(180deg,#FFFFFF,#ECEBF4);box-shadow:0 0 0 6px var(--bg),0 10px 30px -10px #ffffffb3}
+.slots i.on{background:#F4F3FA;box-shadow:0 0 10px #ffffffa6}
+.bar i{background:#F4F3FA;box-shadow:0 0 10px #ffffffa6}
+.eyebrow{color:#E9E8F2;text-shadow:0 0 12px #ffffff59}
+.st-ok{background:#F4F3FA;color:#0A0A12}
+.tab[aria-current="page"]{color:#fff}
+.tab[aria-current="page"] svg{filter:drop-shadow(0 0 6px #ffffffaa)}
+.ev.ok{border-color:#ffffff59;box-shadow:0 0 0 1px #ffffff24,0 14px 44px -24px #ffffff}
+.steps .n{background:#F4F3FA;color:#0A0A12}
+.chip[aria-pressed="true"]{background:#F4F3FA;border-color:#F4F3FA;color:#0A0A12;box-shadow:0 0 16px -4px #ffffff80}
+.hero .wm{height:auto;width:236px;margin-top:10px}
+.hero .tagimg{height:auto;width:236px}
+.wm{height:16px}
+.prism{opacity:.42}
+.streak{background:linear-gradient(90deg,transparent,#BFEFFF 30%,#FFFFFF 50%,#FFD6F3 70%,transparent);opacity:.55}

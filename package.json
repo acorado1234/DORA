@@ -1,0 +1,14 @@
+{
+  "name": "dora",
+  "private": true,
+  "description": "DORA: red de comunidades que aprenden en Guatemala",
+  "type": "module",
+  "scripts": {
+    "construir": "python3 herramientas/construir.py",
+    "probar": "node pruebas/prueba-humo.mjs",
+    "revisar": "npm run construir && npm run probar"
+  },
+  "devDependencies": {
+    "playwright": "1.56.0"
+  }
+}

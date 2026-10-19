@@ -1,48 +1,107 @@
+// Prueba de humo de DORA: abre la app construida en modo local (sin Claude),
+// recorre el flujo principal y falla si hay errores de consola.
+//
+// Uso (desde la raíz del repo):
+//   npm run probar                      → prueba app/dist/dora.html
+//   node pruebas/prueba-humo.mjs <html> → prueba otro archivo
+//
+// Las capturas quedan en pruebas/capturas/ (no se suben a git).
+// Nunca toca la base real: corre en modo local con localStorage.
 import { chromium } from 'playwright';
-const dir=process.argv[2];
-const b = await chromium.launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--headless=new']});
-const ctx = await b.newContext({viewport:{width:390,height:844}});
-const p = await ctx.newPage();
-const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
-await p.goto('file://'+dir+'/dora.html');
-const shot=async n=>p.screenshot({path:dir+'/v3-'+n+'.png'});
-const W=t=>p.waitForTimeout(t||200);
-await p.fill('#o-nombre','Ana López'); await p.selectOption('#o-area','matematica');
-await p.fill('#cq-onb','javier'); await W(80); await p.click('.citem[data-id=liceo-javier]');
-await p.click('#fOnb button[type=submit]'); await W(); // should fail: adult unchecked
-const still=await p.$('#fOnb'); console.log('gate works', !!still);
-await p.check('#fOnb input[type=checkbox]'); await p.click('#fOnb button[type=submit]'); await W(300); await shot('1');
-// crear comunidad
-await p.click('[data-a=tab][data-id=explorar]'); await W(); await shot('2');
-await p.click('main [data-a=compose][data-id=comunidad] >> nth=0'); await W();
-await p.fill('#c-nombre','Matemáticos de Xela'); await p.selectOption('#c-area','matematica'); await p.fill('#c-desc','Retos y olimpiadas cada sábado.');
-await shot('3');
-await p.click('#fCompose button[type=submit]'); await W(300); await shot('4');
-// publicar aquí
-await p.click('#layer [data-a=publicar-en]'); await W(); await p.click('#layer [data-a=compose][data-id=post]'); await W();
-await p.fill('#c-texto','Primer reto: ¿cuántos triángulos hay en una estrella de 5 puntas?'); 
-console.log('donde preset', await p.$eval('#c-com',e=>e.value));
-await p.click('#fCompose button[type=submit]'); await W(300); await shot('5');
-await p.keyboard.press('Escape'); await W();
-// evento
-await p.click('.fab'); await p.click('#layer [data-a=compose][data-id=evento]'); await W();
-await p.fill('#c-titulo','Taller de olimpiadas'); await p.selectOption('#c-com',{index:1}); await W();
-await p.click('#fCompose button[type=submit]'); await W(300); await p.keyboard.press('Escape'); await W();
-// simular otra persona: comunidad por nacer creada por otro + evento ajeno
-await p.evaluate(()=>{const k='dora-local-v3';const o=JSON.parse(localStorage.getItem(k));const now=new Date().toISOString();
- o.comunidades['c-baile-x']={nombre:'Baile folklórico GT',tipo:'abierta',cat:'baile',descripcion:'Ensayos abiertos.',color:'#F28FB0',creador:{uid:'u2',nombre:'Luis'},creado:now};
- o.miembros['c-baile-x__u2']={comId:'c-baile-x',uid:'u2',nombre:'Luis',creado:now};
- o.miembros['c-baile-x__u3']={comId:'c-baile-x',uid:'u3',nombre:'Sofía',creado:now};
- o.miembros['c-baile-x__u4']={comId:'c-baile-x',uid:'u4',nombre:'Marta',creado:now};
- o.miembros['c-baile-x__u5']={comId:'c-baile-x',uid:'u5',nombre:'Juan',creado:now};
- localStorage.setItem(k,JSON.stringify(o));});
-await p.reload(); await W(400);
-await p.click('[data-a=tab][data-id=inicio]'); await W(); await shot('6');
-await p.screenshot({path:dir+'/v3-6full.png',fullPage:true});
-// unirse a baile => nace
-await p.click('main .fcom [data-a=unirme]'); await W(300); await shot('7');
-await p.click('[data-a=tab][data-id=explorar]'); await W(); await p.screenshot({path:dir+'/v3-8full.png',fullPage:true});
-const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('dora-local-v3')));
-console.log(Object.fromEntries(Object.entries(st).map(([k,v])=>[k,Object.keys(v).length])));
-console.log('ERR',errs);
-await b.close();
+import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+
+const html = resolve(process.argv[2] || 'app/dist/dora.html');
+const capturas = resolve('pruebas/capturas');
+mkdirSync(capturas, { recursive: true });
+if (!existsSync(html)) { console.error('✗ No existe ' + html + '. Corré primero: npm run construir'); process.exit(1); }
+
+// Chromium: usa el de /opt/pw-browsers si existe; si no, el que trae Playwright.
+function buscarChromium() {
+  const base = '/opt/pw-browsers';
+  if (!existsSync(base)) return undefined;
+  const dir = readdirSync(base).filter(d => /^chromium-\d+$/.test(d)).sort().pop();
+  const exe = dir && join(base, dir, 'chrome-linux', 'chrome');
+  return exe && existsSync(exe) ? exe : undefined;
+}
+
+const navegador = await chromium.launch({ executablePath: buscarChromium(), args: ['--headless=new'] });
+const pagina = await (await navegador.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+const errores = [];
+pagina.on('pageerror', e => errores.push(e.message));
+pagina.on('console', m => { if (m.type() === 'error') errores.push(m.text()); });
+
+const espera = t => pagina.waitForTimeout(t || 200);
+const captura = n => pagina.screenshot({ path: join(capturas, n + '.png') });
+const pasos = [];
+const paso = async (nombre, fn) => { await fn(); pasos.push('✓ ' + nombre); };
+
+try {
+  await pagina.goto('file://' + html);
+  await espera(400);
+
+  await paso('bienvenida: sin la casilla de 18+ no deja entrar', async () => {
+    await pagina.fill('#o-nombre', 'Ana López');
+    await pagina.selectOption('#o-area', 'matematica');
+    await pagina.fill('#cq-onb', 'javier'); await espera(80);
+    await pagina.click('.citem[data-id=liceo-javier]');
+    await pagina.click('#fOnb button[type=submit]'); await espera();
+    if (!(await pagina.$('#fOnb'))) throw new Error('entró sin confirmar mayoría de edad');
+  });
+
+  await paso('bienvenida: con la casilla sí entra', async () => {
+    await pagina.check('#fOnb input[type=checkbox]');
+    await pagina.click('#fOnb button[type=submit]'); await espera(300);
+    if (await pagina.$('#fOnb')) throw new Error('no avanzó de la bienvenida');
+    await captura('1-para-vos');
+  });
+
+  await paso('crear una comunidad', async () => {
+    await pagina.click('[data-a=tab][data-id=explorar]'); await espera();
+    await pagina.click('main [data-a=compose][data-id=comunidad] >> nth=0'); await espera();
+    await pagina.fill('#c-nombre', 'Matemáticos de Xela');
+    await pagina.selectOption('#c-area', 'matematica');
+    await pagina.fill('#c-desc', 'Retos y olimpiadas cada sábado.');
+    await pagina.click('#fCompose button[type=submit]'); await espera(300);
+    await captura('2-comunidad-creada');
+  });
+
+  await paso('publicar dentro de la comunidad', async () => {
+    await pagina.click('#layer [data-a=publicar-en]'); await espera();
+    await pagina.click('#layer [data-a=compose][data-id=post]'); await espera();
+    await pagina.fill('#c-texto', 'Primer reto: ¿cuántos triángulos hay en una estrella de 5 puntas?');
+    await pagina.click('#fCompose button[type=submit]'); await espera(300);
+    await pagina.keyboard.press('Escape'); await espera();
+  });
+
+  await paso('crear un evento', async () => {
+    await pagina.click('.fab');
+    await pagina.click('#layer [data-a=compose][data-id=evento]'); await espera();
+    await pagina.fill('#c-titulo', 'Taller de olimpiadas');
+    await pagina.selectOption('#c-com', { index: 1 }); await espera();
+    await pagina.click('#fCompose button[type=submit]'); await espera(300);
+    await pagina.keyboard.press('Escape'); await espera();
+  });
+
+  await paso('una comunidad nace al llegar a 5 miembros', async () => {
+    await pagina.evaluate(() => {
+      const k = 'dora-local-v3', o = JSON.parse(localStorage.getItem(k)), ahora = new Date().toISOString();
+      o.comunidades['c-baile-x'] = { nombre: 'Baile folklórico GT', tipo: 'abierta', cat: 'baile', descripcion: 'Ensayos abiertos.', color: '#F28FB0', creador: { uid: 'u2', nombre: 'Luis' }, creado: ahora };
+      ['u2', 'u3', 'u4', 'u5'].forEach((u, i) => { o.miembros['c-baile-x__' + u] = { comId: 'c-baile-x', uid: u, nombre: ['Luis', 'Sofía', 'Marta', 'Juan'][i], creado: ahora }; });
+      localStorage.setItem(k, JSON.stringify(o));
+    });
+    await pagina.reload(); await espera(400);
+    await pagina.click('[data-a=tab][data-id=inicio]'); await espera();
+    await pagina.click('main .fcom [data-a=unirme]'); await espera(300);
+    const n = await pagina.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('dora-local-v3')).miembros).filter(k => k.startsWith('c-baile-x__')).length);
+    if (n !== 5) throw new Error('esperaba 5 miembros, hay ' + n);
+    await captura('3-comunidad-nacio');
+  });
+} catch (e) {
+  errores.push('Paso fallido: ' + e.message);
+}
+
+await navegador.close();
+pasos.forEach(p => console.log(p));
+if (errores.length) { console.error('✗ ' + errores.length + ' error(es):\n  ' + errores.join('\n  ')); process.exit(1); }
+console.log('✓ Prueba de humo OK · capturas en pruebas/capturas/');
