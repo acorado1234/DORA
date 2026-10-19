@@ -1,0 +1,148 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>DORA · Centro</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+/* Centro de mando de DORA: una columna (máx. 720px). Arriba estado del equipo, luego pedidos, backlog, bitácora, arquitectura, archivos. */
+:root{
+  --noche:#07080D; --surface:#0F1119; --surface-2:#161A26; --line:#272B3C;
+  --luz:#F6F4FF; --niebla:#AEB0C2; --tenue:#7E8199; --ok:#9BF0C8; --warn:#FFD27A; --bad:#FF8A80;
+  --display:'Sora',system-ui,sans-serif; --body:'DM Sans',system-ui,sans-serif;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--noche:#07080D}}
+:root[data-theme="dark"]{--noche:#07080D}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--noche);color:var(--luz);font-family:var(--body);font-size:15.5px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(45% 28% at -8% 4%,#FF4FD82e,transparent 70%),radial-gradient(40% 26% at 108% 8%,#3D7BFF33,transparent 70%),radial-gradient(50% 24% at 50% 106%,#8A5CFF29,transparent 70%);background-attachment:fixed}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--luz);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--display);font-weight:600;text-wrap:balance}
+.wrap{max-width:720px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 80px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
+.kicker{font-family:var(--display);font-size:11.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--niebla)}
+.card{background:linear-gradient(180deg,#121520f2,#0D0F17f2);border:1px solid var(--line);border-radius:20px;padding:18px}
+.row{display:flex;gap:10px;align-items:center}
+.between{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.muted{color:var(--niebla)}.small{font-size:13px}
+h2{font-size:20px}
+.btn{min-height:44px;border-radius:14px;border:none;padding:0 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary{background:linear-gradient(180deg,#fff,#ECEBF4);color:#0A0A12;box-shadow:0 8px 24px -12px #ffffffaa}
+.btn-soft{background:var(--surface-2);color:var(--luz);box-shadow:inset 0 0 0 1px var(--line)}
+.input{width:100%;min-height:46px;border-radius:14px;border:1px solid var(--line);background:#0A0B12;padding:11px 13px;font-size:16px}
+textarea.input{min-height:90px;resize:vertical}
+select.input{appearance:none}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg button{border:none;background:none;min-height:38px;border-radius:10px;font-weight:700;font-size:13px;color:var(--niebla);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.seg button[aria-pressed="true"]{background:var(--surface-2);color:var(--luz);box-shadow:inset 0 0 0 1px var(--line)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap;background:#ffffff12;color:var(--niebla)}
+.p-producto{color:#C7B8FF;background:#8A5CFF22}.p-qa{color:#9BE7FF;background:#3FE0FF1c}.p-arquitecto{color:#FFD9A8;background:#FF9A3D1f}.p-adrian{color:#fff;background:#ffffff22}
+.st-ok{color:var(--ok)}.st-bad{color:var(--bad)}.st-warn{color:var(--warn)}
+.item{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:none}
+.item b{font-size:15.5px;line-height:1.35;overflow-wrap:anywhere}
+.item p{white-space:pre-wrap;overflow-wrap:anywhere}
+.team{display:grid;gap:10px}
+.member{display:flex;gap:12px;align-items:flex-start}
+.av{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-family:var(--display);font-weight:700;flex-shrink:0}
+.files a{color:var(--luz);text-decoration:none;display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.files a:last-child{border-bottom:none}
+.files span{color:var(--tenue);font-size:12.5px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--luz);color:#0A0A12;border-radius:14px;padding:11px 16px;font-weight:700;z-index:30;max-width:calc(100% - 32px)}
+.empty{color:var(--tenue);font-size:14px;padding:6px 0}
+.arch dt{font-family:var(--display);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--niebla);margin-top:12px}
+.arch dd{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+
+<div class="wrap" id="app"><p class="muted">Cargando el Centro…</p></div>
+<div id="t" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+var APP='https://claude.ai/artifact/4NaBZifFS8SPQ9oojUrNyk', ID='https://claude.ai/artifact/URYhiekqF4d8Nn9ZJ2TfcB';
+var db=null, B={}, L={}, CFG=null, ARQ=null, ready=false, tab='activo';
+var ui={titulo:'',detalle:'',rol:'producto',prioridad:'1'};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function fecha(iso){if(!iso)return '';var d=new Date(iso);var h=d.getHours(),m=d.getMinutes();return d.getDate()+' '+MES[d.getMonth()]+' · '+(h%12||12)+':'+(m<10?'0':'')+m+(h>=12?' p. m.':' a. m.');}
+function toast(m){var t=document.getElementById('t');t.innerHTML='<div class="toast">'+esc(m)+'</div>';clearTimeout(toast.x);toast.x=setTimeout(function(){t.innerHTML='';},2800);}
+var ROL={producto:['Producto','Construye mejoras','#8A5CFF','lun a sáb · 9 a. m.'],qa:['QA','Prueba lo del día y pule','#3FE0FF','mar · jue · sáb · 6 p. m.'],arquitecto:['Arquitecto','Revisa tus ideas y piensa el futuro','#FF9A3D','todos los días · 8 p. m.'],adrian:['Adrián','Decisiones tuyas','#ffffff','—']};
+function rolPill(r){var x=ROL[r]||[r];return '<span class="pill p-'+esc(r)+'">'+esc(x[0])+'</span>';}
+var EST={listo:'Listo',haciendo:'Haciendo',hecho:'Hecho',bloqueado:'Bloqueado',idea:'Idea'};
+function typing(){var a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);}
+var pend=false;function render(){if(typing()){pend=true;return;}draw();}
+document.addEventListener('focusout',function(){setTimeout(function(){if(pend&&!typing()){pend=false;draw();}},80);});
+
+/* evaluación instantánea de ideas con IA: primera opinión al momento; el Arquitecto la convierte en tareas */
+var sampleFn=null,busy={};
+var CTX='DORA es una red de comunidades que aprenden en Guatemala (antes NexG), proyecto de Adrián Corado, 20 años. App web con: feed Para vos, comunidades abiertas que nacen con un mínimo de miembros, instituciones verificadas (colegios, universidades), eventos que solo existen si llegan a un mínimo de inscritos, pedidos Quiero aprender, biblioteca con IA, constelación de comunidades. Solo mayores de 18. Equipo automático: Producto construye una mejora por día, QA prueba, Arquitecto piensa estructura y futuro. Meta: lista para el primer taller con colegios en enero 2027. DORA también vende un programa de IA para colegios. Orden y código mantenible son prioridad.';
+function evalHTML(x){var e=x.evaluacion;
+  if(busy[x.id])return '<p class="small muted">Evaluando tu idea…</p>';
+  if(!e)return (x.origen==='adrian'&&sampleFn)?'<button class="btn btn-soft" style="min-height:36px;font-size:13px;align-self:flex-start" data-a="evaluar" data-id="'+esc(x.id)+'">Evaluar ahora</button>':'';
+  return '<div style="background:#0A0B12;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px"><span class="kicker" style="font-size:10.5px">Primera evaluación'+(e.cuando?' · '+esc(e.cuando):'')+(x.revisado?' · revisada por el Arquitecto':'')+'</span><p class="small">'+esc(e.encaje)+'</p>'+(x.respuesta?'<p class="small st-ok">Arquitecto: '+esc(x.respuesta)+'</p>':'')+(e.riesgo?'<p class="small st-warn">Riesgo: '+esc(e.riesgo)+'</p>':'')+((e.pasos||[]).length?'<ul class="small muted" style="margin:0;padding-left:18px">'+e.pasos.map(function(p){return '<li>'+esc(p.titulo)+' ('+esc(p.rol)+')</li>';}).join('')+'</ul>':'')+'</div>';}
+function evaluar(id){var x=B[id];if(!x||!sampleFn||!db||busy[id])return;busy[id]=1;draw();
+  sampleFn.json('Sos el arquitecto de producto de DORA. '+CTX+'\n\nAdrián acaba de soltar esta idea o pedido:\nTítulo: '+x.titulo+'\nDetalle: '+(x.detalle||'(sin detalle)')+'\n\nEvaluala con criterio de fundador y de ingeniería. Respondé SOLO un objeto JSON: {"resumen": una oración de qué pide, "encaje": por qué sí o no encaja con DORA y cómo lo harías (máximo 2 oraciones), "riesgo": el mayor riesgo o costo (1 oración), "cuando": "ahora" o "antes de enero" o "después", "pasos": hasta 3 tareas concretas y pequeñas, cada una {"titulo": texto, "rol": "producto" o "qa" o "arquitecto"}}. Español de Guatemala, simple y directo.',{modelTier:'default'})
+  .then(function(r){r=r||{};var e={resumen:String(r.resumen||'').slice(0,300),encaje:String(r.encaje||'').slice(0,500),riesgo:String(r.riesgo||'').slice(0,300),cuando:String(r.cuando||'').slice(0,20),pasos:(Array.isArray(r.pasos)?r.pasos:[]).slice(0,3).map(function(p){return {titulo:String(p&&p.titulo||'').slice(0,120),rol:String(p&&p.rol||'producto').slice(0,12)};})};
+    return db.collection('backlog').doc(id).update({evaluacion:e,evaluado:new Date().toISOString()});})
+  .then(function(){delete busy[id];draw();},function(e){delete busy[id];draw();toast(e&&e.code==='not_granted'?'Permití la IA para evaluar ideas.':e&&e.code==='rate_limited'?'Muchas evaluaciones seguidas; probá en un rato.':'No se pudo evaluar ahora.');});}
+function draw(){
+  var h='<header class="stack"><p class="kicker">DORA · Centro</p><h1 style="font-size:clamp(26px,6vw,34px);line-height:1.15;margin-top:8px">Tu equipo trabajando en DORA</h1><p class="muted" style="margin-top:6px">Pedí cosas, pausá al equipo, elegí la identidad y mirá qué hizo cada uno.</p></header>';
+  var p=CFG&&CFG.pausado;
+  h+='<section class="card"><div class="between"><div class="row"><span class="dot" style="background:'+(p?'var(--warn)':'var(--ok)')+';box-shadow:0 0 10px '+(p?'var(--warn)':'var(--ok)')+'"></span><b>'+(p?'Equipo en pausa':'Equipo activo')+'</b></div><button class="btn btn-soft" data-a="pausa">'+(p?'Reanudar':'Pausar')+'</button></div>'+
+     '<div class="team" style="margin-top:14px">'+['producto','qa','arquitecto'].map(function(r){var x=ROL[r];return '<div class="member"><span class="av" style="background:'+x[2]+'26;color:'+x[2]+'">'+x[0].charAt(0)+'</span><div><b>'+x[0]+'</b> <span class="muted small">· '+x[3]+'</span><br><span class="muted small">'+x[1]+'</span></div></div>';}).join('')+'</div></section>';
+  var idn=(CFG&&CFG.identidad)||'pendiente';
+  h+='<section class="card"><h2>Identidad</h2><p class="muted small" style="margin:4px 0 12px">El equipo no toca logo ni palabra hasta que elijas. <a href="'+ID+'" target="_blank" rel="noopener" style="color:var(--luz)">Ver propuesta</a></p><div class="seg" role="group" aria-label="Identidad">'+[['pendiente','Pendiente'],['A','Ruta A'],['B','Ruta B']].map(function(o){return '<button data-a="ident" data-id="'+o[0]+'" aria-pressed="'+(idn===o[0])+'">'+o[1]+'</button>';}).join('')+'</div></section>';
+  h+='<section class="card"><h2>Pedile algo al equipo</h2><form id="f" style="display:flex;flex-direction:column;gap:10px;margin-top:12px" novalidate>'+
+     '<label class="sr" for="ti" style="position:absolute;left:-9999px">Qué querés</label><input class="input" id="ti" data-k="titulo" maxlength="120" placeholder="Ej. Que los eventos tengan foto de portada" value="'+esc(ui.titulo)+'">'+
+     '<textarea class="input" data-k="detalle" maxlength="1500" placeholder="Detalles (opcional): cómo te lo imaginás, por qué importa" aria-label="Detalles">'+esc(ui.detalle)+'</textarea>'+
+     '<div class="two"><select class="input" data-k="rol" aria-label="Para quién">'+[['producto','Producto'],['qa','QA'],['arquitecto','Arquitecto']].map(function(o){return '<option value="'+o[0]+'"'+(ui.rol===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+
+     '<select class="input" data-k="prioridad" aria-label="Prioridad">'+[['1','Urgente'],['2','Importante'],['3','Cuando se pueda']].map(function(o){return '<option value="'+o[0]+'"'+(ui.prioridad===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'+
+     '<button class="btn btn-primary" type="submit">Mandar al equipo</button></form></section>';
+  var items=Object.keys(B).map(function(k){var x=B[k];x.id=k;return x;});
+  var grp={activo:items.filter(function(x){return x.estado==='listo'||x.estado==='haciendo';}),hecho:items.filter(function(x){return x.estado==='hecho';}),idea:items.filter(function(x){return x.estado==='idea';}),bloqueado:items.filter(function(x){return x.estado==='bloqueado';})};
+  grp.activo.sort(function(a,b){return (a.estado==='haciendo'?-1:0)-(b.estado==='haciendo'?-1:0)||(a.prioridad||3)-(b.prioridad||3)||(a.creado<b.creado?-1:1);});
+  grp.hecho.sort(function(a,b){return (a.actualizado||a.creado)<(b.actualizado||b.creado)?1:-1;});
+  h+='<section class="card"><div class="between"><h2>Backlog</h2><span class="muted small">'+items.length+' ítems</span></div><div class="seg" style="margin-top:12px" role="group" aria-label="Filtro">'+[['activo','Activo'],['hecho','Hecho'],['idea','Ideas'],['bloqueado','Trabado']].map(function(o){return '<button data-a="tab" data-id="'+o[0]+'" aria-pressed="'+(tab===o[0])+'">'+o[1]+' '+grp[o[0]].length+'</button>';}).join('')+'</div>';
+  var l=grp[tab];
+  h+=l.length?'<div style="margin-top:4px">'+l.map(function(x){return '<div class="item"><div class="row" style="flex-wrap:wrap">'+rolPill(x.rol)+'<span class="pill">'+(EST[x.estado]||esc(x.estado))+'</span>'+(x.prioridad==1?'<span class="pill st-warn">Urgente</span>':'')+(x.origen==='adrian'?'<span class="pill">Tu pedido</span>':'')+'</div><b>'+esc(x.titulo)+'</b>'+(x.detalle?'<p class="muted small">'+esc(x.detalle)+'</p>':'')+(x.resultado?'<p class="small st-ok">'+esc(x.resultado)+'</p>':'')+evalHTML(x)+'<span class="muted small">'+fecha(x.actualizado||x.creado)+'</span></div>';}).join('')+'</div>':'<p class="empty" style="margin-top:12px">Nada por aquí.</p>';
+  h+='</section>';
+  var bl=Object.keys(L).map(function(k){return L[k];}).sort(function(a,b){return a.creado<b.creado?1:-1;}).slice(0,30);
+  h+='<section class="card"><h2>Bitácora</h2>'+(bl.length?'<div style="margin-top:4px">'+bl.map(function(x){return '<div class="item"><div class="row">'+rolPill(x.rol)+'<span class="small '+(x.estado==='bloqueado'?'st-bad':x.estado==='ok'?'st-ok':'muted')+'">'+esc(x.estado||'')+'</span><span class="muted small" style="margin-left:auto">'+fecha(x.creado)+'</span></div><p>'+esc(x.resumen)+'</p>'+(x.version_app?'<span class="muted small">App '+esc(x.version_app)+'</span>':'')+'</div>';}).join('')+'</div>':'<p class="empty" style="margin-top:8px">Todavía no hay turnos. El primero llega en el próximo horario del equipo.</p>')+'</section>';
+  if(ARQ){var f=[['roadmap','Roadmap'],['modelo_datos','Modelo de datos'],['seguridad','Seguridad'],['escala','Escala'],['decisiones','Decisiones']];
+    h+='<section class="card arch"><h2>Arquitectura</h2><dl>'+f.filter(function(x){return ARQ[x[0]];}).map(function(x){var v=ARQ[x[0]];if(typeof v!=='string')v=JSON.stringify(v,null,1);return '<dt>'+x[1]+'</dt><dd class="small">'+esc(v)+'</dd>';}).join('')+'</dl></section>';}
+  var files=[['RUNBOOK.md','Manual del equipo'],['CONTEXTO.md','Todo DORA en una página'],['marca/isotipo-original.png','Isotipo original'],['marca/dora-palabra-actual.svg','Palabra DORA (minimalista)'],['codigo/app-dora.html.txt','Código de la app (respaldo)'],['codigo/prueba-humo.mjs.txt','Prueba de humo']];
+  h+='<section class="card"><h2>Enlaces y archivos</h2><div class="files" style="margin-top:8px"><a href="'+APP+'" target="_blank" rel="noopener"><b>App DORA</b><span>abrir ↗</span></a><a href="'+ID+'" target="_blank" rel="noopener"><b>Propuesta de identidad</b><span>abrir ↗</span></a>'+files.map(function(x){return '<a href="'+x[0]+'" target="_blank" rel="noopener">'+esc(x[1])+'<span>'+esc(x[0])+'</span></a>';}).join('')+'</div></section>';
+  if(!db&&ready)h+='<p class="muted small">Sin conexión a la base: abrí el Centro desde tu cuenta de Claude para ver y mandar cosas.</p>';
+  document.getElementById('app').innerHTML=h;
+}
+document.addEventListener('input',function(e){var k=e.target.dataset&&e.target.dataset.k;if(k)ui[k]=e.target.value;});
+document.addEventListener('change',function(e){var k=e.target.dataset&&e.target.dataset.k;if(k)ui[k]=e.target.value;});
+document.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
+  if(a==='tab'){tab=b.dataset.id;draw();}
+  if(a==='evaluar')evaluar(b.dataset.id);
+  if(a==='pausa'){if(!db)return toast('Sin conexión a la base.');var v=!(CFG&&CFG.pausado);db.collection('config').doc('estado').set(Object.assign({},CFG||{identidad:'pendiente',notas:''},{pausado:v})).then(function(){toast(v?'Equipo en pausa.':'Equipo activo.');}).catch(function(){toast('No se pudo guardar.');});}
+  if(a==='ident'){if(!db)return toast('Sin conexión a la base.');var id=b.dataset.id;db.collection('config').doc('estado').set(Object.assign({},CFG||{pausado:false,notas:''},{identidad:id})).then(function(){toast(id==='pendiente'?'Identidad pendiente.':'Elegiste la Ruta '+id+'. El equipo la aplicará.');}).catch(function(){toast('No se pudo guardar.');});}
+});
+document.addEventListener('submit',function(e){e.preventDefault();if(!db)return toast('Sin conexión a la base.');var t=ui.titulo.trim();if(!t)return toast('Escribí qué querés.');
+  var now=new Date().toISOString(),id='a'+Date.now().toString(36);
+  db.collection('backlog').doc(id).set({titulo:t.slice(0,120),detalle:ui.detalle.trim().slice(0,1500),criterios:'',rol:ui.rol,prioridad:Number(ui.prioridad)||2,estado:'listo',origen:'adrian',creado:now,actualizado:now})
+  .then(function(){setTimeout(function(){evaluar(id);},400);ui.titulo='';ui.detalle='';document.activeElement&&document.activeElement.blur();draw();toast('Listo. El equipo lo toma en su próximo turno.');}).catch(function(){toast('No se pudo mandar.');});});
+draw();
+var use=window.claude&&typeof window.claude.use==='function'?window.claude.use.bind(window.claude):null;
+if(!use){ready=true;draw();}
+else use('db').then(function(d){ready=true;db=d;if(!d){draw();return;}
+  d.collection('backlog').onSnapshot(function(s){var n={};s.docs.forEach(function(x){n[x.id]=Object.assign({},x.data());});B=n;render();},function(){});
+  d.collection('bitacora').orderBy('creado','desc').limit(40).onSnapshot(function(s){var n={};s.docs.forEach(function(x){n[x.id]=Object.assign({},x.data());});L=n;render();},function(){});
+  d.collection('config').doc('estado').onSnapshot(function(s){CFG=s.exists?Object.assign({},s.data()):null;render();},function(){});
+  use('sample').then(function(s){sampleFn=s||null;render();}).catch(function(){});
+  d.collection('config').doc('arquitectura').onSnapshot(function(s){ARQ=s.exists?Object.assign({},s.data()):null;render();},function(){});
+}).catch(function(){ready=true;draw();});
+})();
+</script>
+
+</body></html>
