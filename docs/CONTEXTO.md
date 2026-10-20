@@ -23,11 +23,17 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
 ## Reglas
 - Vender primero: la app nunca frena una venta. WhatsApp queda como respaldo.
 - Una comunidad abierta nace cuando llega a 5 miembros. Un evento despega cuando llega a su mínimo.
-- Solo para mayores de 18:
+- Hoy solo para mayores de 18:
   - Los estudiantes de colegio participan solo a través de su institución verificada.
   - Los eventos para estudiantes solo los publica una institución oficial.
   - En proyectos, sin nombres completos ni rostros de menores.
   - Hay un botón de reportar.
+- Decidido el 19 oct 2026: los de 13 a 17 entrarán **solo por la puerta de su colegio verificado** (cuenta de estudiante con protecciones). Registro abierto de 13 a 17, no. Menores de 13, nunca.
+- Seguridad de encuentros: las **3 reglas de fuego** en `docs/SEGURIDAD.md`:
+  1. Todo arranca con 5 y nunca a solas.
+  2. Presencial solo en lugares aliados.
+  3. El primer presencial de cada organizador lo revisa una persona.
+  Sin verificación con DPI (decisión de Adrián: espanta a la gente).
 - Meta: tenerla lista para el primer taller de enero de 2027.
 
 ## Dónde vive todo
@@ -40,7 +46,20 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
   - QA: martes, jueves y sábado, 5:50 p. m.
   - Arquitecto: todos los días, 7:57 p. m. (domingo turno completo)
 
-## La app
+## Plataforma real (`web/`): estado al 20 oct 2026
+- **Stack:** Next.js 16 + Supabase (base, inicio de sesión, RLS) + Vercel. Mapa y pasos en `web/README.md`.
+- **En vivo:** portada, entrar (Google o enlace por correo), perfil 18+ con hasta 5 intereses, comunidades (explorar, crear, unirse, salir, invitar por WhatsApp, nacer con 5), `/privacidad` y `/condiciones`.
+- **PR fusionados:** #2 varios intereses, #3 quitar `perfiles.area`, #4 comunidades, #5 páginas legales, #6 seguridad, #7 entrar con Google.
+- **Migraciones aplicadas en Supabase:** inicial, varios_intereses, quitar_area, creador_es_miembro (tabla en `web/README.md`).
+- **Google:** proyecto de Google Cloud "NEXG", en la cuenta personal de Adrián. Pantalla de consentimiento "DORA", en producción, sin logo (con logo, Google pide revisar la app). Cliente OAuth "DORA web". Activo en Supabase.
+- **Correo:** el de Supabase gratis solo manda el enlace y pocos por hora. El código de 6 dígitos ya está construido pero apagado (`CORREO_TRAE_CODIGO` en `web/src/dominio/acceso.ts`) hasta tener SMTP propio (Resend + dominio). La plantilla espera en `web/supabase/plantillas/entrar.html`.
+- **Cómo se trabaja:**
+  - Claude crea una rama, la sube, y Adrián abre el PR con el enlace `.../pull/new/RAMA` y lo fusiona con el ✓ verde. Solo Adrián fusiona.
+  - El SQL de las migraciones lo corre Adrián (o el Claude de Chrome) en el SQL Editor **antes** de fusionar.
+  - Lo que se hace en los paneles de Supabase, Vercel y Google lo hace Adrián con el Claude de Chrome. Las claves y secretos solo los pega él.
+  - Ojo: el traductor de Chrome cambia textos y rompe paneles; está desactivado en Supabase y Vercel.
+
+## El prototipo (app en Claude)
 - Enlace: https://claude.ai/artifact/4NaBZifFS8SPQ9oojUrNyk
 - Pestañas: Para vos, Comunidades, botón +, Eventos y Biblioteca (DORA IA + 12 plantillas).
 - Datos que guarda:
@@ -81,6 +100,10 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
 - Para facturar necesita registrarse en la SAT.
 
 ## Siguiente paso
-1. Armar el post de lanzamiento "Una comunidad nace con 5. Faltás vos." con la identidad elegida.
-2. Pasar la presentación del programa de IA a la marca DORA.
-3. Prueba real: crear una comunidad o un evento y mandarlo a 4 o 5 personas.
+1. Probar "Continuar con Google" en el teléfono (con el mismo Gmail entra a la misma cuenta).
+2. Pantalla "Editar perfil": nombre, rol e intereses. Hoy el nombre de Adrián dice "Jose Corado" y no hay cómo cambiarlo desde la app.
+3. Prueba de 4 usuarios con `adriancorado957+1…+4@gmail.com`, en ventanas de incógnito, para ver nacer una comunidad. Pedir cada enlace desde su ventana y pegarlo ahí mismo. Después, SQL para borrarlos (Adrián lo revisa antes de correrlo).
+4. Eventos en la plataforma real, ya con las 3 reglas de fuego (lugares aliados, mínimo de 5, revisión del primer presencial).
+5. Antes de la beta (fin de noviembre): dominio propio, Resend, prender el código de 6 dígitos y pegar la plantilla.
+6. Antes de enero: cuentas de estudiante, revisión de privacidad y condiciones con un abogado, y un Supabase de pruebas aparte.
+7. Lo comercial sigue: el post "Una comunidad nace con 5. Faltás vos." y la presentación del programa de IA en marca DORA.
