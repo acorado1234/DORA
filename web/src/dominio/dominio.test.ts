@@ -12,6 +12,9 @@ import {
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
 } from './perfiles';
+import {
+  dominioDe, haceCuanto, limpiarEnlace, limpiarTexto, muroAbierto, TEXTO_PUBLICACION_MAX, validarPublicacion,
+} from './publicaciones';
 
 describe('comunidades', () => {
   it('una comunidad abierta nace al llegar a NACE miembros', () => {
@@ -176,5 +179,36 @@ describe('acceso', () => {
     expect(esCodigoValido('123456789')).toBe(false);
     expect(esCodigoValido('12a456')).toBe(false);
     expect(esCodigoValido(limpiarCodigo(null))).toBe(false);
+  });
+});
+
+describe('publicaciones', () => {
+  it('el muro se abre cuando la comunidad nace', () => {
+    expect(muroAbierto({ tipo: 'abierta', miembros: 4 })).toBe(false);
+    expect(muroAbierto({ tipo: 'abierta', miembros: 5 })).toBe(true);
+    expect(muroAbierto({ tipo: 'institucion', miembros: 1 })).toBe(true);
+  });
+  it('pide texto y respeta el máximo', () => {
+    expect(validarPublicacion({ texto: '   ', enlace: '' }).texto).toBeDefined();
+    expect(validarPublicacion({ texto: 'a'.repeat(TEXTO_PUBLICACION_MAX + 1), enlace: '' }).texto).toBeDefined();
+    expect(validarPublicacion({ texto: 'Hola, comunidad', enlace: '' })).toEqual({});
+    expect(limpiarTexto('  uno\n\n\n\ndos  ')).toBe('uno\n\ndos');
+  });
+  it('el enlace es opcional, se completa con https y se rechaza si no es un enlace', () => {
+    expect(limpiarEnlace('')).toBeNull();
+    expect(limpiarEnlace('youtube.com/watch?v=1')).toBe('https://youtube.com/watch?v=1');
+    expect(limpiarEnlace('http://ejemplo.com')).toBe('https://ejemplo.com');
+    expect(validarPublicacion({ texto: 'Mirá', enlace: 'no es un enlace' }).enlace).toBeDefined();
+    expect(validarPublicacion({ texto: 'Mirá', enlace: 'dora.gt/guia' })).toEqual({});
+    expect(dominioDe('https://www.youtube.com/watch?v=1')).toBe('youtube.com');
+  });
+  it('dice hace cuánto se publicó', () => {
+    const ahora = new Date('2026-10-20T15:00:00-06:00');
+    const antes = (min: number) => new Date(ahora.getTime() - min * 60_000);
+    expect(haceCuanto(antes(0.5), ahora)).toBe('ahora');
+    expect(haceCuanto(antes(5), ahora)).toBe('hace 5 min');
+    expect(haceCuanto(antes(180), ahora)).toBe('hace 3 h');
+    expect(haceCuanto(antes(30 * 60), ahora)).toBe('ayer');
+    expect(haceCuanto(new Date('2026-10-03T12:00:00-06:00'), ahora)).toBe('3 oct');
   });
 });
