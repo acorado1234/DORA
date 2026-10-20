@@ -5,9 +5,9 @@
  */
 import { nacio, type ComunidadParaReglas } from './comunidades';
 import { avisoEnEnlace, avisoEnTexto } from './contacto';
+import { esEnlaceValido, limpiarEnlace } from './enlaces';
 
 export const TEXTO_PUBLICACION_MAX = 1000;
-export const ENLACE_MAX = 500;
 
 export type DatosPublicacion = { texto: string; enlace: string };
 export type ErroresPublicacion = Partial<Record<keyof DatosPublicacion, string>>;
@@ -19,22 +19,6 @@ export function muroAbierto(c: ComunidadParaReglas): boolean {
 
 export function limpiarTexto(texto: string): string {
   return texto.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-}
-
-/** Acepta "dora.gt/algo" y lo vuelve "https://dora.gt/algo". Vacío = sin enlace. */
-export function limpiarEnlace(enlace: string): string | null {
-  const e = enlace.trim();
-  if (!e) return null;
-  return /^https?:\/\//i.test(e) ? e.replace(/^http:\/\//i, 'https://') : `https://${e}`;
-}
-
-function esEnlaceValido(enlace: string): boolean {
-  try {
-    const url = new URL(enlace);
-    return url.protocol === 'https:' && url.hostname.includes('.') && enlace.length <= ENLACE_MAX;
-  } catch {
-    return false;
-  }
 }
 
 export function validarPublicacion(d: DatosPublicacion): ErroresPublicacion {
@@ -53,15 +37,6 @@ export function validarPublicacion(d: DatosPublicacion): ErroresPublicacion {
     if (aviso) errores.enlace = aviso;
   }
   return errores;
-}
-
-/** El dominio de un enlace, para mostrarlo corto: "youtube.com". */
-export function dominioDe(enlace: string): string {
-  try {
-    return new URL(enlace).hostname.replace(/^www\./, '');
-  } catch {
-    return enlace;
-  }
 }
 
 const MINUTO = 60_000;

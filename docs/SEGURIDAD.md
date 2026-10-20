@@ -95,6 +95,8 @@ Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no 
 | Revisión del primer presencial (pide propósito; nadie más lo ve ni se inscribe hasta que un admin lo aprueba) | ✅ en la base (`revisar_evento`, `aprobar_evento`) · pantallas ⏳ |
 | Aquí nadie ve tu número: sin teléfonos ni enlaces a chats o grupos en muro y comunidades | ✅ en la app (`dominio/contacto.ts`) · ⏳ también en la base |
 | Ocultar publicaciones (quien crea la comunidad), reportar y límite por hora | ⏳ |
+| Pantallas de encuentros (crear, ver, "Voy", compartir) con las reglas de fuego | ✅ en la app · solo comunidades nacidas arman encuentros (⏳ también en la base) |
+| Quién va y el detalle del lugar visibles solo para inscritos | ⏳ hoy la lista de quién va la ve cualquier persona con sesión (nombre e inicial) |
 | Contacto de confianza, check-in y botón "algo anda mal" | ⏳ después de eventos |
 | Cuentas de estudiante | ⏳ antes del taller de enero |
 | `eventos.edad_minima` acepta 0–15 aunque hoy todo es 18+ | ⚠️ se ajusta al abrir cuentas de estudiante |

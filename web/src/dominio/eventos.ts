@@ -14,6 +14,8 @@
  */
 
 import { NACE } from './catalogos';
+import { avisoEnEnlace, avisoEnTexto } from './contacto';
+import { esEnlaceValido, limpiarEnlace } from './enlaces';
 
 /** Todo arranca con 5: ningún evento se crea con un mínimo menor (igual a la base). */
 export const MINIMO_EVENTO = NACE;
@@ -78,4 +80,136 @@ export function faltanParaDespegar(e: Pick<EventoParaReglas, 'minimo' | 'inscrit
 /** Lo más tarde que puede ser la decisión de un presencial que empieza a esta hora. */
 export function decisionMasTardePresencial(iniciaEn: Date): Date {
   return new Date(iniciaEn.getTime() - HORAS_DECISION_PRESENCIAL * 3_600_000);
+}
+
+// ===== crear un evento =====
+
+/** Un virtual decide si se hace estas horas antes de empezar. */
+export const HORAS_DECISION_VIRTUAL = 2;
+export const TITULO_EVENTO_MIN = 3;
+export const TITULO_EVENTO_MAX = 120;
+export const DESCRIPCION_EVENTO_MAX = 2000;
+export const PROPOSITO_MIN = 20;
+export const PROPOSITO_MAX = 500;
+export const MINIMO_EVENTO_MAX = 1000;
+export const DURACIONES = [
+  { minutos: 60, nombre: '1 hora' },
+  { minutos: 90, nombre: '1 h 30' },
+  { minutos: 120, nombre: '2 horas' },
+  { minutos: 180, nombre: '3 horas' },
+] as const;
+
+export type Modalidad = EventoParaReglas['modalidad'];
+
+/** "2 horas", "1 h 30"; si no es una de las duraciones de siempre, en minutos. */
+export function duracionLegible(minutos: number): string {
+  return DURACIONES.find((d) => d.minutos === minutos)?.nombre ?? `${minutos} min`;
+}
+
+export type DatosEvento = {
+  titulo: string;
+  descripcion: string;
+  modalidad: string;
+  fecha: string;       // AAAA-MM-DD, hora de Guatemala
+  hora: string;        // HH:MM
+  duracionMin: string;
+  minimo: string;
+  maximo: string;      // vacío = sin máximo
+  lugarId: string;     // presencial
+  detalleLugar: string; // presencial, opcional: "Salón 3"
+  enlace: string;      // virtual, opcional
+  proposito: string;   // solo el primer presencial
+};
+export type ErroresEvento = Partial<Record<keyof DatosEvento, string>>;
+
+/** Guatemala no cambia de horario: siempre UTC-6. */
+export function aFechaGuatemala(fecha: string, hora: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !/^\d{2}:\d{2}$/.test(hora)) return null;
+  const d = new Date(`${fecha}T${hora}:00-06:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** La hora de la decisión: 24 h antes en un presencial, 2 h antes en un virtual. */
+export function decisionPara(modalidad: Modalidad, iniciaEn: Date): Date {
+  return modalidad === 'presencial'
+    ? decisionMasTardePresencial(iniciaEn)
+    : new Date(iniciaEn.getTime() - HORAS_DECISION_VIRTUAL * 3_600_000);
+}
+
+function agregar(e: ErroresEvento, campo: keyof DatosEvento, aviso: string | null) {
+  if (aviso) e[campo] = aviso;
+}
+
+function aEntero(texto: string): number | null {
+  return /^\d+$/.test(texto.trim()) ? Number(texto.trim()) : null;
+}
+
+/**
+ * Revisa lo que escribió quien organiza. `pideProposito` es true en su primer presencial
+ * (la base lo deja esperando revisión y necesita saber por qué y para quién es).
+ */
+export function validarEvento(d: DatosEvento, opciones: { pideProposito: boolean; ahora?: Date }): ErroresEvento {
+  const ahora = opciones.ahora ?? new Date();
+  const e: ErroresEvento = {};
+  const titulo = d.titulo.replace(/\s+/g, ' ').trim();
+  if (titulo.length < TITULO_EVENTO_MIN) e.titulo = 'Ponele un nombre de al menos 3 letras.';
+  else if (titulo.length > TITULO_EVENTO_MAX) e.titulo = `Máximo ${TITULO_EVENTO_MAX} letras.`;
+  if (d.descripcion.trim().length > DESCRIPCION_EVENTO_MAX) e.descripcion = `Máximo ${DESCRIPCION_EVENTO_MAX} letras.`;
+  else agregar(e, 'descripcion', avisoEnTexto(d.descripcion));
+  agregar(e, 'titulo', e.titulo ? null : avisoEnTexto(titulo));
+
+  const modalidad = d.modalidad === 'presencial' || d.modalidad === 'virtual' ? d.modalidad : null;
+  if (!modalidad) e.modalidad = 'Elegí si es presencial o virtual.';
+
+  const inicia = aFechaGuatemala(d.fecha, d.hora);
+  if (!inicia) e.fecha = 'Elegí el día y la hora.';
+  else if (modalidad && decisionPara(modalidad, inicia) <= ahora) {
+    e.fecha = modalidad === 'presencial'
+      ? 'Un presencial se arma con más de un día de anticipación: así hay tiempo de llegar a 5.'
+      : 'Un virtual se arma con más de 2 horas de anticipación.';
+  }
+
+  if (!DURACIONES.some((x) => String(x.minutos) === d.duracionMin)) e.duracionMin = 'Elegí cuánto dura.';
+
+  const minimo = aEntero(d.minimo);
+  if (minimo === null || minimo < MINIMO_EVENTO) e.minimo = `El mínimo es ${MINIMO_EVENTO}: todo arranca con ${MINIMO_EVENTO}.`;
+  else if (minimo > MINIMO_EVENTO_MAX) e.minimo = `Máximo ${MINIMO_EVENTO_MAX}.`;
+  if (d.maximo.trim()) {
+    const maximo = aEntero(d.maximo);
+    if (maximo === null || (minimo !== null && maximo < minimo)) e.maximo = 'El cupo tiene que ser igual o mayor que el mínimo.';
+  }
+
+  if (modalidad === 'virtual') {
+    const enlace = limpiarEnlace(d.enlace);
+    if (enlace && !esEnlaceValido(enlace)) e.enlace = 'Ese enlace no se ve bien. Probá copiarlo otra vez.';
+    else if (enlace) agregar(e, 'enlace', avisoEnEnlace(enlace));
+  }
+
+  if (modalidad === 'presencial') {
+    if (!/^[0-9a-f-]{36}$/i.test(d.lugarId)) e.lugarId = 'Elegí un lugar del catálogo.';
+    if (d.detalleLugar.trim().length > 200) e.detalleLugar = 'Máximo 200 letras.';
+    const proposito = d.proposito.trim();
+    if (opciones.pideProposito && proposito.length < PROPOSITO_MIN) {
+      e.proposito = 'Contanos en una o dos frases por qué y para quién es (es tu primer presencial).';
+    } else if (proposito.length > PROPOSITO_MAX) e.proposito = `Máximo ${PROPOSITO_MAX} letras.`;
+  }
+  return e;
+}
+
+const FORMATO_FECHA = new Intl.DateTimeFormat('es-GT', {
+  weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Guatemala',
+});
+
+const FORMATO_HORA = new Intl.DateTimeFormat('es-GT', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Guatemala' });
+
+/** "10:00", en hora de Guatemala. */
+export function horaCorta(fecha: Date): string {
+  return FORMATO_HORA.format(fecha);
+}
+
+/** "sáb 25 oct · 10:00" */
+export function fechaCorta(fecha: Date): string {
+  const partes = Object.fromEntries(FORMATO_FECHA.formatToParts(fecha).map((p) => [p.type, p.value]));
+  const sinPunto = (t: string) => t.replace('.', '');
+  return `${sinPunto(partes.weekday)} ${partes.day} ${sinPunto(partes.month)} · ${partes.hour}:${partes.minute}`;
 }

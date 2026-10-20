@@ -7,15 +7,15 @@ import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, slugConCola, validarComunidad } from './comunidades';
 import {
-  aceptaInscripciones, decisionMasTardePresencial, estadoEvento, estaVivo, faltanParaDespegar, MINIMO_EVENTO, ultimaInscripcion, type EventoParaReglas,
+  aceptaInscripciones, aFechaGuatemala, decisionMasTardePresencial, decisionPara, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta,
+  MINIMO_EVENTO, ultimaInscripcion, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
 } from './perfiles';
 import { buscarChatEnEnlace, buscarContactoExpuesto } from './contacto';
-import {
-  dominioDe, haceCuanto, limpiarEnlace, limpiarTexto, muroAbierto, TEXTO_PUBLICACION_MAX, validarPublicacion,
-} from './publicaciones';
+import { dominioDe, limpiarEnlace } from './enlaces';
+import { haceCuanto, limpiarTexto, muroAbierto, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
 
 describe('comunidades', () => {
   it('una comunidad abierta nace al llegar a NACE miembros', () => {
@@ -238,5 +238,44 @@ describe('aquí nadie ve tu número', () => {
     expect(validarPublicacion({ texto: 'Mi Insta', enlace: 'instagram.com/doragt' })).toEqual({});
     expect(validarComunidad({ nombre: 'Catálogo Avon', area: 'arte', descripcion: 'Pedidos al 4123-4567', color: COLORES_COMUNIDAD[0] }).descripcion)
       .toMatch(/nadie ve tu número/);
+  });
+});
+
+describe('crear un evento', () => {
+  const ahora = new Date('2026-10-20T12:00:00-06:00');
+  const LUGAR = '11111111-1111-1111-1111-111111111111';
+  const base: DatosEvento = {
+    titulo: 'Práctica de guitarra', descripcion: '', modalidad: 'presencial', fecha: '2026-10-24', hora: '10:00',
+    duracionMin: '120', minimo: '5', maximo: '', lugarId: LUGAR, detalleLugar: '', enlace: '', proposito: '',
+  };
+  const validar = (d: Partial<DatosEvento>, pideProposito = false) => validarEvento({ ...base, ...d }, { pideProposito, ahora });
+
+  it('la hora es de Guatemala y la decisión es 24 h antes (presencial) o 2 h (virtual)', () => {
+    const inicia = aFechaGuatemala('2026-10-24', '10:00');
+    expect(inicia?.toISOString()).toBe('2026-10-24T16:00:00.000Z');
+    expect(decisionPara('presencial', inicia!).toISOString()).toBe('2026-10-23T16:00:00.000Z');
+    expect(decisionPara('virtual', inicia!).toISOString()).toBe('2026-10-24T14:00:00.000Z');
+    expect(fechaCorta(inicia!)).toBe('sáb 24 oct · 10:00');
+  });
+  it('un evento bien armado pasa', () => {
+    expect(validar({})).toEqual({});
+    expect(validar({ modalidad: 'virtual', lugarId: '', enlace: 'meet.google.com/abc-defg-hij' })).toEqual({});
+  });
+  it('todo arranca con 5 y el cupo no puede ser menor que el mínimo', () => {
+    expect(validar({ minimo: '3' }).minimo).toMatch(/5/);
+    expect(validar({ minimo: '8', maximo: '6' }).maximo).toBeDefined();
+  });
+  it('un presencial necesita lugar del catálogo y más de un día de anticipación', () => {
+    expect(validar({ lugarId: '' }).lugarId).toBeDefined();
+    expect(validar({ fecha: '2026-10-21', hora: '09:00' }).fecha).toMatch(/más de un día/);
+    expect(validar({ modalidad: 'virtual', lugarId: '', fecha: '2026-10-21', hora: '09:00' })).toEqual({});
+  });
+  it('el primer presencial pide propósito', () => {
+    expect(validar({}, true).proposito).toBeDefined();
+    expect(validar({ proposito: 'Practicar en grupo, para quienes están empezando' }, true)).toEqual({});
+  });
+  it('aquí nadie ve tu número, tampoco en un evento', () => {
+    expect(validar({ descripcion: 'info al 5555-1234' }).descripcion).toMatch(/nadie ve tu número/);
+    expect(validar({ modalidad: 'virtual', lugarId: '', enlace: 'chat.whatsapp.com/abc' }).enlace).toMatch(/grupo de chat/);
   });
 });

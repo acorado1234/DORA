@@ -1,0 +1,129 @@
+/**
+ * PÁGINA DE UN ENCUENTRO: cuándo y dónde, si ya se hace, quién va, "Voy" / "Ya no voy"
+ * y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
+ * (a quien organiza y a inscritos, cuando llegó al mínimo).
+ */
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
+import { BotonCompartir, BotonVoy, BotonYaNoVoy } from '@/componentes/eventos/BotonesEvento';
+import { dondeEs, EstadoDelEvento, ProgresoEvento } from '@/componentes/eventos/PiezasEvento';
+import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { obtenerComunidadPorId } from '@/datos/comunidades';
+import { direccionPublica } from '@/datos/direccion';
+import { asistentesDe, enlaceDe, obtenerEvento, obtenerLugar, type Evento, type Lugar } from '@/datos/eventos';
+import { exigirPerfil } from '@/datos/sesion';
+import { leerConfigSupabase } from '@/datos/supabase/config';
+import { dominioDe } from '@/dominio/enlaces';
+import { aceptaInscripciones, duracionLegible, faltanParaDespegar, fechaCorta, horaCorta, terminaEn } from '@/dominio/eventos';
+import { iniciales } from '@/dominio/perfiles';
+import com from '@/componentes/comunidades/comunidades.module.css';
+import estilos from '@/componentes/eventos/eventos.module.css';
+import ui from '@/componentes/ui/ui.module.css';
+
+export const metadata: Metadata = { title: 'Encuentro' };
+
+/** El texto para WhatsApp: corto, con lo que falta y el enlace que trae de vuelta a DORA. */
+function textoParaCompartir(e: Evento, lugar: Lugar | null, url: string): string {
+  const faltan = faltanParaDespegar(e);
+  const meta = faltan > 0 ? `Se hace si llegamos a ${e.minimo}: faltan ${faltan}.` : '¡Ya se hace!';
+  return `${e.titulo} · ${fechaCorta(e.iniciaEn)} · ${dondeEs(e, lugar)}. ${meta} ¿Vas? ${url}`;
+}
+
+function IconoReloj() {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>;
+}
+function IconoLugar() {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>;
+}
+
+async function Detalle({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const { perfil } = await exigirPerfil();
+  const evento = await obtenerEvento(id);
+  if (!evento) notFound();
+
+  const [asistentes, lugar, enlace, url, comunidad] = await Promise.all([
+    asistentesDe(evento.id),
+    evento.lugarId ? obtenerLugar(evento.lugarId) : Promise.resolve(null),
+    evento.modalidad === 'virtual' ? enlaceDe(evento.id) : Promise.resolve(null),
+    direccionPublica(`/eventos/${evento.id}`),
+    evento.comunidadId ? obtenerComunidadPorId(evento.comunidadId) : Promise.resolve(null),
+  ]);
+  const voy = asistentes.some((a) => a.perfilId === perfil.id);
+  const organizo = evento.organizadorId === perfil.id;
+  const publicado = evento.revision === 'no_requiere' || evento.revision === 'aprobada';
+  const puedeApuntarse = publicado && !voy && aceptaInscripciones(evento);
+
+  return (
+    <>
+      <section className={`${ui.tarjeta} ${estilos.portada}`}>
+        <p className={estilos.cuando}>{fechaCorta(evento.iniciaEn)}</p>
+        <h1 className={estilos.nombre}>{evento.titulo}</h1>
+        <EstadoDelEvento evento={evento} />
+
+        <div className={estilos.datos}>
+          <p className={estilos.dato}><IconoReloj /><span>De {horaCorta(evento.iniciaEn)} a {horaCorta(terminaEn(evento))}<small>Dura {duracionLegible(evento.duracionMin)}</small></span></p>
+          <p className={estilos.dato}>
+            <IconoLugar />
+            <span>
+              {dondeEs(evento, lugar)}
+              {lugar && <small>{lugar.direccion}{evento.detalleLugar ? ` · ${evento.detalleLugar}` : ''}{lugar.seConsume ? ' · aquí se consume algo' : ''}</small>}
+              {enlace && <small><a href={enlace} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--acento)' }}>Entrar a la reunión ({dominioDe(enlace)})</a></small>}
+            </span>
+          </p>
+        </div>
+
+        {evento.descripcion && <p className={estilos.descripcion}>{evento.descripcion}</p>}
+
+        {organizo && evento.revision === 'pendiente' && (
+          <p className={estilos.aviso}>Es tu primer encuentro en persona: una persona de DORA lo está revisando. Cuando lo aprobemos, se publica y te podés apuntar.</p>
+        )}
+        {organizo && evento.revision === 'rechazada' && (
+          <p className={estilos.aviso}>Este encuentro no se publicó. Si tenés dudas, escribinos desde tu perfil.</p>
+        )}
+
+        {publicado && <ProgresoEvento evento={evento} />}
+
+        <div className={estilos.acciones}>
+          {puedeApuntarse && <BotonVoy eventoId={evento.id} />}
+          {voy && <BotonYaNoVoy eventoId={evento.id} />}
+          {publicado && <BotonCompartir texto={textoParaCompartir(evento, lugar, url)} />}
+        </div>
+      </section>
+
+      {publicado && (
+        <section className={com.seccion}>
+          <h2 className={com.seccionTitulo}>Quiénes van</h2>
+          {asistentes.length === 0 ? (
+            <p className={ui.nota}>Todavía nadie. Sé la primera persona.</p>
+          ) : (
+            <ul className={com.caras} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+              {asistentes.map((a) => (
+                <li key={a.perfilId} className={com.cara}>
+                  <b aria-hidden="true">{iniciales(a.nombre)}</b>
+                  <span>{a.perfilId === perfil.id ? 'Vos' : a.nombre.split(' ')[0]}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {comunidad && (
+        <Link className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}`}>Ir a {comunidad.nombre}</Link>
+      )}
+    </>
+  );
+}
+
+export default function PaginaEncuentro({ params }: { params: Promise<{ id: string }> }) {
+  if (!leerConfigSupabase()) return <AvisoSinConfig />;
+  return (
+    <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 420 }} />}>
+      <Detalle params={params} />
+    </Suspense>
+  );
+}
