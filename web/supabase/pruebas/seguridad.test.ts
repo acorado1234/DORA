@@ -226,8 +226,8 @@ describe('reglas de fuego en eventos', () => {
     await expect(como('ana', presencial, ['Guitarra', enHoras(96), enHoras(47), 5, cerrado, PROPOSITO])).rejects.toThrow(/lugar del catálogo/);
   });
 
-  it('un presencial cierra la inscripción al menos 48 h antes', async () => {
-    await expect(como('ana', presencial, ['Guitarra', enHoras(72), enHoras(48), 5, cafe, PROPOSITO])).rejects.toThrow(/eventos_presencial_cierra_48h/);
+  it('un presencial decide si se hace al menos 24 h antes', async () => {
+    await expect(como('ana', presencial, ['Guitarra', enHoras(40), enHoras(20), 5, cafe, PROPOSITO])).rejects.toThrow(/eventos_presencial_decide_24h/);
   });
 
   it('el primer presencial pide propósito y queda esperando revisión', async () => {
@@ -261,6 +261,36 @@ describe('reglas de fuego en eventos', () => {
   it('quien organiza no puede mover su evento a un lugar fuera del catálogo', async () => {
     const [{ id: cerrado }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Cerrado'`);
     await expect(como('ana', 'update eventos set lugar_id = $1 where id = $2', [cerrado, primero])).rejects.toThrow(/lugar del catálogo/);
+  });
+
+  /** Crea un evento de Ana con cupo para 8 y le pone `cupos` inscritos (todos de Beto). */
+  async function eventoConInscritos(modalidad: 'presencial' | 'virtual', cupos: number) {
+    const [e] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, maximo, lugar_id)
+      values ('Tardíos', $1, $2, $3, 5, 8, $4) returning id`, [modalidad, enHoras(48), enHoras(20), modalidad === 'presencial' ? cafe : null]);
+    await como('beto', 'insert into inscripciones (evento_id, cupos) values ($1, $2)', [e.id, cupos]);
+    return e.id;
+  }
+  const moverHoras = (id: string, inicia: number, cierra: number) =>
+    como('ana', 'update eventos set inicia_en = $1, cierra_en = $2 where id = $3', [enHoras(inicia), enHoras(cierra), id]);
+
+  it('si ya llegó a su mínimo, se suma gente después de la decisión, hasta 1 h antes', async () => {
+    const id = await eventoConInscritos('presencial', 5);
+    await moverHoras(id, 3, -22);
+    await como('caro', 'insert into inscripciones (evento_id) values ($1)', [id]);
+    await moverHoras(id, 0.5, -24);
+    await expect(como('dani', 'insert into inscripciones (evento_id) values ($1)', [id])).rejects.toThrow(/ya cerró/);
+  });
+
+  it('si no llegó a su mínimo, después de la decisión no entra nadie', async () => {
+    const id = await eventoConInscritos('presencial', 2);
+    await moverHoras(id, 3, -22);
+    await expect(como('caro', 'insert into inscripciones (evento_id) values ($1)', [id])).rejects.toThrow(/no llegó a su mínimo/);
+  });
+
+  it('en un virtual que ya llegó, los tardíos entran hasta que empieza', async () => {
+    const id = await eventoConInscritos('virtual', 5);
+    await moverHoras(id, 0.5, -1);
+    await como('caro', 'insert into inscripciones (evento_id) values ($1)', [id]);
   });
 });
 

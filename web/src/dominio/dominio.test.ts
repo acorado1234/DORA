@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { NACE } from './catalogos';
 import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, slugConCola, validarComunidad } from './comunidades';
-import { aceptaInscripciones, cierreMasTardePresencial, estadoEvento, estaVivo, faltanParaDespegar, MINIMO_EVENTO, type EventoParaReglas } from './eventos';
+import {
+  aceptaInscripciones, decisionMasTardePresencial, estadoEvento, estaVivo, faltanParaDespegar, MINIMO_EVENTO, ultimaInscripcion, type EventoParaReglas,
+} from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
 } from './perfiles';
@@ -58,6 +60,7 @@ describe('eventos', () => {
   const ahora = new Date('2026-10-19T12:00:00-06:00');
   const hora = 3_600_000;
   const base: EventoParaReglas = {
+    modalidad: 'presencial',
     iniciaEn: new Date(ahora.getTime() + 48 * hora),
     duracionMin: 60,
     cierraEn: new Date(ahora.getTime() + 24 * hora),
@@ -90,16 +93,24 @@ describe('eventos', () => {
   it('cancelado gana siempre', () => {
     expect(estadoEvento({ ...base, inscritos: 8, cancelado: true }, ahora)).toBe('cancelado');
   });
-  it('acepta inscripciones solo vivo y antes del cierre', () => {
+  it('antes de la decisión acepta inscripciones mientras haya cupo', () => {
     expect(aceptaInscripciones({ ...base, inscritos: 2 }, ahora)).toBe(true);
     expect(aceptaInscripciones({ ...base, inscritos: 10 }, ahora)).toBe(false);
-    expect(aceptaInscripciones({ ...base, inscritos: 6 }, new Date(base.cierraEn.getTime() + 1))).toBe(false);
     expect(estaVivo('lleno')).toBe(true);
     expect(estaVivo('apagado')).toBe(false);
   });
-  it('reglas de fuego: mínimo de 5 y presencial cierra 48 h antes', () => {
+  it('después de la decisión: tardíos solo si llegó al mínimo, hasta 1 h antes en presencial', () => {
+    const despuesDeDecidir = new Date(base.cierraEn.getTime() + 1);
+    expect(aceptaInscripciones({ ...base, inscritos: 3 }, despuesDeDecidir)).toBe(false);
+    expect(aceptaInscripciones({ ...base, inscritos: 7 }, despuesDeDecidir)).toBe(true);
+    const mediaHoraAntes = new Date(base.iniciaEn.getTime() - 30 * 60_000);
+    expect(aceptaInscripciones({ ...base, inscritos: 7 }, mediaHoraAntes)).toBe(false);
+    expect(aceptaInscripciones({ ...base, modalidad: 'virtual', inscritos: 7 }, mediaHoraAntes)).toBe(true);
+    expect(ultimaInscripcion(base)).toEqual(new Date(base.iniciaEn.getTime() - hora));
+  });
+  it('reglas de fuego: mínimo de 5 y presencial decide 24 h antes', () => {
     expect(MINIMO_EVENTO).toBe(NACE);
-    expect(cierreMasTardePresencial(new Date('2026-11-20T18:00:00-06:00'))).toEqual(new Date('2026-11-18T18:00:00-06:00'));
+    expect(decisionMasTardePresencial(new Date('2026-11-20T18:00:00-06:00'))).toEqual(new Date('2026-11-19T18:00:00-06:00'));
   });
 });
 
