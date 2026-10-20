@@ -1,14 +1,16 @@
 'use server';
 /**
- * COMUNIDADES (acciones): crear, unirse y salir. Validan con dominio/ y escriben vía datos/.
+ * COMUNIDADES (acciones): crear, unirse, salir y publicar en el muro. Validan con dominio/ y escriben vía datos/.
  * La base vuelve a revisar todo con RLS: aunque alguien llame estas acciones a mano,
  * no puede unir a otra persona ni crear comunidades con sello Oficial.
  */
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { crearComunidad, salir, unirme } from '@/datos/comunidades';
+import { crearComunidad, obtenerComunidad, salir, unirme } from '@/datos/comunidades';
+import { publicarEnMuro } from '@/datos/publicaciones';
 import { exigirPerfil, exigirUsuario } from '@/datos/sesion';
 import { validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
+import { muroAbierto, validarPublicacion, type DatosPublicacion, type ErroresPublicacion } from '@/dominio/publicaciones';
 
 export type EstadoCrear = { errores: ErroresComunidad; datos?: DatosComunidad; general?: string };
 
@@ -48,4 +50,26 @@ export async function salirAccion(formulario: FormData): Promise<void> {
   const usuario = await exigirUsuario();
   await salir(idDelFormulario(formulario), usuario.id);
   refresh();
+}
+
+export type EstadoPublicar = { errores: ErroresPublicacion; datos?: DatosPublicacion; general?: string };
+
+/** Publica en el muro. Si algo falla, devuelve lo escrito para que no se pierda. */
+export async function publicarAccion(_previo: EstadoPublicar, formulario: FormData): Promise<EstadoPublicar> {
+  await exigirPerfil();
+  const datos: DatosPublicacion = { texto: String(formulario.get('texto') ?? ''), enlace: String(formulario.get('enlace') ?? '') };
+  const errores = validarPublicacion(datos);
+  if (Object.keys(errores).length > 0) return { errores, datos };
+
+  const comunidad = await obtenerComunidad(String(formulario.get('slug') ?? ''));
+  if (!comunidad || !muroAbierto(comunidad)) {
+    return { errores: {}, datos, general: 'El muro se abre cuando la comunidad nace.' };
+  }
+  try {
+    await publicarEnMuro(comunidad.id, datos);
+  } catch {
+    return { errores: {}, datos, general: 'No pudimos publicar. ¿Seguís siendo parte de la comunidad? Probá otra vez.' };
+  }
+  refresh();
+  return { errores: {} };
 }
