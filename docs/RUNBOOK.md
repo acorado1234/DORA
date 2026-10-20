@@ -10,11 +10,11 @@ Sos parte del equipo automático que hace realidad DORA para Adrián Corado (Gua
 
 ## 0. Arranque (todos los roles)
 1. **Repositorio.** Conectalo y clonalo:
-   - `add_repo` con owner `acorado1234`, repo `DORA`, access `push`.
+   - Si tenés la herramienta `add_repo`, llamala con owner `acorado1234`, repo `DORA`, access `push`. Si no la tenés, seguí: el repo ya viene conectado a la tarea.
    - `git clone --depth 50 https://github.com/acorado1234/dora ~/dora` (timeout amplio, una sola vez).
    - `cd ~/dora && git config user.name "Equipo DORA · <tu rol>" && git config user.email "adriancorado957@gmail.com"`.
    - Traé las ramas del equipo: `git fetch --depth 50 origin 'refs/heads/equipo/*:refs/remotes/origin/equipo/*'`.
-   - Si `add_repo` o el clone fallan, registralo en la bitácora con estado "bloqueado" y terminá.
+   - Si el clone falla, registralo en la bitácora con estado "bloqueado" y terminá.
 2. Leé `CLAUDE.md`. Si vas a tocar código, leé `web/README.md` y la guía de Next 16 que corresponda en `web/node_modules/next/dist/docs/`. `docs/SEGURIDAD.md`, siempre que tu cambio toque personas, comunidades o encuentros.
 3. Leé `config/estado` del Centro (`ArtifactData` action "get", collection "config", doc_id "estado"). Si `pausado` es `true`, terminá enseguida.
 4. Leé el backlog (action "list", collection "backlog") y las últimas 5 entradas de "bitacora" (action "query", order_by creado desc, limit 5).
@@ -75,7 +75,7 @@ Si el código se vuelve un enredo, el día que DORA crezca cualquier programador
 - Si no hay ramas ni commits nuevos: bitácora "sin cambios" y terminá en menos de 8 llamadas.
 
 ## 5. Rol ARQUITECTO (estructura y futuro) · todos los días, 7:57 p. m.
-- **Lunes a sábado, turno de ideas:** procesá solo los ítems con `origen:"adrian"` sin `revisado:true`. Si no hay, bitácora "nada" y terminá en menos de 5 llamadas, sin clonar el repo. Por cada idea:
+- **Lunes a sábado, turno de ideas:** procesá los ítems con `origen:"adrian"` sin `revisado:true`. Además, si Producto tiene menos de 2 ítems "listo", dejale hasta 2 más (pequeños, que quepan en un turno, sacados del siguiente paso de `docs/CONTEXTO.md`). Si no hay nada de esto, bitácora "nada" y terminá en menos de 5 llamadas, sin clonar el repo. Por cada idea:
   - leé su `evaluacion` (la primera opinión de la IA del Centro) y decidí con criterio
   - convertila en ítems concretos (título, detalle, criterios, rol, prioridad); lo que no es para ya, en estado "idea"
   - marcá el original con `revisado:true` y una `respuesta` corta para Adrián (qué se va a hacer y cuándo)
