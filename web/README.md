@@ -73,7 +73,8 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261019190000_inicial.sql` | ✅ aplicada (19 oct 2026) |
 | `20261019230000_varios_intereses.sql` | ✅ aplicada (19 oct 2026) · código en vivo desde el PR #2 |
 | `20261020020000_quitar_area.sql` | ✅ aplicada (19 oct 2026) · PR #3. Issue #1 cerrado |
-| `20261020030000_creador_es_miembro.sql` | ⏳ correr en SQL Editor y fusionar el PR de comunidades. Solo agrega: es segura en vivo |
+| `20261020030000_creador_es_miembro.sql` | ✅ aplicada (20 oct 2026) · PR de comunidades |
+| `20261020160000_reglas_de_fuego_eventos.sql` | ⏳ correr en SQL Editor y fusionar el PR de reglas de fuego. Solo agrega: es segura en vivo |
 
 ## Cambiar la base de datos
 

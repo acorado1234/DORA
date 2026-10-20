@@ -150,14 +150,16 @@ describe('instituciones y eventos para estudiantes', () => {
   it('solo quien gestiona una institución verificada publica para estudiantes', async () => {
     const [c] = await como<{ id: string }>('caro', `insert into comunidades (slug, nombre, tipo, subtipo) values ('liceo-prueba', 'Liceo de Prueba', 'institucion', 'Colegio') returning id`);
     colegio = c.id;
-    const evento = `insert into eventos (comunidad_id, titulo, modalidad, publico, inicia_en, cierra_en, minimo) values ($1, 'Feria de ciencias', 'presencial', 'estudiantes', $2, $3, 5)`;
-    await expect(como('caro', evento, [colegio, enHoras(72), enHoras(48)])).rejects.toThrow(/row-level security/);
+    const [lugar] = await como<{ id: string }>('admin', `insert into lugares_aliados (nombre, tipo, direccion, comunidad_id) values ('Liceo de Prueba', 'institucion', 'Zona 1, Guatemala', $1) returning id`, [colegio]);
+    const evento = `insert into eventos (comunidad_id, titulo, modalidad, publico, inicia_en, cierra_en, minimo, lugar_id, proposito) values ($1, 'Feria de ciencias', 'presencial', 'estudiantes', $2, $3, 5, $4, 'Feria anual para que los alumnos muestren sus proyectos')`;
+    const params = [colegio, enHoras(96), enHoras(47), lugar.id];
+    await expect(como('caro', evento, params)).rejects.toThrow(/row-level security/);
 
     const [v] = await como<{ id: string }>('caro', `insert into verificaciones (comunidad_id, cargo, contacto) values ($1, 'Directora', 'direccion@liceo.edu.gt') returning id`, [colegio]);
     await expect(como('ana', 'select aprobar_verificacion($1)', [v.id])).rejects.toThrow(/Solo un admin/);
     await como('admin', 'select aprobar_verificacion($1)', [v.id]);
 
-    await como('caro', evento, [colegio, enHoras(72), enHoras(48)]);
+    await como('caro', evento, params);
     const [{ verificada }] = await como<{ verificada: boolean }>('ana', 'select verificada from comunidades where id = $1', [colegio]);
     expect(verificada).toBe(true);
   });
@@ -172,11 +174,11 @@ describe('inscripciones y enlace privado', () => {
   let evento: string;
 
   it('respeta el máximo de cupos', async () => {
-    const [e] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, maximo) values ('Taller de guitarra', 'virtual', $1, $2, 2, 3) returning id`, [enHoras(72), enHoras(48)]);
+    const [e] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, maximo) values ('Taller de guitarra', 'virtual', $1, $2, 5, 6) returning id`, [enHoras(72), enHoras(48)]);
     evento = e.id;
     await como('ana', `insert into eventos_enlaces (evento_id, url) values ($1, 'https://meet.example.com/dora')`, [evento]);
-    await como('beto', 'insert into inscripciones (evento_id, cupos) values ($1, 2)', [evento]);
-    await expect(como('caro', 'insert into inscripciones (evento_id, cupos) values ($1, 2)', [evento])).rejects.toThrow(/cupos/);
+    await como('beto', 'insert into inscripciones (evento_id, cupos) values ($1, 4)', [evento]);
+    await expect(como('caro', 'insert into inscripciones (evento_id, cupos) values ($1, 3)', [evento])).rejects.toThrow(/cupos/);
   });
 
   it('el enlace aparece solo para inscritos cuando el evento despegó', async () => {
@@ -186,8 +188,77 @@ describe('inscripciones y enlace privado', () => {
   });
 
   it('no se inscribe nadie después del cierre', async () => {
-    const [e] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo) values ('Cerrado', 'presencial', $1, $2, 1) returning id`, [enHoras(-1), enHoras(-2)]);
+    const [e] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo) values ('Cerrado', 'virtual', $1, $2, 5) returning id`, [enHoras(-1), enHoras(-2)]);
     await expect(como('beto', 'insert into inscripciones (evento_id) values ($1)', [e.id])).rejects.toThrow(/cerró/);
+  });
+});
+
+describe('reglas de fuego en eventos', () => {
+  let cafe: string;
+  let primero: string;
+  const presencial = `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id, proposito)
+    values ($1, 'presencial', $2, $3, $4, $5, $6) returning id, revision`;
+  const PROPOSITO = 'Practicar guitarra en grupo, para gente que está empezando';
+
+  it('solo un admin agrega lugares aliados', async () => {
+    await expect(
+      como('ana', `insert into lugares_aliados (nombre, tipo, direccion) values ('Mi casa', 'otro', 'Mi casa, zona 5')`),
+    ).rejects.toThrow(/row-level security/);
+    const [c] = await como<{ id: string }>('admin', `insert into lugares_aliados (nombre, tipo, direccion, zona) values ('Café Aliado', 'cafe', '6a avenida 10-20', 'Zona 10') returning id`);
+    cafe = c.id;
+    await como('admin', `insert into lugares_aliados (nombre, tipo, direccion, activo) values ('Cerrado', 'cafe', 'Calle cerrada 1', false)`);
+    expect(await como('ana', 'select nombre from lugares_aliados order by nombre')).toEqual([{ nombre: 'Café Aliado' }, { nombre: 'Liceo de Prueba' }]);
+  });
+
+  it('todo arranca con 5: no hay eventos con mínimo menor', async () => {
+    await expect(
+      como('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo) values ('A solas', 'virtual', $1, $2, 1)`, [enHoras(72), enHoras(48)]),
+    ).rejects.toThrow(/eventos_minimo_nace/);
+  });
+
+  it('presencial solo en un lugar aliado activo, nunca una dirección suelta', async () => {
+    await expect(
+      como('ana', `insert into eventos (titulo, modalidad, lugar, inicia_en, cierra_en, minimo, proposito) values ('En mi casa', 'presencial', 'Te mando la ubicación', $1, $2, 5, $3)`, [enHoras(96), enHoras(47), PROPOSITO]),
+    ).rejects.toThrow(/lugar aliado/);
+    const [{ id: cerrado }] = await como<{ id: string }>('admin', `select id from lugares_aliados where nombre = 'Cerrado'`);
+    await expect(como('ana', presencial, ['Guitarra', enHoras(96), enHoras(47), 5, cerrado, PROPOSITO])).rejects.toThrow(/lugar aliado/);
+  });
+
+  it('un presencial cierra la inscripción al menos 48 h antes', async () => {
+    await expect(como('ana', presencial, ['Guitarra', enHoras(72), enHoras(48), 5, cafe, PROPOSITO])).rejects.toThrow(/eventos_presencial_cierra_48h/);
+  });
+
+  it('el primer presencial pide propósito y queda esperando revisión', async () => {
+    await expect(como('ana', presencial, ['Guitarra', enHoras(96), enHoras(47), 5, cafe, null])).rejects.toThrow(/por qué y para quién/);
+    const [e] = await como<{ id: string; revision: string }>('ana', presencial, ['Guitarra', enHoras(96), enHoras(47), 5, cafe, PROPOSITO]);
+    primero = e.id;
+    expect(e.revision).toBe('pendiente');
+  });
+
+  it('mientras espera, solo lo ven quien organiza y el admin, y nadie se inscribe', async () => {
+    expect(await como('beto', 'select id from eventos where id = $1', [primero])).toHaveLength(0);
+    expect(await como('ana', 'select id from eventos where id = $1', [primero])).toHaveLength(1);
+    expect(await como('admin', 'select id from eventos where id = $1', [primero])).toHaveLength(1);
+    await expect(como('beto', 'insert into inscripciones (evento_id) values ($1)', [primero])).rejects.toThrow(/todavía no está publicado/);
+  });
+
+  it('nadie se aprueba solo', async () => {
+    await expect(como('ana', 'select aprobar_evento($1)', [primero])).rejects.toThrow(/Solo un admin/);
+    await expect(como('ana', `update eventos set revision = 'aprobada' where id = $1`, [primero])).rejects.toThrow(/permission denied/);
+  });
+
+  it('el admin lo aprueba: se publica y los siguientes ya no esperan', async () => {
+    await como('admin', 'select aprobar_evento($1)', [primero]);
+    expect(await como('beto', 'select id from eventos_resumen where id = $1', [primero])).toHaveLength(1);
+    await como('beto', 'insert into inscripciones (evento_id) values ($1)', [primero]);
+    const [segundo] = await como<{ revision: string }>('ana', presencial, ['Guitarra 2', enHoras(120), enHoras(71), 5, cafe, null]);
+    expect(segundo.revision).toBe('no_requiere');
+    await expect(como('admin', 'select aprobar_evento($1)', [primero])).rejects.toThrow(/no está esperando/);
+  });
+
+  it('quien organiza no puede mover su evento a un lugar que no es aliado', async () => {
+    const [{ id: cerrado }] = await como<{ id: string }>('admin', `select id from lugares_aliados where nombre = 'Cerrado'`);
+    await expect(como('ana', 'update eventos set lugar_id = $1 where id = $2', [cerrado, primero])).rejects.toThrow(/lugar aliado/);
   });
 });
 

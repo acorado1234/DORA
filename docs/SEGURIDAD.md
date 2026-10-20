@@ -71,9 +71,9 @@ Lo malo casi siempre pasa cuando se juntan tres cosas: **a solas**, en un **luga
 | Comunidades nacen con 5 | ✅ en la base |
 | Enlace de evento solo para inscritos | ✅ en la base (`puede_ver_enlace`) |
 | Sin mensajes privados | ✅ (no existen) |
-| Mínimo de 5 en eventos y cancelación automática a las 48 h | ⏳ con la función de eventos |
-| Catálogo de lugares aliados (`eventos.lugar` hoy es texto libre → pasa a `lugar_id`) | ⏳ con la función de eventos |
-| Revisión del primer presencial | ⏳ con la función de eventos |
+| Mínimo de 5 en eventos y cierre 48 h antes en presenciales (sin mínimo, se apaga solo) | ✅ en la base (`eventos_minimo_nace`, `eventos_presencial_cierra_48h`) |
+| Catálogo de lugares aliados (`lugares_aliados`; un presencial exige `lugar_id` activo) | ✅ en la base · solo un admin agrega lugares |
+| Revisión del primer presencial (pide propósito; nadie más lo ve ni se inscribe hasta que un admin lo aprueba) | ✅ en la base (`revisar_evento`, `aprobar_evento`) · pantallas ⏳ |
 | Contacto de confianza, check-in y botón "algo anda mal" | ⏳ después de eventos |
 | Cuentas de estudiante | ⏳ antes del taller de enero |
 | `eventos.edad_minima` acepta 0–15 aunque hoy todo es 18+ | ⚠️ se ajusta al abrir cuentas de estudiante |

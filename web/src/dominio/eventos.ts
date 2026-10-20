@@ -8,7 +8,18 @@
  *   apagado    → cerró la inscripción (o terminó) sin llegar al mínimo
  *   realizado  → terminó habiendo llegado al mínimo
  *   cancelado  → lo canceló quien organiza
+ *
+ * Las reglas de fuego (docs/SEGURIDAD.md) también las cumple la base:
+ * migración 20261020160000_reglas_de_fuego_eventos.sql.
  */
+
+import { NACE } from './catalogos';
+
+/** Todo arranca con 5: ningún evento se crea con un mínimo menor (igual a la base). */
+export const MINIMO_EVENTO = NACE;
+
+/** Un presencial cierra la inscripción al menos estas horas antes de empezar. Si no llegó al mínimo, se apaga solo. */
+export const HORAS_CIERRE_PRESENCIAL = 48;
 
 export type EstadoEvento = 'despegando' | 'confirmado' | 'lleno' | 'apagado' | 'realizado' | 'cancelado';
 
@@ -50,4 +61,9 @@ export function aceptaInscripciones(e: EventoParaReglas, ahora: Date = new Date(
 /** Cuántos faltan para llegar al mínimo (0 si ya llegó). */
 export function faltanParaDespegar(e: Pick<EventoParaReglas, 'minimo' | 'inscritos'>): number {
   return Math.max(0, e.minimo - e.inscritos);
+}
+
+/** Lo más tarde que puede cerrar la inscripción de un presencial que empieza a esta hora. */
+export function cierreMasTardePresencial(iniciaEn: Date): Date {
+  return new Date(iniciaEn.getTime() - HORAS_CIERRE_PRESENCIAL * 3_600_000);
 }
