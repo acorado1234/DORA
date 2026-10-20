@@ -4,6 +4,7 @@
  * La misma regla vive en la base (vista comunidades_resumen) para que nadie la salte.
  */
 import { buscarArea, COLORES_COMUNIDAD, NACE } from './catalogos';
+import { avisoEnTexto } from './contacto';
 
 export type TipoComunidad = 'institucion' | 'abierta';
 
@@ -36,13 +37,19 @@ export const DESCRIPCION_MAX = 600;
 export type DatosComunidad = { nombre: string; area: string; descripcion: string; color: string };
 export type ErroresComunidad = Partial<Record<keyof DatosComunidad, string>>;
 
+function agregarAviso(errores: ErroresComunidad, campo: keyof DatosComunidad, aviso: string | null) {
+  if (aviso) errores[campo] = aviso;
+}
+
 export function validarComunidad(d: DatosComunidad): ErroresComunidad {
   const errores: ErroresComunidad = {};
   const nombre = d.nombre.replace(/\s+/g, ' ').trim();
   if (nombre.length < NOMBRE_COMUNIDAD_MIN) errores.nombre = 'Ponele un nombre de al menos 3 letras.';
   else if (nombre.length > NOMBRE_COMUNIDAD_MAX) errores.nombre = `Máximo ${NOMBRE_COMUNIDAD_MAX} letras.`;
+  else agregarAviso(errores, 'nombre', avisoEnTexto(nombre));
   if (!buscarArea(d.area)) errores.area = 'Elegí de qué se trata.';
   if (d.descripcion.trim().length > DESCRIPCION_MAX) errores.descripcion = `Máximo ${DESCRIPCION_MAX} letras.`;
+  else agregarAviso(errores, 'descripcion', avisoEnTexto(d.descripcion));
   if (!(COLORES_COMUNIDAD as readonly string[]).includes(d.color)) errores.color = 'Elegí un color.';
   return errores;
 }
