@@ -1,5 +1,6 @@
 # Pruebas automáticas: corren en cada push y en cada pull request.
 # Si algo falla, GitHub lo marca en rojo antes de que llegue a la gente.
+# Sistema fijo (ubuntu-24.04): "latest" cambia solo y rompió Playwright cuando pasó a 26.04.
 name: Revisar
 
 on:
@@ -10,7 +11,7 @@ on:
 jobs:
   plataforma:
     name: Plataforma (web/)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: web
@@ -27,7 +28,7 @@ jobs:
 
   prototipo:
     name: Prototipo (app/)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -52,8 +52,18 @@ web/
 
 Desde ahí, cada push a `main` se publica solo, y cada pull request trae su propia vista previa.
 
+## Migraciones en producción
+
+Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull request que trae la migración.
+
+| Migración | Estado |
+|---|---|
+| `20261019190000_inicial.sql` | ✅ aplicada (19 oct 2026) |
+| `20261019230000_varios_intereses.sql` | ✅ aplicada (19 oct 2026) · su código entra con el pull request del Issue #1 |
+| *(pendiente)* `…_quitar_area.sql` | crear cuando lo anterior esté en vivo: borra la columna vieja `perfiles.area` |
+
 ## Cambiar la base de datos
 
-Nunca se edita una migración ya aplicada. Cada cambio es un archivo nuevo en `supabase/migrations/`
+Nunca se edita una migración ya aplicada. **Orden de siempre:** rama → pull request → correr el SQL en Supabase → fusionar. Para no romper la app en vivo, los cambios van en dos tiempos: primero se **agrega** lo nuevo (el código viejo sigue funcionando), y cuando el código nuevo ya está publicado, otra migración **quita** lo viejo. Cada cambio es un archivo nuevo en `supabase/migrations/`
 (`AAAAMMDDHHMMSS_que_cambia.sql`) con su prueba en `supabase/pruebas/`. `npm test` debe pasar.
 Toda tabla nueva: `enable row level security`, políticas explícitas y permisos por columna.

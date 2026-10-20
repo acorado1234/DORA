@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { NACE } from './catalogos';
 import { faltanParaNacer, nacio, nacioConEsteMiembro } from './comunidades';
 import { aceptaInscripciones, estadoEvento, estaVivo, faltanParaDespegar, type EventoParaReglas } from './eventos';
-import { iniciales, limpiarNombre, validarPerfil } from './perfiles';
+import { iniciales, INTERESES_MAX, limpiarIntereses, limpiarNombre, validarPerfil } from './perfiles';
 
 describe('comunidades', () => {
   it('una comunidad abierta nace al llegar a NACE miembros', () => {
@@ -74,16 +74,24 @@ describe('eventos', () => {
 });
 
 describe('perfiles', () => {
-  const valido = { nombre: 'Ana López', rol: 'Docente', area: 'matematica', mayorDeEdad: true };
+  const valido = { nombre: 'Ana López', rol: 'Docente', intereses: ['matematica', 'arte'], mayorDeEdad: true };
   it('acepta un perfil completo', () => {
     expect(validarPerfil(valido)).toEqual({});
   });
   it('exige ser mayor de 18', () => {
     expect(validarPerfil({ ...valido, mayorDeEdad: false }).mayorDeEdad).toBeTruthy();
   });
-  it('rechaza nombre, rol o área inválidos', () => {
-    const e = validarPerfil({ nombre: ' ', rol: 'Pirata', area: 'magia', mayorDeEdad: true });
-    expect(Object.keys(e).sort()).toEqual(['area', 'nombre', 'rol']);
+  it('rechaza nombre, rol o intereses inválidos', () => {
+    const e = validarPerfil({ nombre: ' ', rol: 'Pirata', intereses: ['magia'], mayorDeEdad: true });
+    expect(Object.keys(e).sort()).toEqual(['intereses', 'nombre', 'rol']);
+  });
+  it('pide de 1 a 5 intereses, sin contar repetidos', () => {
+    expect(validarPerfil({ ...valido, intereses: [] }).intereses).toBeTruthy();
+    const seis = ['matematica', 'arte', 'musica', 'baile', 'deporte', 'lectura'];
+    expect(seis.length).toBe(INTERESES_MAX + 1);
+    expect(validarPerfil({ ...valido, intereses: seis }).intereses).toBeTruthy();
+    expect(validarPerfil({ ...valido, intereses: ['arte', 'arte', 'arte'] })).toEqual({});
+    expect(limpiarIntereses([' arte', 'arte', '', 'baile'])).toEqual(['arte', 'baile']);
   });
   it('limpia el nombre y saca iniciales', () => {
     expect(limpiarNombre('  Ana   López ')).toBe('Ana López');
