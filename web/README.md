@@ -59,7 +59,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | Migración | Estado |
 |---|---|
 | `20261019190000_inicial.sql` | ✅ aplicada (19 oct 2026) |
-| `20261019230000_varios_intereses.sql` | ⏳ correr en SQL Editor y enseguida fusionar su pull request (Issue #1) |
+| `20261019230000_varios_intereses.sql` | ✅ aplicada (19 oct 2026) · su código entra con el pull request del Issue #1 |
 | *(pendiente)* `…_quitar_area.sql` | crear cuando lo anterior esté en vivo: borra la columna vieja `perfiles.area` |
 
 ## Cambiar la base de datos
