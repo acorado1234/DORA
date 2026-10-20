@@ -39,3 +39,41 @@ describe('20261019230000_varios_intereses', () => {
     await db.close();
   });
 });
+
+describe('20261020020000_quitar_area', () => {
+  async function baseHastaIntereses() {
+    const db = new PGlite();
+    await db.exec(SIMULACION_SUPABASE);
+    await db.exec(migracion('20261019190000_inicial.sql'));
+    await db.exec(migracion('20261019230000_varios_intereses.sql'));
+    return db;
+  }
+  const id = '00000000-0000-0000-0000-0000000000bb';
+
+  it('borra solo perfiles.area, sin perder intereses ni tocar las demás columnas area', async () => {
+    const db = await baseHastaIntereses();
+    await db.query('insert into auth.users (id) values ($1)', [id]);
+    await db.query(`insert into public.perfiles (id, nombre, rol, intereses, confirmo_mayoria_en) values ($1, 'Ana', 'Docente', '{arte,baile}', now())`, [id]);
+
+    await db.exec(migracion('20261020020000_quitar_area.sql'));
+
+    const columnas = await db.query<{ table_name: string }>(
+      `select table_name from information_schema.columns where table_schema = 'public' and column_name = 'area' order by table_name`,
+    );
+    expect(columnas.rows.map((c) => c.table_name)).toEqual(['comunidades', 'comunidades_resumen', 'eventos', 'eventos_resumen', 'pedidos']);
+    const { rows } = await db.query<{ intereses: string[] }>('select intereses from public.perfiles where id = $1', [id]);
+    expect(rows).toEqual([{ intereses: ['arte', 'baile'] }]);
+    await db.close();
+  });
+
+  it('el seguro la detiene si un perfil perdería su interés', async () => {
+    const db = await baseHastaIntereses();
+    await db.query('insert into auth.users (id) values ($1)', [id]);
+    await db.query(`insert into public.perfiles (id, nombre, rol, area, intereses, confirmo_mayoria_en) values ($1, 'Beto', 'Docente', 'musica', '{arte}', now())`, [id]);
+
+    await expect(db.exec(migracion('20261020020000_quitar_area.sql'))).rejects.toThrow(/Se detuvo sin borrar nada/);
+    const sigue = await db.query<{ area: string }>('select area from public.perfiles where id = $1', [id]);
+    expect(sigue.rows).toEqual([{ area: 'musica' }]);
+    await db.close();
+  });
+});
