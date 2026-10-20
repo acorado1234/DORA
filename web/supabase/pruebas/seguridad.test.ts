@@ -150,7 +150,7 @@ describe('instituciones y eventos para estudiantes', () => {
   it('solo quien gestiona una institución verificada publica para estudiantes', async () => {
     const [c] = await como<{ id: string }>('caro', `insert into comunidades (slug, nombre, tipo, subtipo) values ('liceo-prueba', 'Liceo de Prueba', 'institucion', 'Colegio') returning id`);
     colegio = c.id;
-    const [lugar] = await como<{ id: string }>('admin', `insert into lugares_aliados (nombre, tipo, direccion, comunidad_id) values ('Liceo de Prueba', 'institucion', 'Zona 1, Guatemala', $1) returning id`, [colegio]);
+    const [lugar] = await como<{ id: string }>('admin', `insert into lugares (nombre, tipo, direccion, comunidad_id) values ('Liceo de Prueba', 'institucion', 'Zona 1, Guatemala', $1) returning id`, [colegio]);
     const evento = `insert into eventos (comunidad_id, titulo, modalidad, publico, inicia_en, cierra_en, minimo, lugar_id, proposito) values ($1, 'Feria de ciencias', 'presencial', 'estudiantes', $2, $3, 5, $4, 'Feria anual para que los alumnos muestren sus proyectos')`;
     const params = [colegio, enHoras(96), enHoras(47), lugar.id];
     await expect(como('caro', evento, params)).rejects.toThrow(/row-level security/);
@@ -200,14 +200,16 @@ describe('reglas de fuego en eventos', () => {
     values ($1, 'presencial', $2, $3, $4, $5, $6) returning id, revision`;
   const PROPOSITO = 'Practicar guitarra en grupo, para gente que está empezando';
 
-  it('solo un admin agrega lugares aliados', async () => {
+  it('solo un admin agrega lugares al catálogo', async () => {
     await expect(
-      como('ana', `insert into lugares_aliados (nombre, tipo, direccion) values ('Mi casa', 'otro', 'Mi casa, zona 5')`),
+      como('ana', `insert into lugares (nombre, tipo, direccion) values ('Mi casa', 'otro', 'Mi casa, zona 5')`),
     ).rejects.toThrow(/row-level security/);
-    const [c] = await como<{ id: string }>('admin', `insert into lugares_aliados (nombre, tipo, direccion, zona) values ('Café Aliado', 'cafe', '6a avenida 10-20', 'Zona 10') returning id`);
+    const [c] = await como<{ id: string; nivel: string }>('admin', `insert into lugares (nombre, tipo, direccion, zona, se_consume) values ('Café Central', 'cafe', '6a avenida 10-20', 'Zona 10', true) returning id, nivel`);
     cafe = c.id;
-    await como('admin', `insert into lugares_aliados (nombre, tipo, direccion, activo) values ('Cerrado', 'cafe', 'Calle cerrada 1', false)`);
-    expect(await como('ana', 'select nombre from lugares_aliados order by nombre')).toEqual([{ nombre: 'Café Aliado' }, { nombre: 'Liceo de Prueba' }]);
+    // Un lugar nuevo es público: no promete ningún acuerdo con DORA.
+    expect(c.nivel).toBe('publico');
+    await como('admin', `insert into lugares (nombre, tipo, direccion, activo) values ('Cerrado', 'cafe', 'Calle cerrada 1', false)`);
+    expect(await como('ana', 'select nombre from lugares order by nombre')).toEqual([{ nombre: 'Café Central' }, { nombre: 'Liceo de Prueba' }]);
   });
 
   it('todo arranca con 5: no hay eventos con mínimo menor', async () => {
@@ -216,12 +218,12 @@ describe('reglas de fuego en eventos', () => {
     ).rejects.toThrow(/eventos_minimo_nace/);
   });
 
-  it('presencial solo en un lugar aliado activo, nunca una dirección suelta', async () => {
+  it('presencial solo en un lugar activo del catálogo, nunca una dirección suelta', async () => {
     await expect(
       como('ana', `insert into eventos (titulo, modalidad, lugar, inicia_en, cierra_en, minimo, proposito) values ('En mi casa', 'presencial', 'Te mando la ubicación', $1, $2, 5, $3)`, [enHoras(96), enHoras(47), PROPOSITO]),
-    ).rejects.toThrow(/lugar aliado/);
-    const [{ id: cerrado }] = await como<{ id: string }>('admin', `select id from lugares_aliados where nombre = 'Cerrado'`);
-    await expect(como('ana', presencial, ['Guitarra', enHoras(96), enHoras(47), 5, cerrado, PROPOSITO])).rejects.toThrow(/lugar aliado/);
+    ).rejects.toThrow(/lugar del catálogo/);
+    const [{ id: cerrado }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Cerrado'`);
+    await expect(como('ana', presencial, ['Guitarra', enHoras(96), enHoras(47), 5, cerrado, PROPOSITO])).rejects.toThrow(/lugar del catálogo/);
   });
 
   it('un presencial cierra la inscripción al menos 48 h antes', async () => {
@@ -256,9 +258,9 @@ describe('reglas de fuego en eventos', () => {
     await expect(como('admin', 'select aprobar_evento($1)', [primero])).rejects.toThrow(/no está esperando/);
   });
 
-  it('quien organiza no puede mover su evento a un lugar que no es aliado', async () => {
-    const [{ id: cerrado }] = await como<{ id: string }>('admin', `select id from lugares_aliados where nombre = 'Cerrado'`);
-    await expect(como('ana', 'update eventos set lugar_id = $1 where id = $2', [cerrado, primero])).rejects.toThrow(/lugar aliado/);
+  it('quien organiza no puede mover su evento a un lugar fuera del catálogo', async () => {
+    const [{ id: cerrado }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Cerrado'`);
+    await expect(como('ana', 'update eventos set lugar_id = $1 where id = $2', [cerrado, primero])).rejects.toThrow(/lugar del catálogo/);
   });
 });
 

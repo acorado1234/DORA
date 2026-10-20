@@ -31,7 +31,7 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
 - Decidido el 19 oct 2026: los de 13 a 17 entrarán **solo por la puerta de su colegio verificado** (cuenta de estudiante con protecciones). Registro abierto de 13 a 17, no. Menores de 13, nunca.
 - Seguridad de encuentros: las **3 reglas de fuego** en `docs/SEGURIDAD.md`:
   1. Todo arranca con 5 y nunca a solas.
-  2. Presencial solo en lugares aliados.
+  2. Presencial solo en lugares públicos del catálogo (aliados, después).
   3. El primer presencial de cada organizador lo revisa una persona.
   Sin verificación con DPI (decisión de Adrián: espanta a la gente).
 - Meta: tenerla lista para el primer taller de enero de 2027.
@@ -103,7 +103,7 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
 1. Probar "Continuar con Google" en el teléfono (con el mismo Gmail entra a la misma cuenta).
 2. Pantalla "Editar perfil": nombre, rol e intereses. Hoy el nombre de Adrián dice "Jose Corado" y no hay cómo cambiarlo desde la app.
 3. Prueba de 4 usuarios con `adriancorado957+1…+4@gmail.com`, en ventanas de incógnito, para ver nacer una comunidad. Pedir cada enlace desde su ventana y pegarlo ahí mismo. Después, SQL para borrarlos (Adrián lo revisa antes de correrlo).
-4. Eventos en la plataforma real, ya con las 3 reglas de fuego (lugares aliados, mínimo de 5, revisión del primer presencial).
+4. Eventos en la plataforma real, ya con las 3 reglas de fuego (catálogo de lugares, mínimo de 5, revisión del primer presencial).
 5. Antes de la beta (fin de noviembre): dominio propio, Resend, prender el código de 6 dígitos y pegar la plantilla.
 6. Antes de enero: cuentas de estudiante, revisión de privacidad y condiciones con un abogado, y un Supabase de pruebas aparte.
 7. Lo comercial sigue: el post "Una comunidad nace con 5. Faltás vos." y la presentación del programa de IA en marca DORA.

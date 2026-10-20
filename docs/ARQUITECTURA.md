@@ -117,5 +117,5 @@ Colecciones en la base de la app (Claude `db`): `posts`, `eventos`, `pedidos`, `
 - `centro/index.html` todavía es un solo archivo.
 - Fotos guardadas como texto dentro de cada post (ítem b08 del backlog).
 - Plataforma propia: en marcha en `web/` (semana 1: cimientos, login, perfil 18+, modelo de datos con RLS).
-- Seguridad de encuentros: lugares aliados, mínimo de 5 y revisión del primer presencial ya están en la base de `web/` (migración `20261020160000_reglas_de_fuego_eventos.sql`). Faltan las pantallas de eventos y el contacto de confianza. Estado en `docs/SEGURIDAD.md`.
+- Seguridad de encuentros: catálogo de lugares, mínimo de 5 y revisión del primer presencial ya están en la base de `web/` (migración `20261020160000_reglas_de_fuego_eventos.sql`). Faltan las pantallas de eventos y el contacto de confianza. Estado en `docs/SEGURIDAD.md`.
 - Unirse a una institución hoy no pide aprobación: cualquiera puede declararse miembro. Antes de abrir contenido "solo comunidad" en instituciones, la membresía debe aprobarla su gestor.

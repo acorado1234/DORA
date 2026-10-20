@@ -32,7 +32,7 @@ Ya no recibe mejoras: todo el trabajo nuevo va en `web/` (ver abajo). Si algún 
 - Cambiar logo o palabra sin pedido explícito de Adrián. Sin lema ("Libera tu potencial" no se usa).
 - Franjas o rellenos arcoíris en la interfaz; turquesa o verde en botones. Mandan los blancos luminosos.
 - Debilitar las reglas de seguridad (detalle en `docs/SEGURIDAD.md`): solo mayores de 18; estudiantes (13 a 17) solo vía su institución verificada; sin nombres completos ni rostros de menores.
-- Romper las 3 reglas de fuego: nada de encuentros a solas ni mensajes privados (todo arranca con 5); presencial solo en lugares aliados; el primer presencial de cada organizador lo revisa una persona.
+- Romper las 3 reglas de fuego: nada de encuentros a solas ni mensajes privados (todo arranca con 5); presencial solo en lugares públicos del catálogo; el primer presencial de cada organizador lo revisa una persona.
 
 ## Tono
 Español de Guatemala, con voseo, cálido y corto. Adrián está aprendiendo: explicale cada paso en simple.
