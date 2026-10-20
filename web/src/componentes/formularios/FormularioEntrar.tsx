@@ -1,38 +1,52 @@
 'use client';
 /**
- * FORMULARIO ENTRAR: pide el correo y muestra "revisá tu correo" al mandar el enlace.
+ * FORMULARIO ENTRAR: "Continuar con Google" arriba (lo más fácil) y, abajo, entrar con el correo.
+ * Al mandar el correo cambia a FormularioCodigo para escribir los 6 dígitos ahí mismo.
  */
 import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { useSearchParams } from 'next/navigation';
-import { enviarEnlace, type EstadoEntrar } from '@/app/entrar/acciones';
+import { entrarConGoogle, enviarEnlace, type EstadoEntrar } from '@/app/entrar/acciones';
+import { FormularioCodigo } from './FormularioCodigo';
 import ui from '@/componentes/ui/ui.module.css';
 
 const INICIAL: EstadoEntrar = { estado: 'inicial' };
 
+const AVISOS: Record<string, string> = {
+  enlace: 'Ese enlace no se pudo abrir: ya se usó o se abrió en otro navegador. Entrá con Google o pedí un código nuevo.',
+  google: 'No se pudo entrar con Google. Probá otra vez o usá tu correo.',
+};
+
+function BotonGoogle() {
+  const { pending } = useFormStatus();
+  return (
+    <button className={`${ui.boton} ${ui.primario} ${ui.bloque}`} type="submit" disabled={pending}>
+      {pending ? 'Abriendo Google…' : 'Continuar con Google'}
+    </button>
+  );
+}
+
 export function FormularioEntrar() {
   const [resultado, accion, enviando] = useActionState(enviarEnlace, INICIAL);
-  const enlaceVencido = useSearchParams().get('error') === 'enlace';
+  const aviso = AVISOS[useSearchParams().get('error') ?? ''];
 
-  if (resultado.estado === 'enviado') {
-    return (
-      <div className={ui.tarjeta} role="status">
-        <p className={ui.titulo}>Revisá tu correo</p>
-        <p>
-          Te mandamos un enlace a <b>{resultado.correo}</b>. Abrilo en este mismo teléfono o compu para entrar.
-        </p>
-        <p className={ui.nota}>Si no llega en un par de minutos, buscá en spam o promociones.</p>
-      </div>
-    );
-  }
+  if (resultado.estado === 'enviado' && resultado.correo) return <FormularioCodigo correo={resultado.correo} />;
 
   return (
-    <form action={accion} className={ui.tarjeta} noValidate>
+    <div className={ui.tarjeta}>
       <div>
         <p className={ui.titulo}>Entrá a DORA</p>
-        <p className={ui.nota} style={{ marginTop: 4 }}>Te mandamos un enlace a tu correo. Sin contraseñas.</p>
+        <p className={ui.nota} style={{ marginTop: 4 }}>Con tu cuenta de Google o con tu correo. Sin contraseñas.</p>
       </div>
-      {enlaceVencido && <p className={ui.error}>Ese enlace ya venció o se usó. Pedí uno nuevo.</p>}
-      <div className={ui.campo}>
+      {aviso && <p className={ui.error} role="alert">{aviso}</p>}
+
+      <form action={entrarConGoogle}>
+        <BotonGoogle />
+      </form>
+
+      <p className={ui.separador}><span>o con tu correo</span></p>
+
+      <form action={accion} className={ui.campo} noValidate>
         <label className={ui.etiqueta} htmlFor="correo">Tu correo</label>
         <input
           className={ui.entrada}
@@ -45,11 +59,11 @@ export function FormularioEntrar() {
           defaultValue={resultado.correo}
           required
         />
-      </div>
-      {resultado.estado === 'error' && <p className={ui.error} role="alert">{resultado.mensaje}</p>}
-      <button className={`${ui.boton} ${ui.primario} ${ui.bloque}`} type="submit" disabled={enviando}>
-        {enviando ? 'Mandando…' : 'Mandarme el enlace'}
-      </button>
-    </form>
+        {resultado.estado === 'error' && <p className={ui.error} role="alert">{resultado.mensaje}</p>}
+        <button className={`${ui.boton} ${ui.suave} ${ui.bloque}`} type="submit" disabled={enviando} style={{ marginTop: 4 }}>
+          {enviando ? 'Mandando…' : 'Mandarme un código'}
+        </button>
+      </form>
+    </div>
   );
 }

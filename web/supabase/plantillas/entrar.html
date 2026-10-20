@@ -1,0 +1,14 @@
+<!-- PLANTILLA DE CORREO "Entrar a DORA". Se pega en Supabase → Authentication → Emails,
+     en las dos plantillas: "Magic link" y "Confirm signup" (asunto: "Tu código para entrar a DORA").
+     El código sirve en cualquier navegador; el botón usa token_hash, así tampoco depende del navegador. -->
+<div style="background:#05060b;padding:32px 16px;font-family:Helvetica,Arial,sans-serif;color:#eef1f8">
+  <div style="max-width:440px;margin:0 auto;text-align:center">
+    <p style="font-size:22px;letter-spacing:0.25em;font-weight:700;margin:0 0 28px">DORA</p>
+    <p style="font-size:17px;margin:0 0 8px">Tu código para entrar es</p>
+    <p style="font-size:36px;letter-spacing:0.3em;font-weight:700;margin:0 0 24px">{{ .Token }}</p>
+    <p style="font-size:14px;color:#a9b0c2;margin:0 0 20px">Escribilo en la pantalla donde lo pediste, o tocá el botón:</p>
+    <a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=email"
+       style="display:inline-block;background:#ffffff;color:#05060b;font-weight:700;font-size:16px;text-decoration:none;padding:14px 28px;border-radius:14px">Entrar a DORA</a>
+    <p style="font-size:12px;color:#7d8496;margin:28px 0 0">Vence en una hora y sirve una sola vez. Si no lo pediste, ignorá este correo.</p>
+  </div>
+</div>

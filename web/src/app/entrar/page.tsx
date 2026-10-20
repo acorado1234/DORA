@@ -1,5 +1,5 @@
 /**
- * PÁGINA ENTRAR: correo → enlace mágico. Es pública.
+ * PÁGINA ENTRAR: Google o correo + código de 6 dígitos. Es pública.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -17,7 +17,7 @@ export default function PaginaEntrar() {
         <Link href="/" aria-label="Volver al inicio" style={{ alignSelf: 'center' }}>
           <Marca tamano="chica" />
         </Link>
-        <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 220 }} />}>
+        <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 320 }} />}>
           <FormularioEntrar />
         </Suspense>
         <p className={ui.nota} style={{ textAlign: 'center' }}>

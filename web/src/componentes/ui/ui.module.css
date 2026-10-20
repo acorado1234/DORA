@@ -85,6 +85,21 @@ select.entrada {
 .casilla input { width: 22px; height: 22px; accent-color: var(--acento); flex-shrink: 0; margin: 1px 0 0; }
 
 .nota { font-size: 12.5px; color: var(--tenue); }
+.nota a { color: var(--tinta); font-weight: 700; }
+
+/* Línea con texto al centro: "──── o con tu correo ────". */
+.separador {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--tenue);
+}
+.separador::before,
+.separador::after { content: ''; flex: 1; height: 1px; background: var(--linea); }
+
+/* Campo para los 6 dígitos: grande y espaciado para leerlo fácil. */
+.codigo { font-size: 24px; letter-spacing: 0.3em; text-align: center; font-variant-numeric: tabular-nums; }
 .error { font-size: 13px; color: var(--peligro); font-weight: 600; }
 .exito {
   display: flex;

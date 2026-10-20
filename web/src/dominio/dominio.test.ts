@@ -3,6 +3,7 @@
  * Correr con: npm test
  */
 import { describe, expect, it } from 'vitest';
+import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { NACE } from './catalogos';
 import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, slugConCola, validarComunidad } from './comunidades';
 import { aceptaInscripciones, estadoEvento, estaVivo, faltanParaDespegar, type EventoParaReglas } from './eventos';
@@ -120,5 +121,28 @@ describe('perfiles', () => {
     expect(limpiarNombre('  Ana   López ')).toBe('Ana López');
     expect(iniciales('ana maría lópez')).toBe('AL');
     expect(iniciales('Ana')).toBe('A');
+  });
+});
+
+describe('acceso', () => {
+  it('limpia y valida el correo', () => {
+    expect(limpiarCorreo('  Adrian@Gmail.COM ')).toBe('adrian@gmail.com');
+    expect(esCorreoValido('adrian@gmail.com')).toBe(true);
+    expect(esCorreoValido('adrian@gmail')).toBe(false);
+    expect(esCorreoValido('')).toBe(false);
+  });
+
+  it('acepta el código aunque venga con espacios o guiones', () => {
+    expect(limpiarCodigo(' 123 456 ')).toBe('123456');
+    expect(limpiarCodigo('123-456')).toBe('123456');
+    expect(esCodigoValido('123456')).toBe(true);
+    expect(esCodigoValido('12345678')).toBe(true);
+  });
+
+  it('rechaza códigos cortos, largos o con letras', () => {
+    expect(esCodigoValido('12345')).toBe(false);
+    expect(esCodigoValido('123456789')).toBe(false);
+    expect(esCodigoValido('12a456')).toBe(false);
+    expect(esCodigoValido(limpiarCodigo(null))).toBe(false);
   });
 });
