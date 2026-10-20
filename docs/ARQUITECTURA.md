@@ -117,4 +117,5 @@ Colecciones en la base de la app (Claude `db`): `posts`, `eventos`, `pedidos`, `
 - `centro/index.html` todavía es un solo archivo.
 - Fotos guardadas como texto dentro de cada post (ítem b08 del backlog).
 - Plataforma propia: en marcha en `web/` (semana 1: cimientos, login, perfil 18+, modelo de datos con RLS).
+- Seguridad de encuentros (lugares aliados, mínimo de 5, revisión del primer presencial, contacto de confianza): plan y estado en `docs/SEGURIDAD.md`. Se construye junto con eventos.
 - Unirse a una institución hoy no pide aprobación: cualquiera puede declararse miembro. Antes de abrir contenido "solo comunidad" en instituciones, la membresía debe aprobarla su gestor.

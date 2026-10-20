@@ -1,0 +1,81 @@
+# Seguridad en DORA
+
+DORA existe para que desconocidos con intereses en común se encuentren. Por eso la seguridad no es un detalle de la pantalla: es parte del diseño, y las reglas importantes las hace cumplir **la base de datos** (RLS, triggers), no solo la app.
+
+**La idea en una frase:** que DORA sea una mala herramienta para alguien con malas intenciones. Que sea difícil atraer a alguien a solas y fácil rastrear a quien lo intente.
+
+Lo malo casi siempre pasa cuando se juntan tres cosas: **a solas**, en un **lugar privado** y **sin nadie que sepa**. Cada regla de aquí quita una de esas tres.
+
+> Ninguna app puede prometer riesgo cero. Lo que sí prometemos es que DORA nunca va a facilitar un encuentro a solas, en un lugar privado, sin que nadie sepa.
+
+---
+
+## Las 3 reglas de fuego (innegociables)
+
+### 1. Desconocidos sí, a solas nunca
+- **Todo en DORA arranca con 5:** una comunidad nace con 5; un evento, virtual o presencial, despega solo si llega a 5 inscritos (o a su mínimo, si es mayor).
+- Un evento presencial que 48 horas antes no tiene su mínimo **se cancela solo**.
+- No hay encuentros uno a uno ni mensajes privados.
+- Los teléfonos y correos nunca se muestran.
+
+### 2. Presencial = lugar aliado, nunca una dirección suelta
+- Un evento presencial solo se puede hacer en un **lugar del catálogo de DORA**: instituciones verificadas, bibliotecas, coworkings, cafés aliados, espacios municipales. Son lugares con gente, con encargado y que saben que ese día hay un evento DORA.
+- Casas particulares no. "Te mando la ubicación después" no existe.
+
+### 3. El primer presencial se revisa
+- El **primer evento presencial** de cada organizador pide contar por qué y para quién es, y lo revisa una persona de DORA antes de publicarse.
+- Desde ahí, la confianza se gana por escalones: eventos más grandes solo con buen historial (eventos que sí se hicieron y sin reportes).
+- Asistir no pide nada extra: la seguridad del asistente la dan el lugar aliado, el grupo y el contacto de confianza.
+
+---
+
+## Lo que va alrededor
+
+| Protección | Qué hace |
+|---|---|
+| **Información solo a quien va** | El detalle del lugar y la hora exacta los ven solo los inscritos confirmados, cerca de la fecha (se reusa lo de `puede_ver_enlace`). Las listas de asistentes muestran nombre e inicial, y solo a otros asistentes. |
+| **Contacto de confianza** | Al inscribirse a un presencial, la persona puede mandarle el evento a alguien de confianza (qué, dónde, a qué hora), como Uber comparte el viaje. |
+| **"Llegué bien" / "algo anda mal"** | Check-in con un QR que está en el lugar. Un botón avisa al encargado del lugar y a DORA, y deja llamar a emergencias. |
+| **Respuesta humana** | Los reportes de eventos presenciales los revisa una persona en pocas horas. Hay un protocolo escrito para colaborar con las autoridades. |
+| **Consejos una vez** | Antes del primer presencial, unas pocas reglas cortas (por ejemplo: "nunca te vayás del lugar con alguien que acabás de conocer") que se aceptan una vez. |
+
+---
+
+## Menores de edad
+
+- **Hoy:** solo mayores de 18.
+- **Decisión (19 oct 2026):** los de 13 a 17 entran **solo por la puerta de su colegio verificado**. El colegio invita con un código, junta la autorización de los papás y supervisa. Registro abierto de 13 a 17, como Meta, no.
+- **Cuenta de estudiante:**
+  - Solo ve y participa en comunidades de su colegio o aprobadas por él.
+  - Solo va a eventos presenciales organizados por su propio colegio.
+  - Nombre con inicial, sin foto de rostro. Nadie de fuera de su colegio lo encuentra.
+- Menores de 13: no, en ningún caso.
+- Antes de abrir cuentas de estudiante, un abogado confirma qué autorización de los papás se necesita y cómo guardarla.
+
+---
+
+## Decisiones tomadas
+
+| Fecha | Decisión | Por qué |
+|---|---|---|
+| 19 oct 2026 | **Sin verificación con DPI.** | Agrega demasiada fricción y la gente deja de usar la app. Las 3 reglas de fuego cargan el peso. Se vuelve a pensar solo si hay un incidente serio o eventos muy grandes. |
+| 19 oct 2026 | Adolescentes solo vía su colegio verificado (ver arriba). | Un colegio responde por sus alumnos; un formulario abierto, no. |
+
+---
+
+## Estado
+
+| Pieza | Estado |
+|---|---|
+| Solo 18+ (confirmación en el perfil) | ✅ en la base |
+| Comunidades nacen con 5 | ✅ en la base |
+| Enlace de evento solo para inscritos | ✅ en la base (`puede_ver_enlace`) |
+| Sin mensajes privados | ✅ (no existen) |
+| Mínimo de 5 en eventos y cancelación automática a las 48 h | ⏳ con la función de eventos |
+| Catálogo de lugares aliados (`eventos.lugar` hoy es texto libre → pasa a `lugar_id`) | ⏳ con la función de eventos |
+| Revisión del primer presencial | ⏳ con la función de eventos |
+| Contacto de confianza, check-in y botón "algo anda mal" | ⏳ después de eventos |
+| Cuentas de estudiante | ⏳ antes del taller de enero |
+| `eventos.edad_minima` acepta 0–15 aunque hoy todo es 18+ | ⚠️ se ajusta al abrir cuentas de estudiante |
+
+Cada pieza que pase a ✅ se anota aquí en el mismo PR que la trae, con su prueba en `web/supabase/pruebas/`.
