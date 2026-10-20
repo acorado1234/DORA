@@ -5,6 +5,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
+import { PieLegal } from '@/componentes/legal/PieLegal';
 import { Marca } from '@/componentes/marca/Marca';
 import { obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -33,6 +34,7 @@ export default function Portada() {
         </ul>
         <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href="/entrar">Entrar a DORA</Link>
         <p className={ui.nota} style={{ textAlign: 'center' }}>Solo para mayores de 18.</p>
+        <PieLegal />
       </div>
     </main>
   );
