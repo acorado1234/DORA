@@ -19,6 +19,16 @@ export type DatosPerfil = {
 
 export type ErroresPerfil = Partial<Record<keyof DatosPerfil, string>>;
 
+/** Lo que se puede cambiar después de la bienvenida: la confirmación de 18+ no se toca nunca. */
+export type CambiosPerfil = Omit<DatosPerfil, 'mayorDeEdad'>;
+
+/** Lo que el formulario de perfil recibe de vuelta cuando algo no se pudo guardar. */
+export type EstadoFormularioPerfil = {
+  errores: ErroresPerfil;
+  datos?: CambiosPerfil & { mayorDeEdad?: boolean };
+  general?: string;
+};
+
 /** Quita repetidos y vacíos, respetando el orden en que se eligieron. */
 export function limpiarIntereses(intereses: readonly string[]): string[] {
   return [...new Set(intereses.map((i) => i.trim()).filter(Boolean))];
@@ -41,6 +51,21 @@ export function validarPerfil(d: DatosPerfil): ErroresPerfil {
   else if (!intereses.every((i) => buscarArea(i))) errores.intereses = 'Hay un interés que no existe.';
   if (!d.mayorDeEdad) errores.mayorDeEdad = 'DORA es para mayores de 18. Los estudiantes participan con su institución.';
   return errores;
+}
+
+/** Valida una edición: la persona ya confirmó 18+ al crear su perfil, así que solo se revisa lo editable. */
+export function validarCambiosPerfil(cambios: CambiosPerfil): ErroresPerfil {
+  return validarPerfil({ ...cambios, mayorDeEdad: true });
+}
+
+/** Lee el formulario de perfil (bienvenida o edición) y deja los datos limpios. */
+export function leerPerfilDelFormulario(formulario: FormData): DatosPerfil {
+  return {
+    nombre: limpiarNombre(String(formulario.get('nombre') ?? '')),
+    rol: String(formulario.get('rol') ?? ''),
+    intereses: limpiarIntereses(formulario.getAll('intereses').map(String)),
+    mayorDeEdad: formulario.get('mayorDeEdad') === 'si',
+  };
 }
 
 export function esPerfilValido(d: DatosPerfil): boolean {
