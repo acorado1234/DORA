@@ -2,8 +2,9 @@
 /**
  * ENTRAR (acciones): tres formas de entrar, ninguna con contraseña.
  *  1. Google: un toque y listo. Es la principal.
- *  2. Correo: llega un enlace y un código de 6 dígitos.
+ *  2. Correo: llega un enlace (y un código de 6 dígitos cuando CORREO_TRAE_CODIGO sea true).
  *  3. Código: se escribe en esta misma pantalla, así sirve aunque el correo se abra en otro navegador.
+ *     Queda listo para cuando haya SMTP propio; ver CORREO_TRAE_CODIGO en dominio/acceso.ts.
  * Si la persona es nueva, Supabase crea su cuenta; si ya existe, entra a la misma (mismo correo = misma cuenta).
  */
 import { headers } from 'next/headers';

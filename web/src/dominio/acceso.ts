@@ -3,6 +3,14 @@
  * Sin Supabase ni Next: se prueban solas en dominio.test.ts.
  */
 
+/**
+ * ¿El correo de Supabase ya trae el código de 6 números?
+ * Todavía no: para editar la plantilla, Supabase pide un servicio de correo propio (SMTP, ej. Resend + dominio).
+ * Mientras sea false, el correo solo trae el enlace y la pantalla no pide código.
+ * Cuando esté pegada supabase/plantillas/entrar.html, se cambia a true en un PR y listo.
+ */
+export const CORREO_TRAE_CODIGO = false;
+
 const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** Supabase manda códigos de 6 dígitos por defecto; se acepta hasta 8 por si se cambia ese ajuste. */

@@ -39,10 +39,11 @@ web/
    - *Site URL*: la dirección de Vercel (ej. `https://dora.vercel.app`).
    - *Redirect URLs*: agregá `https://TU-DOMINIO/auth/confirmar` y `http://localhost:3000/auth/confirmar`.
 3. **Variables:** copiá `.env.example` como `.env.local` con *Project URL* y la *publishable/anon key* (Project Settings → API). Nunca la `service_role`.
-4. **Correo en español con código:** Supabase → **Authentication → Emails**. En *Magic link* y en *Confirm signup*:
+4. **Correo en español con código** (necesita SMTP propio: Supabase no deja editar plantillas sin él). Primero conectá Resend en **Authentication → Emails → SMTP Settings**. Después, en *Magic link* y en *Confirm signup*:
    - *Subject*: `Tu código para entrar a DORA`
    - *Body*: pegá todo `supabase/plantillas/entrar.html`.
    Así el correo trae un código de 6 números que sirve en cualquier navegador.
+   Por último, cambiá `CORREO_TRAE_CODIGO` a `true` en `src/dominio/acceso.ts` (en un PR) para que la pantalla pida el código.
 5. **Entrar con Google:**
    - En [Google Cloud Console](https://console.cloud.google.com) → *APIs y servicios → Pantalla de consentimiento de OAuth*: tipo **Externo**, nombre `DORA`, tu correo de soporte.
    - *Credenciales → Crear credenciales → ID de cliente de OAuth* → tipo **Aplicación web**.
