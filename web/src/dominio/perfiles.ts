@@ -68,10 +68,6 @@ export function leerPerfilDelFormulario(formulario: FormData): DatosPerfil {
   };
 }
 
-export function esPerfilValido(d: DatosPerfil): boolean {
-  return Object.keys(validarPerfil(d)).length === 0;
-}
-
 /** Iniciales para el avatar: "Ana López" → "AL". */
 export function iniciales(nombre: string): string {
   const partes = limpiarNombre(nombre).split(' ').filter(Boolean);
