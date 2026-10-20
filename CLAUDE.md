@@ -2,7 +2,8 @@
 
 Leé esto antes de tocar el repo. El mapa completo está en `docs/ARQUITECTURA.md`; el contexto del proyecto, en `docs/CONTEXTO.md`; las reglas de seguridad, en `docs/SEGURIDAD.md`.
 
-## Flujo de cada cambio
+## Prototipo (`app/`): congelado desde el 20 oct 2026
+Ya no recibe mejoras: todo el trabajo nuevo va en `web/` (ver abajo). Si algún día hay que tocarlo, este es su flujo:
 1. Editá solo en `app/fuente/` (nunca en `app/dist/`, que se genera).
 2. `npm run revisar` = construir + prueba de humo. No se sube nada que no pase.
 3. Un commit por cambio, en español, que diga **qué** cambió y **por qué**.
@@ -22,6 +23,7 @@ Leé esto antes de tocar el repo. El mapa completo está en `docs/ARQUITECTURA.m
 - Toda lectura de sesión va dentro de un `<Suspense>` (Cache Components lo exige).
 - La base se cambia solo con una migración nueva en `web/supabase/migrations/` + su prueba en `web/supabase/pruebas/`. Nunca se edita una migración ya aplicada. Toda tabla con RLS y permisos por columna.
 - `cd web && npm run revisar` debe pasar antes de cada commit. GitHub lo corre en cada push.
+- Todo cambio va en una rama y llega a `main` por un PR. Solo Adrián fusiona. El flujo del equipo automático está en `docs/RUNBOOK.md`.
 - Nunca pongas en el repo ni en el chat la `service_role` ni la contraseña de la base.
 
 ## Nunca
