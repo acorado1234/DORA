@@ -7,7 +7,9 @@ import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './
 import { NACE } from './catalogos';
 import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, slugConCola, validarComunidad } from './comunidades';
 import { aceptaInscripciones, estadoEvento, estaVivo, faltanParaDespegar, type EventoParaReglas } from './eventos';
-import { iniciales, INTERESES_MAX, limpiarIntereses, limpiarNombre, validarPerfil } from './perfiles';
+import {
+  iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
+} from './perfiles';
 
 describe('comunidades', () => {
   it('una comunidad abierta nace al llegar a NACE miembros', () => {
@@ -121,6 +123,21 @@ describe('perfiles', () => {
     expect(limpiarNombre('  Ana   López ')).toBe('Ana López');
     expect(iniciales('ana maría lópez')).toBe('AL');
     expect(iniciales('Ana')).toBe('A');
+  });
+  it('al editar, revisa lo editable sin volver a pedir la confirmación de 18+', () => {
+    const { nombre, rol, intereses } = valido;
+    expect(validarCambiosPerfil({ nombre, rol, intereses })).toEqual({});
+    expect(validarCambiosPerfil({ nombre: 'A', rol, intereses }).nombre).toBeTruthy();
+    expect(validarCambiosPerfil({ nombre, rol, intereses: [] }).intereses).toBeTruthy();
+  });
+  it('lee el formulario de perfil y lo deja limpio', () => {
+    const f = new FormData();
+    f.set('nombre', '  Ana   López ');
+    f.set('rol', 'Docente');
+    ['arte', 'arte', ' baile'].forEach((i) => f.append('intereses', i));
+    expect(leerPerfilDelFormulario(f)).toEqual({ nombre: 'Ana López', rol: 'Docente', intereses: ['arte', 'baile'], mayorDeEdad: false });
+    f.set('mayorDeEdad', 'si');
+    expect(leerPerfilDelFormulario(f).mayorDeEdad).toBe(true);
   });
 });
 

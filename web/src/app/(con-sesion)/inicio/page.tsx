@@ -1,6 +1,6 @@
 /**
  * PÁGINA INICIO: lo primero que ves con sesión y perfil.
- * Saluda, lleva a comunidades y muestra lo que viene; aquí va a vivir "Para vos".
+ * Saluda (con un aviso si acabás de editar tu perfil), lleva a editar el perfil, a comunidades y muestra lo que viene; aquí va a vivir "Para vos".
  */
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -20,18 +20,23 @@ const PROXIMO = [
   { titulo: 'Para vos', detalle: 'Lo que pasa cerca de lo que te mueve.' },
 ];
 
-async function Saludo() {
+type Busqueda = Promise<{ perfil?: string | string[] }>;
+
+async function Saludo({ busqueda }: { busqueda: Busqueda }) {
   const { perfil } = await exigirPerfil();
+  const recienGuardado = (await busqueda).perfil === 'guardado';
   const intereses = perfil.intereses.map(buscarArea).filter((a) => a !== undefined);
   const principal = intereses[0];
   return (
     <section className={ui.tarjeta}>
+      {recienGuardado && <p className={ui.exito} role="status">Listo, guardamos tu perfil.</p>}
       <div className={estilos.persona}>
         <span className={estilos.avatar} style={{ background: principal?.color }} aria-hidden="true">{iniciales(perfil.nombre)}</span>
-        <div>
+        <div className={estilos.quien}>
           <p className={ui.titulo}>Hola, {perfil.nombre.split(' ')[0]}</p>
           <p className={ui.nota}>{perfil.rol}</p>
         </div>
+        <Link className={estilos.editar} href="/perfil">Editar perfil</Link>
       </div>
       {intereses.length > 0 && (
         <ul className={estilos.intereses} aria-label="Lo que te mueve">
@@ -54,11 +59,11 @@ async function Saludo() {
   );
 }
 
-export default function PaginaInicio() {
+export default function PaginaInicio({ searchParams }: { searchParams: Busqueda }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
     <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 320 }} />}>
-      <Saludo />
+      <Saludo busqueda={searchParams} />
     </Suspense>
   );
 }

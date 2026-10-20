@@ -1,35 +1,22 @@
 'use server';
 /**
  * BIENVENIDA (acción): crea el perfil después de entrar por primera vez.
- * Valida con las mismas reglas de dominio/perfiles.ts y la base vuelve a validar (RLS + checks).
+ * Valida con las mismas reglas de dominio/perfiles.ts y escribe vía datos/ (la base vuelve a validar).
  */
 import { redirect } from 'next/navigation';
+import { crearPerfil } from '@/datos/perfiles';
 import { exigirUsuario } from '@/datos/sesion';
-import { crearClienteServidor } from '@/datos/supabase/servidor';
-import { limpiarIntereses, limpiarNombre, validarPerfil, type DatosPerfil, type ErroresPerfil } from '@/dominio/perfiles';
+import { leerPerfilDelFormulario, validarPerfil, type EstadoFormularioPerfil } from '@/dominio/perfiles';
 
-export type EstadoPerfil = { errores: ErroresPerfil; datos?: DatosPerfil; general?: string };
-
-export async function guardarPerfil(_previo: EstadoPerfil, formulario: FormData): Promise<EstadoPerfil> {
+export async function guardarPerfil(_previo: EstadoFormularioPerfil, formulario: FormData): Promise<EstadoFormularioPerfil> {
   const usuario = await exigirUsuario();
-  const datos: DatosPerfil = {
-    nombre: limpiarNombre(String(formulario.get('nombre') ?? '')),
-    rol: String(formulario.get('rol') ?? ''),
-    intereses: limpiarIntereses(formulario.getAll('intereses').map(String)),
-    mayorDeEdad: formulario.get('mayorDeEdad') === 'si',
-  };
+  const datos = leerPerfilDelFormulario(formulario);
   const errores = validarPerfil(datos);
   if (Object.keys(errores).length > 0) return { errores, datos };
 
-  const supabase = await crearClienteServidor();
-  const { error } = await supabase.from('perfiles').insert({
-    id: usuario.id,
-    nombre: datos.nombre,
-    rol: datos.rol,
-    intereses: datos.intereses,
-    confirmo_mayoria_en: new Date().toISOString(),
-  });
-  if (error && error.code !== '23505') {
+  try {
+    await crearPerfil(usuario.id, datos);
+  } catch {
     return { errores: {}, datos, general: 'No pudimos guardar tu perfil. Probá otra vez en un momento.' };
   }
   redirect('/inicio');
