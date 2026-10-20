@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
-import { NACE } from './catalogos';
+import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, slugConCola, validarComunidad } from './comunidades';
 import {
   aceptaInscripciones, decisionMasTardePresencial, estadoEvento, estaVivo, faltanParaDespegar, MINIMO_EVENTO, ultimaInscripcion, type EventoParaReglas,
@@ -12,6 +12,7 @@ import {
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
 } from './perfiles';
+import { buscarChatEnEnlace, buscarContactoExpuesto } from './contacto';
 import {
   dominioDe, haceCuanto, limpiarEnlace, limpiarTexto, muroAbierto, TEXTO_PUBLICACION_MAX, validarPublicacion,
 } from './publicaciones';
@@ -210,5 +211,32 @@ describe('publicaciones', () => {
     expect(haceCuanto(antes(180), ahora)).toBe('hace 3 h');
     expect(haceCuanto(antes(30 * 60), ahora)).toBe('ayer');
     expect(haceCuanto(new Date('2026-10-03T12:00:00-06:00'), ahora)).toBe('3 oct');
+  });
+});
+
+describe('aquí nadie ve tu número', () => {
+  it('detecta teléfonos como los escribe la gente', () => {
+    for (const t of ['escribime al 5555-1234', 'whats 4123 4567', 'llamá 22334455', '+502 5555 1234', 'tel. +1 415 555 0134']) {
+      expect(buscarContactoExpuesto(t), t).toBe('telefono');
+    }
+  });
+  it('no confunde años, precios ni horas con un teléfono', () => {
+    for (const t of ['temporada 2026-2027', 'del 2024 2025', 'cuesta Q150', 'a las 10:30', 'somos 12 personas', 'mirá youtube.com/watch?v=a23456789b']) {
+      expect(buscarContactoExpuesto(t), t).toBeNull();
+    }
+  });
+  it('detecta grupos y chats de WhatsApp, Telegram y Discord', () => {
+    expect(buscarContactoExpuesto('unite: chat.whatsapp.com/AbC123')).toBe('grupo');
+    expect(buscarContactoExpuesto('canal t.me/fiestasgt')).toBe('grupo');
+    expect(buscarChatEnEnlace('https://wa.me/50255551234')).toBe('telefono');
+    expect(buscarChatEnEnlace('https://discord.gg/xyz')).toBe('grupo');
+    expect(buscarChatEnEnlace('https://instagram.com/doragt')).toBeNull();
+  });
+  it('el muro y las comunidades lo frenan con un mensaje que ofrece DORA', () => {
+    expect(validarPublicacion({ texto: 'Info al 5555-1234', enlace: '' }).texto).toMatch(/nadie ve tu número/);
+    expect(validarPublicacion({ texto: 'Mi grupo', enlace: 'chat.whatsapp.com/AbC123' }).enlace).toMatch(/el muro es solo de ustedes/);
+    expect(validarPublicacion({ texto: 'Mi Insta', enlace: 'instagram.com/doragt' })).toEqual({});
+    expect(validarComunidad({ nombre: 'Catálogo Avon', area: 'arte', descripcion: 'Pedidos al 4123-4567', color: COLORES_COMUNIDAD[0] }).descripcion)
+      .toMatch(/nadie ve tu número/);
   });
 });

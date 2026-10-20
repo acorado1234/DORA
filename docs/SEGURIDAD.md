@@ -32,6 +32,19 @@ Lo malo casi siempre pasa cuando se juntan tres cosas: **a solas**, en un **luga
 
 ---
 
+## Libertad con dirección (20 oct 2026)
+
+Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no la usen de paso y se vayan (como pasa con Tinder).
+
+- **Nunca un "no" pelado:** cada límite ofrece un camino mejor dentro de DORA.
+- **Pocas reglas, dichas como valores:** *Todo empieza con 5* · *Nos juntamos en lugares públicos* · *Aquí nadie ve tu número*.
+- **Aquí nadie ve tu número:** no se publican teléfonos ni enlaces a chats o grupos (WhatsApp, Telegram, Discord). En un grupo de chat, desconocidos ven tu número. Instagram y los enlaces a contenido sí se permiten.
+- **La comunidad se cuida sola:** quien la crea puede ocultar publicaciones de su muro.
+- **Negocios como anfitriones:** un negocio entra como lugar (y después como aliado) que recibe a las comunidades, no como comunidad para vender.
+- **El contacto se gana en persona:** las redes de cada quien se ven según lo que elija; después de un evento, quienes fueron pueden conectar.
+
+---
+
 ## Lo que va alrededor
 
 | Protección | Qué hace |
@@ -63,6 +76,7 @@ Lo malo casi siempre pasa cuando se juntan tres cosas: **a solas**, en un **luga
 |---|---|---|
 | 19 oct 2026 | **Sin verificación con DPI.** | Agrega demasiada fricción y la gente deja de usar la app. Las 3 reglas de fuego cargan el peso. Se vuelve a pensar solo si hay un incidente serio o eventos muy grandes. |
 | 19 oct 2026 | Adolescentes solo vía su colegio verificado (ver arriba). | Un colegio responde por sus alumnos; un formulario abierto, no. |
+| 20 oct 2026 | **Libertad con dirección** (ver arriba). | Si la gente siente que le prohíben cosas, se va; si nadie guía, la usan de paso. |
 | 20 oct 2026 | **La decisión de un presencial pasa de 48 h a 24 h antes, y se aceptan tardíos.** | 48 h mataba eventos que sí iban a llenarse. Si ya hay 5, sumarse tarde a un grupo confirmado en un lugar público no agrega riesgo. |
 | 20 oct 2026 | **Lugares públicos primero, aliados después.** | Llamar "aliado" a un lugar que no firmó nada le carga un problema y promete algo que no existe. Lo que protege es que sea público, con gente y encargado. |
 
@@ -79,6 +93,8 @@ Lo malo casi siempre pasa cuando se juntan tres cosas: **a solas**, en un **luga
 | Mínimo de 5 en eventos; un presencial decide 24 h antes (sin mínimo, se apaga solo) y acepta tardíos hasta 1 h antes si ya llegó | ✅ en la base (`eventos_minimo_nace`, `eventos_presencial_decide_24h`, `validar_inscripcion`) |
 | Catálogo de lugares (`lugares`, nivel `publico` o `aliado`; un presencial exige `lugar_id` activo) | ✅ en la base · solo un admin agrega lugares |
 | Revisión del primer presencial (pide propósito; nadie más lo ve ni se inscribe hasta que un admin lo aprueba) | ✅ en la base (`revisar_evento`, `aprobar_evento`) · pantallas ⏳ |
+| Aquí nadie ve tu número: sin teléfonos ni enlaces a chats o grupos en muro y comunidades | ✅ en la app (`dominio/contacto.ts`) · ⏳ también en la base |
+| Ocultar publicaciones (quien crea la comunidad), reportar y límite por hora | ⏳ |
 | Contacto de confianza, check-in y botón "algo anda mal" | ⏳ después de eventos |
 | Cuentas de estudiante | ⏳ antes del taller de enero |
 | `eventos.edad_minima` acepta 0–15 aunque hoy todo es 18+ | ⚠️ se ajusta al abrir cuentas de estudiante |

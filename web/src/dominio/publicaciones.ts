@@ -4,6 +4,7 @@
  * Funciones puras: se prueban solas en dominio.test.ts.
  */
 import { nacio, type ComunidadParaReglas } from './comunidades';
+import { avisoEnEnlace, avisoEnTexto } from './contacto';
 
 export const TEXTO_PUBLICACION_MAX = 1000;
 export const ENLACE_MAX = 500;
@@ -41,8 +42,16 @@ export function validarPublicacion(d: DatosPublicacion): ErroresPublicacion {
   const texto = limpiarTexto(d.texto);
   if (!texto) errores.texto = 'Escribí algo para la comunidad.';
   else if (texto.length > TEXTO_PUBLICACION_MAX) errores.texto = `Máximo ${TEXTO_PUBLICACION_MAX} caracteres.`;
+  else {
+    const aviso = avisoEnTexto(texto);
+    if (aviso) errores.texto = aviso;
+  }
   const enlace = limpiarEnlace(d.enlace);
   if (enlace && !esEnlaceValido(enlace)) errores.enlace = 'Ese enlace no se ve bien. Probá copiarlo otra vez.';
+  else if (enlace) {
+    const aviso = avisoEnEnlace(enlace);
+    if (aviso) errores.enlace = aviso;
+  }
   return errores;
 }
 
