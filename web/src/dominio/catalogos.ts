@@ -46,6 +46,9 @@ export const DEPARTAMENTOS = [
   'Suchitepéquez', 'Totonicapán', 'Zacapa',
 ] as const;
 
+/** Colores que puede elegir una comunidad (los mismos del prototipo). */
+export const COLORES_COMUNIDAD = ['#36C7AE', '#5FD4F0', '#C7A6F2', '#F28FB0', '#F2C14E', '#FFB36B', '#7ED69B', '#9DB8E8'] as const;
+
 export const TIPOS_INSTITUCION = ['Colegio', 'Escuela pública', 'Instituto', 'Universidad', 'Academia', 'Otra'] as const;
 
 export const PUBLICOS = [

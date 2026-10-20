@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { NACE } from './catalogos';
-import { faltanParaNacer, nacio, nacioConEsteMiembro } from './comunidades';
+import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, slugConCola, validarComunidad } from './comunidades';
 import { aceptaInscripciones, estadoEvento, estaVivo, faltanParaDespegar, type EventoParaReglas } from './eventos';
 import { iniciales, INTERESES_MAX, limpiarIntereses, limpiarNombre, validarPerfil } from './perfiles';
 
@@ -25,6 +25,29 @@ describe('comunidades', () => {
     expect(nacioConEsteMiembro({ tipo: 'abierta', miembros: 4 })).toBe(true);
     expect(nacioConEsteMiembro({ tipo: 'abierta', miembros: 5 })).toBe(false);
     expect(nacioConEsteMiembro({ tipo: 'institucion', miembros: 4 })).toBe(false);
+  });
+});
+
+describe('crear comunidades', () => {
+  const valida = { nombre: 'Matemáticos de Xela', area: 'matematica', descripcion: 'Retos cada sábado.', color: '#36C7AE' };
+  it('acepta una comunidad completa', () => {
+    expect(validarComunidad(valida)).toEqual({});
+  });
+  it('rechaza nombre corto, área, color o descripción larga', () => {
+    const e = validarComunidad({ nombre: 'ab', area: 'magia', descripcion: 'x'.repeat(601), color: '#000000' });
+    expect(Object.keys(e).sort()).toEqual(['area', 'color', 'descripcion', 'nombre']);
+  });
+  it('arma direcciones limpias', () => {
+    expect(crearSlug('Matemáticos de Xela!')).toBe('matematicos-de-xela');
+    expect(crearSlug('  Baile   Folklórico GT  ')).toBe('baile-folklorico-gt');
+    expect(crearSlug('¡¡¡')).toBe('comunidad');
+    expect(slugConCola('baile-gt', () => 0)).toBe('baile-gt-000');
+    expect(slugConCola('baile-gt')).toMatch(/^baile-gt-[a-z0-9]{3}$/);
+  });
+  it('saca iniciales sin palabras de relleno', () => {
+    expect(inicialesComunidad('Matemáticos de Xela')).toBe('MX');
+    expect(inicialesComunidad('Colegio de La Salle')).toBe('LS');
+    expect(inicialesComunidad('Ajedrez')).toBe('A');
   });
 });
 

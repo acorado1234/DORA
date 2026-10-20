@@ -7,7 +7,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { renovarSesion } from '@/datos/supabase/proxy';
 
-const PRIVADAS = ['/inicio', '/bienvenida'];
+const PRIVADAS = ['/inicio', '/bienvenida', '/comunidades'];
 
 export async function proxy(request: NextRequest) {
   const { respuesta, conectado } = await renovarSesion(request);
