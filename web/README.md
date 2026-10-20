@@ -60,7 +60,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 |---|---|
 | `20261019190000_inicial.sql` | ✅ aplicada (19 oct 2026) |
 | `20261019230000_varios_intereses.sql` | ✅ aplicada (19 oct 2026) · código en vivo desde el PR #2 |
-| `20261020020000_quitar_area.sql` | ⏳ revisar y correr en SQL Editor; después fusionar su pull request. Borra `perfiles.area` (con seguro) |
+| `20261020020000_quitar_area.sql` | ✅ aplicada (19 oct 2026) · PR #3. Issue #1 cerrado |
 
 ## Cambiar la base de datos
 
