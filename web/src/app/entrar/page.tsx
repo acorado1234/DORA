@@ -4,6 +4,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PieLegal } from '@/componentes/legal/PieLegal';
 import { Marca } from '@/componentes/marca/Marca';
 import { FormularioEntrar } from '@/componentes/formularios/FormularioEntrar';
 import ui from '@/componentes/ui/ui.module.css';
@@ -23,6 +24,7 @@ export default function PaginaEntrar() {
         <p className={ui.nota} style={{ textAlign: 'center' }}>
           DORA es para mayores de 18. Los estudiantes de colegio participan a través de su institución.
         </p>
+        <PieLegal />
       </div>
     </main>
   );
