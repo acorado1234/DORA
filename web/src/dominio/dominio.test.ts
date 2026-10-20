@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { NACE } from './catalogos';
 import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, slugConCola, validarComunidad } from './comunidades';
-import { aceptaInscripciones, estadoEvento, estaVivo, faltanParaDespegar, type EventoParaReglas } from './eventos';
+import { aceptaInscripciones, cierreMasTardePresencial, estadoEvento, estaVivo, faltanParaDespegar, MINIMO_EVENTO, type EventoParaReglas } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
 } from './perfiles';
@@ -96,6 +96,10 @@ describe('eventos', () => {
     expect(aceptaInscripciones({ ...base, inscritos: 6 }, new Date(base.cierraEn.getTime() + 1))).toBe(false);
     expect(estaVivo('lleno')).toBe(true);
     expect(estaVivo('apagado')).toBe(false);
+  });
+  it('reglas de fuego: mínimo de 5 y presencial cierra 48 h antes', () => {
+    expect(MINIMO_EVENTO).toBe(NACE);
+    expect(cierreMasTardePresencial(new Date('2026-11-20T18:00:00-06:00'))).toEqual(new Date('2026-11-18T18:00:00-06:00'));
   });
 });
 

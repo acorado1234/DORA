@@ -36,7 +36,7 @@ Adrián tiene un presupuesto semanal limitado:
 - **Migraciones:** solo si el ítem lo pide. Archivo nuevo en `web/supabase/migrations/` + su prueba en `web/supabase/pruebas/` + fila ⏳ en la tabla de `web/README.md`. Solo cosas que **agregan** (nunca borrar columnas ni datos). En la bitácora y en el resultado del ítem: "⚠ Antes de fusionar, correr el SQL de <archivo> en Supabase".
 - **Nunca inventes personas, comunidades ni publicaciones.**
 - **Secretos:** nunca la `service_role` ni la contraseña de la base, ni en el repo ni en el Centro.
-- **Seguridad (detalle en `docs/SEGURIDAD.md`):** solo mayores de 18; de 13 a 17 solo vía su colegio verificado; menores de 13, nunca. Sin verificación con DPI. Las 3 reglas de fuego: todo arranca con 5 y nunca a solas (sin mensajes privados); presencial solo en lugares aliados; el primer presencial de cada organizador lo revisa una persona. Nunca las debilites.
+- **Seguridad (detalle en `docs/SEGURIDAD.md`):** solo mayores de 18; de 13 a 17 solo vía su colegio verificado; menores de 13, nunca. Sin verificación con DPI. Las 3 reglas de fuego: todo arranca con 5 y nunca a solas (sin mensajes privados); presencial solo en lugares públicos del catálogo; el primer presencial de cada organizador lo revisa una persona. Nunca las debilites.
 - **Marca:** solo "DORA", sin lema. Sin franjas ni rellenos arcoíris; nada de turquesa ni verde en botones; mandan los blancos luminosos. Logo y palabra no se tocan sin pedido de Adrián. Diseño a la altura de apps de consumo grandes.
 - **Idioma:** español de Guatemala, con voseo, cálido y corto.
 - **Un cambio por turno**, pequeño, completo y probado. No le hagas preguntas a Adrián: decidí con criterio. No uses subagentes.

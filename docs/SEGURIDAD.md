@@ -18,14 +18,16 @@ Lo malo casi siempre pasa cuando se juntan tres cosas: **a solas**, en un **luga
 - No hay encuentros uno a uno ni mensajes privados.
 - Los teléfonos y correos nunca se muestran.
 
-### 2. Presencial = lugar aliado, nunca una dirección suelta
-- Un evento presencial solo se puede hacer en un **lugar del catálogo de DORA**: instituciones verificadas, bibliotecas, coworkings, cafés aliados, espacios municipales. Son lugares con gente, con encargado y que saben que ese día hay un evento DORA.
+### 2. Presencial = lugar público del catálogo, nunca una dirección suelta
+- Un evento presencial solo se puede hacer en un **lugar del catálogo de DORA**: bibliotecas, universidades e instituciones verificadas, áreas comunes de centros comerciales, coworkings, cafés grandes, espacios municipales. Son lugares abiertos al público, con gente y con encargado.
+- **Dos niveles:** hoy todos son **públicos**: DORA no dice que el lugar respalde nada ni tiene un acuerdo con él. **Aliado** es el lugar que pide recibir grupos de DORA (le conviene: llegan clientes); ese sí sabe que hay un evento.
+- Cada lugar dice si **ahí se consume** (un café) o no (una biblioteca), para que nadie llegue a ocupar mesas sin saberlo.
 - Casas particulares no. "Te mando la ubicación después" no existe.
 
 ### 3. El primer presencial se revisa
 - El **primer evento presencial** de cada organizador pide contar por qué y para quién es, y lo revisa una persona de DORA antes de publicarse.
 - Desde ahí, la confianza se gana por escalones: eventos más grandes solo con buen historial (eventos que sí se hicieron y sin reportes).
-- Asistir no pide nada extra: la seguridad del asistente la dan el lugar aliado, el grupo y el contacto de confianza.
+- Asistir no pide nada extra: la seguridad del asistente la dan el lugar público, el grupo y el contacto de confianza.
 
 ---
 
@@ -60,6 +62,7 @@ Lo malo casi siempre pasa cuando se juntan tres cosas: **a solas**, en un **luga
 |---|---|---|
 | 19 oct 2026 | **Sin verificación con DPI.** | Agrega demasiada fricción y la gente deja de usar la app. Las 3 reglas de fuego cargan el peso. Se vuelve a pensar solo si hay un incidente serio o eventos muy grandes. |
 | 19 oct 2026 | Adolescentes solo vía su colegio verificado (ver arriba). | Un colegio responde por sus alumnos; un formulario abierto, no. |
+| 20 oct 2026 | **Lugares públicos primero, aliados después.** | Llamar "aliado" a un lugar que no firmó nada le carga un problema y promete algo que no existe. Lo que protege es que sea público, con gente y encargado. |
 
 ---
 
@@ -71,9 +74,9 @@ Lo malo casi siempre pasa cuando se juntan tres cosas: **a solas**, en un **luga
 | Comunidades nacen con 5 | ✅ en la base |
 | Enlace de evento solo para inscritos | ✅ en la base (`puede_ver_enlace`) |
 | Sin mensajes privados | ✅ (no existen) |
-| Mínimo de 5 en eventos y cancelación automática a las 48 h | ⏳ con la función de eventos |
-| Catálogo de lugares aliados (`eventos.lugar` hoy es texto libre → pasa a `lugar_id`) | ⏳ con la función de eventos |
-| Revisión del primer presencial | ⏳ con la función de eventos |
+| Mínimo de 5 en eventos y cierre 48 h antes en presenciales (sin mínimo, se apaga solo) | ✅ en la base (`eventos_minimo_nace`, `eventos_presencial_cierra_48h`) |
+| Catálogo de lugares (`lugares`, nivel `publico` o `aliado`; un presencial exige `lugar_id` activo) | ✅ en la base · solo un admin agrega lugares |
+| Revisión del primer presencial (pide propósito; nadie más lo ve ni se inscribe hasta que un admin lo aprueba) | ✅ en la base (`revisar_evento`, `aprobar_evento`) · pantallas ⏳ |
 | Contacto de confianza, check-in y botón "algo anda mal" | ⏳ después de eventos |
 | Cuentas de estudiante | ⏳ antes del taller de enero |
 | `eventos.edad_minima` acepta 0–15 aunque hoy todo es 18+ | ⚠️ se ajusta al abrir cuentas de estudiante |

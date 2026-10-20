@@ -77,3 +77,28 @@ describe('20261020020000_quitar_area', () => {
     await db.close();
   });
 });
+
+describe('20261020160000_reglas_de_fuego_eventos', () => {
+  it('los eventos viejos que no cumplen las reglas no frenan la migración ni se pierden', async () => {
+    const db = new PGlite();
+    await db.exec(SIMULACION_SUPABASE);
+    for (const m of ['20261019190000_inicial.sql', '20261019230000_varios_intereses.sql', '20261020020000_quitar_area.sql', '20261020030000_creador_es_miembro.sql']) {
+      await db.exec(migracion(m));
+    }
+    const id = '00000000-0000-0000-0000-0000000000cc';
+    await db.query('insert into auth.users (id) values ($1)', [id]);
+    await db.query(`insert into public.perfiles (id, nombre, rol, intereses, confirmo_mayoria_en) values ($1, 'Caro', 'Docente', '{arte}', now())`, [id]);
+    await db.query(
+      `insert into public.eventos (organizador_id, titulo, modalidad, lugar, inicia_en, cierra_en, minimo) values ($1, 'Viejo', 'presencial', 'Texto libre', now() + interval '2 days', now() + interval '1 day', 1)`,
+      [id],
+    );
+
+    await db.exec(migracion('20261020160000_reglas_de_fuego_eventos.sql'));
+
+    const { rows } = await db.query<{ titulo: string; lugar: string; revision: string }>('select titulo, lugar, revision from public.eventos');
+    expect(rows).toEqual([{ titulo: 'Viejo', lugar: 'Texto libre', revision: 'no_requiere' }]);
+    const resumen = await db.query<{ inscritos: number }>('select inscritos from public.eventos_resumen');
+    expect(resumen.rows).toEqual([{ inscritos: 0 }]);
+    await db.close();
+  });
+});
