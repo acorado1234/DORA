@@ -3,7 +3,7 @@
  * Funciones puras: no saben de pantallas ni de base de datos, por eso se prueban solas.
  * La misma regla vive en la base (vista comunidades_resumen) para que nadie la salte.
  */
-import { NACE } from './catalogos';
+import { buscarArea, COLORES_COMUNIDAD, NACE } from './catalogos';
 
 export type TipoComunidad = 'institucion' | 'abierta';
 
@@ -25,4 +25,51 @@ export function faltanParaNacer(c: ComunidadParaReglas): number {
 /** True justo cuando la persona que se une es la que la hace nacer. */
 export function nacioConEsteMiembro(c: ComunidadParaReglas): boolean {
   return c.tipo === 'abierta' && c.miembros + 1 === NACE;
+}
+
+// ===== crear una comunidad abierta =====
+
+export const NOMBRE_COMUNIDAD_MIN = 3;
+export const NOMBRE_COMUNIDAD_MAX = 80;
+export const DESCRIPCION_MAX = 600;
+
+export type DatosComunidad = { nombre: string; area: string; descripcion: string; color: string };
+export type ErroresComunidad = Partial<Record<keyof DatosComunidad, string>>;
+
+export function validarComunidad(d: DatosComunidad): ErroresComunidad {
+  const errores: ErroresComunidad = {};
+  const nombre = d.nombre.replace(/\s+/g, ' ').trim();
+  if (nombre.length < NOMBRE_COMUNIDAD_MIN) errores.nombre = 'Ponele un nombre de al menos 3 letras.';
+  else if (nombre.length > NOMBRE_COMUNIDAD_MAX) errores.nombre = `Máximo ${NOMBRE_COMUNIDAD_MAX} letras.`;
+  if (!buscarArea(d.area)) errores.area = 'Elegí de qué se trata.';
+  if (d.descripcion.trim().length > DESCRIPCION_MAX) errores.descripcion = `Máximo ${DESCRIPCION_MAX} letras.`;
+  if (!(COLORES_COMUNIDAD as readonly string[]).includes(d.color)) errores.color = 'Elegí un color.';
+  return errores;
+}
+
+/** "Matemáticos de Xela!" → "matematicos-de-xela". Solo letras sin tilde, números y guiones. */
+export function crearSlug(nombre: string): string {
+  const base = nombre
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+    .replace(/-+$/g, '');
+  return base || 'comunidad';
+}
+
+/** Si el slug ya existe, se le agrega una cola corta: "baile-gt" → "baile-gt-4k2". */
+export function slugConCola(slug: string, aleatorio: () => number = Math.random): string {
+  const cola = Math.floor(aleatorio() * 36 ** 3).toString(36).padStart(3, '0');
+  return `${slug}-${cola}`;
+}
+
+/** Iniciales de una comunidad sin palabras de relleno: "Colegio de La Salle" → "LS". */
+export function inicialesComunidad(nombre: string): string {
+  const limpio = nombre.replace(/^(colegio|liceo|instituto|universidad|escuela|comunidad)( del| de)?\s+/i, '');
+  const partes = limpio.split(/\s+/).filter((p) => p.length > 2 || /^[A-ZÁÉÍÓÚÑ0-9]/.test(p));
+  const letras = (partes.length > 1 ? [partes[0], partes[partes.length - 1]] : partes).map((p) => p[0] ?? '');
+  return letras.join('').toUpperCase() || '?';
 }

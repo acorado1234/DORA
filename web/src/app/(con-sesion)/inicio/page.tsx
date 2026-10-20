@@ -1,10 +1,10 @@
 /**
  * PÁGINA INICIO: lo primero que ves con sesión y perfil.
- * Por ahora saluda y muestra lo que viene; aquí va a vivir "Para vos".
+ * Saluda, lleva a comunidades y muestra lo que viene; aquí va a vivir "Para vos".
  */
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { Marca } from '@/componentes/marca/Marca';
+import Link from 'next/link';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -16,7 +16,6 @@ import estilos from './inicio.module.css';
 export const metadata: Metadata = { title: 'Inicio' };
 
 const PROXIMO = [
-  { titulo: 'Comunidades', detalle: 'Creá la tuya o sumate. Nace cuando llega a 5.' },
   { titulo: 'Eventos', detalle: 'Solo existen si llegan a su mínimo de inscritos.' },
   { titulo: 'Para vos', detalle: 'Lo que pasa cerca de lo que te mueve.' },
 ];
@@ -41,7 +40,8 @@ async function Saludo() {
           ))}
         </ul>
       )}
-      <p>Ya sos parte de DORA. Estamos terminando de mudar todo a esta casa nueva:</p>
+      <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href="/comunidades">Explorar comunidades</Link>
+      <p className={ui.nota}>Muy pronto, también aquí:</p>
       <ul className={estilos.lista}>
         {PROXIMO.map((p) => (
           <li key={p.titulo}><b>{p.titulo}</b><span className={ui.nota}>{p.detalle}</span></li>
@@ -55,18 +55,10 @@ async function Saludo() {
 }
 
 export default function PaginaInicio() {
+  if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
-    <main className={ui.pantalla}>
-      <div className={ui.columna}>
-        <div style={{ alignSelf: 'center' }}><Marca tamano="chica" /></div>
-        {leerConfigSupabase() ? (
-          <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 320 }} />}>
-            <Saludo />
-          </Suspense>
-        ) : (
-          <AvisoSinConfig />
-        )}
-      </div>
-    </main>
+    <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 320 }} />}>
+      <Saludo />
+    </Suspense>
   );
 }

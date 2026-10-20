@@ -1,0 +1,117 @@
+/**
+ * COMUNIDADES (acceso a datos): leer, crear, unirse y salir.
+ * Las reglas de quién puede hacer qué las pone la base (RLS); aquí solo se pide y se traduce
+ * de los nombres de la base (snake_case) a los de la app.
+ */
+import 'server-only';
+import { crearSlug, slugConCola, type DatosComunidad, type TipoComunidad } from '@/dominio/comunidades';
+import { crearClienteServidor } from './supabase/servidor';
+
+export type Comunidad = {
+  id: string;
+  slug: string;
+  nombre: string;
+  tipo: TipoComunidad;
+  area: string | null;
+  descripcion: string | null;
+  color: string | null;
+  verificada: boolean;
+  miembros: number;
+  nacio: boolean;
+  creadaPor: string | null;
+  creada: string;
+};
+
+export type Miembro = { perfilId: string; nombre: string; unido: string };
+
+const CAMPOS = 'id, slug, nombre, tipo, area, descripcion, color, verificada, miembros, nacio, creada_por, creada';
+
+type FilaComunidad = {
+  id: string; slug: string; nombre: string; tipo: TipoComunidad; area: string | null; descripcion: string | null;
+  color: string | null; verificada: boolean; miembros: number; nacio: boolean; creada_por: string | null; creada: string;
+};
+
+function aComunidad(f: FilaComunidad): Comunidad {
+  return {
+    id: f.id, slug: f.slug, nombre: f.nombre, tipo: f.tipo, area: f.area, descripcion: f.descripcion,
+    color: f.color, verificada: f.verificada, miembros: f.miembros, nacio: f.nacio, creadaPor: f.creada_por, creada: f.creada,
+  };
+}
+
+function fallo(que: string, error: { message: string }): never {
+  throw new Error(`No se pudo ${que}: ${error.message}`);
+}
+
+/** Las comunidades más nuevas primero. */
+export async function listarComunidades(limite = 100): Promise<Comunidad[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('comunidades_resumen').select(CAMPOS).order('creada', { ascending: false }).limit(limite);
+  if (error) fallo('leer las comunidades', error);
+  return (data as FilaComunidad[]).map(aComunidad);
+}
+
+export async function obtenerComunidad(slug: string): Promise<Comunidad | null> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('comunidades_resumen').select(CAMPOS).eq('slug', slug).maybeSingle();
+  if (error) fallo('leer la comunidad', error);
+  return data ? aComunidad(data as FilaComunidad) : null;
+}
+
+/** Ids de las comunidades donde está esta persona. */
+export async function idsDeMisComunidades(perfilId: string): Promise<Set<string>> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('miembros').select('comunidad_id').eq('perfil_id', perfilId);
+  if (error) fallo('leer tus comunidades', error);
+  return new Set((data as { comunidad_id: string }[]).map((m) => m.comunidad_id));
+}
+
+/** Los primeros miembros de una comunidad, del más antiguo al más nuevo. */
+export async function miembrosDe(comunidadId: string, limite = 24): Promise<Miembro[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase
+    .from('miembros')
+    .select('perfil_id, unido, perfiles(nombre)')
+    .eq('comunidad_id', comunidadId)
+    .order('unido', { ascending: true })
+    .limit(limite);
+  if (error) fallo('leer los miembros', error);
+  type Fila = { perfil_id: string; unido: string; perfiles: { nombre: string } | { nombre: string }[] | null };
+  return (data as Fila[]).map((f) => {
+    const perfil = Array.isArray(f.perfiles) ? f.perfiles[0] : f.perfiles;
+    return { perfilId: f.perfil_id, unido: f.unido, nombre: perfil?.nombre ?? 'Alguien' };
+  });
+}
+
+const CLAVE_REPETIDA = '23505';
+
+/** Crea una comunidad abierta y devuelve su slug. Quien la crea queda como miembro (lo hace la base). */
+export async function crearComunidad(datos: DatosComunidad): Promise<string> {
+  const supabase = await crearClienteServidor();
+  const base = crearSlug(datos.nombre);
+  for (let intento = 0; intento < 4; intento++) {
+    const slug = intento === 0 ? base : slugConCola(base);
+    const { error } = await supabase.from('comunidades').insert({
+      slug,
+      nombre: datos.nombre.replace(/\s+/g, ' ').trim(),
+      tipo: 'abierta',
+      area: datos.area,
+      descripcion: datos.descripcion.trim() || null,
+      color: datos.color,
+    });
+    if (!error) return slug;
+    if (error.code !== CLAVE_REPETIDA) fallo('crear la comunidad', error);
+  }
+  throw new Error('No se pudo crear la comunidad: no encontramos una dirección libre.');
+}
+
+export async function unirme(comunidadId: string): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.from('miembros').insert({ comunidad_id: comunidadId });
+  if (error && error.code !== CLAVE_REPETIDA) fallo('unirte', error);
+}
+
+export async function salir(comunidadId: string, perfilId: string): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.from('miembros').delete().eq('comunidad_id', comunidadId).eq('perfil_id', perfilId);
+  if (error) fallo('salir de la comunidad', error);
+}

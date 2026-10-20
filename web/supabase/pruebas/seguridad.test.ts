@@ -126,7 +126,10 @@ describe('comunidades', () => {
 
   it('nace al llegar a 5 miembros', async () => {
     const resumen = () => como<{ miembros: number; nacio: boolean }>('ana', 'select miembros, nacio from comunidades_resumen where id = $1', [baile]);
-    for (const p of ['ana', 'beto', 'caro', 'dani'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [baile]);
+    // Ana la creó: ya es miembro sin hacer nada (lo hace la base).
+    expect(await resumen()).toEqual([{ miembros: 1, nacio: false }]);
+    await expect(como('ana', 'insert into miembros (comunidad_id) values ($1)', [baile])).rejects.toThrow(/duplicate key/);
+    for (const p of ['beto', 'caro', 'dani'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [baile]);
     expect(await resumen()).toEqual([{ miembros: 4, nacio: false }]);
     await como('eli', 'insert into miembros (comunidad_id) values ($1)', [baile]);
     expect(await resumen()).toEqual([{ miembros: 5, nacio: true }]);
@@ -147,7 +150,6 @@ describe('instituciones y eventos para estudiantes', () => {
   it('solo quien gestiona una institución verificada publica para estudiantes', async () => {
     const [c] = await como<{ id: string }>('caro', `insert into comunidades (slug, nombre, tipo, subtipo) values ('liceo-prueba', 'Liceo de Prueba', 'institucion', 'Colegio') returning id`);
     colegio = c.id;
-    await como('caro', 'insert into miembros (comunidad_id) values ($1)', [colegio]);
     const evento = `insert into eventos (comunidad_id, titulo, modalidad, publico, inicia_en, cierra_en, minimo) values ($1, 'Feria de ciencias', 'presencial', 'estudiantes', $2, $3, 5)`;
     await expect(como('caro', evento, [colegio, enHoras(72), enHoras(48)])).rejects.toThrow(/row-level security/);
 
