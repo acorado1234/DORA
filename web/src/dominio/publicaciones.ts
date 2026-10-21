@@ -4,7 +4,7 @@
  * Funciones puras: se prueban solas en dominio.test.ts.
  */
 import { nacio, type ComunidadParaReglas } from './comunidades';
-import { avisoEnEnlace, avisoEnTexto } from './contacto';
+import { avisoEnEnlace, avisoEnTexto, ocultarNumeros } from './contacto';
 
 export const TEXTO_PUBLICACION_MAX = 1000;
 export const ENLACE_MAX = 500;
@@ -26,6 +26,11 @@ export function limpiarEnlace(enlace: string): string | null {
   const e = enlace.trim();
   if (!e) return null;
   return /^https?:\/\//i.test(e) ? e.replace(/^http:\/\//i, 'https://') : `https://${e}`;
+}
+
+/** Lo que de verdad se publica: el texto limpio y con los números ocultos. */
+export function prepararPublicacion(d: DatosPublicacion): DatosPublicacion {
+  return { ...d, texto: ocultarNumeros(limpiarTexto(d.texto)) };
 }
 
 function esEnlaceValido(enlace: string): boolean {

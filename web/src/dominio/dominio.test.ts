@@ -5,16 +5,16 @@
 import { describe, expect, it } from 'vitest';
 import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
-import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, slugConCola, validarComunidad } from './comunidades';
+import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, slugConCola, validarComunidad } from './comunidades';
 import {
   aceptaInscripciones, decisionMasTardePresencial, estadoEvento, estaVivo, faltanParaDespegar, MINIMO_EVENTO, ultimaInscripcion, type EventoParaReglas,
 } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
 } from './perfiles';
-import { buscarChatEnEnlace, buscarContactoExpuesto } from './contacto';
+import { avisoMientrasEscribe, buscarChatEnEnlace, buscarContactoExpuesto, ocultarNumeros } from './contacto';
 import {
-  dominioDe, haceCuanto, limpiarEnlace, limpiarTexto, muroAbierto, TEXTO_PUBLICACION_MAX, validarPublicacion,
+  dominioDe, haceCuanto, limpiarEnlace, limpiarTexto, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion,
 } from './publicaciones';
 
 describe('comunidades', () => {
@@ -232,11 +232,24 @@ describe('aquí nadie ve tu número', () => {
     expect(buscarChatEnEnlace('https://discord.gg/xyz')).toBe('grupo');
     expect(buscarChatEnEnlace('https://instagram.com/doragt')).toBeNull();
   });
-  it('el muro y las comunidades lo frenan con un mensaje que ofrece DORA', () => {
-    expect(validarPublicacion({ texto: 'Info al 5555-1234', enlace: '' }).texto).toMatch(/nadie ve tu número/);
+  it('los chats y grupos frenan con un mensaje que ofrece DORA', () => {
     expect(validarPublicacion({ texto: 'Mi grupo', enlace: 'chat.whatsapp.com/AbC123' }).enlace).toMatch(/el muro es solo de ustedes/);
+    expect(validarPublicacion({ texto: 'Unite: t.me/fiestasgt', enlace: '' }).texto).toMatch(/el muro es solo de ustedes/);
     expect(validarPublicacion({ texto: 'Mi Insta', enlace: 'instagram.com/doragt' })).toEqual({});
-    expect(validarComunidad({ nombre: 'Catálogo Avon', area: 'arte', descripcion: 'Pedidos al 4123-4567', color: COLORES_COMUNIDAD[0] }).descripcion)
-      .toMatch(/nadie ve tu número/);
+  });
+  it('el número no rebota: sale como [número oculto] y el resto se publica', () => {
+    expect(ocultarNumeros('Info al 5555-1234 o al +502 4123 4567, ¡vengan!')).toBe('Info al [número oculto] o al [número oculto], ¡vengan!');
+    expect(ocultarNumeros('temporada 2026-2027 a las 10:30')).toBe('temporada 2026-2027 a las 10:30');
+    expect(ocultarNumeros('mirá youtube.com/watch?v=a23456789b y llamá 22334455')).toBe('mirá youtube.com/watch?v=a23456789b y llamá [número oculto]');
+    expect(prepararPublicacion({ texto: '  Info al 5555-1234 ', enlace: '' })).toEqual({ texto: 'Info al [número oculto]', enlace: '' });
+    expect(validarPublicacion(prepararPublicacion({ texto: 'Info al 5555-1234', enlace: '' }))).toEqual({});
+    const comunidad = prepararComunidad({ nombre: 'Catálogo Avon', area: 'arte', descripcion: 'Pedidos al 4123-4567', color: COLORES_COMUNIDAD[0] });
+    expect(comunidad.descripcion).toBe('Pedidos al [número oculto]');
+    expect(validarComunidad(comunidad)).toEqual({});
+  });
+  it('mientras escribe, avisa suave del número y claro del grupo', () => {
+    expect(avisoMientrasEscribe('escribime al 5555-1234')).toMatch(/Ese número no se va a ver/);
+    expect(avisoMientrasEscribe('unite: chat.whatsapp.com/AbC123')).toMatch(/el muro es solo de ustedes/);
+    expect(avisoMientrasEscribe('nos vemos el sábado a las 10:30')).toBeNull();
   });
 });
