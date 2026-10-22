@@ -56,11 +56,6 @@ export function buscarChatEnEnlace(enlace: string): ContactoExpuesto | null {
   return null;
 }
 
-/** ¿Este texto expone un número o manda a un chat o a un grupo? */
-export function buscarContactoExpuesto(texto: string): ContactoExpuesto | null {
-  return buscarChatEnEnlace(texto) ?? (tieneTelefono(texto) ? 'telefono' : null);
-}
-
 export const MENSAJE_CONTACTO: Record<ContactoExpuesto, string> = {
   telefono: 'Aquí nadie ve tu número: así nadie queda expuesto. Quitalo y seguí la plática aquí en DORA.',
   grupo: 'Aquí nadie ve tu número, y en un grupo de chat todos lo ven. Juntá a tu gente aquí: el muro es solo de ustedes.',

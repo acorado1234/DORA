@@ -12,7 +12,7 @@ import {
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
 } from './perfiles';
-import { avisoMientrasEscribe, buscarChatEnEnlace, buscarContactoExpuesto, ocultarNumeros } from './contacto';
+import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
 import {
   dominioDe, haceCuanto, limpiarEnlace, limpiarTexto, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion,
 } from './publicaciones';
@@ -217,17 +217,17 @@ describe('publicaciones', () => {
 describe('aquí nadie ve tu número', () => {
   it('detecta teléfonos como los escribe la gente', () => {
     for (const t of ['escribime al 5555-1234', 'whats 4123 4567', 'llamá 22334455', '+502 5555 1234', 'tel. +1 415 555 0134']) {
-      expect(buscarContactoExpuesto(t), t).toBe('telefono');
+      expect(ocultarNumeros(t), t).toContain('[número oculto]');
     }
   });
   it('no confunde años, precios ni horas con un teléfono', () => {
     for (const t of ['temporada 2026-2027', 'del 2024 2025', 'cuesta Q150', 'a las 10:30', 'somos 12 personas', 'mirá youtube.com/watch?v=a23456789b']) {
-      expect(buscarContactoExpuesto(t), t).toBeNull();
+      expect(ocultarNumeros(t), t).toBe(t);
     }
   });
   it('detecta grupos y chats de WhatsApp, Telegram y Discord', () => {
-    expect(buscarContactoExpuesto('unite: chat.whatsapp.com/AbC123')).toBe('grupo');
-    expect(buscarContactoExpuesto('canal t.me/fiestasgt')).toBe('grupo');
+    expect(buscarChatEnEnlace('unite: chat.whatsapp.com/AbC123')).toBe('grupo');
+    expect(buscarChatEnEnlace('canal t.me/fiestasgt')).toBe('grupo');
     expect(buscarChatEnEnlace('https://wa.me/50255551234')).toBe('telefono');
     expect(buscarChatEnEnlace('https://discord.gg/xyz')).toBe('grupo');
     expect(buscarChatEnEnlace('https://instagram.com/doragt')).toBeNull();
