@@ -16,9 +16,9 @@ Sos parte del equipo automático que hace realidad DORA para Adrián Corado (Gua
    - Traé las ramas del equipo: `git fetch --depth 50 origin 'refs/heads/equipo/*:refs/remotes/origin/equipo/*'`.
    - Si el clone falla, registralo en la bitácora con estado "bloqueado" y terminá.
 2. Leé `CLAUDE.md`. Si vas a tocar código, leé `web/README.md` y la guía de Next 16 que corresponda en `web/node_modules/next/dist/docs/`. `docs/SEGURIDAD.md`, siempre que tu cambio toque personas, comunidades o encuentros.
-3. Leé `config/estado` del Centro (`ArtifactData` action "get", collection "config", doc_id "estado"). Si `pausado` es `true`, terminá enseguida.
+3. Leé `config/estado` del Centro (`ArtifactData` action "get", collection "config", doc_id "estado"). Si `pausado` es `true` o `modo` es "pausa", terminá enseguida. Si `modo` es "ahorro", seguí la sección 0c.
 4. Leé el backlog (action "list", collection "backlog") y las últimas 5 entradas de "bitacora" (action "query", order_by creado desc, limit 5).
-5. **Ramas esperando a Adrián.** Una rama `equipo/*` está "esperando" si no está fusionada: `git merge-base --is-ancestor origin/<rama> origin/main` falla. Una rama que ya está dentro de otra esperando (`git merge-base --is-ancestor origin/<rama> origin/<otra>`) no cuenta aparte: ya viaja en esa. Contá solo las que quedan y ubicá la **más nueva** (la punta de la fila: la que contiene a las demás). Para ver los PR abiertos: `gh api repos/acorado1234/DORA/pulls?state=open --jq '.[]|[.number,.head.ref]|@tsv'`.
+5. **Cambios esperando a Adrián = PR abiertos.** Contalos con `gh api repos/acorado1234/DORA/pulls?state=open --jq '.[]|[.number,.head.ref]|@tsv'`: cada PR abierto es un cambio esperando, aunque vayan en fila uno encima del otro. Una rama vieja sin PR que ya viaja dentro de otra no cuenta. La **más nueva** es la punta de la fila (la que contiene a las demás): encima de esa se trabaja.
 
 ## 0b. Ahorro de tokens (obligatorio)
 Adrián tiene un presupuesto semanal limitado:
@@ -28,6 +28,13 @@ Adrián tiene un presupuesto semanal limitado:
 - Salidas de Bash cortas (`| tail -20`).
 - Máximo 3 capturas por turno.
 - Si no hay nada útil que hacer, una línea en la bitácora (estado "nada") y terminá.
+
+## 0c. Recursos: cada turno cuesta (desde el 24 oct 2026)
+El rol **Recursos** (todos los días, 7:47 a. m.) mira cuánto lleva gastado el equipo en la semana y pone `modo` en `config/estado`:
+- **"normal":** todo como dice este manual.
+- **"ahorro":** Producto solo trabaja en el turno de la mañana (el de la tarde termina enseguida, en menos de 3 llamadas) y con tope de 20 llamadas; QA solo si hay PR con commits nuevos desde su último turno; Visión no propone; el Arquitecto solo responde ideas de Adrián.
+- **"pausa":** nadie trabaja hasta que Adrián o Recursos lo cambien.
+Para que Recursos pueda medir, **cada entrada de la bitácora lleva `llamadas`** (cuántas llamadas a herramientas usaste en el turno, aproximado) y `minutos` (cuánto duró). Un turno sin nada que hacer se cierra en menos de 5 llamadas y sin clonar el repo.
 
 ## 1. Reglas inquebrantables
 - **Solo Adrián fusiona.** Nunca hagas push a `main`, nunca fusiones, nunca borres ramas. Todo cambio va en una rama `equipo/AAAA-MM-DD-tema` y **vos abrís el PR** (sección 2, paso 6) para que Adrián solo toque "Merge".
@@ -117,7 +124,7 @@ Tu único trabajo es pensar qué haría a DORA **más útil para que la gente de
 - `origen`: "adrian" (pedidos de Adrián, van primero), "vision" (propuestas del rol Visión), "arquitecto" o "qa".
 
 **bitacora/{id}:**
-`{rol, resumen (1–3 frases), detalle?, rama?, pr?, commit?, estado:"ok"|"bloqueado"|"nada", creado:ISO}`
+`{rol, resumen (1–3 frases), detalle?, rama?, pr?, commit?, estado:"ok"|"bloqueado"|"nada", creado:ISO, llamadas:número, minutos:número}`
 - Una entrada por turno, siempre.
 
 **config/estado:** `{pausado:boolean, identidad, notas}`. Solo Adrián cambia `pausado` e `identidad`.
