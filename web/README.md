@@ -56,6 +56,7 @@ web/
    insert into public.admins (perfil_id)
    select id from auth.users where email = 'TU-CORREO';
    ```
+   Ya como admin, en `/admin/lugares` agregás los lugares públicos donde se pueden hacer los presenciales (y los apagás si dejan de servir).
 
 ## Conectar Vercel (una vez)
 

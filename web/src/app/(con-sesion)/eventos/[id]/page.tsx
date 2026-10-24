@@ -12,7 +12,8 @@ import { dondeEs, EstadoDelEvento, ProgresoEvento } from '@/componentes/eventos/
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { obtenerComunidadPorId } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
-import { asistentesDe, enlaceDe, obtenerEvento, obtenerLugar, type Evento, type Lugar } from '@/datos/eventos';
+import { asistentesDe, enlaceDe, obtenerEvento, type Evento } from '@/datos/eventos';
+import { obtenerLugar, type Lugar } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe } from '@/dominio/enlaces';

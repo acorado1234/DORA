@@ -17,7 +17,8 @@ import { AvatarComunidad, colorDe, PildoraArea, ProgresoNacer, SelloOficial } fr
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { miembrosDe, obtenerComunidad } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
-import { eventosDeComunidad, lugaresActivos } from '@/datos/eventos';
+import { eventosDeComunidad } from '@/datos/eventos';
+import { lugaresActivos } from '@/datos/lugares';
 import { muroDe } from '@/datos/publicaciones';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';

@@ -15,6 +15,7 @@ import {
 } from './perfiles';
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
 import { dominioDe, limpiarEnlace } from './enlaces';
+import { leerLugarDelFormulario, nombreDeTipo, prepararLugar, validarLugar, type DatosLugar } from './lugares';
 import { haceCuanto, limpiarTexto, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
 
 describe('comunidades', () => {
@@ -294,5 +295,36 @@ describe('crear un evento', () => {
     expect(validar(listo)).toEqual({});
     expect(validar({ descripcion: 'unite: t.me/guitarragt' }).descripcion).toMatch(/grupo de chat|el muro es solo de ustedes/);
     expect(validar({ modalidad: 'virtual', lugarId: '', enlace: 'chat.whatsapp.com/abc' }).enlace).toMatch(/grupo de chat/);
+  });
+});
+
+describe('lugares', () => {
+  const base: DatosLugar = { nombre: 'Biblioteca de prueba', tipo: 'biblioteca', direccion: 'Dirección de prueba, zona 1', zona: 'Zona 1', seConsume: false };
+  const validar = (cambios: Partial<DatosLugar>) => validarLugar({ ...base, ...cambios });
+
+  it('un lugar completo pasa', () => {
+    expect(validar({})).toEqual({});
+  });
+
+  it('el nombre va de 3 a 80 letras, sin contar espacios de más', () => {
+    expect(validar({ nombre: '  ab  ' }).nombre).toBeDefined();
+    expect(validar({ nombre: 'a'.repeat(81) }).nombre).toBeDefined();
+    expect(validar({ nombre: 'Café' })).toEqual({});
+  });
+
+  it('el tipo tiene que ser uno de la base y la zona es obligatoria', () => {
+    expect(validar({ tipo: 'casa' }).tipo).toBeDefined();
+    expect(validar({ tipo: '' }).tipo).toBeDefined();
+    expect(validar({ zona: '   ' }).zona).toBeDefined();
+    expect(validar({ direccion: 'z1' }).direccion).toBeDefined();
+  });
+
+  it('se guarda sin espacios de más y lee la casilla de "se consume"', () => {
+    expect(prepararLugar({ ...base, nombre: '  Café   de prueba ', zona: ' Zona 10 ' })).toMatchObject({ nombre: 'Café de prueba', zona: 'Zona 10' });
+    const f = new FormData();
+    f.set('nombre', 'Café de prueba'); f.set('tipo', 'cafe'); f.set('seConsume', 'si');
+    expect(leerLugarDelFormulario(f)).toMatchObject({ nombre: 'Café de prueba', tipo: 'cafe', direccion: '', seConsume: true });
+    expect(nombreDeTipo('cafe')).toBe('Café o restaurante');
+    expect(nombreDeTipo('raro')).toBe('Lugar público');
   });
 });

@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { AvisoContacto } from './AvisoContacto';
 import { crearEventoAccion, type EstadoCrearEvento } from '@/app/(con-sesion)/eventos/acciones';
-import type { Lugar } from '@/datos/eventos';
+import type { Lugar } from '@/datos/lugares';
 import {
   DESCRIPCION_EVENTO_MAX, DURACIONES, HORAS_DECISION_PRESENCIAL, HORAS_DECISION_VIRTUAL, MINIMO_EVENTO, PROPOSITO_MAX, TITULO_EVENTO_MAX,
 } from '@/dominio/eventos';

@@ -3,7 +3,8 @@
  * Componentes de servidor (solo dibujan); el estado lo calcula dominio/eventos.
  */
 import Link from 'next/link';
-import type { Evento, Lugar } from '@/datos/eventos';
+import type { Evento } from '@/datos/eventos';
+import type { Lugar } from '@/datos/lugares';
 import { estadoEvento, faltanParaDespegar, horaCorta, type EstadoEvento } from '@/dominio/eventos';
 import estilos from './eventos.module.css';
 

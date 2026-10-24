@@ -129,3 +129,57 @@ test('4 · arma un encuentro en persona, se revisa y llega a 5', async ({ browse
   await capturar(pagina, 'encuentro-se-hace');
   await sinDesborde(pagina);
 });
+
+test('5 · una admin agrega un lugar público y lo apaga', async ({ browser }) => {
+  const CINCO = PERSONAS[4];
+  const LUGAR_NUEVO = 'Café de prueba';
+
+  // Quien no es admin no ve nada del panel.
+  const dos = await abrirComo(browser, PERSONAS[1]);
+  await dos.goto('/admin/lugares');
+  await expect(dos.getByText('Esta página no está disponible')).toBeVisible();
+  await capturar(dos, 'admin-no-disponible');
+  await dos.context().close();
+
+  // Prueba Cinco pasa a admin (directo en la base local, como lo hace Adrián en Supabase).
+  const base = baseLocal();
+  const { data: perfil } = await base.from('perfiles').select('id').eq('nombre', CINCO.nombre).single();
+  expect(perfil).not.toBeNull();
+  const { error } = await base.from('admins').insert({ perfil_id: perfil!.id });
+  expect(error).toBeNull();
+
+  try {
+    const pagina = await abrirComo(browser, CINCO);
+    await pagina.goto('/admin/lugares');
+    await expect(pagina.getByRole('heading', { name: 'Lugares públicos' })).toBeVisible();
+    await pagina.getByRole('button', { name: 'Agregar al catálogo' }).click();
+    await expect(pagina.getByText('Escribí la zona o el municipio.')).toBeVisible();
+
+    await pagina.getByLabel('Nombre del lugar').fill(LUGAR_NUEVO);
+    await pagina.getByLabel('Tipo').selectOption({ label: 'Café o restaurante' });
+    await pagina.getByLabel('Dirección').fill('Dirección de prueba, zona 10');
+    await pagina.getByLabel('Zona o municipio').fill('Zona 10');
+    await pagina.getByLabel(/compre algo/).check();
+    await pagina.getByRole('button', { name: 'Agregar al catálogo' }).click();
+    await expect(pagina.getByText(`Listo: ${LUGAR_NUEVO} ya está en el catálogo.`)).toBeVisible();
+    const lista = pagina.getByRole('list', { name: 'Lugares del catálogo' });
+    await expect(lista.getByText(LUGAR_NUEVO)).toBeVisible();
+    await capturar(pagina, 'admin-lugar-agregado');
+    await sinDesborde(pagina);
+
+    await pagina.getByRole('button', { name: `Apagar ${LUGAR_NUEVO}` }).click();
+    await expect(pagina.getByRole('button', { name: `Encender ${LUGAR_NUEVO}` })).toBeVisible();
+    await capturar(pagina, 'admin-lugar-apagado');
+    await pagina.context().close();
+
+    // Apagado, ya no aparece al armar un encuentro.
+    const uno = await abrirComo(browser, UNO);
+    await uno.goto(`/comunidades/${slugComunidad}/eventos/nuevo`);
+    await uno.getByLabel('En persona').check();
+    await expect(uno.locator('option', { hasText: LUGAR_DE_PRUEBA })).toHaveCount(1);
+    await expect(uno.locator('option', { hasText: LUGAR_NUEVO })).toHaveCount(0);
+    await uno.context().close();
+  } finally {
+    await base.from('admins').delete().eq('perfil_id', perfil!.id);
+  }
+});

@@ -1,5 +1,5 @@
 /**
- * EVENTOS (acceso a datos): leer, crear, inscribirse y salir, y el catálogo de lugares.
+ * EVENTOS (acceso a datos): leer, crear, inscribirse y salir. El catálogo de lugares vive en datos/lugares.ts.
  * Las reglas de fuego las hace cumplir la base (mínimo de 5, lugar del catálogo, decisión
  * 24 h antes, revisión del primer presencial, tardíos). Aquí solo se pide y se traduce.
  */
@@ -29,7 +29,6 @@ export type Evento = {
   revision: Revision;
 };
 
-export type Lugar = { id: string; nombre: string; tipo: string; direccion: string; zona: string | null; seConsume: boolean };
 export type Asistente = { perfilId: string; nombre: string };
 
 const CAMPOS = 'id, comunidad_id, organizador_id, titulo, descripcion, modalidad, lugar, lugar_id, inicia_en, duracion_min, cierra_en, minimo, maximo, cancelado, inscritos, revision';
@@ -91,27 +90,6 @@ export async function enlaceDe(eventoId: string): Promise<string | null> {
   const supabase = await crearClienteServidor();
   const { data } = await supabase.from('eventos_enlaces').select('url').eq('evento_id', eventoId).maybeSingle();
   return (data as { url: string } | null)?.url ?? null;
-}
-
-const CAMPOS_LUGAR = 'id, nombre, tipo, direccion, zona, se_consume';
-type FilaLugar = { id: string; nombre: string; tipo: string; direccion: string; zona: string | null; se_consume: boolean };
-
-function aLugar(l: FilaLugar): Lugar {
-  return { id: l.id, nombre: l.nombre, tipo: l.tipo, direccion: l.direccion, zona: l.zona, seConsume: l.se_consume };
-}
-
-export async function lugaresActivos(): Promise<Lugar[]> {
-  const supabase = await crearClienteServidor();
-  const { data, error } = await supabase.from('lugares').select(CAMPOS_LUGAR).eq('activo', true).order('nombre');
-  if (error) fallo('leer los lugares', error);
-  return (data as FilaLugar[]).map(aLugar);
-}
-
-export async function obtenerLugar(id: string): Promise<Lugar | null> {
-  const supabase = await crearClienteServidor();
-  const { data, error } = await supabase.from('lugares').select(CAMPOS_LUGAR).eq('id', id).maybeSingle();
-  if (error) fallo('leer el lugar', error);
-  return data ? aLugar(data as FilaLugar) : null;
 }
 
 /** ¿Ya le aprobaron un presencial? Si no, su próximo presencial pide propósito y espera revisión. */
