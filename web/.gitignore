@@ -49,3 +49,4 @@ next-env.d.ts
 /recorridos/capturas/
 /recorridos/reporte/
 /recorridos/resultados/
+/supabase/.temp/
