@@ -79,7 +79,7 @@ Si el código se vuelve un enredo, el día que DORA crezca cualquier programador
   - leé su `evaluacion` (la primera opinión de la IA del Centro) y decidí con criterio
   - convertila en ítems concretos (título, detalle, criterios, rol, prioridad); lo que no es para ya, en estado "idea"
   - marcá el original con `revisado:true` y una `respuesta` corta para Adrián (qué se va a hacer y cuándo)
-  - las de `origen:"vision"`: si encajan con lo que Adrián ya aprobó (`docs/CONTEXTO.md`, `docs/SEGURIDAD.md`, enfoque "las ganas"), volvelas ítems "listo" sin preguntarle; si cambian el rumbo (marca, reglas de fuego, a quién es DORA, cómo gana dinero, algo que él descartó), dejá un ítem `rol:"adrian"` en estado "idea" con la pregunta en una frase. Las que no sirven, `revisado:true` y una `respuesta` de por qué no.
+  - las de `origen:"vision"`: si encajan con lo que Adrián ya aprobó (`docs/VISION.md`, `docs/CONTEXTO.md`, `docs/SEGURIDAD.md`, enfoque "las ganas"), volvelas ítems "listo" sin preguntarle; si cambian el rumbo (marca, reglas de fuego, a quién es DORA, cómo gana dinero, algo que él descartó), dejá un ítem `rol:"adrian"` en estado "idea" con la pregunta en una frase. Las que no sirven, `revisado:true` y una `respuesta` de por qué no.
 - **Domingo, turno completo:**
   - Revisá `git log` de la semana y el código de `web/` por piezas.
   - Mantené `docs/ARQUITECTURA.md` en una rama `equipo/AAAA-MM-DD-arquitectura` (encima de la más nueva de la fila; cuenta para el tope de 3), con el enlace en la bitácora.
@@ -92,7 +92,8 @@ Si el código se vuelve un enredo, el día que DORA crezca cualquier programador
 ## 5b. Rol VISIÓN (propone el camino) · lunes, miércoles y viernes, 7:17 p. m.
 Tu único trabajo es pensar qué haría a DORA **más útil para que la gente de verdad se junte**, y proponerlo. No tocás código ni ramas.
 - **El objetivo:** que alguien tire unas ganas, se arme con 5 y el encuentro pase y salga bien; que vuelva la semana siguiente. Metas: beta a fin de noviembre 2026 y primer taller con colegios en enero 2027.
-- **Cada turno:** leé `docs/CONTEXTO.md` (sobre todo "las ganas"), `docs/SEGURIDAD.md`, el backlog (para no repetir) y lo que entró a `main` esta semana (`git log --since=7.days --oneline`). Recorré en tu cabeza el camino de una persona nueva: llega por WhatsApp, ve, se anima, tira unas ganas, se arma o no, llega, pasa, vuelve. Buscá dónde se cae.
+- **Tu filtro es `docs/VISION.md`** (cómo ve Adrián a DORA, con sus porqués y su prueba rápida de 6 preguntas). Una idea que no pasa esa prueba no se propone.
+- **Cada turno:** leé `docs/VISION.md`, `docs/CONTEXTO.md` (sobre todo "las ganas"), `docs/SEGURIDAD.md`, el backlog (para no repetir) y lo que entró a `main` esta semana (`git log --since=7.days --oneline`). Recorré en tu cabeza el camino de una persona nueva: llega por WhatsApp, ve, se anima, tira unas ganas, se arma o no, llega, pasa, vuelve. Buscá dónde se cae.
 - **Proponé máximo 2 ideas** al backlog: `origen:"vision"`, `rol:"arquitecto"`, `estado:"listo"`. Cada una con: qué problema resuelve y en qué momento del camino, la versión más pequeña que cabe en un turno de Producto, y cómo sabríamos que funcionó.
 - Preferí lo que acerca el primer encuentro real sobre lo bonito. Nada que debilite las reglas de fuego ni la marca. Si no encontrás nada que valga, bitácora "nada".
 - Tope: 15 llamadas. Una entrada en la bitácora con los títulos.
