@@ -55,6 +55,7 @@ test('1 · una persona nueva completa su perfil y llega a Inicio', async ({ brow
   await expect(pagina).toHaveURL(/\/inicio$/);
   await capturar(pagina, 'inicio');
   await sinDesborde(pagina);
+  await pagina.context().close();
 });
 
 test('2 · crea una comunidad y su número sale oculto', async ({ browser }) => {
@@ -66,12 +67,13 @@ test('2 · crea una comunidad y su número sale oculto', async ({ browser }) => 
   await expect(pagina.getByText('Ese número no se va a ver')).toBeVisible();
   await capturar(pagina, 'crear-comunidad-con-aviso');
   await pagina.getByRole('button', { name: 'Crear comunidad' }).click();
-  await expect(pagina).toHaveURL(/\/comunidades\/[^/]+$/);
+  await pagina.waitForURL((u) => /^\/comunidades\/[^/]+$/.test(u.pathname) && !u.pathname.endsWith('/nueva'));
   slugComunidad = new URL(pagina.url()).pathname.split('/').pop()!;
   await expect(pagina.getByText('[número oculto]')).toBeVisible();
   await expect(pagina.getByText('5555-1234')).toHaveCount(0);
   await capturar(pagina, 'sala-de-espera');
   await sinDesborde(pagina);
+  await pagina.context().close();
 });
 
 test('3 · cuatro personas se unen y la comunidad nace', async ({ browser }) => {
@@ -90,6 +92,7 @@ test('3 · cuatro personas se unen y la comunidad nace', async ({ browser }) => 
   await pagina.getByRole('button', { name: 'Entrar', exact: true }).click();
   await capturar(pagina, 'comunidad-nacida');
   await sinDesborde(pagina);
+  await pagina.context().close();
 });
 
 test('4 · arma un encuentro en persona, se revisa y llega a 5', async ({ browser }) => {
