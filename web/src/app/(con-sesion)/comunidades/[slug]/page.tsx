@@ -2,7 +2,7 @@
  * PÁGINA DE UNA COMUNIDAD: portada con su color, cuánto le falta para nacer,
  * quiénes están, y los botones de unirse e invitar por WhatsApp.
  * Antes de nacer muestra la sala de espera (lo que se abre); al nacer, la celebración
- * (una vez por miembro), los próximos encuentros y el muro, que solo ven y usan sus miembros.
+ * (una vez por miembro), lo que viene (las ganas de la comunidad) y el muro, que solo ven y usan sus miembros.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -75,12 +75,12 @@ async function Detalle({ params }: { params: Promise<{ slug: string }> }) {
 
       {abierta && (
         <section className={estilos.seccion}>
-          <h2 className={estilos.seccionTitulo}>Próximos encuentros</h2>
+          <h2 className={estilos.seccionTitulo}>Lo que viene</h2>
           {eventos.length === 0
-            ? <p className={ui.nota}>Todavía no hay. {soyMiembro ? 'Armá el primero: se hace cuando llegan a 5.' : ''}</p>
+            ? <p className={ui.nota}>Todavía nada. {soyMiembro ? 'Las primeras ganas se arman con 5.' : ''}</p>
             : eventos.map((e) => <TarjetaEvento key={e.id} evento={e} lugar={lugarDe(e.lugarId)} />)}
           {soyMiembro && (
-            <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}/eventos/nuevo`}>Armar un encuentro</Link>
+            <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}/eventos/nuevo`}>Tengo ganas de…</Link>
           )}
         </section>
       )}

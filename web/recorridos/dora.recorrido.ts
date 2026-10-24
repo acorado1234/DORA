@@ -3,7 +3,7 @@
  *   1. Prueba Uno llega nueva y completa su perfil.
  *   2. Crea una comunidad (y su número sale oculto).
  *   3. Cuatro personas se unen y la comunidad nace.
- *   4. Arma un encuentro en persona: queda en revisión, se aprueba y llega a 5.
+ *   4. Tira unas ganas en persona: quedan en revisión, se aprueban, se arman y se ven en 'Lo que viene'.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -95,9 +95,11 @@ test('3 · cuatro personas se unen y la comunidad nace', async ({ browser }) => 
   await pagina.context().close();
 });
 
-test('4 · arma un encuentro en persona, se revisa y llega a 5', async ({ browser }) => {
+test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser }) => {
   const pagina = await abrirComo(browser, UNO);
-  await pagina.goto(`/comunidades/${slugComunidad}/eventos/nuevo`);
+  await pagina.goto(`/comunidades/${slugComunidad}`);
+  await pagina.getByRole('link', { name: 'Tengo ganas de…' }).click();
+  await expect(pagina.getByText('¿Qué te gustaría hacer?')).toBeVisible();
   await pagina.getByLabel('Nombre', { exact: true }).fill('Partida del sábado');
   await pagina.getByLabel('En persona').check();
   await pagina.getByLabel('Lugar', { exact: true }).selectOption({ label: `${LUGAR_DE_PRUEBA} · Zona 1` });
@@ -106,7 +108,7 @@ test('4 · arma un encuentro en persona, se revisa y llega a 5', async ({ browse
   await pagina.getByLabel('Hora', { exact: true }).fill('10:00');
   await capturar(pagina, 'armar-encuentro');
   await sinDesborde(pagina);
-  await pagina.getByRole('button', { name: 'Armar el encuentro' }).click();
+  await pagina.getByRole('button', { name: 'Publicar' }).click();
   await expect(pagina).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
   urlEncuentro = new URL(pagina.url()).pathname;
   await expect(pagina.getByText('En revisión')).toBeVisible();
@@ -120,13 +122,19 @@ test('4 · arma un encuentro en persona, se revisa y llega a 5', async ({ browse
   for (const persona of PERSONAS) {
     const p = persona === UNO ? pagina : await abrirComo(browser, persona);
     await p.goto(urlEncuentro);
-    await p.getByRole('button', { name: 'Voy' }).click();
+    await p.getByRole('button', { name: 'Yo también' }).click();
     await expect(p.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
     if (persona !== UNO) await p.context().close();
   }
   await pagina.reload();
-  await expect(pagina.getByText('Se hace')).toBeVisible();
-  await capturar(pagina, 'encuentro-se-hace');
+  await expect(pagina.getByText('Se armó')).toBeVisible();
+  await capturar(pagina, 'ganas-se-armo');
+  await sinDesborde(pagina);
+
+  await pagina.goto(`/comunidades/${slugComunidad}`);
+  await expect(pagina.getByRole('heading', { name: 'Lo que viene' })).toBeVisible();
+  await expect(pagina.getByText('Partida del sábado')).toBeVisible();
+  await capturar(pagina, 'lo-que-viene');
   await sinDesborde(pagina);
 });
 
