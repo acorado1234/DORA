@@ -10,6 +10,7 @@ npm install        # una vez
 npm run dev        # app en http://localhost:3000 (necesita .env.local)
 npm test           # reglas de DORA + seguridad de la base (Postgres en memoria)
 npm run revisar    # tipos + estilo + pruebas + build (lo mismo que corre GitHub)
+npm run recorridos # simulaciones con personas de prueba (ver recorridos/README.md; en GitHub corren solas)
 ```
 
 ## Dónde vive cada cosa

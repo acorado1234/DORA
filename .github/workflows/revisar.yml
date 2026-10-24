@@ -26,6 +26,54 @@ jobs:
       - name: Tipos, estilo de código, reglas, seguridad de la base y build
         run: npm run revisar
 
+  recorridos:
+    name: Recorridos (simulación con personas de prueba)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Levantar una Supabase local de prueba (con las migraciones)
+        run: supabase start
+      - name: Claves de la base local (desechable, no son las reales)
+        run: |
+          supabase status -o env > .local.env
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(sed -nE 's/^API_URL="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(sed -nE 's/^ANON_KEY="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
+          echo "SUPABASE_LOCAL_SECRET=$(sed -nE 's/^SERVICE_ROLE_KEY="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
+          rm .local.env
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Recorridos
+        run: npm run recorridos
+      - name: Subir capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: web/recorridos/capturas/
+          if-no-files-found: ignore
+      - name: Subir reporte
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte
+          path: |
+            web/recorridos/reporte/
+            web/recorridos/resultados/
+          if-no-files-found: ignore
+
   prototipo:
     name: Prototipo (app/)
     runs-on: ubuntu-24.04
