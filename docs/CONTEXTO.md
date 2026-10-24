@@ -41,9 +41,10 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
 - **Código:** repositorio privado https://github.com/acorado1234/DORA (fuente de verdad). El mapa está en `docs/ARQUITECTURA.md`.
 - **Centro:** https://claude.ai/artifact/7NsWvD3PfToeiohKzMWMoi — backlog, bitácora, pedidos de Adrián y estado del equipo.
 - **Manual del equipo:** `docs/RUNBOOK.md` en el repo.
-- El equipo automático trabaja solo en la plataforma real (`web/`), en ramas `equipo/*`: deja el enlace del PR y Adrián fusiona. Máximo 2 ramas esperando. El prototipo (`app/`) está congelado desde el 20 oct 2026.
+- El equipo automático trabaja solo en la plataforma real (`web/`), en ramas `equipo/*`: deja el enlace del PR y Adrián fusiona. Si hay ramas esperando, Producto sigue encima de la más nueva (tope 3): Adrián fusiona la última y entran todas. El prototipo (`app/`) está congelado desde el 20 oct 2026.
   - Producto: lunes a sábado, 8:59 a. m.
   - QA: martes, jueves y sábado, 5:50 p. m.
+  - Visión: lunes, miércoles y viernes, 7:17 p. m. (propone hasta 2 ideas; el Arquitecto decide si encajan o si le toca a Adrián)
   - Arquitecto: todos los días, 7:57 p. m. (domingo turno completo)
 
 ## Plataforma real (`web/`): estado al 20 oct 2026

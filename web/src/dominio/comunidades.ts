@@ -4,7 +4,7 @@
  * La misma regla vive en la base (vista comunidades_resumen) para que nadie la salte.
  */
 import { buscarArea, COLORES_COMUNIDAD, NACE } from './catalogos';
-import { avisoEnTexto } from './contacto';
+import { avisoEnTexto, ocultarNumeros } from './contacto';
 
 export type TipoComunidad = 'institucion' | 'abierta';
 
@@ -36,6 +36,11 @@ export const DESCRIPCION_MAX = 600;
 
 export type DatosComunidad = { nombre: string; area: string; descripcion: string; color: string };
 export type ErroresComunidad = Partial<Record<keyof DatosComunidad, string>>;
+
+/** Lo que de verdad se guarda: nombre y descripción con los números ocultos. */
+export function prepararComunidad(d: DatosComunidad): DatosComunidad {
+  return { ...d, nombre: ocultarNumeros(d.nombre), descripcion: ocultarNumeros(d.descripcion) };
+}
 
 function agregarAviso(errores: ErroresComunidad, campo: keyof DatosComunidad, aviso: string | null) {
   if (aviso) errores[campo] = aviso;

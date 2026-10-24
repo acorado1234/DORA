@@ -1,0 +1,29 @@
+# Recorridos · simulaciones de DORA con personas de prueba
+
+Un recorrido es una persona de mentira usando DORA en un teléfono de 390 px, paso a paso, con capturas. Sirve para saber que un cambio funciona **antes** de que Adrián lo fusione, sin que él tenga que probarlo.
+
+## Cómo corren
+En cada PR, GitHub (job **Recorridos** de `.github/workflows/revisar.yml`):
+1. Levanta una **Supabase local** desechable (`supabase start`, con `web/supabase/config.toml`) y le aplica `web/supabase/migrations/`.
+2. Construye la plataforma apuntando a esa base y la arranca.
+3. `preparar.ts` crea las 5 personas de prueba (Prueba Uno a Cinco, `pruebaN@dora.test`) y un lugar público de prueba.
+4. Corre los `*.recorrido.ts` con Playwright.
+5. Sube las capturas como artifact **capturas** (y el reporte, como **reporte**). Se ven en la página del run, en GitHub → Actions.
+
+Nada de esto toca la base real: `personas.ts` se niega a correr si la base no es `127.0.0.1`. La clave de admin que usa es la de la base local desechable (la imprime `supabase status`), nunca la de producción.
+
+## Agregar un recorrido
+- Cada pantalla nueva o cambiada lleva su recorrido (RUNBOOK 2c). Agregá un `test(...)` al archivo que corresponda o un archivo nuevo `algo.recorrido.ts`.
+- Buscá los elementos como los ve una persona: `getByLabel('Nombre')`, `getByRole('button', { name: 'Voy' })`. Si no se puede, falta una etiqueta: arreglá la pantalla.
+- Llamá `capturar(pagina, 'nombre-corto')` en los momentos que Adrián querría ver, y `sinDesborde(pagina)` en cada pantalla.
+- Nunca inventes datos que parezcan reales: solo "Prueba …" y "… de prueba".
+
+## Correrlos en tu máquina (necesita Docker)
+```
+cd web
+npx supabase start
+eval "$(npx supabase status -o env | sed -nE 's/^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=/export \1=/p')"
+export NEXT_PUBLIC_SUPABASE_URL=$API_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY SUPABASE_LOCAL_SECRET=$SERVICE_ROLE_KEY
+npm run build && npm run recorridos
+npx supabase stop --no-backup
+```

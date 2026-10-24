@@ -1,0 +1,16 @@
+/**
+ * LUGARES (estilos): filas del catálogo en el panel de admin. Solo tokens de marca.
+ * Un lugar apagado se ve con menos luz, no con otro color.
+ */
+.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fila {
+  display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--radio-lg);
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--linea);
+}
+.fila[data-activo='false'] { opacity: 0.6; }
+.info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.info b { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.info span { font-size: 12.5px; color: var(--tenue); overflow-wrap: anywhere; }
+.info .apagado { font-weight: 700; color: var(--tinta); }
+.accion { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.accion button { padding: 0 16px; }

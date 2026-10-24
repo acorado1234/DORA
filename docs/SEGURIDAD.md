@@ -38,7 +38,7 @@ Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no 
 
 - **Nunca un "no" pelado:** cada límite ofrece un camino mejor dentro de DORA.
 - **Pocas reglas, dichas como valores:** *Todo empieza con 5* · *Nos juntamos en lugares públicos* · *Aquí nadie ve tu número*.
-- **Aquí nadie ve tu número:** no se publican teléfonos ni enlaces a chats o grupos (WhatsApp, Telegram, Discord). En un grupo de chat, desconocidos ven tu número. Instagram y los enlaces a contenido sí se permiten.
+- **Aquí nadie ve tu número:** no se publican teléfonos ni enlaces a chats o grupos (WhatsApp, Telegram, Discord). En un grupo de chat, desconocidos ven tu número. Instagram y los enlaces a contenido sí se permiten. El número no rebota: mientras se escribe aparece un aviso suave (*Ese número no se va a ver*) y al publicar sale como `[número oculto]`; los chats y grupos sí frenan.
 - **La comunidad se cuida sola:** quien la crea puede ocultar publicaciones de su muro.
 - **Negocios como anfitriones:** un negocio entra como lugar (y después como aliado) que recibe a las comunidades, no como comunidad para vender.
 - **El contacto se gana en persona:** las redes de cada quien se ven según lo que elija; después de un evento, quienes fueron pueden conectar.
@@ -93,8 +93,10 @@ Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no 
 | Mínimo de 5 en eventos; un presencial decide 24 h antes (sin mínimo, se apaga solo) y acepta tardíos hasta 1 h antes si ya llegó | ✅ en la base (`eventos_minimo_nace`, `eventos_presencial_decide_24h`, `validar_inscripcion`) |
 | Catálogo de lugares (`lugares`, nivel `publico` o `aliado`; un presencial exige `lugar_id` activo) | ✅ en la base · solo un admin agrega lugares |
 | Revisión del primer presencial (pide propósito; nadie más lo ve ni se inscribe hasta que un admin lo aprueba) | ✅ en la base (`revisar_evento`, `aprobar_evento`) · pantallas ⏳ |
-| Aquí nadie ve tu número: sin teléfonos ni enlaces a chats o grupos en muro y comunidades | ✅ en la app (`dominio/contacto.ts`) · ⏳ también en la base |
+| Aquí nadie ve tu número: teléfonos ocultos y sin enlaces a chats o grupos en muro y comunidades | ✅ en la app (`dominio/contacto.ts`) · ⏳ también en la base |
 | Ocultar publicaciones (quien crea la comunidad), reportar y límite por hora | ⏳ |
+| Pantallas de encuentros (crear, ver, "Voy", compartir) con las reglas de fuego | ✅ en la app · solo comunidades nacidas arman encuentros (⏳ también en la base) |
+| Quién va y el detalle del lugar visibles solo para inscritos | ⏳ hoy la lista de quién va la ve cualquier persona con sesión (nombre e inicial) |
 | Contacto de confianza, check-in y botón "algo anda mal" | ⏳ después de eventos |
 | Cuentas de estudiante | ⏳ antes del taller de enero |
 | `eventos.edad_minima` acepta 0–15 aunque hoy todo es 18+ | ⚠️ se ajusta al abrir cuentas de estudiante |

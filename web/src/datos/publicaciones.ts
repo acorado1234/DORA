@@ -4,7 +4,8 @@
  * y solo un miembro publica en él. Aquí solo se pide y se traduce a los nombres de la app.
  */
 import 'server-only';
-import { limpiarEnlace, limpiarTexto, type DatosPublicacion } from '@/dominio/publicaciones';
+import { limpiarEnlace } from '@/dominio/enlaces';
+import { limpiarTexto, type DatosPublicacion } from '@/dominio/publicaciones';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Publicacion = {

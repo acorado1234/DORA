@@ -68,7 +68,7 @@ export function CelebracionNacimiento({ comunidadId, nombre, color, miembros }: 
           <span className={estilos.estrella} />
         </div>
         <p id="nacio-titulo" className={estilos.nacioTitulo}>{nombre} nació</p>
-        <p className={estilos.nacioTexto}>Ya son {miembros}. Se abrió el muro: contales algo.</p>
+        <p className={estilos.nacioTexto}>Ya son {miembros}. Se abrieron el muro y los encuentros.</p>
         <button ref={boton} type="button" className={`${ui.boton} ${ui.primario} ${ui.bloque}`} onClick={cerrar}>
           Entrar
         </button>

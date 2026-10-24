@@ -2,19 +2,23 @@
  * PÁGINA DE UNA COMUNIDAD: portada con su color, cuánto le falta para nacer,
  * quiénes están, y los botones de unirse e invitar por WhatsApp.
  * Antes de nacer muestra la sala de espera (lo que se abre); al nacer, la celebración
- * (una vez por miembro) y el muro, que solo ven y usan sus miembros.
+ * (una vez por miembro), los próximos encuentros y el muro, que solo ven y usan sus miembros.
  */
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type CSSProperties } from 'react';
 import { BotonInvitar, BotonMembresia } from '@/componentes/comunidades/BotonesComunidad';
 import { CelebracionNacimiento } from '@/componentes/comunidades/CelebracionNacimiento';
 import { Muro } from '@/componentes/comunidades/Muro';
 import { SalaDeEspera } from '@/componentes/comunidades/SalaDeEspera';
+import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvatarComunidad, colorDe, PildoraArea, ProgresoNacer, SelloOficial } from '@/componentes/comunidades/PiezasComunidad';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { miembrosDe, obtenerComunidad } from '@/datos/comunidades';
+import { direccionPublica } from '@/datos/direccion';
+import { eventosDeComunidad } from '@/datos/eventos';
+import { lugaresActivos } from '@/datos/lugares';
 import { muroDe } from '@/datos/publicaciones';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -26,25 +30,21 @@ import ui from '@/componentes/ui/ui.module.css';
 
 export const metadata: Metadata = { title: 'Comunidad' };
 
-async function direccionDe(slug: string): Promise<string> {
-  const h = await headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host') ?? '';
-  const protocolo = h.get('x-forwarded-proto') ?? 'https';
-  return `${protocolo}://${host}/comunidades/${slug}`;
-}
-
 async function Detalle({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { perfil } = await exigirPerfil();
   const comunidad = await obtenerComunidad(slug);
   if (!comunidad) notFound();
 
-  const [miembros, url] = await Promise.all([miembrosDe(comunidad.id), direccionDe(comunidad.slug)]);
+  const [miembros, url] = await Promise.all([miembrosDe(comunidad.id), direccionPublica(`/comunidades/${comunidad.slug}`)]);
   const soyMiembro = miembros.some((m) => m.perfilId === perfil.id);
   const faltan = faltanParaNacer(comunidad);
   const soyQuienLaCreo = comunidad.creadaPor === perfil.id;
   const abierta = muroAbierto(comunidad);
-  const publicaciones = abierta && soyMiembro ? await muroDe(comunidad.id) : [];
+  const [publicaciones, eventos, lugares] = abierta
+    ? await Promise.all([soyMiembro ? muroDe(comunidad.id) : Promise.resolve([]), eventosDeComunidad(comunidad.id), lugaresActivos()])
+    : [[], [], []];
+  const lugarDe = (id: string | null) => lugares.find((l) => l.id === id) ?? null;
 
   return (
     <>
@@ -72,6 +72,18 @@ async function Detalle({ params }: { params: Promise<{ slug: string }> }) {
         </div>
         {!abierta && <SalaDeEspera faltan={faltan} />}
       </section>
+
+      {abierta && (
+        <section className={estilos.seccion}>
+          <h2 className={estilos.seccionTitulo}>Próximos encuentros</h2>
+          {eventos.length === 0
+            ? <p className={ui.nota}>Todavía no hay. {soyMiembro ? 'Armá el primero: se hace cuando llegan a 5.' : ''}</p>
+            : eventos.map((e) => <TarjetaEvento key={e.id} evento={e} lugar={lugarDe(e.lugarId)} />)}
+          {soyMiembro && (
+            <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}/eventos/nuevo`}>Armar un encuentro</Link>
+          )}
+        </section>
+      )}
 
       {abierta && soyMiembro && <Muro slug={comunidad.slug} publicaciones={publicaciones} miPerfilId={perfil.id} />}
       {abierta && !soyMiembro && <p className={ui.nota} style={{ textAlign: 'center' }}>Unite para ver y escribir en el muro.</p>}

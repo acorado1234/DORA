@@ -34,8 +34,8 @@ export function SalaDeEspera({ faltan }: { faltan: number }) {
       </div>
       <div className={estilos.desbloqueo}>
         <IconoEventos />
-        <div><b>Eventos</b><span>Juntarse de verdad, en un lugar público.</span></div>
-        <span className={estilos.candado}>Pronto</span>
+        <div><b>Encuentros</b><span>Juntarse de verdad, en un lugar público.</span></div>
+        <span className={estilos.candado}>Al nacer</span>
       </div>
     </section>
   );

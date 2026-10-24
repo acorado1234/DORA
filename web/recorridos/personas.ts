@@ -1,0 +1,73 @@
+/**
+ * PERSONAS DE PRUEBA: las 5 personas de mentira de los recorridos y lo que hace falta
+ * para que "entren" sin correo (sesión guardada para el navegador) y para preparar la base local.
+ *
+ * Solo funciona contra la Supabase LOCAL que levanta GitHub (127.0.0.1). La clave de admin
+ * es la de esa base desechable, que imprime `supabase status`; nunca la de la base real.
+ */
+import { createServerClient } from '@supabase/ssr';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import path from 'node:path';
+
+export const CONTRASENA = 'prueba-dora-local';
+export const CARPETA_SESIONES = path.join(__dirname, '.sesiones');
+export const CARPETA_CAPTURAS = path.join(__dirname, 'capturas');
+
+export type Persona = { numero: number; nombre: string; correo: string };
+
+export const PERSONAS: Persona[] = [1, 2, 3, 4, 5].map((numero) => ({
+  numero,
+  nombre: `Prueba ${['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'][numero - 1]}`,
+  correo: `prueba${numero}@dora.test`,
+}));
+
+export function sesionDe(p: Persona): string {
+  return path.join(CARPETA_SESIONES, `prueba${p.numero}.json`);
+}
+
+type Entorno = { url: string; clave: string; claveLocal: string };
+
+/** Lee las variables y se niega a correr si la base no es la local. */
+export function leerEntorno(): Entorno {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+  const clave = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+  const claveLocal = process.env.SUPABASE_LOCAL_SECRET ?? '';
+  if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(url)) {
+    throw new Error(`Los recorridos solo corren contra la Supabase local, no contra ${url || '(vacío)'}.`);
+  }
+  if (!clave || !claveLocal) throw new Error('Faltan las claves de la Supabase local (ver recorridos/README.md).');
+  return { url, clave, claveLocal };
+}
+
+/** Cliente con permisos de admin sobre la base local (salta RLS). Solo para preparar y para aprobar. */
+export function baseLocal(): SupabaseClient {
+  const { url, claveLocal } = leerEntorno();
+  return createClient(url, claveLocal, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+/** Inicia sesión como la app (cookies de @supabase/ssr) y devuelve el estado que usa Playwright. */
+export async function iniciarSesion(p: Persona) {
+  const { url, clave } = leerEntorno();
+  const frasco = new Map<string, string>();
+  const supabase = createServerClient(url, clave, {
+    cookies: {
+      getAll: () => [...frasco].map(([name, value]) => ({ name, value })),
+      setAll: (nuevas) => {
+        for (const { name, value } of nuevas) {
+          if (value) frasco.set(name, value);
+          else frasco.delete(name);
+        }
+      },
+    },
+  });
+  const { error } = await supabase.auth.signInWithPassword({ email: p.correo, password: CONTRASENA });
+  if (error) throw new Error(`No pudo entrar ${p.nombre}: ${error.message}`);
+  await new Promise((listo) => setTimeout(listo, 50));
+  if (frasco.size === 0) throw new Error(`La sesión de ${p.nombre} no dejó cookies.`);
+  return {
+    cookies: [...frasco].map(([name, value]) => ({
+      name, value, domain: 'localhost', path: '/', expires: -1, httpOnly: false, secure: false, sameSite: 'Lax' as const,
+    })),
+    origins: [],
+  };
+}

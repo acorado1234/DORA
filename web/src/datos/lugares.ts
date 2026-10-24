@@ -1,0 +1,68 @@
+/**
+ * LUGARES (acceso a datos): el catálogo de lugares públicos para los presenciales.
+ * Todos leen los activos; solo un admin ve los apagados, agrega y apaga o enciende
+ * (lo hace cumplir la base con es_admin()). Aquí solo se pide y se traduce.
+ */
+import 'server-only';
+import type { DatosLugar } from '@/dominio/lugares';
+import { crearClienteServidor } from './supabase/servidor';
+
+export type Lugar = { id: string; nombre: string; tipo: string; direccion: string; zona: string | null; seConsume: boolean };
+export type LugarConEstado = Lugar & { activo: boolean };
+
+const CAMPOS_LUGAR = 'id, nombre, tipo, direccion, zona, se_consume, activo';
+type FilaLugar = { id: string; nombre: string; tipo: string; direccion: string; zona: string | null; se_consume: boolean; activo: boolean };
+
+function aLugar(l: FilaLugar): LugarConEstado {
+  return { id: l.id, nombre: l.nombre, tipo: l.tipo, direccion: l.direccion, zona: l.zona, seConsume: l.se_consume, activo: l.activo };
+}
+
+function fallo(que: string, error: { message: string }): never {
+  throw new Error(`No se pudo ${que}: ${error.message}`);
+}
+
+export async function lugaresActivos(): Promise<Lugar[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('lugares').select(CAMPOS_LUGAR).eq('activo', true).order('nombre');
+  if (error) fallo('leer los lugares', error);
+  return (data as FilaLugar[]).map(aLugar);
+}
+
+export async function obtenerLugar(id: string): Promise<Lugar | null> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('lugares').select(CAMPOS_LUGAR).eq('id', id).maybeSingle();
+  if (error) fallo('leer el lugar', error);
+  return data ? aLugar(data as FilaLugar) : null;
+}
+
+/** ¿Quien está conectado es admin de DORA? La base responde solo sí o no. */
+export async function soyAdmin(): Promise<boolean> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('es_admin');
+  if (error) return false;
+  return data === true;
+}
+
+/** Para el panel de admin: todos, también los apagados (la base solo se los da a un admin). */
+export async function todosLosLugares(): Promise<LugarConEstado[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('lugares').select(CAMPOS_LUGAR).order('activo', { ascending: false }).order('nombre');
+  if (error) fallo('leer los lugares', error);
+  return (data as FilaLugar[]).map(aLugar);
+}
+
+/** Agrega un lugar (ya validado con dominio/). */
+export async function agregarLugar(d: DatosLugar): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.from('lugares').insert({
+    nombre: d.nombre, tipo: d.tipo, direccion: d.direccion, zona: d.zona, se_consume: d.seConsume,
+  });
+  if (error) fallo('agregar el lugar', error);
+}
+
+/** Apagar un lugar lo saca del catálogo para quien arma un encuentro; los encuentros ya armados no cambian. */
+export async function cambiarActivoLugar(id: string, activo: boolean): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.from('lugares').update({ activo }).eq('id', id);
+  if (error) fallo('cambiar el lugar', error);
+}

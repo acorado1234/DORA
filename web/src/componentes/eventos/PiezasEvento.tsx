@@ -1,0 +1,71 @@
+/**
+ * PIEZAS DE EVENTO: estado, progreso hacia el mínimo y tarjeta para listas.
+ * Componentes de servidor (solo dibujan); el estado lo calcula dominio/eventos.
+ */
+import Link from 'next/link';
+import type { Evento } from '@/datos/eventos';
+import type { Lugar } from '@/datos/lugares';
+import { estadoEvento, faltanParaDespegar, horaCorta, type EstadoEvento } from '@/dominio/eventos';
+import estilos from './eventos.module.css';
+
+type Tono = 'luz' | 'aviso' | 'tenue';
+
+/** Lo que dice el estado de un evento, en palabras de DORA. */
+function textoDelEstado(e: Evento, estado: EstadoEvento): { texto: string; tono: Tono } {
+  if (e.revision === 'pendiente') return { texto: 'En revisión', tono: 'aviso' };
+  if (e.revision === 'rechazada') return { texto: 'No se publicó', tono: 'tenue' };
+  const faltan = faltanParaDespegar(e);
+  switch (estado) {
+    case 'despegando': return { texto: faltan === 1 ? 'Falta 1 para que se haga' : `Faltan ${faltan} para que se haga`, tono: 'tenue' };
+    case 'confirmado': return { texto: 'Se hace', tono: 'luz' };
+    case 'lleno': return { texto: 'Lleno', tono: 'luz' };
+    case 'realizado': return { texto: 'Se hizo', tono: 'tenue' };
+    case 'apagado': return { texto: 'No llegó a su mínimo', tono: 'tenue' };
+    case 'cancelado': return { texto: 'Cancelado', tono: 'tenue' };
+  }
+}
+
+export function EstadoDelEvento({ evento }: { evento: Evento }) {
+  const { texto, tono } = textoDelEstado(evento, estadoEvento(evento));
+  return <span className={estilos.estado} data-tono={tono}><i aria-hidden="true" />{texto}</span>;
+}
+
+export function ProgresoEvento({ evento }: { evento: Evento }) {
+  const avance = Math.min(1, evento.inscritos / evento.minimo);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className={estilos.barra} role="img" aria-label={`${evento.inscritos} de ${evento.minimo} para que se haga`}>
+        <i style={{ width: `${Math.max(avance * 100, 4)}%` }} />
+      </div>
+      <div className={estilos.textoProgreso}>
+        <span>{evento.inscritos >= evento.minimo ? '¡Llegaron al mínimo!' : `Mínimo ${evento.minimo}`}</span>
+        <span>{evento.inscritos} {evento.inscritos === 1 ? 'va' : 'van'}{evento.maximo ? ` · cupo ${evento.maximo}` : ''}</span>
+      </div>
+    </div>
+  );
+}
+
+const DIA = new Intl.DateTimeFormat('es-GT', { day: 'numeric', timeZone: 'America/Guatemala' });
+const MES = new Intl.DateTimeFormat('es-GT', { month: 'short', timeZone: 'America/Guatemala' });
+
+export function dondeEs(evento: Evento, lugar: Lugar | null): string {
+  if (evento.modalidad === 'virtual') return 'Virtual';
+  if (!lugar) return 'Lugar por confirmar';
+  return lugar.zona ? `${lugar.nombre} · ${lugar.zona}` : lugar.nombre;
+}
+
+export function TarjetaEvento({ evento, lugar }: { evento: Evento; lugar: Lugar | null }) {
+  return (
+    <Link href={`/eventos/${evento.id}`} className={estilos.tarjeta}>
+      <span className={estilos.dia} aria-hidden="true">
+        <b>{DIA.format(evento.iniciaEn)}</b>
+        <span>{MES.format(evento.iniciaEn).replace('.', '')}</span>
+      </span>
+      <span className={estilos.info}>
+        <span className={estilos.titulo}>{evento.titulo}</span>
+        <span className={estilos.donde}>{horaCorta(evento.iniciaEn)} · {dondeEs(evento, lugar)}</span>
+        <EstadoDelEvento evento={evento} />
+      </span>
+    </Link>
+  );
+}

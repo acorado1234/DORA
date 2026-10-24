@@ -43,3 +43,10 @@ next-env.d.ts
 
 # logos copiados desde ../marca (npm run marca)
 /public/marca/
+
+# Recorridos (se generan al correr)
+/recorridos/.sesiones/
+/recorridos/capturas/
+/recorridos/reporte/
+/recorridos/resultados/
+/supabase/.temp/

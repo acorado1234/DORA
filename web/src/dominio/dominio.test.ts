@@ -5,17 +5,18 @@
 import { describe, expect, it } from 'vitest';
 import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
-import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, slugConCola, validarComunidad } from './comunidades';
+import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, slugConCola, validarComunidad } from './comunidades';
 import {
-  aceptaInscripciones, decisionMasTardePresencial, estadoEvento, estaVivo, faltanParaDespegar, MINIMO_EVENTO, ultimaInscripcion, type EventoParaReglas,
+  aceptaInscripciones, aFechaGuatemala, decisionMasTardePresencial, decisionPara, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta,
+  MINIMO_EVENTO, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
 } from './perfiles';
-import { buscarChatEnEnlace, buscarContactoExpuesto } from './contacto';
-import {
-  dominioDe, haceCuanto, limpiarEnlace, limpiarTexto, muroAbierto, TEXTO_PUBLICACION_MAX, validarPublicacion,
-} from './publicaciones';
+import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
+import { dominioDe, limpiarEnlace } from './enlaces';
+import { leerLugarDelFormulario, nombreDeTipo, prepararLugar, validarLugar, type DatosLugar } from './lugares';
+import { haceCuanto, limpiarTexto, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
 
 describe('comunidades', () => {
   it('una comunidad abierta nace al llegar a NACE miembros', () => {
@@ -217,26 +218,113 @@ describe('publicaciones', () => {
 describe('aquí nadie ve tu número', () => {
   it('detecta teléfonos como los escribe la gente', () => {
     for (const t of ['escribime al 5555-1234', 'whats 4123 4567', 'llamá 22334455', '+502 5555 1234', 'tel. +1 415 555 0134']) {
-      expect(buscarContactoExpuesto(t), t).toBe('telefono');
+      expect(ocultarNumeros(t), t).toContain('[número oculto]');
     }
   });
   it('no confunde años, precios ni horas con un teléfono', () => {
     for (const t of ['temporada 2026-2027', 'del 2024 2025', 'cuesta Q150', 'a las 10:30', 'somos 12 personas', 'mirá youtube.com/watch?v=a23456789b']) {
-      expect(buscarContactoExpuesto(t), t).toBeNull();
+      expect(ocultarNumeros(t), t).toBe(t);
     }
   });
   it('detecta grupos y chats de WhatsApp, Telegram y Discord', () => {
-    expect(buscarContactoExpuesto('unite: chat.whatsapp.com/AbC123')).toBe('grupo');
-    expect(buscarContactoExpuesto('canal t.me/fiestasgt')).toBe('grupo');
+    expect(buscarChatEnEnlace('unite: chat.whatsapp.com/AbC123')).toBe('grupo');
+    expect(buscarChatEnEnlace('canal t.me/fiestasgt')).toBe('grupo');
     expect(buscarChatEnEnlace('https://wa.me/50255551234')).toBe('telefono');
     expect(buscarChatEnEnlace('https://discord.gg/xyz')).toBe('grupo');
     expect(buscarChatEnEnlace('https://instagram.com/doragt')).toBeNull();
   });
-  it('el muro y las comunidades lo frenan con un mensaje que ofrece DORA', () => {
-    expect(validarPublicacion({ texto: 'Info al 5555-1234', enlace: '' }).texto).toMatch(/nadie ve tu número/);
+  it('los chats y grupos frenan con un mensaje que ofrece DORA', () => {
     expect(validarPublicacion({ texto: 'Mi grupo', enlace: 'chat.whatsapp.com/AbC123' }).enlace).toMatch(/el muro es solo de ustedes/);
+    expect(validarPublicacion({ texto: 'Unite: t.me/fiestasgt', enlace: '' }).texto).toMatch(/el muro es solo de ustedes/);
     expect(validarPublicacion({ texto: 'Mi Insta', enlace: 'instagram.com/doragt' })).toEqual({});
-    expect(validarComunidad({ nombre: 'Catálogo Avon', area: 'arte', descripcion: 'Pedidos al 4123-4567', color: COLORES_COMUNIDAD[0] }).descripcion)
-      .toMatch(/nadie ve tu número/);
+  });
+  it('el número no rebota: sale como [número oculto] y el resto se publica', () => {
+    expect(ocultarNumeros('Info al 5555-1234 o al +502 4123 4567, ¡vengan!')).toBe('Info al [número oculto] o al [número oculto], ¡vengan!');
+    expect(ocultarNumeros('temporada 2026-2027 a las 10:30')).toBe('temporada 2026-2027 a las 10:30');
+    expect(ocultarNumeros('mirá youtube.com/watch?v=a23456789b y llamá 22334455')).toBe('mirá youtube.com/watch?v=a23456789b y llamá [número oculto]');
+    expect(prepararPublicacion({ texto: '  Info al 5555-1234 ', enlace: '' })).toEqual({ texto: 'Info al [número oculto]', enlace: '' });
+    expect(validarPublicacion(prepararPublicacion({ texto: 'Info al 5555-1234', enlace: '' }))).toEqual({});
+    const comunidad = prepararComunidad({ nombre: 'Catálogo Avon', area: 'arte', descripcion: 'Pedidos al 4123-4567', color: COLORES_COMUNIDAD[0] });
+    expect(comunidad.descripcion).toBe('Pedidos al [número oculto]');
+    expect(validarComunidad(comunidad)).toEqual({});
+  });
+  it('mientras escribe, avisa suave del número y claro del grupo', () => {
+    expect(avisoMientrasEscribe('escribime al 5555-1234')).toMatch(/Ese número no se va a ver/);
+    expect(avisoMientrasEscribe('unite: chat.whatsapp.com/AbC123')).toMatch(/el muro es solo de ustedes/);
+    expect(avisoMientrasEscribe('nos vemos el sábado a las 10:30')).toBeNull();
+  });
+});
+
+describe('crear un evento', () => {
+  const ahora = new Date('2026-10-20T12:00:00-06:00');
+  const LUGAR = '11111111-1111-1111-1111-111111111111';
+  const base: DatosEvento = {
+    titulo: 'Práctica de guitarra', descripcion: '', modalidad: 'presencial', fecha: '2026-10-24', hora: '10:00',
+    duracionMin: '120', minimo: '5', maximo: '', lugarId: LUGAR, detalleLugar: '', enlace: '', proposito: '',
+  };
+  const validar = (d: Partial<DatosEvento>, pideProposito = false) => validarEvento({ ...base, ...d }, { pideProposito, ahora });
+
+  it('la hora es de Guatemala y la decisión es 24 h antes (presencial) o 2 h (virtual)', () => {
+    const inicia = aFechaGuatemala('2026-10-24', '10:00');
+    expect(inicia?.toISOString()).toBe('2026-10-24T16:00:00.000Z');
+    expect(decisionPara('presencial', inicia!).toISOString()).toBe('2026-10-23T16:00:00.000Z');
+    expect(decisionPara('virtual', inicia!).toISOString()).toBe('2026-10-24T14:00:00.000Z');
+    expect(fechaCorta(inicia!)).toBe('sáb 24 oct · 10:00');
+  });
+  it('un evento bien armado pasa', () => {
+    expect(validar({})).toEqual({});
+    expect(validar({ modalidad: 'virtual', lugarId: '', enlace: 'meet.google.com/abc-defg-hij' })).toEqual({});
+  });
+  it('todo arranca con 5 y el cupo no puede ser menor que el mínimo', () => {
+    expect(validar({ minimo: '3' }).minimo).toMatch(/5/);
+    expect(validar({ minimo: '8', maximo: '6' }).maximo).toBeDefined();
+  });
+  it('un presencial necesita lugar del catálogo y más de un día de anticipación', () => {
+    expect(validar({ lugarId: '' }).lugarId).toBeDefined();
+    expect(validar({ fecha: '2026-10-21', hora: '09:00' }).fecha).toMatch(/más de un día/);
+    expect(validar({ modalidad: 'virtual', lugarId: '', fecha: '2026-10-21', hora: '09:00' })).toEqual({});
+  });
+  it('el primer presencial pide propósito', () => {
+    expect(validar({}, true).proposito).toBeDefined();
+    expect(validar({ proposito: 'Practicar en grupo, para quienes están empezando' }, true)).toEqual({});
+  });
+  it('aquí nadie ve tu número, tampoco en un evento', () => {
+    const listo = prepararEvento({ ...base, titulo: 'Guitarra 5555-1234', descripcion: 'info al 5555-1234', detalleLugar: 'mesa del fondo' });
+    expect(listo.titulo).toBe('Guitarra [número oculto]');
+    expect(listo.descripcion).toBe('info al [número oculto]');
+    expect(validar(listo)).toEqual({});
+    expect(validar({ descripcion: 'unite: t.me/guitarragt' }).descripcion).toMatch(/grupo de chat|el muro es solo de ustedes/);
+    expect(validar({ modalidad: 'virtual', lugarId: '', enlace: 'chat.whatsapp.com/abc' }).enlace).toMatch(/grupo de chat/);
+  });
+});
+
+describe('lugares', () => {
+  const base: DatosLugar = { nombre: 'Biblioteca de prueba', tipo: 'biblioteca', direccion: 'Dirección de prueba, zona 1', zona: 'Zona 1', seConsume: false };
+  const validar = (cambios: Partial<DatosLugar>) => validarLugar({ ...base, ...cambios });
+
+  it('un lugar completo pasa', () => {
+    expect(validar({})).toEqual({});
+  });
+
+  it('el nombre va de 3 a 80 letras, sin contar espacios de más', () => {
+    expect(validar({ nombre: '  ab  ' }).nombre).toBeDefined();
+    expect(validar({ nombre: 'a'.repeat(81) }).nombre).toBeDefined();
+    expect(validar({ nombre: 'Café' })).toEqual({});
+  });
+
+  it('el tipo tiene que ser uno de la base y la zona es obligatoria', () => {
+    expect(validar({ tipo: 'casa' }).tipo).toBeDefined();
+    expect(validar({ tipo: '' }).tipo).toBeDefined();
+    expect(validar({ zona: '   ' }).zona).toBeDefined();
+    expect(validar({ direccion: 'z1' }).direccion).toBeDefined();
+  });
+
+  it('se guarda sin espacios de más y lee la casilla de "se consume"', () => {
+    expect(prepararLugar({ ...base, nombre: '  Café   de prueba ', zona: ' Zona 10 ' })).toMatchObject({ nombre: 'Café de prueba', zona: 'Zona 10' });
+    const f = new FormData();
+    f.set('nombre', 'Café de prueba'); f.set('tipo', 'cafe'); f.set('seConsume', 'si');
+    expect(leerLugarDelFormulario(f)).toMatchObject({ nombre: 'Café de prueba', tipo: 'cafe', direccion: '', seConsume: true });
+    expect(nombreDeTipo('cafe')).toBe('Café o restaurante');
+    expect(nombreDeTipo('raro')).toBe('Lugar público');
   });
 });

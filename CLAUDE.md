@@ -1,6 +1,6 @@
 # CLAUDE.md · Reglas para trabajar en DORA
 
-Leé esto antes de tocar el repo. El mapa completo está en `docs/ARQUITECTURA.md`; el contexto del proyecto, en `docs/CONTEXTO.md`; las reglas de seguridad, en `docs/SEGURIDAD.md`.
+Leé esto antes de tocar el repo. El mapa completo está en `docs/ARQUITECTURA.md`; el contexto del proyecto, en `docs/CONTEXTO.md`; cómo ve Adrián a DORA, en `docs/VISION.md`; las reglas de seguridad, en `docs/SEGURIDAD.md`.
 
 ## Prototipo (`app/`): congelado desde el 20 oct 2026
 Ya no recibe mejoras: todo el trabajo nuevo va en `web/` (ver abajo). Si algún día hay que tocarlo, este es su flujo:

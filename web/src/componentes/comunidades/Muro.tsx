@@ -5,7 +5,8 @@
 import { FormularioPublicar } from '@/componentes/formularios/FormularioPublicar';
 import type { Publicacion } from '@/datos/publicaciones';
 import { iniciales } from '@/dominio/perfiles';
-import { dominioDe, haceCuanto } from '@/dominio/publicaciones';
+import { dominioDe } from '@/dominio/enlaces';
+import { haceCuanto } from '@/dominio/publicaciones';
 import com from './comunidades.module.css';
 import estilos from './nacimiento.module.css';
 
