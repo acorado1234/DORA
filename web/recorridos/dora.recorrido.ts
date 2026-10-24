@@ -61,7 +61,7 @@ test('2 · crea una comunidad y su número sale oculto', async ({ browser }) => 
   const pagina = await abrirComo(browser, UNO);
   await pagina.goto('/comunidades/nueva');
   await pagina.getByLabel('Nombre', { exact: true }).fill('Ajedrez de prueba');
-  await pagina.getByLabel('¿De qué se trata?').selectOption({ index: 0 });
+  await pagina.getByLabel('¿De qué se trata?').selectOption({ label: 'Deporte' });
   await pagina.getByLabel(/Contá en una frase/).fill('Partidas los sábados. Info al 5555-1234');
   await expect(pagina.getByText('Ese número no se va a ver')).toBeVisible();
   await capturar(pagina, 'crear-comunidad-con-aviso');
