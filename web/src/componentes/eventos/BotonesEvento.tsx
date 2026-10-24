@@ -1,6 +1,6 @@
 'use client';
 /**
- * BOTONES DE EVENTO: "Voy" (muestra el motivo si la base no deja: cerró, sin cupo…),
+ * BOTONES DE EVENTO: "Yo también" (muestra el motivo si la base no deja: cerró, sin cupo…),
  * "Ya no voy" y compartir por WhatsApp. WhatsApp es el altavoz; el evento vive en DORA.
  */
 import { useActionState } from 'react';
@@ -16,7 +16,7 @@ export function BotonVoy({ eventoId }: { eventoId: string }) {
     <form action={accion}>
       <input type="hidden" name="eventoId" value={eventoId} />
       <button type="submit" className={`${ui.boton} ${ui.primario} ${ui.bloque}`} disabled={enviando}>
-        {enviando ? 'Apuntándote…' : 'Voy'}
+        {enviando ? 'Sumando…' : 'Yo también'}
       </button>
       {error && <p className={ui.error} role="alert" style={{ marginTop: 8 }}>{error}</p>}
     </form>
@@ -36,7 +36,7 @@ export function BotonYaNoVoy({ eventoId }: { eventoId: string }) {
   return (
     <form action={yaNoVoyAccion}>
       <input type="hidden" name="eventoId" value={eventoId} />
-      <BotonEnvio texto="Ya no voy" cargando="Liberando tu lugar…" />
+      <BotonEnvio texto="Ya no voy" cargando="Liberando el lugar…" />
     </form>
   );
 }

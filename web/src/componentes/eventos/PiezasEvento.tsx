@@ -16,11 +16,11 @@ function textoDelEstado(e: Evento, estado: EstadoEvento): { texto: string; tono:
   if (e.revision === 'rechazada') return { texto: 'No se publicó', tono: 'tenue' };
   const faltan = faltanParaDespegar(e);
   switch (estado) {
-    case 'despegando': return { texto: faltan === 1 ? 'Falta 1 para que se haga' : `Faltan ${faltan} para que se haga`, tono: 'tenue' };
-    case 'confirmado': return { texto: 'Se hace', tono: 'luz' };
+    case 'despegando': return { texto: faltan === 1 ? 'Falta 1 persona' : `Faltan ${faltan} personas`, tono: 'tenue' };
+    case 'confirmado': return { texto: 'Se armó', tono: 'luz' };
     case 'lleno': return { texto: 'Lleno', tono: 'luz' };
     case 'realizado': return { texto: 'Se hizo', tono: 'tenue' };
-    case 'apagado': return { texto: 'No llegó a su mínimo', tono: 'tenue' };
+    case 'apagado': return { texto: 'No se armó', tono: 'tenue' };
     case 'cancelado': return { texto: 'Cancelado', tono: 'tenue' };
   }
 }
@@ -34,7 +34,7 @@ export function ProgresoEvento({ evento }: { evento: Evento }) {
   const avance = Math.min(1, evento.inscritos / evento.minimo);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className={estilos.barra} role="img" aria-label={`${evento.inscritos} de ${evento.minimo} para que se haga`}>
+      <div className={estilos.barra} role="img" aria-label={`${evento.inscritos} de ${evento.minimo} para que se arme`}>
         <i style={{ width: `${Math.max(avance * 100, 4)}%` }} />
       </div>
       <div className={estilos.textoProgreso}>

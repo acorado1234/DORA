@@ -26,7 +26,7 @@ export async function crearEventoAccion(_previo: EstadoCrearEvento, formulario: 
   const datos = prepararEvento(leerEvento(formulario));
   const comunidad = await obtenerComunidad(String(formulario.get('slug') ?? ''));
   if (!comunidad || !nacio(comunidad)) {
-    return { errores: {}, datos, general: 'Los encuentros se arman en comunidades que ya nacieron.' };
+    return { errores: {}, datos, general: 'Las ganas se abren en comunidades que ya nacieron.' };
   }
 
   const pideProposito = datos.modalidad === 'presencial' && !(await tienePresencialAprobado(perfil.id));
@@ -37,7 +37,7 @@ export async function crearEventoAccion(_previo: EstadoCrearEvento, formulario: 
   try {
     id = await crearEvento(comunidad.id, datos);
   } catch {
-    return { errores: {}, datos, general: 'No pudimos crear el encuentro. ¿Seguís siendo parte de la comunidad? Probá otra vez.' };
+    return { errores: {}, datos, general: 'No se pudieron publicar las ganas. ¿Seguís en la comunidad? Probá otra vez.' };
   }
   // Quien organiza va. Si el evento espera revisión, la base no deja apuntarse todavía: no pasa nada.
   await inscribirme(id);

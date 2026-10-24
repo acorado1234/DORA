@@ -1,0 +1,77 @@
+# Avisos a Adrián: cuando un PR queda en verde (Revisar + Recorridos), le llega
+# al teléfono el título y el enlace para tocar Merge. Una sola vez por PR.
+#
+# Canales (se usa el primero que tenga sus secretos; sin secretos no hace nada):
+#   1. Telegram (gratis, oficial). Secretos: TELEGRAM_TOKEN, TELEGRAM_CHAT_ID.
+#   2. WhatsApp oficial de Meta. Secretos: META_WA_TOKEN, META_WA_PHONE_ID, WHATSAPP_ADRIAN (opcional META_API_VERSION).
+#   3. CallMeBot (WhatsApp gratis, cuando tiene cupo). Secretos: CALLMEBOT_TELEFONO, CALLMEBOT_APIKEY.
+# Cómo configurarlo: docs/AVISOS.md
+name: Avisos
+
+on:
+  workflow_run:
+    workflows: [Revisar]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  avisar:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Mandar el aviso (una vez por PR)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RAMA: ${{ github.event.workflow_run.head_branch }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          META_WA_TOKEN: ${{ secrets.META_WA_TOKEN }}
+          META_WA_PHONE_ID: ${{ secrets.META_WA_PHONE_ID }}
+          WHATSAPP_ADRIAN: ${{ secrets.WHATSAPP_ADRIAN }}
+          META_API_VERSION: ${{ secrets.META_API_VERSION }}
+          CALLMEBOT_TELEFONO: ${{ secrets.CALLMEBOT_TELEFONO }}
+          CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
+        run: |
+          if [ -z "$TELEGRAM_TOKEN$META_WA_TOKEN$CALLMEBOT_APIKEY" ]; then
+            echo "Sin secretos de avisos: no se manda nada."; exit 0
+          fi
+          PR=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$RAMA" --jq '.[0] | select(.) | [.number, .title, .html_url] | @tsv')
+          if [ -z "$PR" ]; then echo "La rama $RAMA no tiene PR abierto."; exit 0; fi
+          NUMERO=$(echo "$PR" | cut -f1); TITULO=$(echo "$PR" | cut -f2); ENLACE=$(echo "$PR" | cut -f3)
+          if gh api "repos/$REPO/issues/$NUMERO/comments" --jq '.[].body' | grep -q "aviso-whatsapp-enviado"; then
+            echo "Ya se avisó de este PR."; exit 0
+          fi
+
+          if [ -n "$TELEGRAM_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            CUERPO=$(jq -n --arg c "$TELEGRAM_CHAT_ID" --arg t "$TITULO" --arg e "$ENLACE" '{
+              chat_id: $c, text: ("✅ DORA · listo para Merge\n\n" + $t),
+              reply_markup: { inline_keyboard: [ [ { text: "Ver y fusionar", url: $e } ] ] } }')
+            CODIGO=$(curl -s -o respuesta.json -w '%{http_code}' -X POST \
+              "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" -H "Content-Type: application/json" -d "$CUERPO")
+            echo "Telegram respondió $CODIGO"; [ "$CODIGO" = "200" ] || cat respuesta.json
+          elif [ -n "$META_WA_TOKEN" ] && [ -n "$META_WA_PHONE_ID" ] && [ -n "$WHATSAPP_ADRIAN" ]; then
+            VERSION="${META_API_VERSION:-v24.0}"
+            CUERPO=$(jq -n --arg to "$WHATSAPP_ADRIAN" --arg t "$TITULO" --arg e "$ENLACE" '{
+              messaging_product: "whatsapp", to: $to, type: "template",
+              template: { name: "aviso_merge", language: { code: "es" },
+                components: [ { type: "body", parameters: [ { type: "text", text: $t }, { type: "text", text: $e } ] } ] } }')
+            CODIGO=$(curl -s -o respuesta.json -w '%{http_code}' -X POST \
+              "https://graph.facebook.com/$VERSION/$META_WA_PHONE_ID/messages" \
+              -H "Authorization: Bearer $META_WA_TOKEN" -H "Content-Type: application/json" -d "$CUERPO")
+            echo "Meta respondió $CODIGO"; [ "$CODIGO" = "200" ] || cat respuesta.json
+          else
+            TEXTO=$(printf 'DORA ✅ listo para Merge: %s\n%s' "$TITULO" "$ENLACE")
+            CODIGO=$(curl -s -o /dev/null -w '%{http_code}' -G "https://api.callmebot.com/whatsapp.php" \
+              --data-urlencode "phone=$CALLMEBOT_TELEFONO" --data-urlencode "text=$TEXTO" --data-urlencode "apikey=$CALLMEBOT_APIKEY")
+            echo "CallMeBot respondió $CODIGO"
+          fi
+
+          if [ "$CODIGO" = "200" ]; then
+            gh api "repos/$REPO/issues/$NUMERO/comments" --method POST \
+              -f body="📲 Aviso enviado a Adrián. <!-- aviso-whatsapp-enviado -->" > /dev/null
+          fi

@@ -33,9 +33,9 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito }: {
     <form action={accion} className={ui.tarjeta} noValidate>
       <input type="hidden" name="slug" value={slug} />
       <div>
-        <p className={ui.eyebrow}>Nuevo encuentro · {comunidad}</p>
-        <p className={ui.titulo} style={{ marginTop: 6 }}>¿Qué van a hacer?</p>
-        <p className={ui.nota} style={{ marginTop: 4 }}>Se hace si llegan a su mínimo. Si no, se apaga solo y nadie queda colgado.</p>
+        <p className={ui.eyebrow}>Tengo ganas de… · {comunidad}</p>
+        <p className={ui.titulo} style={{ marginTop: 6 }}>¿Qué te gustaría hacer?</p>
+        <p className={ui.nota} style={{ marginTop: 4 }}>Se arma si llegan a su mínimo. Si no, se apaga sola y nadie queda colgado.</p>
       </div>
 
       <div className={ui.campo}>
@@ -97,7 +97,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito }: {
           <label className={ui.etiqueta} htmlFor="enlace">Enlace de la reunión (opcional)</label>
           <input className={ui.entrada} id="enlace" name="enlace" inputMode="url" placeholder="meet.google.com/…" defaultValue={datos?.enlace}
             aria-invalid={!!errores.enlace} />
-          <p className={ui.nota}>Solo lo ven quienes se apuntan, cuando el encuentro llega a su mínimo.</p>
+          <p className={ui.nota}>Solo lo ven quienes dicen «Yo también», cuando se arma.</p>
           <Fallo texto={errores.enlace} />
         </div>
       )}
@@ -115,8 +115,8 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito }: {
       <Fallo texto={errores.fecha} />
       <p className={ui.nota}>
         {presencial
-          ? `${HORAS_DECISION_PRESENCIAL} h antes se decide: si llegaron al mínimo, se hace, y se pueden sumar más hasta 1 h antes.`
-          : `${HORAS_DECISION_VIRTUAL} h antes se decide si se hace.`}
+          ? `${HORAS_DECISION_PRESENCIAL} h antes se decide: si llegaron al mínimo, se arma, y se pueden sumar más hasta 1 h antes.`
+          : `${HORAS_DECISION_VIRTUAL} h antes se decide si se arma.`}
       </p>
 
       <div className={ui.campo}>
@@ -129,7 +129,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito }: {
 
       <div className={ui.dos}>
         <div className={ui.campo}>
-          <label className={ui.etiqueta} htmlFor="minimo">Se hace desde</label>
+          <label className={ui.etiqueta} htmlFor="minimo">Se arma con</label>
           <input className={ui.entrada} id="minimo" name="minimo" type="number" inputMode="numeric" min={MINIMO_EVENTO}
             defaultValue={datos?.minimo ?? String(MINIMO_EVENTO)} aria-invalid={!!errores.minimo} />
         </div>
@@ -152,7 +152,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito }: {
 
       {general && <p className={ui.error} role="alert">{general}</p>}
       <button className={`${ui.boton} ${ui.primario} ${ui.bloque}`} type="submit" disabled={creando}>
-        {creando ? 'Armando…' : 'Armar el encuentro'}
+        {creando ? 'Publicando…' : 'Publicar'}
       </button>
       <Link className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`/comunidades/${slug}`}>Volver</Link>
     </form>

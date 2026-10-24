@@ -1,0 +1,49 @@
+# Resumen diario a Adrián por Telegram (7:30 a. m. de Guatemala): qué cambios de DORA
+# esperan su Merge, con un botón por cada uno. Si no hay nada esperando, no manda nada.
+# Secretos: TELEGRAM_TOKEN, TELEGRAM_CHAT_ID (ver docs/AVISOS.md).
+name: Resumen diario
+
+on:
+  schedule:
+    - cron: '30 13 * * *'
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: 'Mandar un mensaje de prueba aunque no haya nada esperando'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  resumen:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Mandar el resumen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Sin secretos de Telegram: no se manda resumen."; exit 0
+          fi
+          gh api "repos/$REPO/pulls?state=open&per_page=20" > abiertos.json
+          CANTIDAD=$(jq length abiertos.json)
+          if [ "$CANTIDAD" = "0" ]; then
+            if [ "${{ inputs.prueba }}" = "true" ]; then
+              curl -s -o /dev/null -w 'Telegram respondió %{http_code}\n' -X POST "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" \
+                -H "Content-Type: application/json" -d "$(jq -n --arg c "$TELEGRAM_CHAT_ID" '{chat_id: $c, text: "✅ Prueba de DORA: los avisos ya te llegan aquí. Ahorita no hay nada esperando tu Merge."}')"
+            fi
+            echo "Nada esperando."; exit 0
+          fi
+          CUERPO=$(jq --arg c "$TELEGRAM_CHAT_ID" --argjson n "$CANTIDAD" '{
+            chat_id: $c,
+            text: ("☀️ Buenos días. DORA tiene " + ($n|tostring) + (if $n == 1 then " cambio esperando" else " cambios esperando" end) + " tu Merge:\n\n" + (map("• " + .title) | join("\n")) + "\n\nSi van en fila, fusionando el último entran todos."),
+            reply_markup: { inline_keyboard: (map([ { text: ("#" + (.number|tostring) + " · " + (.title[0:40])), url: .html_url } ])) } }' abiertos.json)
+          CODIGO=$(curl -s -o respuesta.json -w '%{http_code}' -X POST \
+            "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" -H "Content-Type: application/json" -d "$CUERPO")
+          echo "Telegram respondió $CODIGO"; [ "$CODIGO" = "200" ] || cat respuesta.json

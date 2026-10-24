@@ -28,7 +28,7 @@ export const metadata: Metadata = { title: 'Encuentro' };
 /** El texto para WhatsApp: corto, con lo que falta y el enlace que trae de vuelta a DORA. */
 function textoParaCompartir(e: Evento, lugar: Lugar | null, url: string): string {
   const faltan = faltanParaDespegar(e);
-  const meta = faltan > 0 ? `Se hace si llegamos a ${e.minimo}: faltan ${faltan}.` : '¡Ya se hace!';
+  const meta = faltan > 0 ? `Se arma con ${e.minimo}: faltan ${faltan}.` : '¡Se armó!';
   return `${e.titulo} · ${fechaCorta(e.iniciaEn)} · ${dondeEs(e, lugar)}. ${meta} ¿Vas? ${url}`;
 }
 
@@ -80,7 +80,7 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
         {evento.descripcion && <p className={estilos.descripcion}>{evento.descripcion}</p>}
 
         {organizo && evento.revision === 'pendiente' && (
-          <p className={estilos.aviso}>Es tu primer encuentro en persona: una persona de DORA lo está revisando. Cuando lo aprobemos, se publica y te podés apuntar.</p>
+          <p className={estilos.aviso}>Es tu primer encuentro en persona: una persona de DORA lo está revisando. Cuando se apruebe, se publica y se puede sumar gente.</p>
         )}
         {organizo && evento.revision === 'rechazada' && (
           <p className={estilos.aviso}>Este encuentro no se publicó. Si tenés dudas, escribinos desde tu perfil.</p>
