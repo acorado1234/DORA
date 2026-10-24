@@ -57,6 +57,13 @@ export async function obtenerComunidad(slug: string): Promise<Comunidad | null> 
   return data ? aComunidad(data as FilaComunidad) : null;
 }
 
+export async function obtenerComunidadPorId(id: string): Promise<Comunidad | null> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('comunidades_resumen').select(CAMPOS).eq('id', id).maybeSingle();
+  if (error) fallo('leer la comunidad', error);
+  return data ? aComunidad(data as FilaComunidad) : null;
+}
+
 /** Ids de las comunidades donde está esta persona. */
 export async function idsDeMisComunidades(perfilId: string): Promise<Set<string>> {
   const supabase = await crearClienteServidor();
