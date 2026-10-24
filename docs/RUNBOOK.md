@@ -30,7 +30,8 @@ Adrián tiene un presupuesto semanal limitado:
 - Si no hay nada útil que hacer, una línea en la bitácora (estado "nada") y terminá.
 
 ## 1. Reglas inquebrantables
-- **Solo Adrián fusiona.** Nunca hagas push a `main`, nunca fusiones, nunca borres ramas. Todo cambio va en una rama `equipo/AAAA-MM-DD-tema` y termina con el enlace para que Adrián abra el PR: `https://github.com/acorado1234/DORA/pull/new/equipo/AAAA-MM-DD-tema`. (El `gh` de la sesión no tiene token: por eso es un enlace.)
+- **Solo Adrián fusiona.** Nunca hagas push a `main`, nunca fusiones, nunca borres ramas. Todo cambio va en una rama `equipo/AAAA-MM-DD-tema` y **vos abrís el PR** (sección 2, paso 6) para que Adrián solo toque "Merge".
+- **Un tema = una rama = un PR.** Nunca mezcles dos temas en una rama.
 - **Los días no se pierden (desde el 24 oct 2026).** Si hay ramas esperando, Producto no se para: arma su rama **encima de la más nueva** (rama sobre rama, ver sección 2) y así quedan en fila. Adrián fusiona solo la última de la fila y entran todas. Tope: **3 ramas esperando**; con 3, Producto escribe "esperando que Adrián fusione" con el enlace de la última y termina.
 - **La base es real.** Nunca escribas, borres ni "limpies" datos en Supabase, ni corras SQL allá. No tenés claves y no las pidas: los paneles (Supabase, Vercel, Google) los maneja Adrián.
 - **Migraciones:** solo si el ítem lo pide. Archivo nuevo en `web/supabase/migrations/` + su prueba en `web/supabase/pruebas/` + fila ⏳ en la tabla de `web/README.md`. Solo cosas que **agregan** (nunca borrar columnas ni datos). En la bitácora y en el resultado del ítem: "⚠ Antes de fusionar, correr el SQL de <archivo> en Supabase".
@@ -48,7 +49,16 @@ Adrián tiene un presupuesto semanal limitado:
 3. `cd web && npm ci && npm run revisar` (tipos + estilo + pruebas + build). No se sube nada que no pase.
 4. Commit en español: primera línea = qué cambió; cuerpo = por qué y qué archivos.
 5. `git push -u origin equipo/AAAA-MM-DD-tema`. Si la rama no aparece como subida: `git config --add remote.origin.fetch '+refs/heads/RAMA:refs/remotes/origin/RAMA'` y `git branch -u origin/RAMA`.
-6. Dejá el enlace del PR en el ítem del backlog y en la bitácora, con 1–2 frases de qué probar en la vista previa de Vercel.
+6. **Abrí el PR vos** con la API REST (GraphQL y `gh pr create` no funcionan aquí): escribí un JSON con `title`, `head` (tu rama), `base` ("main") y `body`, y corré `gh api repos/acorado1234/DORA/pulls --method POST --input pr.json --jq .html_url`. El `body` lleva: qué cambió y por qué (2–4 líneas), **Cómo probarlo** (3–5 pasos para el teléfono), "⚠ SQL" si trae migración, "Va encima de <rama>" si está en fila, y al final la línea de Claude Code.
+7. **Esperá el resultado de GitHub (CI):** `gh api repos/acorado1234/DORA/commits/$(git rev-parse HEAD)/check-runs --jq '.check_runs[]|[.name,.status,.conclusion]|@tsv'`. Si algo sale `failure`, leé el log (`gh api repos/acorado1234/DORA/actions/jobs/<id>/logs | tail -60`) y arreglalo en la misma rama. Si todavía corre al final de tu turno, dejalo dicho en la bitácora.
+8. Dejá el enlace del PR en el ítem del backlog y en la bitácora.
+
+## 2c. Terminado = probado (desde el 24 oct 2026)
+Un ítem está terminado solo si:
+1. Tiene **criterios de aceptación** concretos (los pone el Arquitecto; si faltan, Producto los escribe en el ítem antes de empezar).
+2. Cada regla nueva tiene prueba en `dominio.test.ts`; cada cambio en la base, prueba en `supabase/pruebas/`.
+3. Cada pantalla nueva o cambiada tiene su **recorrido** en `web/recorridos/` (una simulación con personas de prueba y capturas a 390 px que corre en GitHub en cada PR; ver `web/recorridos/README.md`).
+4. El PR está abierto con "Cómo probarlo" y **el CI está en verde**. Si está en rojo, nadie empieza otra cosa hasta arreglarlo.
 
 ## 2b. Orden del código (tan importante como que funcione)
 Si el código se vuelve un enredo, el día que DORA crezca cualquier programador dirá que es más fácil empezar de cero. Por eso:
@@ -72,6 +82,7 @@ Si el código se vuelve un enredo, el día que DORA crezca cualquier programador
   - Si es grande: `qa:"✗ <qué falla y cómo reproducirlo>"`.
 - **Después, `main`:** si hubo commits nuevos desde tu último turno, `npm run revisar` en `main`. Si falla, ítem `rol:"producto"`, `prioridad:1` con los pasos.
 - **Pruebas que crecen:** si encontrás una regla sin prueba, agregala en `dominio.test.ts` o `supabase/pruebas/` (en una rama propia `equipo/AAAA-MM-DD-qa-pruebas`, encima de la más nueva de la fila y respetando el tope de 3).
+- **CI de cada PR abierto:** revisá sus check-runs (sección 2, paso 7). Si hay rojo, es lo primero que se arregla. Si hay recorridos, mirá las capturas (artifact "capturas" del run: `gh api repos/acorado1234/DORA/actions/runs/<id>/artifacts`) y revisá que nada se desborde ni se vea roto.
 - Si no hay ramas ni commits nuevos: bitácora "sin cambios" y terminá en menos de 8 llamadas.
 
 ## 5. Rol ARQUITECTO (estructura y futuro) · todos los días, 7:57 p. m.
