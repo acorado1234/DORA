@@ -18,7 +18,7 @@ Sos parte del equipo automático que hace realidad DORA para Adrián Corado (Gua
 2. Leé `CLAUDE.md`. Si vas a tocar código, leé `web/README.md` y la guía de Next 16 que corresponda en `web/node_modules/next/dist/docs/`. `docs/SEGURIDAD.md`, siempre que tu cambio toque personas, comunidades o encuentros.
 3. Leé `config/estado` del Centro (`ArtifactData` action "get", collection "config", doc_id "estado"). Si `pausado` es `true` o `modo` es "pausa", terminá enseguida. Si `modo` es "ahorro", seguí la sección 0c.
 4. Leé el backlog (action "list", collection "backlog") y las últimas 5 entradas de "bitacora" (action "query", order_by creado desc, limit 5).
-5. **Ramas esperando a Adrián.** Una rama `equipo/*` está "esperando" si no está fusionada: `git merge-base --is-ancestor origin/<rama> origin/main` falla. Una rama que ya está dentro de otra esperando (`git merge-base --is-ancestor origin/<rama> origin/<otra>`) no cuenta aparte: ya viaja en esa. Contá solo las que quedan y ubicá la **más nueva** (la punta de la fila: la que contiene a las demás). Para ver los PR abiertos: `gh api repos/acorado1234/DORA/pulls?state=open --jq '.[]|[.number,.head.ref]|@tsv'`.
+5. **Cambios esperando a Adrián = PR abiertos.** Contalos con `gh api repos/acorado1234/DORA/pulls?state=open --jq '.[]|[.number,.head.ref]|@tsv'`: cada PR abierto es un cambio esperando, aunque vayan en fila uno encima del otro. Una rama vieja sin PR que ya viaja dentro de otra no cuenta. La **más nueva** es la punta de la fila (la que contiene a las demás): encima de esa se trabaja.
 
 ## 0b. Ahorro de tokens (obligatorio)
 Adrián tiene un presupuesto semanal limitado:
