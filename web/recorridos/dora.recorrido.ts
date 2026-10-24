@@ -98,6 +98,8 @@ test('3 · cuatro personas se unen y la comunidad nace', async ({ browser }) => 
 test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser }) => {
   const pagina = await abrirComo(browser, UNO);
   await pagina.goto(`/comunidades/${slugComunidad}`);
+  // Si es su primera visita después del nacimiento, primero ve la celebración.
+  await pagina.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 5_000 }).catch(() => {});
   await pagina.getByRole('link', { name: 'Tengo ganas de…' }).click();
   await expect(pagina.getByText('¿Qué te gustaría hacer?')).toBeVisible();
   await pagina.getByLabel('Nombre', { exact: true }).fill('Partida del sábado');
