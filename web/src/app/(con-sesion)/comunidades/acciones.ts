@@ -1,6 +1,7 @@
 'use server';
 /**
- * COMUNIDADES (acciones): crear, unirse, salir y publicar en el muro. Validan con dominio/ y escriben vía datos/.
+ * COMUNIDADES (acciones): crear, unirse, salir y publicar en el muro. Preparan y validan con dominio/
+ * (los números salen como [número oculto]) y escriben vía datos/.
  * La base vuelve a revisar todo con RLS: aunque alguien llame estas acciones a mano,
  * no puede unir a otra persona ni crear comunidades con sello Oficial.
  */
@@ -9,8 +10,8 @@ import { redirect } from 'next/navigation';
 import { crearComunidad, obtenerComunidad, salir, unirme } from '@/datos/comunidades';
 import { publicarEnMuro } from '@/datos/publicaciones';
 import { exigirPerfil, exigirUsuario } from '@/datos/sesion';
-import { validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
-import { muroAbierto, validarPublicacion, type DatosPublicacion, type ErroresPublicacion } from '@/dominio/publicaciones';
+import { prepararComunidad, validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
+import { muroAbierto, prepararPublicacion, validarPublicacion, type DatosPublicacion, type ErroresPublicacion } from '@/dominio/publicaciones';
 
 export type EstadoCrear = { errores: ErroresComunidad; datos?: DatosComunidad; general?: string };
 
@@ -22,12 +23,13 @@ export async function crearComunidadAccion(_previo: EstadoCrear, formulario: For
     descripcion: String(formulario.get('descripcion') ?? ''),
     color: String(formulario.get('color') ?? ''),
   };
-  const errores = validarComunidad(datos);
+  const listos = prepararComunidad(datos);
+  const errores = validarComunidad(listos);
   if (Object.keys(errores).length > 0) return { errores, datos };
 
   let slug: string;
   try {
-    slug = await crearComunidad(datos);
+    slug = await crearComunidad(listos);
   } catch {
     return { errores: {}, datos, general: 'No pudimos crear la comunidad. Probá otra vez en un momento.' };
   }
@@ -58,7 +60,8 @@ export type EstadoPublicar = { errores: ErroresPublicacion; datos?: DatosPublica
 export async function publicarAccion(_previo: EstadoPublicar, formulario: FormData): Promise<EstadoPublicar> {
   await exigirPerfil();
   const datos: DatosPublicacion = { texto: String(formulario.get('texto') ?? ''), enlace: String(formulario.get('enlace') ?? '') };
-  const errores = validarPublicacion(datos);
+  const lista = prepararPublicacion(datos);
+  const errores = validarPublicacion(lista);
   if (Object.keys(errores).length > 0) return { errores, datos };
 
   const comunidad = await obtenerComunidad(String(formulario.get('slug') ?? ''));
@@ -66,7 +69,7 @@ export async function publicarAccion(_previo: EstadoPublicar, formulario: FormDa
     return { errores: {}, datos, general: 'El muro se abre cuando la comunidad nace.' };
   }
   try {
-    await publicarEnMuro(comunidad.id, datos);
+    await publicarEnMuro(comunidad.id, lista);
   } catch {
     return { errores: {}, datos, general: 'No pudimos publicar. ¿Seguís siendo parte de la comunidad? Probá otra vez.' };
   }

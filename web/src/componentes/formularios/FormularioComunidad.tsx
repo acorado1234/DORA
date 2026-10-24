@@ -1,12 +1,14 @@
 'use client';
 /**
  * FORMULARIO NUEVA COMUNIDAD: nombre, de qué se trata, descripción y color.
- * Muestra en vivo cómo va a quedar la tarjeta, para que se sienta propia antes de crearla.
+ * Muestra en vivo cómo va a quedar la tarjeta, para que se sienta propia antes de crearla,
+ * y avisa en vivo si hay un número (se va a ocultar).
  */
 import { useActionState, useState, type CSSProperties } from 'react';
 import { crearComunidadAccion, type EstadoCrear } from '@/app/(con-sesion)/comunidades/acciones';
 import { AREAS, COLORES_COMUNIDAD, NACE } from '@/dominio/catalogos';
 import { DESCRIPCION_MAX, inicialesComunidad, NOMBRE_COMUNIDAD_MAX } from '@/dominio/comunidades';
+import { AvisoContacto } from './AvisoContacto';
 import com from '@/componentes/comunidades/comunidades.module.css';
 import ui from '@/componentes/ui/ui.module.css';
 
@@ -15,6 +17,7 @@ const INICIAL: EstadoCrear = { errores: {} };
 export function FormularioComunidad() {
   const [{ errores, datos, general }, accion, creando] = useActionState(crearComunidadAccion, INICIAL);
   const [nombre, setNombre] = useState(datos?.nombre ?? '');
+  const [descripcion, setDescripcion] = useState(datos?.descripcion ?? '');
   const [color, setColor] = useState<string>(datos?.color ?? COLORES_COMUNIDAD[0]);
 
   return (
@@ -35,6 +38,7 @@ export function FormularioComunidad() {
         <input className={ui.entrada} id="nombre" name="nombre" maxLength={NOMBRE_COMUNIDAD_MAX} placeholder="Ej. Matemáticos de Xela"
           value={nombre} onChange={(e) => setNombre(e.target.value)} aria-invalid={!!errores.nombre} />
         {errores.nombre && <p className={ui.error}>{errores.nombre}</p>}
+        <AvisoContacto texto={nombre} conError={!!errores.nombre} />
       </div>
 
       <div className={ui.campo}>
@@ -49,8 +53,9 @@ export function FormularioComunidad() {
       <div className={ui.campo}>
         <label className={ui.etiqueta} htmlFor="descripcion">Contá en una frase qué van a hacer (opcional)</label>
         <textarea className={ui.entrada} id="descripcion" name="descripcion" maxLength={DESCRIPCION_MAX} rows={3}
-          placeholder="Ej. Retos y olimpiadas cada sábado." defaultValue={datos?.descripcion} style={{ resize: 'vertical' }} />
+          placeholder="Ej. Retos y olimpiadas cada sábado." value={descripcion} onChange={(e) => setDescripcion(e.target.value)} style={{ resize: 'vertical' }} />
         {errores.descripcion && <p className={ui.error}>{errores.descripcion}</p>}
+        <AvisoContacto texto={descripcion} conError={!!errores.descripcion} />
       </div>
 
       <fieldset className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
