@@ -16,6 +16,7 @@
 import { NACE } from './catalogos';
 import { avisoEnEnlace, avisoEnTexto, ocultarNumeros } from './contacto';
 import { esEnlaceValido, limpiarEnlace } from './enlaces';
+import { esIdValido } from './ids';
 
 /** Todo arranca con 5: ningún evento se crea con un mínimo menor (igual a la base). */
 export const MINIMO_EVENTO = NACE;
@@ -197,7 +198,7 @@ export function validarEvento(d: DatosEvento, opciones: { pideProposito: boolean
   }
 
   if (modalidad === 'presencial') {
-    if (!/^[0-9a-f-]{36}$/i.test(d.lugarId)) e.lugarId = 'Elegí un lugar del catálogo.';
+    if (!esIdValido(d.lugarId)) e.lugarId = 'Elegí un lugar del catálogo.';
     if (d.detalleLugar.trim().length > 200) e.detalleLugar = 'Máximo 200 letras.';
     const proposito = d.proposito.trim();
     if (opciones.pideProposito && proposito.length < PROPOSITO_MIN) {
@@ -223,4 +224,18 @@ export function fechaCorta(fecha: Date): string {
   const partes = Object.fromEntries(FORMATO_FECHA.formatToParts(fecha).map((p) => [p.type, p.value]));
   const sinPunto = (t: string) => t.replace('.', '');
   return `${sinPunto(partes.weekday)} ${partes.day} ${sinPunto(partes.month)} · ${partes.hour}:${partes.minute}`;
+}
+
+/** Regla de fuego 3: el primer presencial de cada organizador lo revisa una persona, en menos de 24 h. */
+export const HORAS_PROMESA_REVISION = 24;
+
+export type EsperaRevision = { horas: number; vencida: boolean; texto: string };
+
+/** Cuánto lleva esperando una revisión y si ya se pasó de la promesa de 24 h. */
+export function esperaDeRevision(creado: Date, ahora: Date = new Date()): EsperaRevision {
+  const horas = Math.max(0, Math.floor((ahora.getTime() - creado.getTime()) / 3_600_000));
+  const vencida = horas >= HORAS_PROMESA_REVISION;
+  if (vencida) return { horas, vencida, texto: `Esperando ${horas} h · ya pasó de 24 h` };
+  const lleva = horas === 0 ? 'Recién llegó' : `Esperando ${horas} h`;
+  return { horas, vencida, texto: `${lleva} · quedan ${HORAS_PROMESA_REVISION - horas} h` };
 }

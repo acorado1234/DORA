@@ -62,7 +62,7 @@ Funciones clave: `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `
 |---|---|
 | Todo arranca con 5, nada a solas, sin mensajes privados | `nace()` en la base, `MINIMO_EVENTO` en `dominio/eventos.ts`; `dominio/contacto.ts` oculta números y enlaces a chats |
 | Presencial solo en lugares públicos del catálogo | `eventos.lugar_id` obligatorio en presencial; catálogo en `lugares` (lo maneja `/admin/lugares`) |
-| El primer presencial de cada organizador lo revisa una persona | trigger `revisar_evento` + `aprobar_evento`; pantalla `/admin/revisar` (ítem w05) |
+| El primer presencial de cada organizador lo revisa una persona | trigger `revisar_evento` + `aprobar_evento`; pantalla `/admin/revisar` con `esperaDeRevision` (promesa de 24 h) en `dominio/eventos.ts` |
 
 ## ¿Algo falla? Andá aquí
 

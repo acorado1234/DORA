@@ -52,6 +52,13 @@ function fallo(que: string, error: { message: string }): never {
   throw new Error(`No se pudo ${que}: ${error.message}`);
 }
 
+/** Lo que trae Supabase al unir otra tabla: a veces uno, a veces una lista de uno. */
+type Unido<T> = T | T[] | null;
+
+function unido<T>(v: Unido<T>): T | null {
+  return Array.isArray(v) ? (v[0] ?? null) : v;
+}
+
 /** Los próximos eventos de una comunidad (y los que terminaron hace poco), del más cercano al más lejano. */
 export async function eventosDeComunidad(comunidadId: string, limite = 20): Promise<Evento[]> {
   const supabase = await crearClienteServidor();
@@ -78,11 +85,8 @@ export async function asistentesDe(eventoId: string, limite = 60): Promise<Asist
     .from('inscripciones').select('perfil_id, perfiles(nombre)')
     .eq('evento_id', eventoId).order('creada', { ascending: true }).limit(limite);
   if (error) fallo('leer quién va', error);
-  type F = { perfil_id: string; perfiles: { nombre: string } | { nombre: string }[] | null };
-  return (data as F[]).map((f) => {
-    const p = Array.isArray(f.perfiles) ? f.perfiles[0] : f.perfiles;
-    return { perfilId: f.perfil_id, nombre: p?.nombre ?? 'Alguien' };
-  });
+  type F = { perfil_id: string; perfiles: Unido<{ nombre: string }> };
+  return (data as F[]).map((f) => ({ perfilId: f.perfil_id, nombre: unido(f.perfiles)?.nombre ?? 'Alguien' }));
 }
 
 /** El enlace de un virtual: la base solo lo entrega a quien organiza y a inscritos cuando despegó. */
@@ -148,4 +152,50 @@ export async function cancelarInscripcion(eventoId: string, perfilId: string): P
   const supabase = await crearClienteServidor();
   const { error } = await supabase.from('inscripciones').delete().eq('evento_id', eventoId).eq('perfil_id', perfilId);
   if (error) fallo('cancelar tu lugar', error);
+}
+
+export type EventoPorRevisar = {
+  id: string;
+  titulo: string;
+  iniciaEn: Date;
+  creado: Date;
+  proposito: string | null;
+  detalleLugar: string | null;
+  lugar: { nombre: string; direccion: string; zona: string | null } | null;
+  comunidad: { nombre: string; slug: string } | null;
+  organizador: string;
+};
+
+/** Para el admin: los presenciales que esperan revisión (regla de fuego 3), el que más lleva esperando primero. */
+export async function eventosPorRevisar(limite = 50): Promise<EventoPorRevisar[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase
+    .from('eventos')
+    .select('id, titulo, inicia_en, creado, proposito, lugar, lugares(nombre, direccion, zona), comunidades(nombre, slug), perfiles(nombre)')
+    .eq('revision', 'pendiente').eq('cancelado', false).gte('inicia_en', new Date().toISOString())
+    .order('creado', { ascending: true }).limit(limite);
+  if (error) fallo('leer lo que espera revisión', error);
+  type F = {
+    id: string; titulo: string; inicia_en: string; creado: string; proposito: string | null; lugar: string | null;
+    lugares: Unido<{ nombre: string; direccion: string; zona: string | null }>;
+    comunidades: Unido<{ nombre: string; slug: string }>;
+    perfiles: Unido<{ nombre: string }>;
+  };
+  return (data as F[]).map((f) => ({
+    id: f.id, titulo: f.titulo, iniciaEn: new Date(f.inicia_en), creado: new Date(f.creado), proposito: f.proposito,
+    detalleLugar: f.lugar, lugar: unido(f.lugares), comunidad: unido(f.comunidades), organizador: unido(f.perfiles)?.nombre ?? 'Alguien',
+  }));
+}
+
+/** Solo un admin: la base lo revisa otra vez y además apunta a quien organiza. */
+export async function aprobarEvento(id: string): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc('aprobar_evento', { p_evento: id });
+  if (error) fallo('aprobar el evento', error);
+}
+
+export async function rechazarEvento(id: string): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc('rechazar_evento', { p_evento: id });
+  if (error) fallo('rechazar el evento', error);
 }

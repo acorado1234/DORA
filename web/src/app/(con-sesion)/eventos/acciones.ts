@@ -9,6 +9,7 @@ import { obtenerComunidad } from '@/datos/comunidades';
 import { cancelarInscripcion, crearEvento, inscribirme, tienePresencialAprobado } from '@/datos/eventos';
 import { exigirPerfil } from '@/datos/sesion';
 import { nacio } from '@/dominio/comunidades';
+import { esIdValido } from '@/dominio/ids';
 import { prepararEvento, validarEvento, type DatosEvento, type ErroresEvento } from '@/dominio/eventos';
 
 export type EstadoCrearEvento = { errores: ErroresEvento; datos?: DatosEvento; general?: string };
@@ -46,7 +47,7 @@ export async function crearEventoAccion(_previo: EstadoCrearEvento, formulario: 
 
 function idDelFormulario(formulario: FormData): string {
   const id = String(formulario.get('eventoId') ?? '');
-  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Evento inválido.');
+  if (!esIdValido(id)) throw new Error('Evento inválido.');
   return id;
 }
 

@@ -7,7 +7,7 @@ import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, slugConCola, validarComunidad } from './comunidades';
 import {
-  aceptaInscripciones, aFechaGuatemala, decisionMasTardePresencial, decisionPara, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta,
+  aceptaInscripciones, aFechaGuatemala, decisionMasTardePresencial, decisionPara, esperaDeRevision, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta,
   MINIMO_EVENTO, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
@@ -15,6 +15,7 @@ import {
 } from './perfiles';
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
 import { dominioDe, limpiarEnlace } from './enlaces';
+import { esIdValido } from './ids';
 import { leerLugarDelFormulario, nombreDeTipo, prepararLugar, validarLugar, type DatosLugar } from './lugares';
 import { haceCuanto, limpiarTexto, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
 
@@ -326,5 +327,32 @@ describe('lugares', () => {
     expect(leerLugarDelFormulario(f)).toMatchObject({ nombre: 'Café de prueba', tipo: 'cafe', direccion: '', seConsume: true });
     expect(nombreDeTipo('cafe')).toBe('Café o restaurante');
     expect(nombreDeTipo('raro')).toBe('Lugar público');
+  });
+});
+
+describe('revisión del primer presencial (regla de fuego 3)', () => {
+  const creado = new Date('2026-10-26T10:00:00Z');
+  const despues = (horas: number) => new Date(creado.getTime() + horas * 3_600_000);
+
+  it('recién llegado: quedan las 24 h', () => {
+    expect(esperaDeRevision(creado, despues(0.5))).toEqual({ horas: 0, vencida: false, texto: 'Recién llegó · quedan 24 h' });
+  });
+  it('cuenta las horas completas que lleva esperando', () => {
+    expect(esperaDeRevision(creado, despues(5.9))).toEqual({ horas: 5, vencida: false, texto: 'Esperando 5 h · quedan 19 h' });
+  });
+  it('a las 24 h ya se pasó de la promesa', () => {
+    expect(esperaDeRevision(creado, despues(24)).vencida).toBe(true);
+    expect(esperaDeRevision(creado, despues(30)).texto).toBe('Esperando 30 h · ya pasó de 24 h');
+  });
+  it('un reloj atrasado nunca da horas negativas', () => {
+    expect(esperaDeRevision(creado, despues(-2)).horas).toBe(0);
+  });
+});
+
+describe('ids', () => {
+  it('acepta un uuid y rechaza lo demás', () => {
+    expect(esIdValido('3f2b8c1e-9a4d-4e7f-8b6a-1c2d3e4f5a6b')).toBe(true);
+    expect(esIdValido('ajedrez')).toBe(false);
+    expect(esIdValido("1' or '1'='1")).toBe(false);
   });
 });

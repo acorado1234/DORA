@@ -11,6 +11,7 @@ import { crearComunidad, obtenerComunidad, salir, unirme } from '@/datos/comunid
 import { publicarEnMuro } from '@/datos/publicaciones';
 import { exigirPerfil, exigirUsuario } from '@/datos/sesion';
 import { prepararComunidad, validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
+import { esIdValido } from '@/dominio/ids';
 import { muroAbierto, prepararPublicacion, validarPublicacion, type DatosPublicacion, type ErroresPublicacion } from '@/dominio/publicaciones';
 
 export type EstadoCrear = { errores: ErroresComunidad; datos?: DatosComunidad; general?: string };
@@ -38,7 +39,7 @@ export async function crearComunidadAccion(_previo: EstadoCrear, formulario: For
 
 function idDelFormulario(formulario: FormData): string {
   const id = String(formulario.get('comunidadId') ?? '');
-  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Comunidad inválida.');
+  if (!esIdValido(id)) throw new Error('Comunidad inválida.');
   return id;
 }
 
