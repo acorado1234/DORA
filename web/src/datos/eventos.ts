@@ -171,7 +171,7 @@ export async function eventosPorRevisar(limite = 50): Promise<EventoPorRevisar[]
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
     .from('eventos')
-    .select('id, titulo, inicia_en, creado, proposito, lugar, lugares(nombre, direccion, zona), comunidades(nombre, slug), perfiles(nombre)')
+    .select('id, titulo, inicia_en, creado, proposito, lugar, lugares(nombre, direccion, zona), comunidades(nombre, slug), perfiles!organizador_id(nombre)')
     .eq('revision', 'pendiente').eq('cancelado', false).gte('inicia_en', new Date().toISOString())
     .order('creado', { ascending: true }).limit(limite);
   if (error) fallo('leer lo que espera revisión', error);
