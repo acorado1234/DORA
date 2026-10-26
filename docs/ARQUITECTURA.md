@@ -52,7 +52,7 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 | `reportes` | reportes de contenido | solo admins (la persona solo escribe) |
 
 Vistas: `comunidades_resumen` y `eventos_resumen` (cuentan miembros e inscritos con los permisos de quien pregunta).
-Funciones clave: `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `validar_inscripcion` (frena inscripciones fuera de tiempo o en revisión), `revisar_evento` (pone en revisión el primer presencial de cada organizador), `aprobar_evento` / `rechazar_evento`, `unir_creador`.
+Funciones clave: `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `validar_inscripcion` (frena inscripciones fuera de tiempo o en revisión), `revisar_evento` (pone en revisión el primer presencial de cada organizador), `aprobar_evento` / `rechazar_evento`, `apuntar_organizador_al_aprobar` (al aprobarse, quien organiza queda apuntado), `unir_creador`.
 
 **Formas nuevas que vienen** (se documentan aquí al entrar): `lugares.estado` y `lugares.propuesto_por` (proponer un lugar, ítem a20261024lugar-1) y la tabla `avisos` (avisos dentro de la app, semana 2).
 

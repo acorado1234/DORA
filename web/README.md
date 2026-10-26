@@ -78,6 +78,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261020030000_creador_es_miembro.sql` | ✅ aplicada (20 oct 2026) · PR de comunidades |
 | `20261020160000_reglas_de_fuego_eventos.sql` | ✅ aplicada (20 oct 2026) · PR #11 |
 | `20261020190000_decision_24h_y_tardios.sql` | ⏳ correr en SQL Editor y fusionar el PR de tardíos. Afloja una regla (48 h → 24 h) y no toca datos: es segura en vivo |
+| `20261026150000_organizador_apuntado_al_aprobar.sql` | ⏳ correr en SQL Editor antes de fusionar el PR. Solo agrega una función y un trigger, no toca datos: es segura en vivo |
 
 ## Cambiar la base de datos
 

@@ -121,12 +121,17 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
   const { error } = await baseLocal().from('eventos').update({ revision: 'aprobada' }).eq('id', id);
   expect(error).toBeNull();
 
-  for (const persona of PERSONAS) {
-    const p = persona === UNO ? pagina : await abrirComo(browser, persona);
+  // Quien lo armó ya va: la aprobación lo apuntó solo.
+  await pagina.goto(urlEncuentro);
+  await expect(pagina.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
+  await capturar(pagina, 'organizador-ya-apuntado');
+
+  for (const persona of PERSONAS.filter((p) => p !== UNO)) {
+    const p = await abrirComo(browser, persona);
     await p.goto(urlEncuentro);
     await p.getByRole('button', { name: 'Yo también' }).click();
     await expect(p.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
-    if (persona !== UNO) await p.context().close();
+    await p.context().close();
   }
   await pagina.reload();
   await expect(pagina.getByText('Se armó')).toBeVisible();
