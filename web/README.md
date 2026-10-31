@@ -79,9 +79,10 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261020160000_reglas_de_fuego_eventos.sql` | ✅ aplicada (20 oct 2026) · PR #11 |
 | `20261020190000_decision_24h_y_tardios.sql` | ⏳ correr en SQL Editor y fusionar el PR de tardíos. Afloja una regla (48 h → 24 h) y no toca datos: es segura en vivo |
 | `20261026150000_organizador_apuntado_al_aprobar.sql` | ⏳ correr en SQL Editor antes de fusionar el PR. Solo agrega una función y un trigger, no toca datos: es segura en vivo |
+| `20261031120000_registro_de_migraciones.sql` | ⏳ correr en SQL Editor antes de fusionar el PR de la fusión automática. Crea el registro `dora_ci.migraciones`, no toca datos: es segura en vivo. Desde aquí, las migraciones del equipo las corre la fusión automática y quedan anotadas en ese registro |
 
 ## Cambiar la base de datos
 
-Nunca se edita una migración ya aplicada. **Orden de siempre:** rama → pull request → correr el SQL en Supabase → fusionar. Para no romper la app en vivo, los cambios van en dos tiempos: primero se **agrega** lo nuevo (el código viejo sigue funcionando), y cuando el código nuevo ya está publicado, otra migración **quita** lo viejo. Cada cambio es un archivo nuevo en `supabase/migrations/`
+Nunca se edita una migración ya aplicada. **Orden de siempre:** rama → pull request → correr el SQL en Supabase → fusionar. En los PR del equipo, los dos últimos pasos los hace solo la fusión automática (`docs/FUSION.md`): cada archivo corre en una sola transacción, así que nada de `begin;`/`commit;` ni `concurrently`. Para no romper la app en vivo, los cambios van en dos tiempos: primero se **agrega** lo nuevo (el código viejo sigue funcionando), y cuando el código nuevo ya está publicado, otra migración **quita** lo viejo. Cada cambio es un archivo nuevo en `supabase/migrations/`
 (`AAAAMMDDHHMMSS_que_cambia.sql`) con su prueba en `supabase/pruebas/`. `npm test` debe pasar.
 Toda tabla nueva: `enable row level security`, políticas explícitas y permisos por columna.

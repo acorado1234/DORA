@@ -23,7 +23,7 @@ Ya no recibe mejoras: todo el trabajo nuevo va en `web/` (ver abajo). Si algún 
 - Toda lectura de sesión va dentro de un `<Suspense>` (Cache Components lo exige).
 - La base se cambia solo con una migración nueva en `web/supabase/migrations/` + su prueba en `web/supabase/pruebas/`. Nunca se edita una migración ya aplicada. Toda tabla con RLS y permisos por columna.
 - `cd web && npm run revisar` debe pasar antes de cada commit. GitHub lo corre en cada push.
-- Todo cambio va en una rama y llega a `main` por un PR. Solo Adrián fusiona. El flujo del equipo automático está en `docs/RUNBOOK.md`.
+- Todo cambio va en una rama y llega a `main` por un PR. Los PR del equipo (`equipo/*`) se fusionan solos cuando el CI queda en verde, con su SQL (`docs/FUSION.md`); los demás los fusiona Adrián. El flujo del equipo automático está en `docs/RUNBOOK.md`.
 - Nunca pongas en el repo ni en el chat la `service_role` ni la contraseña de la base.
 
 ## Nunca

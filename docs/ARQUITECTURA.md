@@ -50,11 +50,12 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 | `publicaciones` | muro de cada comunidad | según la comunidad |
 | `pedidos` · `votos_pedido` | "quiero aprender…" y sus votos | con sesión |
 | `reportes` | reportes de contenido | solo admins (la persona solo escribe) |
+| `dora_ci.migraciones` | qué archivo de migración ya corrió la fusión automática y cuándo (`docs/FUSION.md`) | nadie de la app (esquema aparte, sin permisos para anon ni authenticated) |
 
 Vistas: `comunidades_resumen` y `eventos_resumen` (cuentan miembros e inscritos con los permisos de quien pregunta).
 Funciones clave: `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `validar_inscripcion` (frena inscripciones fuera de tiempo o en revisión), `revisar_evento` (pone en revisión el primer presencial de cada organizador), `aprobar_evento` / `rechazar_evento`, `apuntar_organizador_al_aprobar` (al aprobarse, quien organiza queda apuntado), `unir_creador`.
 
-**Formas nuevas que vienen** (se documentan aquí al entrar): `lugares.estado` y `lugares.propuesto_por` (proponer un lugar, ítem a20261024lugar-1) y la tabla `avisos` (avisos dentro de la app, semana 2).
+**Formas nuevas que vienen** (se documentan aquí al entrar): `lugares.estado`, `lugares.propuesto_por` y `lugares.google_place_id` (el lugar se elige con un buscador de Google Places y entra solo al catálogo en revisión; nadie carga lugares a mano, decisión del 31 oct; ítem a20261024lugar-1) y la tabla `avisos` (avisos dentro de la app, semana 2).
 
 ## Las 3 reglas de fuego, en el código
 

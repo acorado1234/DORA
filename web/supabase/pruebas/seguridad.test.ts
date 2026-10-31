@@ -317,3 +317,11 @@ describe('publicaciones y reportes', () => {
     expect(await como('admin', 'select id from reportes')).toHaveLength(1);
   });
 });
+
+describe('registro de la fusión automática', () => {
+  it('nadie de la app ve ni escribe el registro de migraciones', async () => {
+    await expect(sinSesion('select archivo from dora_ci.migraciones')).rejects.toThrow(/permission denied/);
+    await expect(como('admin', 'select archivo from dora_ci.migraciones')).rejects.toThrow(/permission denied/);
+    await expect(como('ana', `insert into dora_ci.migraciones (archivo) values ('trampa.sql')`)).rejects.toThrow(/permission denied/);
+  });
+});

@@ -1,5 +1,5 @@
-# Resumen diario a Adrián por Telegram (7:30 a. m. de Guatemala): qué cambios de DORA
-# esperan su Merge, con un botón por cada uno. Si no hay nada esperando, no manda nada.
+# Resumen diario a Adrián por Telegram (7:30 a. m. de Guatemala): qué entró a DORA en las
+# últimas 24 h y qué espera su Merge, con un botón por cada uno. Si no hay nada, no manda nada.
 # Secretos: TELEGRAM_TOKEN, TELEGRAM_CHAT_ID (ver docs/AVISOS.md).
 name: Resumen diario
 
@@ -32,18 +32,24 @@ jobs:
             echo "Sin secretos de Telegram: no se manda resumen."; exit 0
           fi
           gh api "repos/$REPO/pulls?state=open&per_page=20" > abiertos.json
-          CANTIDAD=$(jq length abiertos.json)
-          if [ "$CANTIDAD" = "0" ]; then
+          DESDE=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh api "repos/$REPO/pulls?state=closed&sort=updated&direction=desc&per_page=30" \
+            --jq "[.[] | select(.merged_at != null and .merged_at > \"$DESDE\")]" > entraron.json
+          ESPERAN=$(jq length abiertos.json); ENTRARON=$(jq length entraron.json)
+          if [ "$ESPERAN" = "0" ] && [ "$ENTRARON" = "0" ]; then
             if [ "${{ inputs.prueba }}" = "true" ]; then
               curl -s -o /dev/null -w 'Telegram respondió %{http_code}\n' -X POST "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" \
-                -H "Content-Type: application/json" -d "$(jq -n --arg c "$TELEGRAM_CHAT_ID" '{chat_id: $c, text: "✅ Prueba de DORA: los avisos ya te llegan aquí. Ahorita no hay nada esperando tu Merge."}')"
+                -H "Content-Type: application/json" -d "$(jq -n --arg c "$TELEGRAM_CHAT_ID" '{chat_id: $c, text: "✅ Prueba de DORA: los avisos ya te llegan aquí. Ahorita no hay nada nuevo."}')"
             fi
-            echo "Nada esperando."; exit 0
+            echo "Nada nuevo ni esperando."; exit 0
           fi
-          CUERPO=$(jq --arg c "$TELEGRAM_CHAT_ID" --argjson n "$CANTIDAD" '{
+          CUERPO=$(jq -n --arg c "$TELEGRAM_CHAT_ID" --slurpfile a abiertos.json --slurpfile e entraron.json '
+            ($a[0]) as $abiertos | ($e[0]) as $entraron | {
             chat_id: $c,
-            text: ("☀️ Buenos días. DORA tiene " + ($n|tostring) + (if $n == 1 then " cambio esperando" else " cambios esperando" end) + " tu Merge:\n\n" + (map("• " + .title) | join("\n")) + "\n\nSi van en fila, fusionando el último entran todos."),
-            reply_markup: { inline_keyboard: (map([ { text: ("#" + (.number|tostring) + " · " + (.title[0:40])), url: .html_url } ])) } }' abiertos.json)
+            text: ("☀️ Buenos días. Así va DORA:\n"
+              + (if ($entraron|length) > 0 then "\n✅ Entró en las últimas 24 h:\n" + ($entraron | map("• " + .title) | join("\n")) + "\n" else "" end)
+              + (if ($abiertos|length) > 0 then "\n⏸ Espera tu Merge:\n" + ($abiertos | map("• " + .title) | join("\n")) else "" end)),
+            reply_markup: { inline_keyboard: ($abiertos | map([ { text: ("#" + (.number|tostring) + " · " + (.title[0:40])), url: .html_url } ])) } }')
           CODIGO=$(curl -s -o respuesta.json -w '%{http_code}' -X POST \
             "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" -H "Content-Type: application/json" -d "$CUERPO")
           echo "Telegram respondió $CODIGO"; [ "$CODIGO" = "200" ] || cat respuesta.json
