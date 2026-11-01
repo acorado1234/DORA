@@ -3,7 +3,7 @@
  * 20261101030000_avisos.sql); aquí solo se decide el texto, en hechos y sin pronombres.
  */
 
-export type TipoAviso = 'faltan_2' | 'se_armo' | 'aprobada' | 'rechazada' | 'bienvenida' | 'por_tu_invitacion';
+export type TipoAviso = 'faltan_2' | 'se_armo' | 'aprobada' | 'rechazada' | 'bienvenida' | 'por_tu_invitacion' | 'algo_no_bien';
 
 const TEXTOS: Record<TipoAviso, (titulo: string, quien: string) => string> = {
   faltan_2: (t) => `Faltan 2 para ${t}`,
@@ -12,12 +12,18 @@ const TEXTOS: Record<TipoAviso, (titulo: string, quien: string) => string> = {
   rechazada: (t) => `No se publicaron: ${t}`,
   bienvenida: (t) => `Te dieron la bienvenida en ${t}. Ya sos parte de la comunidad.`,
   por_tu_invitacion: (t, quien) => `${quien} se sumó por tu invitación a ${t}.`,
+  algo_no_bien: (t) => `Algo no estuvo bien en ${t}. Revisar en Cuidado.`,
 };
 
 /** `quien` es el nombre con inicial de la persona de la que habla el aviso (si hay). */
 export function textoDeAviso(tipo: string, titulo: string, quien = 'Alguien'): string {
   const texto = TEXTOS[tipo as TipoAviso];
   return texto ? texto(titulo, quien) : titulo;
+}
+
+/** Adónde lleva cada aviso: a sus ganas, o a Cuidado si es para el equipo de DORA. */
+export function enlaceDeAviso(tipo: string, eventoId: string): string {
+  return tipo === 'algo_no_bien' ? '/admin/cuidado' : `/eventos/${eventoId}`;
 }
 
 /** "Van juntos · Mario R." (o varias personas). Sin conteos ni rankings. */

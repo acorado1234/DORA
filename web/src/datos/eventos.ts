@@ -6,6 +6,7 @@
 import 'server-only';
 import { limpiarEnlace } from '@/dominio/enlaces';
 import { crearCodigoInvitacion } from '@/dominio/invitaciones';
+import { DIAS_PARA_TODO_BIEN, puedeDecirTodoBien } from '@/dominio/llegadas';
 import { aFechaGuatemala, decisionPara, prepararPuntoEncuentro, type DatosEvento, type Modalidad } from '@/dominio/eventos';
 import { crearClienteServidor } from './supabase/servidor';
 
@@ -488,4 +489,60 @@ export async function guardarSena(eventoId: string, texto: string): Promise<void
   if ((data as unknown[]).length > 0) return;
   const { error: e2 } = await supabase.from('senas').insert({ evento_id: eventoId, texto });
   if (e2) fallo('guardar tu seña', e2);
+}
+
+/* ===== ¿Todo bien? (privado: solo la persona y el equipo de DORA) ===== */
+
+/** Mi respuesta a "¿Todo bien?" en estas ganas, o null si no contesté. */
+export async function miTodoBien(eventoId: string): Promise<{ bien: boolean; detalle: string | null } | null> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('todo_bien').select('bien, detalle').eq('evento_id', eventoId).maybeSingle();
+  return (data as { bien: boolean; detalle: string | null } | null) ?? null;
+}
+
+/** Contesta o cambia la respuesta. La base revisa que ibas y que estás a tiempo. */
+export async function decirTodoBien(eventoId: string, bien: boolean, detalle: string | null): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('todo_bien').update({ bien, detalle }).eq('evento_id', eventoId).select('evento_id');
+  if (!error && (data as unknown[]).length > 0) return null;
+  const { error: e2 } = await supabase.from('todo_bien').insert({ evento_id: eventoId, bien, detalle });
+  return e2 ? 'Se contesta desde que empiezan hasta 7 días después, si ibas.' : null;
+}
+
+/** Ganas en persona de los últimos días donde iba (o que organicé) y todavía no contesté "¿Todo bien?". */
+export async function pendientesDeTodoBien(perfilId: string): Promise<Evento[]> {
+  const supabase = await crearClienteServidor();
+  const ahora = new Date();
+  const { data, error } = await supabase
+    .from('eventos_resumen').select(CAMPOS)
+    .eq('modalidad', 'presencial').eq('cancelado', false)
+    .gte('inicia_en', new Date(ahora.getTime() - (DIAS_PARA_TODO_BIEN + 1) * 24 * 3_600_000).toISOString()).lte('inicia_en', ahora.toISOString())
+    .order('inicia_en', { ascending: false }).limit(50);
+  if (error) return [];
+  const recientes = (data as Fila[]).map(aEvento);
+  if (recientes.length === 0) return [];
+  const ids = recientes.map((e) => e.id);
+  const [{ data: mias }, { data: contestadas }] = await Promise.all([
+    supabase.from('inscripciones').select('evento_id').eq('perfil_id', perfilId).in('evento_id', ids),
+    supabase.from('todo_bien').select('evento_id').eq('perfil_id', perfilId).in('evento_id', ids),
+  ]);
+  const voy = new Set(((mias ?? []) as { evento_id: string }[]).map((f) => f.evento_id));
+  const yaContesto = new Set(((contestadas ?? []) as { evento_id: string }[]).map((f) => f.evento_id));
+  return recientes.filter((e) => !yaContesto.has(e.id) && puedeDecirTodoBien(e, voy.has(e.id) || e.organizadorId === perfilId, ahora)).slice(0, 3);
+}
+
+export type AlgoNoBien = { eventoId: string; titulo: string; iniciaEn: Date; nombre: string; detalle: string | null; creado: Date };
+
+/** Para el equipo de DORA: cada "Algo no estuvo bien", lo más nuevo primero. La base solo se lo da a admins. */
+export async function algoNoEstuvoBien(): Promise<AlgoNoBien[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase
+    .from('todo_bien').select('evento_id, detalle, creado, perfiles(nombre), eventos(titulo, inicia_en)')
+    .eq('bien', false).order('creado', { ascending: false }).limit(100);
+  if (error) return [];
+  type F = { evento_id: string; detalle: string | null; creado: string; perfiles: Unido<{ nombre: string }>; eventos: Unido<{ titulo: string; inicia_en: string }> };
+  return (data as F[]).map((f) => ({
+    eventoId: f.evento_id, detalle: f.detalle, creado: new Date(f.creado), nombre: unido(f.perfiles)?.nombre ?? 'Alguien',
+    titulo: unido(f.eventos)?.titulo ?? 'Unas ganas', iniciaEn: new Date(unido(f.eventos)?.inicia_en ?? f.creado),
+  }));
 }

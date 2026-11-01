@@ -785,3 +785,53 @@ test('16 · una comunidad "Con invitación": se entra con el enlace de un miembr
   await expect(cinco.getByRole('button', { name: 'Salir' })).toBeVisible();
   await cinco.context().close();
 });
+
+test('17 · después del encuentro, "¿Todo bien?" privado: solo lo lee el equipo de DORA', async ({ browser }) => {
+  const [DOS, TRES] = [PERSONAS[1], PERSONAS[2]];
+  const base = baseLocal();
+  const { data: ganas } = await base.from('eventos').select('id').eq('titulo', 'Café y ajedrez').lt('inicia_en', new Date().toISOString()).single();
+  const url = `/eventos/${ganas!.id}`;
+  // Cinco es del equipo de DORA desde antes, para recibir el aviso.
+  const quitarAdmin = await hacerAdmin(PERSONAS[4]);
+  try {
+    // Tres fue: en Mi semana le pregunta en privado. Cuenta que algo no estuvo bien.
+    const tres = await abrirComo(browser, TRES);
+    await tres.goto('/semana');
+    const pregunta = tres.getByRole('form', { name: '¿Todo bien?' }).filter({ hasText: '¿Todo bien en Café y ajedrez?' });
+    await expect(pregunta.getByText('Solo lo lee el equipo de DORA. Nadie del grupo lo ve.')).toBeVisible();
+    await pregunta.getByRole('button', { name: 'Algo no estuvo bien' }).click();
+    await pregunta.getByLabel('¿Qué pasó? (opcional)').fill('Alguien insistió en pedirme el número.');
+    await expect(pregunta.getByText('Si es una emergencia, llamá al 110.')).toBeVisible();
+    await capturar(tres, 'todo-bien');
+    await sinDesborde(tres);
+    await pregunta.getByRole('button', { name: 'Mandar' }).click();
+    await expect(tres.getByText('¿Todo bien en Café y ajedrez?')).toHaveCount(0);
+    await tres.goto(url);
+    await expect(tres.getByText('Gracias por contarnos. Una persona de DORA lo lee. Si es una emergencia, llamá al 110.')).toBeVisible();
+    await tres.context().close();
+
+    // Quien organiza no ve lo que contó Tres: solo su propia pregunta.
+    const dos = await abrirComo(browser, DOS);
+    await dos.goto(url);
+    await expect(dos.getByText('Alguien insistió en pedirme el número.')).toHaveCount(0);
+    await dos.getByRole('form', { name: '¿Todo bien?' }).getByRole('button', { name: 'Todo bien' }).click();
+    await expect(dos.getByRole('form', { name: '¿Todo bien?' }).getByRole('button', { name: 'Todo bien' })).toHaveAttribute('aria-pressed', 'true');
+    await dos.goto('/admin/cuidado');
+    await expect(dos.getByText('Esta página no está disponible')).toBeVisible();
+    await dos.context().close();
+
+    // El equipo de DORA recibe el aviso y lo lee en Cuidado.
+    const admin = await abrirComo(browser, PERSONAS[4]);
+    await admin.goto('/avisos');
+    await admin.getByText('Algo no estuvo bien en Café y ajedrez. Revisar en Cuidado.').click();
+    await expect(admin).toHaveURL(/\/admin\/cuidado$/);
+    const lista = admin.getByRole('list', { name: 'Algo no estuvo bien' });
+    await expect(lista.getByText('Alguien insistió en pedirme el número.')).toBeVisible();
+    await expect(lista.getByText(/lo contó Prueba Tres/)).toBeVisible();
+    await capturar(admin, 'admin-cuidado');
+    await sinDesborde(admin);
+    await admin.context().close();
+  } finally {
+    await quitarAdmin();
+  }
+});

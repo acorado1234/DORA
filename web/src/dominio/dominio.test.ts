@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { destinoSeguro, entrarPara, esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
-import { numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
+import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import {
   crearSlug, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, puedeUnirseDirecto, seEntraConInvitacion,
@@ -23,7 +23,7 @@ import { dominioDe, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
 import { codigoInvitacionValido, crearCodigoInvitacion, enlaceConInvitacion, textoTeInvito } from './invitaciones';
 import {
-  distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, estaEnVentanaDeLlegada, nombreConInicial, textoPrimeraVez, textoTeRecibe,
+  distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, prepararDetalleTodoBien, puedeDecirTodoBien, estaEnVentanaDeLlegada, nombreConInicial, textoPrimeraVez, textoTeRecibe,
   textoYaEstanAqui,
 } from './llegadas';
 import {
@@ -812,5 +812,34 @@ describe('seña para encontrarse', () => {
     expect(validarSena('ok')).toMatch(/3 letras/);
     expect(validarSena('a'.repeat(81))).toMatch(/80/);
     expect(validarSena('camisa roja, mochila verde')).toBeNull();
+  });
+});
+
+describe('¿Todo bien?', () => {
+  const inicia = new Date('2026-11-14T15:00:00-06:00');
+  const e = { iniciaEn: inicia, duracionMin: 60, cancelado: false, modalidad: 'presencial', revision: 'no_requiere' };
+  const enHoras = (h: number) => new Date(inicia.getTime() + h * 3_600_000);
+
+  it('se contesta desde que empiezan hasta 7 días después de que terminan, si ibas', () => {
+    expect(puedeDecirTodoBien(e, true, enHoras(-0.5))).toBe(false);
+    expect(puedeDecirTodoBien(e, true, enHoras(0.5))).toBe(true);
+    expect(puedeDecirTodoBien(e, true, enHoras(1 + 7 * 24 - 0.1))).toBe(true);
+    expect(puedeDecirTodoBien(e, true, enHoras(1 + 7 * 24 + 0.1))).toBe(false);
+    expect(puedeDecirTodoBien(e, false, enHoras(2))).toBe(false);
+  });
+  it('no en virtuales, canceladas ni sin publicar', () => {
+    expect(puedeDecirTodoBien({ ...e, modalidad: 'virtual' }, true, enHoras(2))).toBe(false);
+    expect(puedeDecirTodoBien({ ...e, cancelado: true }, true, enHoras(2))).toBe(false);
+    expect(puedeDecirTodoBien({ ...e, revision: 'pendiente' }, true, enHoras(2))).toBe(false);
+  });
+  it('el detalle es opcional y tiene tope', () => {
+    expect(prepararDetalleTodoBien('   ')).toEqual({ detalle: null, error: null });
+    expect(prepararDetalleTodoBien('  Me  pidieron el número ')).toEqual({ detalle: 'Me pidieron el número', error: null });
+    expect(prepararDetalleTodoBien('a'.repeat(601)).error).toMatch(/600/);
+  });
+  it('el aviso al equipo de DORA lleva a Cuidado; los demás, a sus ganas', () => {
+    expect(textoDeAviso('algo_no_bien', 'Café y ajedrez')).toBe('Algo no estuvo bien en Café y ajedrez. Revisar en Cuidado.');
+    expect(enlaceDeAviso('algo_no_bien', 'x')).toBe('/admin/cuidado');
+    expect(enlaceDeAviso('se_armo', 'abc')).toBe('/eventos/abc');
   });
 });

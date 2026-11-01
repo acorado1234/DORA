@@ -50,6 +50,12 @@ Quien abre el enlace de unas ganas sin tener cuenta ve solo una vista previa (`v
 
 Los enlaces de invitación llevan un código de 8 letras y números (`?de=`), nunca el id de una persona. Quién invitó a quién lo guarda la base, pero no se puede leer desde la app; solo se usa para el aviso a quien invitó y para "Van juntos", que ven únicamente esas dos personas.
 
+Una comunidad "Con invitación" se entra solo con el enlace de un miembro (`unirme_con_invitacion`): la base revisa el código y que quien invitó siga dentro. Nunca sirve para una institución.
+
+## "¿Todo bien?" después de cada encuentro (1 nov 2026)
+
+Desde que empiezan unas ganas en persona y hasta 7 días después de que terminan, quien iba (y quien organiza) contesta en privado "Todo bien" o "Algo no estuvo bien", con un detalle opcional. Lo leen solo la persona y el equipo de DORA (`/admin/cuidado`), nunca quien organiza ni el grupo. "Algo no estuvo bien" le llega como aviso a cada admin, sin el detalle. La pantalla recuerda llamar al 110 si es una emergencia.
+
 ## Libertad con dirección (20 oct 2026)
 
 Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no la usen de paso y se vayan (como pasa con Tinder).

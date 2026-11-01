@@ -1,15 +1,17 @@
 /**
  * PÁGINA MI SEMANA: las ganas de la persona desde hoy (las que organiza y a las que dijo
- * "Yo también"), en dos grupos: "Se armó" y "Por armarse". Arriba, si varias personas quieren
- * repetir unas ganas suyas, la propuesta de armarlas otra vez. Nunca queda vacía.
+ * "Yo también"), en dos grupos: "Se armó" y "Por armarse". Arriba, el "¿Todo bien?" privado
+ * de los encuentros recientes y, si varias personas quieren repetir unas ganas suyas, la
+ * propuesta de armarlas otra vez. Nunca queda vacía.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
+import { TodoBien } from '@/componentes/eventos/TodoBien';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { comunidadesPorIds } from '@/datos/comunidades';
-import { ganasParaRepetir, misGanas, vanJuntos, type Evento } from '@/datos/eventos';
+import { ganasParaRepetir, misGanas, pendientesDeTodoBien, vanJuntos, type Evento } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -68,10 +70,21 @@ async function ParaRepetir({ perfilId }: { perfilId: string }) {
   );
 }
 
+/** "¿Todo bien?" de los encuentros en persona de los últimos días que la persona no contestó. */
+async function TodoBienPendientes({ perfilId }: { perfilId: string }) {
+  const pendientes = await pendientesDeTodoBien(perfilId);
+  if (pendientes.length === 0) return null;
+  return (
+    <section className={ui.tarjeta} aria-label="Después del encuentro">
+      {pendientes.map((e) => <TodoBien key={e.id} eventoId={e.id} titulo={e.titulo} respuesta={null} />)}
+    </section>
+  );
+}
+
 async function Contenido() {
   const { perfil } = await exigirPerfil();
   const eventos = await misGanas(perfil.id);
-  const paraRepetir = <ParaRepetir perfilId={perfil.id} />;
+  const paraRepetir = <><TodoBienPendientes perfilId={perfil.id} /><ParaRepetir perfilId={perfil.id} /></>;
   const ahora = new Date();
   const { seArmo, porArmarse } = agruparMiSemana(eventos, ahora);
   const visibles = [...seArmo, ...porArmarse];

@@ -1,5 +1,6 @@
 /**
  * LLEGADAS (reglas): cuándo se puede marcar "Ya llegué" y cómo se muestra quién está.
+ * También el "¿Todo bien?" privado de después (migración 20261101160000_todo_bien.sql).
  * La base revisa la misma ventana (migración 20261101040000_llegadas.sql).
  * Nunca hay coordenadas aquí: si se verifica con el GPS, el cálculo vive en el teléfono.
  */
@@ -90,4 +91,30 @@ export function validarSena(texto: string): string | null {
   if (limpio.length < SENA_MIN) return 'Contala en al menos 3 letras.';
   if (limpio.length > SENA_MAX) return `Máximo ${SENA_MAX} letras.`;
   return null;
+}
+
+// ===== ¿Todo bien? =====
+
+export const DIAS_PARA_TODO_BIEN = 7;
+export const DETALLE_TODO_BIEN_MAX = 600;
+
+/**
+ * "¿Todo bien?" se contesta desde que empiezan unas ganas en persona (publicadas, sin cancelar)
+ * hasta 7 días después de que terminan, si ibas o las organizás. Igual que la base.
+ */
+export function puedeDecirTodoBien(
+  e: { iniciaEn: Date; duracionMin: number; cancelado: boolean; modalidad: string; revision: string },
+  vaOOrganiza: boolean,
+  ahora: Date = new Date(),
+): boolean {
+  if (!vaOOrganiza || e.cancelado || e.modalidad !== 'presencial' || !['no_requiere', 'aprobada'].includes(e.revision)) return false;
+  const hasta = e.iniciaEn.getTime() + e.duracionMin * 60_000 + DIAS_PARA_TODO_BIEN * 24 * 3_600_000;
+  return ahora >= e.iniciaEn && ahora.getTime() <= hasta;
+}
+
+/** El detalle es opcional; sin espacios de más y hasta 600 letras. */
+export function prepararDetalleTodoBien(texto: string): { detalle: string | null; error: string | null } {
+  const limpio = texto.replace(/[ \t]+/g, ' ').trim();
+  if (limpio.length > DETALLE_TODO_BIEN_MAX) return { detalle: null, error: `Máximo ${DETALLE_TODO_BIEN_MAX} letras.` };
+  return { detalle: limpio || null, error: null };
 }

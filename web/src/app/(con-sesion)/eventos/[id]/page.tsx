@@ -15,10 +15,11 @@ import { direccionPublica } from '@/datos/direccion';
 import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
 import { GanasNoDisponibles, VistaPublicaDeGanas } from '@/componentes/eventos/VistaPublica';
 import { Repetimos } from '@/componentes/eventos/Repetimos';
+import { TodoBien } from '@/componentes/eventos/TodoBien';
 import { MiSena } from '@/componentes/eventos/MiSena';
 import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
 import {
-  asistentesDe, bienvenidasDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miCodigoDeInvitacion, miVotoRepetir, obtenerEvento, primerasVeces,
+  asistentesDe, bienvenidasDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miCodigoDeInvitacion, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
   puntoDeEncuentro, quienInvita, senasDe, type Evento,
 } from '@/datos/eventos';
 import { obtenerLugar, type Lugar } from '@/datos/lugares';
@@ -30,7 +31,7 @@ import {
   aceptaInscripciones, debeProponerRepetir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
-  estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, textoPrimeraVez, textoTeRecibe, textoYaEstanAqui,
+  estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, textoPrimeraVez, textoTeRecibe, textoYaEstanAqui,
 } from '@/dominio/llegadas';
 import { iniciales } from '@/dominio/perfiles';
 import com from '@/componentes/comunidades/comunidades.module.css';
@@ -115,6 +116,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
     : [false, null];
   const votoRepetir = yaTermino && puedeVotarRepetir(evento, llegueYo) ? await miVotoRepetir(evento.id) : undefined;
   const textoRepetir = quierenRepetir !== null ? textoQuierenRepetir(quierenRepetir) : null;
+  // "¿Todo bien?" privado: desde que empiezan hasta 7 días después (lo revisa también la base).
+  const respuestaTodoBien = puedeDecirTodoBien(evento, voy || organizo) ? await miTodoBien(evento.id) : undefined;
   const noSeArmo = publicado && voy && estadoEvento(evento) === 'apagado';
   const yaEstan = textoYaEstanAqui(llegadas.filter((l) => l.perfilId !== perfil.id));
 
@@ -168,6 +171,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           </div>
         )}
         {votoRepetir !== undefined && <Repetimos eventoId={evento.id} voto={votoRepetir} />}
+        {respuestaTodoBien !== undefined && <TodoBien eventoId={evento.id} respuesta={respuestaTodoBien} />}
         {textoRepetir && <p className={estilos.quierenRepetir}>{textoRepetir}</p>}
         {comunidad && debeProponerRepetir(quierenRepetir) && (
           <div className={estilos.traeAAlguien}>
