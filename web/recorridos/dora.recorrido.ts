@@ -544,7 +544,7 @@ test('11 · una comunidad "Al primer encuentro": ya nacida, quien no es parte ve
   await uno.goto('/comunidades/nueva');
   await uno.getByLabel('Nombre', { exact: true }).fill('Lectura de prueba');
   await uno.getByLabel('¿De qué se trata?').selectOption({ index: 1 });
-  await uno.getByText('Al primer encuentro', { exact: true }).click();
+  await uno.getByLabel(/^Al primer encuentro/).check();
   await capturar(uno, 'crear-al-primer-encuentro');
   await sinDesborde(uno);
   await uno.getByRole('button', { name: 'Crear comunidad' }).click();
