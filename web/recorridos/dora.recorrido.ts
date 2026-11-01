@@ -159,6 +159,7 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
   await pagina.getByLabel('Lugar', { exact: true }).fill('Biblioteca');
   await pagina.getByRole('list', { name: 'En DORA' }).getByRole('button', { name: new RegExp(LUGAR_DE_PRUEBA) }).click();
   await expect(pagina.getByRole('button', { name: 'Cambiar' })).toBeVisible();
+  await pagina.getByLabel('Punto de encuentro (opcional)').fill('Mesa del fondo, tablero amarillo');
   await pagina.getByLabel('¿Por qué y para quién es?').fill('Jugar en grupo, para quienes están empezando.');
   await pagina.getByLabel('Día', { exact: true }).fill(diaEnTresDias());
   await pagina.getByLabel('Hora', { exact: true }).fill('10:00');
@@ -210,8 +211,12 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
   for (const persona of PERSONAS.filter((p) => p !== UNO)) {
     const p = await abrirComo(browser, persona);
     await p.goto(urlEncuentro);
+    // El punto de encuentro solo se ve después de sumarse.
+    await expect(p.getByText('Mesa del fondo, tablero amarillo')).toHaveCount(0);
+    await expect(p.getByText('El punto de encuentro se ve al sumarte.')).toBeVisible();
     await p.getByRole('button', { name: 'Yo también' }).click();
     await expect(p.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
+    await expect(p.getByText('Punto de encuentro: Mesa del fondo, tablero amarillo')).toBeVisible();
     if (persona === PERSONAS[2]) {
       // Van 3 de 5: a quien ya va le sale "Traé a alguien".
       await expect(p.getByText('Faltan 2 para armarla.')).toBeVisible();

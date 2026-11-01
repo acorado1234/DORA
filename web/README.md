@@ -88,7 +88,8 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261101010000_lugares_desde_el_mapa.sql` | ✅ aplicada sola por la fusión automática (31 oct 2026) · PR #29. Agrega a `lugares` estado, id de OpenStreetMap y coordenadas del lugar; `proponer_lugar`; un lugar nuevo pasa por revisión con sus ganas. Los lugares que ya existen quedan aprobados |
 | `20261101020000_rechazar_lugar.sql` | ✅ aplicada sola por la fusión automática (31 oct 2026) · PR #30 |
 | `20261101030000_avisos.sql` | ✅ aplicada sola por la fusión automática (31 oct 2026) · PR #35. Tabla `avisos` y sus dos disparadores (faltan 2, se armó, aprobada, rechazada). No toca datos |
-| `20261101040000_llegadas.sql` | ⏳ la corre la fusión automática. Tabla `llegadas` ("Ya llegué", sin coordenadas) y dos funciones de ayuda. No toca datos |
+| `20261101040000_llegadas.sql` | ✅ aplicada sola por la fusión automática (31 oct 2026) · PR #37. Tabla `llegadas` ("Ya llegué", sin coordenadas) y dos funciones de ayuda. No toca datos |
+| `20261101050000_punto_de_encuentro.sql` | ⏳ la corre la fusión automática. Tabla `puntos_encuentro` (solo la ven quienes se sumaron). No toca datos |
 
 ## Cambiar la base de datos
 

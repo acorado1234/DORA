@@ -117,11 +117,28 @@ export type DatosEvento = {
   minimo: string;
   maximo: string;      // vacío = sin máximo
   lugarId: string;     // presencial
-  detalleLugar: string; // presencial, opcional: "Salón 3"
+  puntoEncuentro: string; // presencial, opcional: "En la entrada, mesa del fondo". Solo lo ven quienes se suman.
   enlace: string;      // virtual, opcional
   proposito: string;   // solo el primer presencial
 };
 export type ErroresEvento = Partial<Record<keyof DatosEvento, string>>;
+
+export const PUNTO_ENCUENTRO_MIN = 3;
+export const PUNTO_ENCUENTRO_MAX = 120;
+
+/** El punto de encuentro es opcional; si se escribe, va de 3 a 120 letras (igual que la base). */
+export function validarPuntoEncuentro(texto: string): string | null {
+  const limpio = texto.replace(/\s+/g, ' ').trim();
+  if (!limpio) return null;
+  if (limpio.length < PUNTO_ENCUENTRO_MIN) return 'Contalo en al menos 3 letras.';
+  if (limpio.length > PUNTO_ENCUENTRO_MAX) return `Máximo ${PUNTO_ENCUENTRO_MAX} letras.`;
+  return null;
+}
+
+/** Lo que se guarda: sin espacios de más y con los números ocultos. Vacío = sin punto. */
+export function prepararPuntoEncuentro(texto: string): string {
+  return ocultarNumeros(texto.replace(/\s+/g, ' ').trim());
+}
 
 /** Guatemala no cambia de horario: siempre UTC-6. */
 export function aFechaGuatemala(fecha: string, hora: string): Date | null {
@@ -151,7 +168,7 @@ export function prepararEvento(d: DatosEvento): DatosEvento {
     ...d,
     titulo: ocultarNumeros(d.titulo),
     descripcion: ocultarNumeros(d.descripcion),
-    detalleLugar: ocultarNumeros(d.detalleLugar),
+    puntoEncuentro: ocultarNumeros(d.puntoEncuentro),
     proposito: ocultarNumeros(d.proposito),
   };
 }
@@ -200,7 +217,7 @@ export function validarEvento(d: DatosEvento, opciones: { pideProposito: boolean
 
   if (modalidad === 'presencial') {
     if (!esIdValido(d.lugarId) && !opciones.lugarDelMapa) e.lugarId = 'Buscá y elegí un lugar público de la lista.';
-    if (d.detalleLugar.trim().length > 200) e.detalleLugar = 'Máximo 200 letras.';
+    agregar(e, 'puntoEncuentro', validarPuntoEncuentro(d.puntoEncuentro));
     const proposito = d.proposito.trim();
     if (opciones.pideProposito && proposito.length < PROPOSITO_MIN) {
       e.proposito = 'Contanos en una o dos frases por qué y para quién es (es tu primer presencial).';

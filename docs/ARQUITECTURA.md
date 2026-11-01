@@ -52,6 +52,7 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 | `reportes` | reportes de contenido | solo admins (la persona solo escribe) |
 | `avisos` | avisos dentro de la app: faltan 2, se armó, aprobada, rechazada (los crean disparadores; uno por tipo, persona y ganas) | cada quien ve y marca como leídos solo los suyos; nadie los crea desde la app |
 | `llegadas` | "Ya llegué" en unas ganas en persona (`verificada` sí/no, sin coordenadas) | la ven las personas apuntadas y admins; cada quien marca la suya, solo de 30 min antes a 1 h después de la hora |
+| `puntos_encuentro` | una línea de dónde exactamente se encuentran ("en la entrada, mesa del fondo") | la ven quien organiza, quienes se sumaron y admins; solo quien organiza la escribe |
 | `dora_ci.migraciones` | qué archivo de migración ya corrió la fusión automática y cuándo (`docs/FUSION.md`) | nadie de la app (esquema aparte, sin permisos para anon ni authenticated) |
 
 Vistas: `comunidades_resumen` y `eventos_resumen` (cuentan miembros e inscritos con los permisos de quien pregunta).

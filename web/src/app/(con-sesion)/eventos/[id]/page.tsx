@@ -12,7 +12,8 @@ import { dondeEs, EstadoDelEvento, ProgresoEvento } from '@/componentes/eventos/
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { obtenerComunidadPorId } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
-import { asistentesDe, enlaceDe, llegadasDe, obtenerEvento, type Evento } from '@/datos/eventos';
+import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
+import { asistentesDe, enlaceDe, llegadasDe, obtenerEvento, puntoDeEncuentro, type Evento } from '@/datos/eventos';
 import { obtenerLugar, type Lugar } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -50,12 +51,13 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const evento = await obtenerEvento(id);
   if (!evento) notFound();
 
-  const [asistentes, lugar, enlace, url, comunidad] = await Promise.all([
+  const [asistentes, lugar, enlace, url, comunidad, punto] = await Promise.all([
     asistentesDe(evento.id),
     evento.lugarId ? obtenerLugar(evento.lugarId) : Promise.resolve(null),
     evento.modalidad === 'virtual' ? enlaceDe(evento.id) : Promise.resolve(null),
     direccionPublica(`/eventos/${evento.id}`),
     evento.comunidadId ? obtenerComunidadPorId(evento.comunidadId) : Promise.resolve(null),
+    evento.modalidad === 'presencial' ? puntoDeEncuentro(evento.id) : Promise.resolve(null),
   ]);
   const voy = asistentes.some((a) => a.perfilId === perfil.id);
   const organizo = evento.organizadorId === perfil.id;
@@ -82,12 +84,16 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
             <span>
               {dondeEs(evento, lugar)}
               {lugar && <small>{lugar.direccion}{evento.detalleLugar ? ` · ${evento.detalleLugar}` : ''}{lugar.seConsume ? ' · aquí se consume algo' : ''}</small>}
+              {punto && <small className={estilos.puntoVisible}>Punto de encuentro: {punto}</small>}
+              {!punto && !voy && !organizo && publicado && evento.modalidad === 'presencial' && <small>El punto de encuentro se ve al sumarte.</small>}
               {enlace && <small><a href={enlace} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--acento)' }}>Entrar a la reunión ({dominioDe(enlace)})</a></small>}
             </span>
           </p>
         </div>
 
         {evento.descripcion && <p className={estilos.descripcion}>{evento.descripcion}</p>}
+
+        {organizo && evento.modalidad === 'presencial' && !evento.cancelado && <EditarPuntoDeEncuentro eventoId={evento.id} actual={punto} />}
 
         {organizo && evento.revision === 'pendiente' && (
           <p className={estilos.aviso}>{lugar?.estado === 'en_revision'

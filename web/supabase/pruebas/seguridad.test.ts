@@ -473,6 +473,33 @@ describe('"Ya llegué"', () => {
   });
 });
 
+describe('punto de encuentro', () => {
+  let ganas: string;
+
+  it('quien organiza lo pone; nadie más lo escribe', async () => {
+    const [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id)
+      values ('Ajedrez con punto', 'presencial', $1, $2, 5, $3) returning id`, [enHoras(96), enHoras(47), lugar]);
+    await como('ana', `insert into puntos_encuentro (evento_id, texto) values ($1, 'Mesa del fondo, tablero amarillo')`, [ganas]);
+    await como('beto', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    await expect(como('beto', `update puntos_encuentro set texto = 'En mi casa' where evento_id = $1 returning texto`, [ganas])).resolves.toEqual([]);
+    await expect(como('caro', `insert into puntos_encuentro (evento_id, texto) values ($1, 'Otro lado')`, [ganas])).rejects.toThrow(/row-level security|duplicate key/);
+  });
+
+  it('lo ven quien organiza, quienes se sumaron y admins; nadie más', async () => {
+    const texto = [{ texto: 'Mesa del fondo, tablero amarillo' }];
+    expect(await como('ana', 'select texto from puntos_encuentro where evento_id = $1', [ganas])).toEqual(texto);
+    expect(await como('beto', 'select texto from puntos_encuentro where evento_id = $1', [ganas])).toEqual(texto);
+    expect(await como('admin', 'select texto from puntos_encuentro where evento_id = $1', [ganas])).toEqual(texto);
+    expect(await como('caro', 'select texto from puntos_encuentro where evento_id = $1', [ganas])).toEqual([]);
+  });
+
+  it('quien organiza lo cambia', async () => {
+    await como('ana', `update puntos_encuentro set texto = 'En la entrada' where evento_id = $1`, [ganas]);
+    expect(await como('beto', 'select texto from puntos_encuentro where evento_id = $1', [ganas])).toEqual([{ texto: 'En la entrada' }]);
+  });
+});
+
 describe('publicaciones y reportes', () => {
   it('lo publicado solo para una comunidad lo ven sus miembros', async () => {
     const [{ id: colegio }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'liceo-prueba'`);

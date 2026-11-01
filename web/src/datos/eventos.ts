@@ -5,7 +5,7 @@
  */
 import 'server-only';
 import { limpiarEnlace } from '@/dominio/enlaces';
-import { aFechaGuatemala, decisionPara, type DatosEvento, type Modalidad } from '@/dominio/eventos';
+import { aFechaGuatemala, decisionPara, prepararPuntoEncuentro, type DatosEvento, type Modalidad } from '@/dominio/eventos';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Revision = 'no_requiere' | 'pendiente' | 'aprobada' | 'rechazada';
@@ -142,11 +142,14 @@ export async function crearEvento(comunidadId: string, d: DatosEvento): Promise<
     minimo: Number(d.minimo),
     maximo: d.maximo.trim() ? Number(d.maximo) : null,
     lugar_id: presencial ? d.lugarId : null,
-    lugar: presencial ? d.detalleLugar.trim() || null : null,
+    lugar: null,
     proposito: presencial ? d.proposito.trim() || null : null,
   }).select('id').single();
   if (error) fallo('crear el evento', error);
   const id = (data as { id: string }).id;
+
+  const punto = presencial ? prepararPuntoEncuentro(d.puntoEncuentro) : '';
+  if (punto) await guardarPuntoDeEncuentro(id, punto);
 
   const enlace = presencial ? null : limpiarEnlace(d.enlace);
   if (enlace) {
@@ -280,4 +283,20 @@ export async function marcarLlegada(eventoId: string): Promise<string | null> {
   const { error } = await supabase.from('llegadas').insert({ evento_id: eventoId });
   if (!error || error.code === CLAVE_REPETIDA) return null;
   return 'Todavía no se puede marcar: "Ya llegué" se abre 30 min antes de la hora.';
+}
+
+/** El punto de encuentro: la base solo lo entrega a quien organiza, a quienes se sumaron y a admins. */
+export async function puntoDeEncuentro(eventoId: string): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('puntos_encuentro').select('texto').eq('evento_id', eventoId).maybeSingle();
+  return (data as { texto: string } | null)?.texto ?? null;
+}
+
+/** Pone, cambia o quita (texto vacío) el punto de encuentro. Solo funciona para quien organiza (RLS). */
+export async function guardarPuntoDeEncuentro(eventoId: string, texto: string): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = texto
+    ? await supabase.from('puntos_encuentro').upsert({ evento_id: eventoId, texto, actualizado: new Date().toISOString() })
+    : await supabase.from('puntos_encuentro').delete().eq('evento_id', eventoId);
+  if (error) fallo('guardar el punto de encuentro', error);
 }
