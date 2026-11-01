@@ -797,6 +797,50 @@ describe('seña para encontrarse', () => {
   });
 });
 
+describe('¿Todo bien?', () => {
+  let ganas: string;
+
+  it('antes de empezar nadie contesta', async () => {
+    const [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id, proposito)
+      values ('Caminata con café', 'presencial', $1, $2, 5, $3, 'Caminar y platicar un rato, para quienes trabajan cerca.') returning id`, [enHoras(72), enHoras(47), lugar]);
+    await db.query(`update eventos set revision = 'aprobada' where id = $1`, [ganas]);
+    await como('beto', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    await expect(como('beto', 'insert into todo_bien (evento_id, bien) values ($1, true)', [ganas])).rejects.toThrow(/row-level security/);
+  });
+
+  it('ya empezadas, contesta quien iba; quien no iba, no', async () => {
+    await db.query(`update eventos set inicia_en = now() - interval '30 minutes', cierra_en = now() - interval '30 minutes' - interval '24 hours' where id = $1`, [ganas]);
+    await como('beto', `insert into todo_bien (evento_id, bien, detalle) values ($1, false, 'Alguien insistió en pedirme el número.')`, [ganas]);
+    await expect(como('caro', 'insert into todo_bien (evento_id, bien) values ($1, true)', [ganas])).rejects.toThrow(/row-level security/);
+    await como('ana', 'insert into todo_bien (evento_id, bien) values ($1, true)', [ganas]);
+  });
+
+  it('lo ven la persona y el equipo de DORA; quien organiza, no', async () => {
+    expect(await como('beto', 'select bien from todo_bien where evento_id = $1', [ganas])).toEqual([{ bien: false }]);
+    expect(await como('ana', 'select perfil_id from todo_bien where evento_id = $1', [ganas])).toEqual([{ perfil_id: PERSONAS.ana }]);
+    expect(await como('admin', 'select perfil_id from todo_bien where evento_id = $1', [ganas])).toHaveLength(2);
+  });
+
+  it('"Algo no estuvo bien" le avisa al equipo de DORA, sin el detalle', async () => {
+    expect(await como('admin', `select tipo, sobre_perfil from avisos where evento_id = $1 and tipo = 'algo_no_bien'`, [ganas]))
+      .toEqual([{ tipo: 'algo_no_bien', sobre_perfil: null }]);
+    expect(await como('ana', `select tipo from avisos where evento_id = $1 and tipo = 'algo_no_bien'`, [ganas])).toEqual([]);
+  });
+
+  it('cada quien cambia solo lo suyo, y nadie escribe por otra persona', async () => {
+    await como('beto', 'update todo_bien set bien = true, detalle = null where evento_id = $1', [ganas]);
+    await como('ana', 'update todo_bien set bien = false where evento_id = $1 and perfil_id = $2', [ganas, PERSONAS.beto]);
+    expect(await como('beto', 'select bien from todo_bien where evento_id = $1', [ganas])).toEqual([{ bien: true }]);
+    await expect(como('ana', 'insert into todo_bien (evento_id, perfil_id, bien) values ($1, $2, true)', [ganas, PERSONAS.caro])).rejects.toThrow(/permission denied/);
+  });
+
+  it('pasados 7 días de que terminaron, ya no se contesta', async () => {
+    await db.query(`update eventos set inicia_en = now() - interval '9 days', cierra_en = now() - interval '10 days' where id = $1`, [ganas]);
+    await expect(como('beto', 'update todo_bien set bien = false where evento_id = $1', [ganas])).rejects.toThrow(/row-level security/);
+  });
+});
+
 describe('publicaciones y reportes', () => {
   it('lo publicado solo para una comunidad lo ven sus miembros', async () => {
     const [{ id: colegio }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'liceo-prueba'`);

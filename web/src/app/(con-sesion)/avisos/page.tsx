@@ -1,6 +1,6 @@
 /**
  * PÁGINA AVISOS: lo que pasó con tus ganas (faltan 2, se armó, aprobadas, no publicadas).
- * Cada aviso lleva a sus ganas. Al abrir la página, los nuevos se marcan como leídos.
+ * Cada aviso lleva a sus ganas (o, para el equipo de DORA, a Cuidado). Al abrir la página, los nuevos se marcan como leídos.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -9,7 +9,7 @@ import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { marcarTodosLeidos, misAvisos } from '@/datos/avisos';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { textoDeAviso } from '@/dominio/avisos';
+import { enlaceDeAviso, textoDeAviso } from '@/dominio/avisos';
 import { haceCuanto } from '@/dominio/publicaciones';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './avisos.module.css';
@@ -33,7 +33,7 @@ async function Lista() {
     <ul className={estilos.lista} aria-label="Avisos">
       {avisos.map((a) => (
         <li key={a.id}>
-          <Link href={`/eventos/${a.eventoId}`} className={estilos.fila} data-nuevo={!a.leido}>
+          <Link href={enlaceDeAviso(a.tipo, a.eventoId)} className={estilos.fila} data-nuevo={!a.leido}>
             <i aria-hidden="true" />
             <span><b>{textoDeAviso(a.tipo, a.titulo, a.quien ?? undefined)}</b><span>{haceCuanto(a.creado, ahora)}</span></span>
           </Link>

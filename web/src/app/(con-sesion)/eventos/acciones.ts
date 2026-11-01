@@ -8,8 +8,8 @@ import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { obtenerComunidad } from '@/datos/comunidades';
 import {
-  cancelarInscripcion, crearEvento, darBienvenida, ganasDeLaComunidadSinMi, guardarPuntoDeEncuentro, guardarSena, inscribirme, marcarLlegada,
-  tienePresencialAprobado, votarRepetir,
+  cancelarInscripcion, crearEvento, darBienvenida, decirTodoBien, ganasDeLaComunidadSinMi, guardarPuntoDeEncuentro, guardarSena, inscribirme,
+  marcarLlegada, tienePresencialAprobado, votarRepetir,
 } from '@/datos/eventos';
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
@@ -22,7 +22,7 @@ import {
   type DatosEvento, type ErroresEvento,
 } from '@/dominio/eventos';
 import { codigoInvitacionValido } from '@/dominio/invitaciones';
-import { validarSena } from '@/dominio/llegadas';
+import { prepararDetalleTodoBien, validarSena } from '@/dominio/llegadas';
 import { ocultarNumeros } from '@/dominio/contacto';
 import { leerLugarDelMapa, type LugarDelMapa } from '@/dominio/lugares';
 
@@ -167,6 +167,21 @@ export async function repetirAccion(_previo: EstadoRepetir, formulario: FormData
   if (quiere !== 'si' && quiere !== 'no') return { error: 'No entendimos tu respuesta.' };
   const error = await votarRepetir(idDelFormulario(formulario), quiere === 'si');
   if (error) return { error };
+  refresh();
+  return {};
+}
+
+export type EstadoTodoBien = { error?: string };
+
+/** "¿Todo bien?": privado, solo lo lee el equipo de DORA. La base revisa que ibas y que estás a tiempo. */
+export async function todoBienAccion(_previo: EstadoTodoBien, formulario: FormData): Promise<EstadoTodoBien> {
+  await exigirPerfil();
+  const bien = formulario.get('bien');
+  if (bien !== 'si' && bien !== 'no') return { error: 'No entendimos tu respuesta.' };
+  const { detalle, error } = prepararDetalleTodoBien(bien === 'no' ? String(formulario.get('detalle') ?? '') : '');
+  if (error) return { error };
+  const fallo = await decirTodoBien(idDelFormulario(formulario), bien === 'si', detalle);
+  if (fallo) return { error: fallo };
   refresh();
   return {};
 }
