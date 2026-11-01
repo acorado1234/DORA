@@ -14,7 +14,7 @@ import { exigirPerfil, exigirUsuario } from '@/datos/sesion';
 import { esFormaDeEntrar, prepararComunidad, validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
 import { codigoInvitacionValido } from '@/dominio/invitaciones';
-import { motivoDeReporte, muroAbierto, prepararPublicacion, validarPublicacion, type DatosPublicacion, type ErroresPublicacion } from '@/dominio/publicaciones';
+import { mensajeDeTopePorHora, motivoDeReporte, muroAbierto, prepararPublicacion, validarPublicacion, type DatosPublicacion, type ErroresPublicacion } from '@/dominio/publicaciones';
 
 export type EstadoCrear = { errores: ErroresComunidad; datos?: DatosComunidad; general?: string };
 
@@ -85,8 +85,8 @@ export async function publicarAccion(_previo: EstadoPublicar, formulario: FormDa
   }
   try {
     await publicarEnMuro(comunidad.id, lista);
-  } catch {
-    return { errores: {}, datos, general: 'No pudimos publicar. ¿Seguís siendo parte de la comunidad? Probá otra vez.' };
+  } catch (e) {
+    return { errores: {}, datos, general: mensajeDeTopePorHora(e) ?? 'No pudimos publicar. ¿Seguís siendo parte de la comunidad? Probá otra vez.' };
   }
   refresh();
   return { errores: {} };
@@ -120,8 +120,8 @@ export async function reportarAccion(_previo: EstadoReportar, formulario: FormDa
   if (!motivo) return { error: 'Elegí por qué.' };
   try {
     await reportarPublicacion(id, motivo);
-  } catch {
-    return { error: 'No se pudo mandar. Probá otra vez en un momento.' };
+  } catch (e) {
+    return { error: mensajeDeTopePorHora(e) ?? 'No se pudo mandar. Probá otra vez en un momento.' };
   }
   return { enviado: true };
 }

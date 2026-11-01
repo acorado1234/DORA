@@ -60,7 +60,7 @@ Antes de que terminen, quien va puede "Avisar a alguien de confianza": un mensaj
 
 ## Libertad con dirección (20 oct 2026)
 
-**Reportar (1 nov 2026):** cualquiera reporta una publicación que ve (no la propia) con un motivo de la lista. Con 3 personas distintas se oculta sola hasta que el equipo de DORA la revisa en /admin/reportes; ahí se deja o se oculta. Nadie ve quién reportó, salvo ese equipo. Quien creó la comunidad también puede ocultar lo ajeno de su muro (solo ocultar: volver a mostrarlo lo decide el equipo de DORA).
+**Reportar (1 nov 2026):** cualquiera reporta una publicación que ve (no la propia) con un motivo de la lista. Con 3 personas distintas se oculta sola hasta que el equipo de DORA la revisa en /admin/reportes; ahí se deja o se oculta. Nadie ve quién reportó, salvo ese equipo. Quien creó la comunidad también puede ocultar lo ajeno de su muro (solo ocultar: volver a mostrarlo lo decide el equipo de DORA). Contra el spam, la base deja hasta 10 publicaciones y 20 reportes por persona en una hora.
 
 Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no la usen de paso y se vayan (como pasa con Tinder).
 

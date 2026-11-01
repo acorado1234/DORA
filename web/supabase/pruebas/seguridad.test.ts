@@ -898,6 +898,12 @@ describe('publicaciones y reportes', () => {
     expect(await como('dani', 'select id from publicaciones where id = $1', [id])).toEqual([]);
     expect(await como('caro', 'select oculta from publicaciones where id = $1', [id])).toEqual([{ oculta: true }]);
   });
+
+  it('hasta 10 publicaciones por hora por persona', async () => {
+    const [{ n }] = await como<{ n: number }>('eli', `select count(*)::int as n from publicaciones where autor_id = $1 and creada > now() - interval '1 hour'`, [PERSONAS.eli]);
+    for (let i = n; i < 10; i++) await como('eli', `insert into publicaciones (texto) values ($1)`, [`Nota ${i}`]);
+    await expect(como('eli', `insert into publicaciones (texto) values ('Una más')`)).rejects.toThrow(/10 publicaciones en una hora/);
+  });
 });
 
 describe('registro de la fusión automática', () => {
