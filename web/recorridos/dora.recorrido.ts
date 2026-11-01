@@ -77,6 +77,11 @@ test('1 · una persona nueva completa su perfil y llega a Inicio', async ({ brow
   await expect(pagina.getByText('Tu semana está libre')).toBeVisible();
   await capturar(pagina, 'mi-semana-libre');
   await sinDesborde(pagina);
+
+  // "+" sin comunidades: dice cómo empezar.
+  await pagina.goto('/ganas/nueva');
+  await expect(pagina.getByText('Primero unite a una comunidad')).toBeVisible();
+  await capturar(pagina, 'mas-sin-comunidades');
   await sinDesborde(pagina);
   await pagina.context().close();
 });
@@ -123,6 +128,14 @@ test('3 · cuatro personas se unen y la comunidad nace', async ({ browser }) => 
   await expect(tuyas.getByText('Ya nació · tirá unas ganas')).toBeVisible();
   await capturar(pagina, 'inicio-con-comunidad');
   await sinDesborde(pagina);
+
+  // "+" desde cualquier lado: elige la comunidad y abre "Tengo ganas de…".
+  await pagina.goto('/ganas/nueva');
+  await expect(pagina.getByText('¿Con qué comunidad?')).toBeVisible();
+  await capturar(pagina, 'mas-elegir-comunidad');
+  await sinDesborde(pagina);
+  await pagina.getByRole('list', { name: 'Tus comunidades' }).getByRole('link', { name: /Ajedrez de prueba/ }).click();
+  await expect(pagina.getByText('¿Qué te gustaría hacer?')).toBeVisible();
   await pagina.context().close();
 });
 
