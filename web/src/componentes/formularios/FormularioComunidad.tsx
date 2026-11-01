@@ -1,32 +1,44 @@
 'use client';
 /**
- * FORMULARIO NUEVA COMUNIDAD: nombre, de qué se trata, descripción y color.
- * Muestra en vivo cómo va a quedar la tarjeta, para que se sienta propia antes de crearla,
- * y avisa en vivo si hay un número (se va a ocultar).
+ * FORMULARIO DE COMUNIDAD: nombre, de qué se trata, descripción y color, para crearla o
+ * (quien la creó) editarla. Muestra en vivo cómo va a quedar la tarjeta, para que se sienta
+ * propia, y avisa en vivo si hay un número (se va a ocultar). Cómo se entra se elige al crearla
+ * y se cambia desde la página de la comunidad.
  */
 import { useActionState, useState, type CSSProperties } from 'react';
-import { crearComunidadAccion, type EstadoCrear } from '@/app/(con-sesion)/comunidades/acciones';
+import { crearComunidadAccion, editarComunidadAccion, type EstadoCrear } from '@/app/(con-sesion)/comunidades/acciones';
 import { AREAS, COLORES_COMUNIDAD, NACE } from '@/dominio/catalogos';
-import { DESCRIPCION_MAX, inicialesComunidad, NOMBRE_COMUNIDAD_MAX, FORMAS_DE_ENTRAR } from '@/dominio/comunidades';
+import { DESCRIPCION_MAX, inicialesComunidad, NOMBRE_COMUNIDAD_MAX, FORMAS_DE_ENTRAR, type DatosComunidad } from '@/dominio/comunidades';
 import { AvisoContacto } from './AvisoContacto';
 import com from '@/componentes/comunidades/comunidades.module.css';
 import ui from '@/componentes/ui/ui.module.css';
 
 const INICIAL: EstadoCrear = { errores: {} };
 
-export function FormularioComunidad() {
-  const [{ errores, datos, general }, accion, creando] = useActionState(crearComunidadAccion, INICIAL);
+/** Sin `editar`, crea una comunidad nueva; con `editar`, guarda los cambios de esa comunidad. */
+export function FormularioComunidad({ editar }: { editar?: { id: string; inicial: DatosComunidad } }) {
+  const [{ errores, datos: devueltos, general }, accion, guardando] = useActionState(editar ? editarComunidadAccion : crearComunidadAccion, INICIAL);
+  const datos = devueltos ?? editar?.inicial;
   const [nombre, setNombre] = useState(datos?.nombre ?? '');
   const [descripcion, setDescripcion] = useState(datos?.descripcion ?? '');
   const [color, setColor] = useState<string>(datos?.color ?? COLORES_COMUNIDAD[0]);
 
   return (
     <form action={accion} className={ui.tarjeta} noValidate>
-      <div>
-        <p className={ui.eyebrow}>Nueva comunidad</p>
-        <p className={ui.titulo} style={{ marginTop: 6 }}>¿Qué querés juntar?</p>
-        <p className={ui.nota} style={{ marginTop: 4 }}>Nace cuando llegan a {NACE} personas. Vos sos la primera.</p>
-      </div>
+      {editar ? (
+        <div>
+          <input type="hidden" name="comunidadId" value={editar.id} />
+          <input type="hidden" name="formaDeEntrar" value={editar.inicial.formaDeEntrar} />
+          <p className={ui.eyebrow}>Editar comunidad</p>
+          <p className={ui.titulo} style={{ marginTop: 6 }}>{editar.inicial.nombre}</p>
+        </div>
+      ) : (
+        <div>
+          <p className={ui.eyebrow}>Nueva comunidad</p>
+          <p className={ui.titulo} style={{ marginTop: 6 }}>¿Qué querés juntar?</p>
+          <p className={ui.nota} style={{ marginTop: 4 }}>Nace cuando llegan a {NACE} personas. Vos sos la primera.</p>
+        </div>
+      )}
 
       <div className={com.fila} style={{ justifyContent: 'flex-start' }} aria-hidden="true">
         <span className={com.avatar} style={{ '--c': color } as CSSProperties}>{inicialesComunidad(nombre || 'Mi comunidad')}</span>
@@ -70,7 +82,7 @@ export function FormularioComunidad() {
         {errores.color && <p className={ui.error}>{errores.color}</p>}
       </fieldset>
 
-      <fieldset className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
+      {!editar && <fieldset className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
         <legend className={ui.etiqueta} style={{ marginBottom: 6 }}>¿Cómo se entra?</legend>
         <div className={com.formas}>
           {FORMAS_DE_ENTRAR.map((f) => (
@@ -82,11 +94,11 @@ export function FormularioComunidad() {
         </div>
         <p className={ui.nota}>Hasta que nazca con 5, cualquiera puede sumarse. Se puede cambiar después.</p>
         {errores.formaDeEntrar && <p className={ui.error}>{errores.formaDeEntrar}</p>}
-      </fieldset>
+      </fieldset>}
 
       {general && <p className={ui.error} role="alert">{general}</p>}
-      <button className={`${ui.boton} ${ui.primario} ${ui.bloque}`} type="submit" disabled={creando}>
-        {creando ? 'Creando…' : 'Crear comunidad'}
+      <button className={`${ui.boton} ${ui.primario} ${ui.bloque}`} type="submit" disabled={guardando}>
+        {editar ? (guardando ? 'Guardando…' : 'Guardar cambios') : (guardando ? 'Creando…' : 'Crear comunidad')}
       </button>
     </form>
   );
