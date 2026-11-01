@@ -722,6 +722,42 @@ describe('resultados de cada encuentro', () => {
   });
 });
 
+describe('seña para encontrarse', () => {
+  let ganas: string;
+  const mover = (desde: string) =>
+    db.query(`update eventos set inicia_en = now() + interval '${desde}', cierra_en = now() + interval '${desde}' - interval '24 hours' where id = $1`, [ganas]);
+
+  it('quien se sumó pone su seña; quien no, no', async () => {
+    const [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id)
+      values ('Ajedrez con seña', 'presencial', $1, $2, 5, $3) returning id`, [enHoras(96), enHoras(47), lugar]);
+    for (const p of ['ana', 'beto', 'caro'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    await como('beto', `insert into senas (evento_id, texto) values ($1, 'camisa roja')`, [ganas]);
+    await expect(como('dani', `insert into senas (evento_id, texto) values ($1, 'gorra azul')`, [ganas])).rejects.toThrow(/row-level security/);
+    await expect(como('caro', `insert into senas (evento_id, perfil_id, texto) values ($1, $2, 'otra')`, [ganas, PERSONAS.beto])).rejects.toThrow(/permission denied/);
+  });
+
+  it('lejos de la hora, cada quien ve solo la suya', async () => {
+    expect(await como('beto', 'select texto from senas where evento_id = $1', [ganas])).toEqual([{ texto: 'camisa roja' }]);
+    expect(await como('caro', 'select texto from senas where evento_id = $1', [ganas])).toEqual([]);
+  });
+
+  it('cerca de la hora la ven quienes se sumaron; nadie más', async () => {
+    await mover('90 minutes');
+    expect(await como('caro', 'select texto from senas where evento_id = $1', [ganas])).toEqual([{ texto: 'camisa roja' }]);
+    expect(await como('dani', 'select texto from senas where evento_id = $1', [ganas])).toEqual([]);
+    await mover('-4 hours');
+    expect(await como('caro', 'select texto from senas where evento_id = $1', [ganas])).toEqual([]);
+  });
+
+  it('cada quien cambia y quita solo la suya', async () => {
+    await como('caro', `update senas set texto = 'otra cosa' where evento_id = $1`, [ganas]);
+    expect(await como('beto', 'select texto from senas where evento_id = $1', [ganas])).toEqual([{ texto: 'camisa roja' }]);
+    await como('beto', 'delete from senas where evento_id = $1', [ganas]);
+    expect(await como('beto', 'select texto from senas where evento_id = $1', [ganas])).toEqual([]);
+  });
+});
+
 describe('publicaciones y reportes', () => {
   it('lo publicado solo para una comunidad lo ven sus miembros', async () => {
     const [{ id: colegio }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'liceo-prueba'`);

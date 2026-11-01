@@ -458,6 +458,10 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   // Tres no da permiso de ubicación: ve a Dos con ✓, y su propia llegada cuenta igual, sin ✓.
   const pagina = await abrirConUbicacion(browser, TRES, null);
   await pagina.goto(`/eventos/${ganas!.id}`);
+  // Deja su seña para que lo encuentren.
+  await pagina.getByLabel('Tu seña (opcional)').fill('camisa roja, mochila verde');
+  await pagina.getByRole('button', { name: 'Guardar' }).click();
+  await expect(pagina.getByText('Listo.')).toBeVisible();
   await expect(pagina.getByText('Ya está aquí: Prueba D. ✓')).toBeVisible();
   // Tres viene por primera vez a esta comunidad: sabe quién lo recibe.
   await expect(pagina.getByText('Te recibe Prueba D.')).toBeVisible();
@@ -471,6 +475,8 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   const otraVez = await abrirComo(browser, DOS);
   await otraVez.goto(`/eventos/${ganas!.id}`);
   await expect(otraVez.getByText('Ya está aquí: Prueba T.', { exact: true })).toBeVisible();
+  // Cerca de la hora, ve la seña de Tres.
+  await expect(otraVez.getByRole('list', { name: 'Señas' }).getByText('camisa roja, mochila verde')).toBeVisible();
   // Quien organiza ve quién viene por primera vez y, como ya llegó, le da la bienvenida.
   const primeraVez = otraVez.getByRole('list', { name: 'Primera vez' });
   await expect(primeraVez.getByText('Prueba T.')).toBeVisible();

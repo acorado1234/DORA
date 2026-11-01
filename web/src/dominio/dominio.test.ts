@@ -23,7 +23,7 @@ import { dominioDe, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
 import { codigoInvitacionValido, crearCodigoInvitacion, enlaceConInvitacion, textoTeInvito } from './invitaciones';
 import {
-  distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, estaCercaDelLugar, estaEnVentanaDeLlegada, nombreConInicial, textoPrimeraVez, textoTeRecibe,
+  distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, estaEnVentanaDeLlegada, nombreConInicial, textoPrimeraVez, textoTeRecibe,
   textoYaEstanAqui,
 } from './llegadas';
 import {
@@ -787,5 +787,14 @@ describe('resultados de cada encuentro', () => {
     expect(textoLlegaron(0, 5)).toBe('Nadie marcó "Ya llegué"');
     expect(tasaDeLlegada(3, 5)).toBe(60);
     expect(tasaDeLlegada(0, 0)).toBeNull();
+  });
+});
+
+describe('seña para encontrarse', () => {
+  it('es opcional; si se escribe, va de 3 a 80 letras', () => {
+    expect(validarSena('')).toBeNull();
+    expect(validarSena('ok')).toMatch(/3 letras/);
+    expect(validarSena('a'.repeat(81))).toMatch(/80/);
+    expect(validarSena('camisa roja, mochila verde')).toBeNull();
   });
 });

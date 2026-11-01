@@ -56,6 +56,7 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 | `repeticiones` | "¿Repetimos?" después de unas ganas (sí/no por persona) | cada quien ve y cambia solo su voto, y solo si marcó "Ya llegué" y ya terminaron; quien organiza solo ve el conteo (`contar_repetimos`) |
 | `bienvenidas` | la bienvenida de quien organiza a alguien que llegó a unas ganas; la hace miembro (también en comunidades "Al primer encuentro") y le manda un aviso | la ven la persona, quien organiza y admins; solo quien organiza la da, y solo a quien marcó "Ya llegué" |
 | `invitaciones` | código de "Te invitó Ana" (`?de=`), uno por persona y ganas; nunca el id en el enlace | cada quien crea y ve los suyos; `quien_invita` da solo "Ana M." si quien invitó sigue dentro |
+| `senas` | seña para encontrarse ("camisa roja"), una por persona y ganas | cada quien ve y cambia la suya; las demás personas apuntadas la ven solo de 2 h antes a 1 h después de que terminan (`en_ventana_sena`) |
 | `dora_ci.migraciones` | qué archivo de migración ya corrió la fusión automática y cuándo (`docs/FUSION.md`) | nadie de la app (esquema aparte, sin permisos para anon ni authenticated) |
 
 Vistas: `comunidades_resumen` y `eventos_resumen` (cuentan miembros e inscritos con los permisos de quien pregunta) y `resultados_eventos` (de cada encuentro en persona que ya empezó: se armó, sumados, llegaron, verificados; solo admins y quien organiza, nada por persona; pantalla `/admin/resultados`).

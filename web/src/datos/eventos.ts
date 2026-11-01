@@ -464,3 +464,28 @@ export async function resultadosDeEncuentros(limite = 30): Promise<ResultadoEncu
     sumados: f.sumados, llegaron: f.llegaron, verificados: f.llegaron_verificados,
   }));
 }
+
+export type Sena = { perfilId: string; nombre: string; texto: string };
+
+/** Las señas que puedo ver: la mía siempre; las de las demás personas apuntadas, solo cerca de la hora (lo decide la base). */
+export async function senasDe(eventoId: string): Promise<Sena[]> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('senas').select('perfil_id, texto, perfiles(nombre)').eq('evento_id', eventoId).order('creada');
+  type F = { perfil_id: string; texto: string; perfiles: Unido<{ nombre: string }> };
+  return ((data ?? []) as F[]).map((f) => ({ perfilId: f.perfil_id, texto: f.texto, nombre: unido(f.perfiles)?.nombre ?? 'Alguien' }));
+}
+
+/** Pone, cambia o quita (vacío) mi seña. La base revisa que esté apuntado. */
+export async function guardarSena(eventoId: string, texto: string): Promise<void> {
+  const supabase = await crearClienteServidor();
+  if (!texto) {
+    const { error } = await supabase.from('senas').delete().eq('evento_id', eventoId);
+    if (error) fallo('quitar tu seña', error);
+    return;
+  }
+  const { data, error } = await supabase.from('senas').update({ texto }).eq('evento_id', eventoId).select('evento_id');
+  if (error) fallo('guardar tu seña', error);
+  if ((data as unknown[]).length > 0) return;
+  const { error: e2 } = await supabase.from('senas').insert({ evento_id: eventoId, texto });
+  if (e2) fallo('guardar tu seña', e2);
+}
