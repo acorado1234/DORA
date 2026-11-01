@@ -93,3 +93,10 @@ export async function resolverReporte(publicacionId: string, ocultar: boolean): 
   const { error } = await supabase.rpc('resolver_reporte', { p_publicacion: publicacionId, p_ocultar: ocultar });
   if (error) throw new Error(`No se pudo revisar: ${error.message}`);
 }
+
+/** Quien creó la comunidad oculta una publicación ajena de su muro. La base lo revisa. */
+export async function ocultarPublicacion(publicacionId: string): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc('ocultar_publicacion', { p_publicacion: publicacionId });
+  if (error) throw new Error(`No se pudo ocultar: ${error.message}`);
+}

@@ -1,6 +1,7 @@
 'use server';
 /**
- * COMUNIDADES (acciones): crear, unirse (también con el enlace de un miembro), salir, publicar en el muro y reportar. Preparan y validan con dominio/
+ * COMUNIDADES (acciones): crear, unirse (también con el enlace de un miembro), salir, publicar en el muro,
+ * reportar y (quien la creó) ocultar lo ajeno del muro. Preparan y validan con dominio/
  * (los números salen como [número oculto]) y escriben vía datos/.
  * La base vuelve a revisar todo con RLS: aunque alguien llame estas acciones a mano,
  * no puede unir a otra persona ni crear comunidades con sello Oficial.
@@ -8,7 +9,7 @@
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { cambiarFormaDeEntrar, crearComunidad, obtenerComunidad, salir, unirme, unirmeConInvitacion } from '@/datos/comunidades';
-import { publicarEnMuro, reportarPublicacion } from '@/datos/publicaciones';
+import { ocultarPublicacion, publicarEnMuro, reportarPublicacion } from '@/datos/publicaciones';
 import { exigirPerfil, exigirUsuario } from '@/datos/sesion';
 import { esFormaDeEntrar, prepararComunidad, validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
@@ -123,4 +124,12 @@ export async function reportarAccion(_previo: EstadoReportar, formulario: FormDa
     return { error: 'No se pudo mandar. Probá otra vez en un momento.' };
   }
   return { enviado: true };
+}
+
+/** Quien creó la comunidad oculta una publicación ajena de su muro. La base revisa quién lo pide. */
+export async function ocultarPublicacionAccion(publicacionId: string): Promise<void> {
+  await exigirPerfil();
+  if (!esIdValido(publicacionId)) return;
+  await ocultarPublicacion(publicacionId).catch(() => undefined);
+  refresh();
 }
