@@ -1,5 +1,7 @@
 # Avisos a Adrián: cuando un PR queda en verde (Revisar + Recorridos), le llega
 # al teléfono el título y el enlace para tocar Merge. Una sola vez por PR.
+# Los PR del equipo (equipo/*) no pasan por aquí: los fusiona y avisa fusion-automatica.yml
+# (salvo que Adrián la apague con la variable FUSION_AUTOMATICA = "apagada").
 #
 # Canales (se usa el primero que tenga sus secretos; sin secretos no hace nada):
 #   1. Telegram (gratis, oficial). Secretos: TELEGRAM_TOKEN, TELEGRAM_CHAT_ID.
@@ -20,7 +22,7 @@ permissions:
 
 jobs:
   avisar:
-    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && (!startsWith(github.event.workflow_run.head_branch, 'equipo/') || vars.FUSION_AUTOMATICA == 'apagada')
     runs-on: ubuntu-24.04
     steps:
       - name: Mandar el aviso (una vez por PR)

@@ -9,6 +9,7 @@ import { obtenerComunidad } from '@/datos/comunidades';
 import { cancelarInscripcion, crearEvento, inscribirme, tienePresencialAprobado } from '@/datos/eventos';
 import { exigirPerfil } from '@/datos/sesion';
 import { nacio } from '@/dominio/comunidades';
+import { esIdValido } from '@/dominio/ids';
 import { prepararEvento, validarEvento, type DatosEvento, type ErroresEvento } from '@/dominio/eventos';
 
 export type EstadoCrearEvento = { errores: ErroresEvento; datos?: DatosEvento; general?: string };
@@ -39,14 +40,14 @@ export async function crearEventoAccion(_previo: EstadoCrearEvento, formulario: 
   } catch {
     return { errores: {}, datos, general: 'No se pudieron publicar las ganas. ¿Seguís en la comunidad? Probá otra vez.' };
   }
-  // Quien organiza va. Si el evento espera revisión, la base no deja apuntarse todavía: no pasa nada.
+  // Quien organiza va. Si el evento espera revisión, la base no deja apuntarse todavía: la base lo apunta al aprobarse.
   await inscribirme(id);
   redirect(`/eventos/${id}`);
 }
 
 function idDelFormulario(formulario: FormData): string {
   const id = String(formulario.get('eventoId') ?? '');
-  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Evento inválido.');
+  if (!esIdValido(id)) throw new Error('Evento inválido.');
   return id;
 }
 

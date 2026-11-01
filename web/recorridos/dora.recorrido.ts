@@ -3,7 +3,9 @@
  *   1. Prueba Uno llega nueva y completa su perfil.
  *   2. Crea una comunidad (y su número sale oculto).
  *   3. Cuatro personas se unen y la comunidad nace.
- *   4. Tira unas ganas en persona: quedan en revisión, se aprueban, se arman y se ven en 'Lo que viene'.
+ *   4. Tira unas ganas en persona: quedan en revisión, una admin las aprueba en /admin/revisar,
+ *      se arman y se ven en 'Lo que viene'.
+ *   5. Una admin agrega un lugar público y lo apaga.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -34,6 +36,16 @@ async function sinDesborde(pagina: Page) {
 async function abrirComo(browser: Browser, persona: Persona): Promise<Page> {
   const contexto = await browser.newContext({ storageState: sesionDe(persona) });
   return contexto.newPage();
+}
+
+/** Vuelve admin a una persona (directo en la base local, como lo hace Adrián en Supabase). Devuelve cómo deshacerlo. */
+async function hacerAdmin(persona: Persona): Promise<() => Promise<void>> {
+  const base = baseLocal();
+  const { data: perfil } = await base.from('perfiles').select('id').eq('nombre', persona.nombre).single();
+  expect(perfil).not.toBeNull();
+  const { error } = await base.from('admins').insert({ perfil_id: perfil!.id });
+  expect(error).toBeNull();
+  return async () => { await base.from('admins').delete().eq('perfil_id', perfil!.id); };
 }
 
 /** Un día que deje más de 24 h para decidir, en hora de Guatemala (AAAA-MM-DD). */
@@ -116,17 +128,49 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
   await expect(pagina.getByText('En revisión')).toBeVisible();
   await capturar(pagina, 'encuentro-en-revision');
 
-  // Una persona de DORA lo revisa (aquí, directo en la base local).
-  const id = urlEncuentro.split('/').pop()!;
-  const { error } = await baseLocal().from('eventos').update({ revision: 'aprobada' }).eq('id', id);
-  expect(error).toBeNull();
+  // Quien no es admin no puede revisar.
+  const dos = await abrirComo(browser, PERSONAS[1]);
+  await dos.goto('/admin/revisar');
+  await expect(dos.getByText('Esta página no está disponible')).toBeVisible();
+  await dos.context().close();
 
-  for (const persona of PERSONAS) {
-    const p = persona === UNO ? pagina : await abrirComo(browser, persona);
+  // Una persona de DORA lo revisa en /admin/revisar y lo aprueba.
+  const quitarAdmin = await hacerAdmin(PERSONAS[4]);
+  try {
+    const admin = await abrirComo(browser, PERSONAS[4]);
+    await admin.goto('/admin/revisar');
+    const porRevisar = admin.getByRole('list', { name: 'Encuentros por revisar' });
+    await expect(porRevisar.getByText('Partida del sábado')).toBeVisible();
+    await expect(porRevisar.getByText('Recién llegó · quedan 24 h')).toBeVisible();
+    await expect(porRevisar.getByText(UNO.nombre)).toBeVisible();
+    await capturar(admin, 'admin-por-revisar');
+    await sinDesborde(admin);
+    await admin.getByRole('button', { name: 'Aprobar Partida del sábado' }).click();
+    await expect(admin.getByText('Nada por revisar')).toBeVisible();
+    await capturar(admin, 'admin-nada-por-revisar');
+    await admin.context().close();
+  } finally {
+    await quitarAdmin();
+  }
+
+  // Aprobado: ya lo ve alguien más en la comunidad.
+  const tres = await abrirComo(browser, PERSONAS[2]);
+  await tres.goto(`/comunidades/${slugComunidad}`);
+  await tres.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 5_000 }).catch(() => {});
+  await expect(tres.getByText('Partida del sábado')).toBeVisible();
+  await tres.context().close();
+
+  // Quien lo armó ya va: la aprobación lo apuntó solo.
+  await pagina.goto(urlEncuentro);
+  await expect(pagina.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
+  await capturar(pagina, 'organizador-ya-apuntado');
+
+  for (const persona of PERSONAS.filter((p) => p !== UNO)) {
+    const p = await abrirComo(browser, persona);
     await p.goto(urlEncuentro);
     await p.getByRole('button', { name: 'Yo también' }).click();
     await expect(p.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
-    if (persona !== UNO) await p.context().close();
+    await p.context().close();
   }
   await pagina.reload();
   await expect(pagina.getByText('Se armó')).toBeVisible();
@@ -151,12 +195,7 @@ test('5 · una admin agrega un lugar público y lo apaga', async ({ browser }) =
   await capturar(dos, 'admin-no-disponible');
   await dos.context().close();
 
-  // Prueba Cinco pasa a admin (directo en la base local, como lo hace Adrián en Supabase).
-  const base = baseLocal();
-  const { data: perfil } = await base.from('perfiles').select('id').eq('nombre', CINCO.nombre).single();
-  expect(perfil).not.toBeNull();
-  const { error } = await base.from('admins').insert({ perfil_id: perfil!.id });
-  expect(error).toBeNull();
+  const quitarAdmin = await hacerAdmin(CINCO);
 
   try {
     const pagina = await abrirComo(browser, CINCO);
@@ -190,6 +229,6 @@ test('5 · una admin agrega un lugar público y lo apaga', async ({ browser }) =
     await expect(uno.locator('option', { hasText: LUGAR_NUEVO })).toHaveCount(0);
     await uno.context().close();
   } finally {
-    await base.from('admins').delete().eq('perfil_id', perfil!.id);
+    await quitarAdmin();
   }
 });

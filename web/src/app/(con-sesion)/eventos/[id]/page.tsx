@@ -21,6 +21,7 @@ import { aceptaInscripciones, duracionLegible, faltanParaDespegar, fechaCorta, h
 import { iniciales } from '@/dominio/perfiles';
 import com from '@/componentes/comunidades/comunidades.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
+import { esIdValido } from '@/dominio/ids';
 import ui from '@/componentes/ui/ui.module.css';
 
 export const metadata: Metadata = { title: 'Encuentro' };
@@ -41,7 +42,7 @@ function IconoLugar() {
 
 async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  if (!esIdValido(id)) notFound();
   const { perfil } = await exigirPerfil();
   const evento = await obtenerEvento(id);
   if (!evento) notFound();

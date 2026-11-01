@@ -7,6 +7,7 @@ import { refresh } from 'next/cache';
 import { agregarLugar, cambiarActivoLugar, soyAdmin } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerLugarDelFormulario, prepararLugar, validarLugar, type DatosLugar, type ErroresLugar } from '@/dominio/lugares';
+import { esIdValido } from '@/dominio/ids';
 
 export type EstadoAgregarLugar = { errores: ErroresLugar; datos?: DatosLugar; general?: string; agregado?: string };
 
@@ -33,7 +34,7 @@ export async function cambiarLugarAccion(_previo: EstadoCambiarLugar, formulario
   await exigirPerfil();
   if (!(await soyAdmin())) return { error: NO_DISPONIBLE };
   const id = String(formulario.get('lugarId') ?? '');
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: 'Ese lugar no existe.' };
+  if (!esIdValido(id)) return { error: 'Ese lugar no existe.' };
   try {
     await cambiarActivoLugar(id, formulario.get('activo') === 'si');
   } catch {

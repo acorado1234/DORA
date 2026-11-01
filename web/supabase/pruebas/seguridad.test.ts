@@ -250,8 +250,11 @@ describe('reglas de fuego en eventos', () => {
   });
 
   it('el admin lo aprueba: se publica y los siguientes ya no esperan', async () => {
+    expect(await como('admin', 'select 1 from inscripciones where evento_id = $1', [primero])).toHaveLength(0);
     await como('admin', 'select aprobar_evento($1)', [primero]);
     expect(await como('beto', 'select id from eventos_resumen where id = $1', [primero])).toHaveLength(1);
+    // Quien organiza queda apuntado al aprobarse, sin tocar "Yo también".
+    expect(await como('beto', 'select perfil_id from inscripciones where evento_id = $1', [primero])).toEqual([{ perfil_id: PERSONAS.ana }]);
     await como('beto', 'insert into inscripciones (evento_id) values ($1)', [primero]);
     const [segundo] = await como<{ revision: string }>('ana', presencial, ['Guitarra 2', enHoras(120), enHoras(71), 5, cafe, null]);
     expect(segundo.revision).toBe('no_requiere');
@@ -312,5 +315,13 @@ describe('publicaciones y reportes', () => {
     await como('dani', `insert into reportes (objeto_tipo, objeto_id, motivo) values ('publicacion', $1, 'Contenido inapropiado')`, [id]);
     expect(await como('dani', 'select id from reportes')).toHaveLength(0);
     expect(await como('admin', 'select id from reportes')).toHaveLength(1);
+  });
+});
+
+describe('registro de la fusión automática', () => {
+  it('nadie de la app ve ni escribe el registro de migraciones', async () => {
+    await expect(sinSesion('select archivo from dora_ci.migraciones')).rejects.toThrow(/permission denied/);
+    await expect(como('admin', 'select archivo from dora_ci.migraciones')).rejects.toThrow(/permission denied/);
+    await expect(como('ana', `insert into dora_ci.migraciones (archivo) values ('trampa.sql')`)).rejects.toThrow(/permission denied/);
   });
 });

@@ -1,0 +1,140 @@
+# Fusión automática (decisión de Adrián, 31 oct 2026): cuando un PR del equipo
+# (rama equipo/*) pasa todas las pruebas (Revisar + Recorridos), GitHub:
+#   1. corre en Supabase el SQL nuevo que traiga, en orden y cada archivo en una
+#      sola transacción (si algo falla, no queda nada a medias y no se fusiona);
+#   2. fusiona el PR → Vercel publica solo;
+#   3. le avisa a Adrián por Telegram qué entró a DORA.
+#
+# Frenos de Adrián:
+#   · Etiqueta "esperar" en un PR → ese PR no se fusiona solo.
+#   · Variable del repo FUSION_AUTOMATICA = "apagada" → nada se fusiona solo.
+#   · Sin el secreto SUPABASE_DB_URL, los PR con SQL esperan su Merge como antes.
+# Cómo configurarlo y cómo deshacer un cambio: docs/FUSION.md
+name: Fusión automática
+
+on:
+  workflow_run:
+    workflows: [Revisar]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: fusion-automatica
+  cancel-in-progress: false
+
+jobs:
+  fusionar:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_branch, 'equipo/') &&
+      vars.FUSION_AUTOMATICA != 'apagada'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      RAMA: ${{ github.event.workflow_run.head_branch }}
+      SHA_PROBADO: ${{ github.event.workflow_run.head_sha }}
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - name: Buscar el PR y revisar que se pueda fusionar solo
+        id: pr
+        run: |
+          gh api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$RAMA" --jq '.[0] // empty' > pr.json
+          if [ ! -s pr.json ]; then echo "La rama $RAMA no tiene PR abierto (quizá ya entró dentro de otra)."; echo "seguir=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          NUMERO=$(jq -r .number pr.json)
+          echo "numero=$NUMERO" >> "$GITHUB_OUTPUT"
+          echo "titulo=$(jq -r .title pr.json)" >> "$GITHUB_OUTPUT"
+          echo "enlace=$(jq -r .html_url pr.json)" >> "$GITHUB_OUTPUT"
+          if [ "$(jq -r .base.ref pr.json)" != "main" ]; then echo "No va hacia main."; echo "seguir=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$(jq -r .draft pr.json)" = "true" ]; then echo "Es borrador."; echo "seguir=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if jq -e '.labels[] | select(.name == "esperar")' pr.json > /dev/null; then echo "Tiene la etiqueta 'esperar'."; echo "seguir=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$(jq -r .head.sha pr.json)" != "$SHA_PROBADO" ]; then echo "El PR tiene commits más nuevos que lo probado; esperamos su propia prueba."; echo "seguir=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "seguir=si" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.pr.outputs.seguir == 'si'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+
+      - name: Ver qué SQL nuevo trae
+        if: steps.pr.outputs.seguir == 'si'
+        id: sql
+        run: |
+          git fetch -q origin main
+          CAMBIOS=$(git diff --name-status origin/main...HEAD -- web/supabase/migrations/)
+          if echo "$CAMBIOS" | grep -qvE '^(A\s|$)'; then
+            echo "motivo=cambia una migración que ya existía (nunca se edita una aplicada)" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          NUEVAS=$(echo "$CAMBIOS" | awk '$1 == "A" && $2 ~ /\.sql$/ {print $2}' | sort | tr '\n' ' ')
+          echo "nuevas=$NUEVAS" >> "$GITHUB_OUTPUT"
+          echo "SQL nuevo: ${NUEVAS:-ninguno}"
+
+      - name: Correr el SQL nuevo en Supabase
+        if: steps.pr.outputs.seguir == 'si' && steps.sql.outputs.motivo == '' && steps.sql.outputs.nuevas != ''
+        id: base
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          NUEVAS: ${{ steps.sql.outputs.nuevas }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "motivo=trae SQL y todavía no está el secreto SUPABASE_DB_URL (docs/FUSION.md)" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          for RUTA in $NUEVAS; do
+            ARCHIVO=$(basename "$RUTA")
+            YA=$(psql "$SUPABASE_DB_URL" -tA -c "select 1 from dora_ci.migraciones where archivo = '$ARCHIVO'" 2>/dev/null || true)
+            if [ "$YA" = "1" ]; then echo "$ARCHIVO ya había corrido."; continue; fi
+            echo "Corriendo $ARCHIVO…"
+            if ! psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 --single-transaction -q \
+                 -f "$RUTA" -c "insert into dora_ci.migraciones (archivo) values ('$ARCHIVO')"; then
+              echo "motivo=el SQL de $ARCHIVO falló en Supabase y no se aplicó nada de ese archivo" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          done
+          echo "aplicadas=$NUEVAS" >> "$GITHUB_OUTPUT"
+
+      - name: Fusionar
+        if: steps.pr.outputs.seguir == 'si' && steps.sql.outputs.motivo == '' && steps.base.outputs.motivo == ''
+        id: fusion
+        env:
+          NUMERO: ${{ steps.pr.outputs.numero }}
+        run: |
+          if gh pr merge "$NUMERO" --repo "$REPO" --merge --match-head-commit "$SHA_PROBADO"; then
+            echo "listo=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "motivo=GitHub no pudo fusionarlo (choque con main o cambió mientras tanto)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Avisar a Adrián
+        if: always() && steps.pr.outputs.seguir == 'si'
+        env:
+          NUMERO: ${{ steps.pr.outputs.numero }}
+          TITULO: ${{ steps.pr.outputs.titulo }}
+          ENLACE: ${{ steps.pr.outputs.enlace }}
+          LISTO: ${{ steps.fusion.outputs.listo }}
+          APLICADAS: ${{ steps.base.outputs.aplicadas }}
+          MOTIVO: ${{ steps.sql.outputs.motivo }}${{ steps.base.outputs.motivo }}${{ steps.fusion.outputs.motivo }}
+        run: |
+          if [ "$LISTO" = "si" ]; then
+            TEXTO="✅ Ya está en DORA: $TITULO"
+            [ -n "$APLICADAS" ] && TEXTO="$TEXTO (con su SQL)"
+            NOTA="🤖 Fusionado solo: pasó todas las pruebas.${APLICADAS:+ SQL corrido en Supabase: $APLICADAS.} Para deshacerlo: botón Revert de este PR (docs/FUSION.md)."
+            BOTON="Ver el cambio"
+          else
+            TEXTO="⏸ Espera tu Merge: $TITULO. Motivo: ${MOTIVO:-no se pudo fusionar solo}"
+            NOTA="⏸ No se fusionó solo. Motivo: ${MOTIVO:-desconocido}. Adrián decide."
+            BOTON="Ver y fusionar"
+          fi
+          gh api "repos/$REPO/issues/$NUMERO/comments" --method POST -f body="$NOTA" > /dev/null
+          if [ -n "$TELEGRAM_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            CUERPO=$(jq -n --arg c "$TELEGRAM_CHAT_ID" --arg t "$TEXTO" --arg e "$ENLACE" --arg b "$BOTON" \
+              '{chat_id: $c, text: $t, reply_markup: { inline_keyboard: [ [ { text: $b, url: $e } ] ] } }')
+            curl -s -o /dev/null -w 'Telegram respondió %{http_code}\n' -X POST \
+              "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" -H "Content-Type: application/json" -d "$CUERPO"
+          fi
