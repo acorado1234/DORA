@@ -1,23 +1,24 @@
 /**
- * PÁGINA DE UN ENCUENTRO: cuándo y dónde, si ya se hace, quién va, "Voy" / "Ya no voy"
- * y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
+ * PÁGINA DE UN ENCUENTRO: cuándo y dónde, si ya se hace, quién va, "Voy" / "Ya no voy",
+ * "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
  * (a quien organiza y a inscritos, cuando llegó al mínimo).
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { BotonCompartir, BotonVoy, BotonYaNoVoy } from '@/componentes/eventos/BotonesEvento';
+import { BotonCompartir, BotonVoy, BotonYaLlegue, BotonYaNoVoy } from '@/componentes/eventos/BotonesEvento';
 import { dondeEs, EstadoDelEvento, ProgresoEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { obtenerComunidadPorId } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
-import { asistentesDe, enlaceDe, obtenerEvento, type Evento } from '@/datos/eventos';
+import { asistentesDe, enlaceDe, llegadasDe, obtenerEvento, type Evento } from '@/datos/eventos';
 import { obtenerLugar, type Lugar } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe } from '@/dominio/enlaces';
 import { aceptaInscripciones, duracionLegible, faltanParaDespegar, fechaCorta, horaCorta, terminaEn } from '@/dominio/eventos';
+import { estaEnVentanaDeLlegada, textoYaEstanAqui } from '@/dominio/llegadas';
 import { iniciales } from '@/dominio/perfiles';
 import com from '@/componentes/comunidades/comunidades.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
@@ -58,6 +59,10 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const organizo = evento.organizadorId === perfil.id;
   const publicado = evento.revision === 'no_requiere' || evento.revision === 'aprobada';
   const puedeApuntarse = publicado && !voy && aceptaInscripciones(evento);
+  const horaDeLlegar = publicado && voy && evento.modalidad === 'presencial' && !evento.cancelado && estaEnVentanaDeLlegada(evento.iniciaEn);
+  const llegadas = horaDeLlegar ? await llegadasDe(evento.id) : [];
+  const yaLlegue = llegadas.some((l) => l.perfilId === perfil.id);
+  const yaEstan = textoYaEstanAqui(llegadas.filter((l) => l.perfilId !== perfil.id).map((l) => l.nombre));
 
   return (
     <>
@@ -93,9 +98,16 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
 
         {publicado && <ProgresoEvento evento={evento} />}
 
+        {horaDeLlegar && (
+          <div className={estilos.llegada} aria-label="Llegada">
+            {yaLlegue ? <p className={estilos.yaLlegaste}>Ya llegaste</p> : <BotonYaLlegue eventoId={evento.id} />}
+            {yaEstan && <p className={ui.nota}>{yaEstan}</p>}
+          </div>
+        )}
+
         <div className={estilos.acciones}>
           {puedeApuntarse && <BotonVoy eventoId={evento.id} />}
-          {voy && <BotonYaNoVoy eventoId={evento.id} />}
+          {voy && !horaDeLlegar && <BotonYaNoVoy eventoId={evento.id} />}
           {publicado && <BotonCompartir texto={textoParaCompartir(evento, lugar, url)} />}
         </div>
       </section>

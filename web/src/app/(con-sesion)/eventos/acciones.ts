@@ -7,7 +7,7 @@
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { obtenerComunidad } from '@/datos/comunidades';
-import { cancelarInscripcion, crearEvento, inscribirme, tienePresencialAprobado } from '@/datos/eventos';
+import { cancelarInscripcion, crearEvento, inscribirme, marcarLlegada, tienePresencialAprobado } from '@/datos/eventos';
 import { proponerLugar } from '@/datos/lugares';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
@@ -83,4 +83,14 @@ export async function yaNoVoyAccion(formulario: FormData): Promise<void> {
   const { perfil } = await exigirPerfil();
   await cancelarInscripcion(idDelFormulario(formulario), perfil.id);
   refresh();
+}
+
+export type EstadoLlegada = { error?: string };
+
+export async function yaLlegueAccion(_previo: EstadoLlegada, formulario: FormData): Promise<EstadoLlegada> {
+  await exigirPerfil();
+  const error = await marcarLlegada(idDelFormulario(formulario));
+  if (error) return { error };
+  refresh();
+  return {};
 }

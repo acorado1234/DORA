@@ -18,6 +18,7 @@ import {
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
 import { dominioDe, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
+import { estaEnVentanaDeLlegada, nombreConInicial, textoYaEstanAqui } from './llegadas';
 import {
   enlaceEnMapa, esLugarDelMapaValido, esTipoPublico, leerLugarDelFormulario, leerLugarDelMapa, lugarDesdePhoton, lugaresDesdePhoton, nombreDeTipo, nombreDeTipoOsm,
   normalizarBusqueda, prepararLugar, validarLugar, type DatosLugar, type LugarDelMapa, type ResultadoPhoton,
@@ -524,5 +525,27 @@ describe('Cerca: ganas por armarse que te pueden gustar', () => {
 
   it('sin ganas, Cerca queda vacía sin errores', () => {
     expect(elegirCerca([], afinidad, ahora)).toEqual([]);
+  });
+});
+
+describe('"Ya llegué"', () => {
+  const inicia = new Date('2026-11-07T10:00:00-06:00');
+  const minutos = (m: number) => new Date(inicia.getTime() + m * 60_000);
+
+  it('se puede marcar desde 30 min antes hasta 1 h después', () => {
+    expect(estaEnVentanaDeLlegada(inicia, minutos(-31))).toBe(false);
+    expect(estaEnVentanaDeLlegada(inicia, minutos(-30))).toBe(true);
+    expect(estaEnVentanaDeLlegada(inicia, minutos(0))).toBe(true);
+    expect(estaEnVentanaDeLlegada(inicia, minutos(60))).toBe(true);
+    expect(estaEnVentanaDeLlegada(inicia, minutos(61))).toBe(false);
+  });
+
+  it('muestra nombre e inicial, nunca el nombre completo', () => {
+    expect(nombreConInicial('Ana María Pérez')).toBe('Ana P.');
+    expect(nombreConInicial('  luis   rivas ')).toBe('luis R.');
+    expect(nombreConInicial('Cata')).toBe('Cata');
+    expect(textoYaEstanAqui(['Ana Pérez', 'Luis Rivas'])).toBe('Ya están aquí: Ana P., Luis R.');
+    expect(textoYaEstanAqui(['Ana Pérez'])).toBe('Ya está aquí: Ana P.');
+    expect(textoYaEstanAqui([])).toBeNull();
   });
 });
