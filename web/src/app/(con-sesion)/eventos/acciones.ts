@@ -8,7 +8,7 @@ import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { obtenerComunidad } from '@/datos/comunidades';
 import {
-  cancelarInscripcion, crearEvento, guardarPuntoDeEncuentro, inscribirme, marcarLlegada, tienePresencialAprobado, votarRepetir,
+  cancelarInscripcion, crearEvento, darBienvenida, guardarPuntoDeEncuentro, inscribirme, marcarLlegada, tienePresencialAprobado, votarRepetir,
 } from '@/datos/eventos';
 import { proponerLugar } from '@/datos/lugares';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
@@ -121,6 +121,18 @@ export async function repetirAccion(_previo: EstadoRepetir, formulario: FormData
   const quiere = formulario.get('quiere');
   if (quiere !== 'si' && quiere !== 'no') return { error: 'No entendimos tu respuesta.' };
   const error = await votarRepetir(idDelFormulario(formulario), quiere === 'si');
+  if (error) return { error };
+  refresh();
+  return {};
+}
+
+export type EstadoBienvenida = { error?: string };
+
+export async function darBienvenidaAccion(_previo: EstadoBienvenida, formulario: FormData): Promise<EstadoBienvenida> {
+  await exigirPerfil();
+  const perfilId = String(formulario.get('perfilId') ?? '');
+  if (!esIdValido(perfilId)) return { error: 'No entendimos a quién.' };
+  const error = await darBienvenida(idDelFormulario(formulario), perfilId);
   if (error) return { error };
   refresh();
   return {};

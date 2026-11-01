@@ -464,11 +464,21 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   const otraVez = await abrirComo(browser, DOS);
   await otraVez.goto(`/eventos/${ganas!.id}`);
   await expect(otraVez.getByText('Ya está aquí: Prueba T.', { exact: true })).toBeVisible();
-  // Quien organiza ve quién viene por primera vez.
-  await expect(otraVez.getByRole('list', { name: 'Primera vez' }).getByText('Prueba T.')).toBeVisible();
+  // Quien organiza ve quién viene por primera vez y, como ya llegó, le da la bienvenida.
+  const primeraVez = otraVez.getByRole('list', { name: 'Primera vez' });
+  await expect(primeraVez.getByText('Prueba T.')).toBeVisible();
   await capturar(otraVez, 'primera-vez');
   await sinDesborde(otraVez);
+  await primeraVez.getByRole('button', { name: 'Dar la bienvenida a Prueba T.' }).click();
+  await expect(primeraVez.getByText('✓ Bienvenida')).toBeVisible();
   await otraVez.context().close();
+
+  // A Tres le llega el aviso.
+  const avisos = await abrirComo(browser, TRES);
+  await avisos.goto('/avisos');
+  await expect(avisos.getByText('Te dieron la bienvenida en Café y ajedrez. Ya sos parte de la comunidad.')).toBeVisible();
+  await capturar(avisos, 'aviso-bienvenida');
+  await avisos.context().close();
 });
 
 test('9 · ya terminadas, "¿Repetimos?" y quien organiza ve cuántos', async ({ browser }) => {

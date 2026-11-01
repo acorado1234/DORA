@@ -478,6 +478,7 @@ describe('avisos', () => {
     expect(textoDeAviso('se_armo', 'Ajedrez')).toBe('Se armó: Ajedrez');
     expect(textoDeAviso('aprobada', 'Ajedrez')).toBe('Ganas aprobadas: Ajedrez');
     expect(textoDeAviso('rechazada', 'Ajedrez')).toBe('No se publicaron: Ajedrez');
+    expect(textoDeAviso('bienvenida', 'Ajedrez')).toBe('Te dieron la bienvenida en Ajedrez. Ya sos parte de la comunidad.');
     expect(textoDeAviso('raro', 'Ajedrez')).toBe('Ajedrez');
   });
   it('la campana muestra hasta 9+ y nada si no hay', () => {

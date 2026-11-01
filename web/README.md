@@ -93,6 +93,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261101060000_llegada_verificada.sql` | ✅ aplicada sola por la fusión automática (1 nov 2026) · PR #40. Deja mandar `verificada` (sí/no) al marcar "Ya llegué"; nunca coordenadas. Solo un permiso |
 | `20261101070000_repetimos.sql` | ✅ aplicada sola por la fusión automática (1 nov 2026) · PR #41. Tabla `repeticiones` y `contar_repetimos` (solo el conteo para quien organiza). No toca datos |
 | `20261101080000_forma_de_entrar.sql` | ⏳ la corre la fusión automática. `comunidades.forma_de_entrar` (las que existen quedan abiertas), `puede_unirse_directo` y la vista con una columna más al final |
+| `20261101090000_bienvenidas.sql` | ⏳ la corre la fusión automática. Tabla `bienvenidas`, su disparador (hace miembro y avisa) y el aviso `bienvenida`. No toca datos |
 
 ## Cambiar la base de datos
 

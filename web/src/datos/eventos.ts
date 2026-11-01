@@ -376,3 +376,18 @@ export async function primerasVeces(comunidadId: string, antesDe: Date, perfilId
   const yaFueron = new Set(((fueron ?? []) as { perfil_id: string }[]).map((f) => f.perfil_id));
   return new Set(perfilIds.filter((id) => !yaFueron.has(id)));
 }
+
+/** A quiénes ya les dio la bienvenida quien organiza en estas ganas (la base solo se lo muestra a quien organiza y a cada persona). */
+export async function bienvenidasDe(eventoId: string): Promise<Set<string>> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('bienvenidas').select('perfil_id').eq('evento_id', eventoId);
+  return new Set(((data ?? []) as { perfil_id: string }[]).map((b) => b.perfil_id));
+}
+
+/** Quien organiza le da la bienvenida a alguien que llegó. La base revisa todo y lo hace miembro. */
+export async function darBienvenida(eventoId: string, perfilId: string): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.from('bienvenidas').insert({ evento_id: eventoId, perfil_id: perfilId });
+  if (!error || error.code === CLAVE_REPETIDA) return null;
+  return 'Se da la bienvenida a quien ya marcó "Ya llegué".';
+}

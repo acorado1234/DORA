@@ -14,8 +14,9 @@ import { obtenerComunidadPorId } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
 import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
 import { Repetimos } from '@/componentes/eventos/Repetimos';
+import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
 import {
-  asistentesDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miVotoRepetir, obtenerEvento, primerasVeces, puntoDeEncuentro, type Evento,
+  asistentesDe, bienvenidasDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miVotoRepetir, obtenerEvento, primerasVeces, puntoDeEncuentro, type Evento,
 } from '@/datos/eventos';
 import { obtenerLugar, type Lugar } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
@@ -80,6 +81,10 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
     ? await primerasVeces(evento.comunidadId, evento.iniciaEn, asistentes.map((a) => a.perfilId).filter((id) => id !== evento.organizadorId))
     : new Set<string>();
   const primeraVezDe = asistentes.filter((a) => nuevos.has(a.perfilId));
+  // Para quien organiza: quiénes de "Primera vez" ya llegaron y a quiénes ya les dio la bienvenida.
+  const [llegaronIds, bienvenidos] = cercaDeLaHora && organizo && primeraVezDe.length > 0
+    ? await Promise.all([llegadasDe(evento.id).then((ls) => new Set(ls.map((l) => l.perfilId))), bienvenidasDe(evento.id)])
+    : [new Set<string>(), new Set<string>()];
   const yaTermino = publicado && evento.modalidad === 'presencial' && new Date() >= terminaEn(evento);
   const [llegueYo, quierenRepetir] = yaTermino
     ? await Promise.all([voy ? llegue(evento.id, perfil.id) : Promise.resolve(false), organizo ? contarRepetimos(evento.id) : Promise.resolve(null)])
@@ -161,9 +166,16 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
           <div className={estilos.teRecibe}>
             <p><b>Primera vez</b></p>
             <ul className={estilos.primeraVez} aria-label="Primera vez">
-              {primeraVezDe.map((a) => <li key={a.perfilId}>{nombreConInicial(a.nombre)}</li>)}
+              {primeraVezDe.map((a) => (
+                <li key={a.perfilId}>
+                  <span>{nombreConInicial(a.nombre)}</span>
+                  {bienvenidos.has(a.perfilId)
+                    ? <span className={estilos.yaBienvenido}>✓ Bienvenida</span>
+                    : llegaronIds.has(a.perfilId) && <BotonBienvenida eventoId={evento.id} perfilId={a.perfilId} nombre={nombreConInicial(a.nombre)} />}
+                </li>
+              ))}
             </ul>
-            <p className={ui.nota}>Vienen por primera vez a esta comunidad. Un saludo al llegar hace la diferencia.</p>
+            <p className={ui.nota}>Vienen por primera vez a esta comunidad. Cuando lleguen, dales la bienvenida: así quedan como parte.</p>
           </div>
         )}
 
