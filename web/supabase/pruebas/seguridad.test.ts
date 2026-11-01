@@ -506,6 +506,50 @@ describe('punto de encuentro', () => {
   });
 });
 
+describe('¿Repetimos?', () => {
+  let ganas: string;
+  const terminarHaceHoras = (id: string, horas: number) => {
+    const inicia = new Date(Date.now() - horas * 3_600_000);
+    const cierra = new Date(inicia.getTime() - 24 * 3_600_000);
+    return db.query('update eventos set inicia_en = $1, cierra_en = $2, duracion_min = 60 where id = $3', [inicia.toISOString(), cierra.toISOString(), id]);
+  };
+
+  it('prepara unas ganas donde Beto y Caro llegaron y Dani solo se apuntó', async () => {
+    const [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id)
+      values ('Ajedrez para repetir', 'presencial', $1, $2, 5, $3) returning id`, [enHoras(96), enHoras(47), lugar]);
+    for (const p of ['beto', 'caro', 'dani'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    await db.query(`update eventos set inicia_en = now() + interval '10 minutes', cierra_en = now() + interval '10 minutes' - interval '24 hours' where id = $1`, [ganas]);
+    for (const p of ['beto', 'caro'] as const) await como(p, 'insert into llegadas (evento_id) values ($1)', [ganas]);
+  });
+
+  it('antes de que termine, nadie vota', async () => {
+    await expect(como('beto', 'insert into repeticiones (evento_id, quiere) values ($1, true)', [ganas])).rejects.toThrow(/row-level security/);
+  });
+
+  it('ya terminadas, vota solo quien llegó, y solo por sí', async () => {
+    await terminarHaceHoras(ganas, 3);
+    await como('beto', 'insert into repeticiones (evento_id, quiere) values ($1, true)', [ganas]);
+    await como('caro', 'insert into repeticiones (evento_id, quiere) values ($1, false)', [ganas]);
+    await expect(como('dani', 'insert into repeticiones (evento_id, quiere) values ($1, true)', [ganas])).rejects.toThrow(/row-level security/);
+    await expect(como('eli', 'insert into repeticiones (evento_id, quiere) values ($1, true)', [ganas])).rejects.toThrow(/row-level security/);
+    await expect(como('caro', 'insert into repeticiones (evento_id, perfil_id, quiere) values ($1, $2, true)', [ganas, PERSONAS.dani])).rejects.toThrow(/permission denied/);
+  });
+
+  it('cada quien ve y cambia solo su voto', async () => {
+    expect(await como('beto', 'select perfil_id, quiere from repeticiones where evento_id = $1', [ganas])).toEqual([{ perfil_id: PERSONAS.beto, quiere: true }]);
+    await como('caro', 'update repeticiones set quiere = true where evento_id = $1', [ganas]);
+    await como('beto', 'update repeticiones set quiere = false where evento_id = $1 and perfil_id = $2', [ganas, PERSONAS.caro]);
+    expect(await como('caro', 'select quiere from repeticiones where evento_id = $1', [ganas])).toEqual([{ quiere: true }]);
+  });
+
+  it('quien organiza ve solo cuántos quieren repetir, nunca quién', async () => {
+    expect(await como('ana', 'select contar_repetimos($1) as n', [ganas])).toEqual([{ n: 2 }]);
+    expect(await como('ana', 'select perfil_id from repeticiones where evento_id = $1', [ganas])).toEqual([]);
+    await expect(como('beto', 'select contar_repetimos($1)', [ganas])).rejects.toThrow(/Solo quien organiza/);
+  });
+});
+
 describe('publicaciones y reportes', () => {
   it('lo publicado solo para una comunidad lo ven sus miembros', async () => {
     const [{ id: colegio }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'liceo-prueba'`);

@@ -9,6 +9,7 @@
  *   6. Alguien arma unas ganas en un lugar del mapa; al aprobarse, el lugar queda en DORA.
  *   7. Otra persona propone un lugar que no sirve: se rechazan lugar y ganas, y se le explica.
  *   8. A la hora de unas ganas, alguien toca "Ya llegué" y las demás ven quién ya está.
+ *   9. Ya terminadas, quienes llegaron dicen "¿Repetimos?" y quien organiza ve cuántos.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -459,4 +460,41 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   await otraVez.goto(`/eventos/${ganas!.id}`);
   await expect(otraVez.getByText('Ya está aquí: Prueba T.', { exact: true })).toBeVisible();
   await otraVez.context().close();
+});
+
+test('9 · ya terminadas, "¿Repetimos?" y quien organiza ve cuántos', async ({ browser }) => {
+  const [DOS, TRES] = [PERSONAS[1], PERSONAS[2]];
+  const base = baseLocal();
+  const { data: ganas } = await base.from('eventos').select('id').eq('titulo', 'Café y ajedrez').single();
+  // Las ganas del recorrido 8 terminaron hace una hora.
+  const inicia = new Date(Date.now() - 3 * 3_600_000);
+  const cierra = new Date(inicia.getTime() - 24 * 3_600_000);
+  expect((await base.from('eventos').update({ inicia_en: inicia.toISOString(), cierra_en: cierra.toISOString() }).eq('id', ganas!.id)).error).toBeNull();
+  const url = `/eventos/${ganas!.id}`;
+
+  const tres = await abrirComo(browser, TRES);
+  await tres.goto(url);
+  const repetimos = tres.getByRole('form', { name: '¿Repetimos?' });
+  await repetimos.getByRole('button', { name: 'Esta vez no' }).click();
+  await expect(tres.getByText('Te avisamos si lo armamos otra vez.')).toBeVisible();
+  await repetimos.getByRole('button', { name: 'Repetimos' }).click();
+  await expect(repetimos.getByRole('button', { name: 'Repetimos' })).toHaveAttribute('aria-pressed', 'true');
+  await capturar(tres, 'repetimos');
+  await sinDesborde(tres);
+  await tres.context().close();
+
+  // Quien organiza (Dos) ve cuántos, nunca quién; también vota porque llegó.
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(url);
+  await expect(dos.getByText('1 persona quiere repetir')).toBeVisible();
+  await dos.getByRole('form', { name: '¿Repetimos?' }).getByRole('button', { name: 'Repetimos' }).click();
+  await expect(dos.getByText('2 quieren repetir')).toBeVisible();
+  await capturar(dos, 'repetimos-organizador');
+  await dos.context().close();
+
+  // Quien no fue no ve nada de esto.
+  const uno = await abrirComo(browser, UNO);
+  await uno.goto(url);
+  await expect(uno.getByRole('form', { name: '¿Repetimos?' })).toHaveCount(0);
+  await uno.context().close();
 });

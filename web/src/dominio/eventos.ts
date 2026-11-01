@@ -346,3 +346,16 @@ export function textoTraeAAlguien(datos: { titulo: string; iniciaEn: Date; zona:
   const faltan = datos.faltan === 1 ? 'Falta 1' : `Faltan ${datos.faltan}`;
   return `${faltan} para armar ${datos.titulo} el ${fechaCorta(datos.iniciaEn)}${donde}. ¿Te sumás? ${datos.url}`;
 }
+
+// ===== ¿Repetimos? =====
+
+/** Se vota "¿Repetimos?" solo si llegaste ("Ya llegué"), las ganas ya terminaron y no se cancelaron (igual que la base). */
+export function puedeVotarRepetir(e: Pick<EventoParaReglas, 'iniciaEn' | 'duracionMin' | 'cancelado'>, llegue: boolean, ahora: Date = new Date()): boolean {
+  return llegue && !e.cancelado && ahora >= terminaEn(e);
+}
+
+/** "1 persona quiere repetir" / "3 quieren repetir"; nada si nadie. */
+export function textoQuierenRepetir(cuantos: number): string | null {
+  if (cuantos <= 0) return null;
+  return cuantos === 1 ? '1 persona quiere repetir' : `${cuantos} quieren repetir`;
+}

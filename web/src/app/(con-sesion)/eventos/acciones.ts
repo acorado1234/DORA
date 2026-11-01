@@ -7,7 +7,9 @@
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { obtenerComunidad } from '@/datos/comunidades';
-import { cancelarInscripcion, crearEvento, guardarPuntoDeEncuentro, inscribirme, marcarLlegada, tienePresencialAprobado } from '@/datos/eventos';
+import {
+  cancelarInscripcion, crearEvento, guardarPuntoDeEncuentro, inscribirme, marcarLlegada, tienePresencialAprobado, votarRepetir,
+} from '@/datos/eventos';
 import { proponerLugar } from '@/datos/lugares';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
@@ -110,4 +112,16 @@ export async function guardarPuntoAccion(_previo: EstadoPunto, formulario: FormD
   }
   refresh();
   return { guardado: true };
+}
+
+export type EstadoRepetir = { error?: string };
+
+export async function repetirAccion(_previo: EstadoRepetir, formulario: FormData): Promise<EstadoRepetir> {
+  await exigirPerfil();
+  const quiere = formulario.get('quiere');
+  if (quiere !== 'si' && quiere !== 'no') return { error: 'No entendimos tu respuesta.' };
+  const error = await votarRepetir(idDelFormulario(formulario), quiere === 'si');
+  if (error) return { error };
+  refresh();
+  return {};
 }
