@@ -3,7 +3,7 @@
  * Correr con: npm test
  */
 import { describe, expect, it } from 'vitest';
-import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
+import { destinoSeguro, esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import {
@@ -13,7 +13,7 @@ import {
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
   estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, type GanasParaCerca,
-  copiarGanasParaRepetir, debeProponerRepetir, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
+  copiarGanasParaRepetir, debeProponerRepetir, diaCorto, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
@@ -756,5 +756,27 @@ describe('"Van juntos"', () => {
     expect(textoVanJuntos(['Mario R.'])).toBe('Van juntos · Mario R.');
     expect(textoVanJuntos(['Mario R.', 'Ana M.'])).toBe('Van juntos · Mario R., Ana M.');
     expect(textoVanJuntos([])).toBeNull();
+  });
+});
+
+describe('volver a las ganas después de entrar', () => {
+  const ganas = '/eventos/11111111-1111-1111-1111-111111111111';
+  it('acepta solo la página de unas ganas, con o sin código', () => {
+    expect(destinoSeguro(ganas)).toBe(ganas);
+    expect(destinoSeguro(`${ganas}?de=abcd2345`)).toBe(`${ganas}?de=abcd2345`);
+  });
+  it('ignora otros sitios y rutas raras', () => {
+    expect(destinoSeguro('https://otro.sitio/eventos/1')).toBeNull();
+    expect(destinoSeguro('//otro.sitio')).toBeNull();
+    expect(destinoSeguro('/admin/revisar')).toBeNull();
+    expect(destinoSeguro(`${ganas}?de=abcd2345&x=1`)).toBeNull();
+    expect(destinoSeguro(undefined)).toBeNull();
+  });
+});
+
+describe('vista previa sin cuenta', () => {
+  it('muestra solo el día, sin hora', () => {
+    expect(diaCorto('2026-11-07')).toBe('sáb 7 nov');
+    expect(diaCorto('raro')).toBe('');
   });
 });

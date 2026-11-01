@@ -9,6 +9,7 @@
  */
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { leerDestino } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { crearClienteServidor } from '@/datos/supabase/servidor';
 import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from '@/dominio/acceso';
@@ -72,5 +73,5 @@ export async function verificarCodigo(_previo: EstadoCodigo, formulario: FormDat
         : 'Ese código no sirve o ya venció. Usá el del último correo que te llegó.',
     };
   }
-  redirect('/inicio');
+  redirect((await leerDestino()) ?? '/inicio');
 }

@@ -13,6 +13,7 @@ import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { obtenerComunidadPorId } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
 import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
+import { GanasNoDisponibles, VistaPublicaDeGanas } from '@/componentes/eventos/VistaPublica';
 import { Repetimos } from '@/componentes/eventos/Repetimos';
 import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
 import {
@@ -20,7 +21,8 @@ import {
   puntoDeEncuentro, quienInvita, type Evento,
 } from '@/datos/eventos';
 import { obtenerLugar, type Lugar } from '@/datos/lugares';
-import { exigirPerfil } from '@/datos/sesion';
+import { vistaPublicaDeGanas } from '@/datos/publico';
+import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe } from '@/dominio/enlaces';
 import {
@@ -58,6 +60,11 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const { id } = await params;
   const { de } = await busqueda;
   const codigoQueTrae = codigoInvitacionValido(de) ? de : null;
+  // Sin cuenta: vista previa (lo justo para decidir) y "Yo también" lleva a entrar y vuelve aquí.
+  if (!(await obtenerUsuario())) {
+    const vista = await vistaPublicaDeGanas(id, codigoQueTrae);
+    return vista ? <VistaPublicaDeGanas eventoId={id} codigo={codigoQueTrae} vista={vista} /> : <GanasNoDisponibles />;
+  }
   if (!esIdValido(id)) notFound();
   const { perfil } = await exigirPerfil();
   const evento = await obtenerEvento(id);

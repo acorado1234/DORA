@@ -671,6 +671,33 @@ describe('"Te invitó Ana"', () => {
   });
 });
 
+describe('ver las ganas antes de pedir cuenta', () => {
+  let ganas: string;
+
+  it('sin cuenta se ve solo la vista previa: qué, día, zona, comunidad, cuántos faltan y quién invita', async () => {
+    const [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id, lugar)
+      values ('Ajedrez para mirar', 'presencial', $1, $2, 5, $3, 'Mesa del fondo') returning id`, [enHoras(96), enHoras(47), lugar]);
+    await como('beto', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    await como('beto', `insert into invitaciones (codigo, evento_id) values ('mira2345', $1)`, [ganas]);
+    const [vista] = await sinSesion(`select * from vista_publica_ganas('${ganas}', 'mira2345')`) as Record<string, unknown>[];
+    expect(Object.keys(vista).sort()).toEqual(['area', 'comunidad', 'dia', 'invita', 'minimo', 'modalidad', 'titulo', 'van', 'zona']);
+    expect(vista).toMatchObject({ titulo: 'Ajedrez para mirar', zona: 'Zona 10', minimo: 5, van: 1, modalidad: 'presencial' });
+    expect(vista.invita).toMatch(/^\S+/);
+  });
+
+  it('sin cuenta no se toca nada más', async () => {
+    await expect(sinSesion('select titulo from eventos')).rejects.toThrow(/permission denied/);
+    await expect(sinSesion('select perfil_id from inscripciones')).rejects.toThrow(/permission denied/);
+  });
+
+  it('no muestra ganas canceladas, en revisión ni que ya empezaron', async () => {
+    await como('ana', 'update eventos set cancelado = true where id = $1', [ganas]);
+    expect(await sinSesion(`select titulo from vista_publica_ganas('${ganas}', null)`)).toEqual([]);
+    expect(await sinSesion(`select titulo from vista_publica_ganas('00000000-0000-0000-0000-000000000000', null)`)).toEqual([]);
+  });
+});
+
 describe('publicaciones y reportes', () => {
   it('lo publicado solo para una comunidad lo ven sus miembros', async () => {
     const [{ id: colegio }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'liceo-prueba'`);

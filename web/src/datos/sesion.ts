@@ -3,7 +3,9 @@
  * conectado y cuál es su perfil. Las páginas nunca leen cookies por su cuenta.
  */
 import 'server-only';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { destinoSeguro } from '@/dominio/acceso';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Usuario = { id: string; correo: string | null };
@@ -50,4 +52,23 @@ export async function exigirPerfil(): Promise<{ usuario: Usuario; perfil: Perfil
   const perfil = await obtenerPerfil(usuario.id);
   if (!perfil) redirect('/bienvenida');
   return { usuario, perfil };
+}
+
+/* ===== Volver a donde estaba después de entrar (ej. unas ganas abiertas por un enlace) ===== */
+
+const COOKIE_DESTINO = 'dora_volver';
+
+/** Solo desde una acción o una ruta (las páginas no escriben cookies). Dura una hora. */
+export async function guardarDestino(ruta: string): Promise<void> {
+  const destino = destinoSeguro(ruta);
+  if (!destino) return;
+  (await cookies()).set(COOKIE_DESTINO, destino, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 3600, secure: process.env.NODE_ENV === 'production' });
+}
+
+export async function leerDestino(): Promise<string | null> {
+  return destinoSeguro((await cookies()).get(COOKIE_DESTINO)?.value);
+}
+
+export async function borrarDestino(): Promise<void> {
+  (await cookies()).delete(COOKIE_DESTINO);
 }

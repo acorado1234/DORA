@@ -13,7 +13,7 @@ import {
 } from '@/datos/eventos';
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
-import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
+import { borrarDestino, exigirPerfil, guardarDestino, obtenerUsuario } from '@/datos/sesion';
 import { nacio } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
 import {
@@ -118,6 +118,7 @@ export async function voyAccion(_previo: EstadoVoy, formulario: FormData): Promi
   const de = formulario.get('de');
   const error = await inscribirme(idDelFormulario(formulario), codigoInvitacionValido(de) ? de : null);
   if (error) return { error };
+  await borrarDestino();
   refresh();
   return {};
 }
@@ -177,4 +178,15 @@ export async function darBienvenidaAccion(_previo: EstadoBienvenida, formulario:
   if (error) return { error };
   refresh();
   return {};
+}
+
+/**
+ * "Yo también" sin cuenta: guarda adónde volver (estas ganas, con el código de quien invitó)
+ * y lleva a entrar. Después de entrar (y de llenar el perfil si es nueva), vuelve aquí.
+ */
+export async function sumarmeSinCuentaAccion(formulario: FormData): Promise<void> {
+  const id = String(formulario.get('eventoId') ?? '');
+  const de = formulario.get('de');
+  if (esIdValido(id)) await guardarDestino(`/eventos/${id}${codigoInvitacionValido(de) ? `?de=${de}` : ''}`);
+  redirect('/entrar?para=ganas');
 }

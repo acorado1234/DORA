@@ -420,3 +420,15 @@ export function ganasParecidas<T extends EventoParaReglas & { id: string; comuni
     .sort((a, b) => Math.abs(a.iniciaEn.getTime() - fecha.getTime()) - Math.abs(b.iniciaEn.getTime() - fecha.getTime()))
     .slice(0, MAXIMO_PARECIDAS);
 }
+
+// ===== Vista previa sin cuenta =====
+
+const DIA_CORTO = new Intl.DateTimeFormat('es-GT', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** "2026-11-07" → "sáb 7 nov" (solo el día: la hora se ve al sumarse). */
+export function diaCorto(fecha: string): string {
+  const d = new Date(`${fecha}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return '';
+  const partes = Object.fromEntries(DIA_CORTO.formatToParts(d).map((p) => [p.type, p.value.replace('.', '')]));
+  return `${partes.weekday} ${partes.day} ${partes.month}`;
+}

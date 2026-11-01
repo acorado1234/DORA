@@ -32,3 +32,14 @@ export function limpiarCodigo(texto: unknown): string {
 export function esCodigoValido(codigo: string): boolean {
   return CODIGO_VALIDO.test(codigo);
 }
+
+/**
+ * Adonde vuelve alguien después de entrar (ej. las ganas que abrió por un enlace).
+ * Solo se acepta la página de unas ganas, con o sin el código de quien invitó; cualquier otra
+ * cosa (otro sitio, "//", rutas raras) se ignora y la persona va a /inicio.
+ */
+const DESTINO_PERMITIDO = /^\/eventos\/[0-9a-f-]{36}(\?de=[a-z0-9]{8})?$/;
+
+export function destinoSeguro(ruta: unknown): string | null {
+  return typeof ruta === 'string' && DESTINO_PERMITIDO.test(ruta) ? ruta : null;
+}

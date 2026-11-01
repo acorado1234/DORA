@@ -44,6 +44,12 @@ DORA aprende de lo que pasa (como Waze), pero **nunca guarda dónde está una pe
 
 ---
 
+## Qué ve alguien sin cuenta (1 nov 2026)
+
+Quien abre el enlace de unas ganas sin tener cuenta ve solo una vista previa (`vista_publica_ganas`): qué, qué día (sin hora), en qué zona, de qué comunidad, cuántos faltan y, si el enlace trae un código válido, el nombre con inicial de quien lo invitó. Nunca el lugar exacto, la hora, el punto de encuentro ni quiénes van: eso se ve al sumarse con cuenta (18+). Sin cuenta no se puede leer ninguna tabla. Las ganas para estudiantes, en revisión, canceladas o pasadas no se muestran.
+
+Los enlaces de invitación llevan un código de 8 letras y números (`?de=`), nunca el id de una persona. Quién invitó a quién lo guarda la base, pero no se puede leer desde la app; solo se usa para el aviso a quien invitó y para "Van juntos", que ven únicamente esas dos personas.
+
 ## Libertad con dirección (20 oct 2026)
 
 Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no la usen de paso y se vayan (como pasa con Tinder).
