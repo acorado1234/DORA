@@ -313,3 +313,19 @@ export function elegirCerca<T extends GanasParaCerca>(ganas: T[], afinidad: Afin
   if (faltan > 0) elegidas.push(...distintas.slice(cuantasDistintas, cuantasDistintas + faltan));
   return elegidas;
 }
+
+// ===== Cuando faltan pocas =====
+
+/** Si a quien ya va le conviene traer a alguien: faltan 1 o 2 y todavía se puede sumar gente. Devuelve cuántas faltan. */
+export function tarjetaFaltanPocas(e: EventoParaReglas, inscrito: boolean, ahora: Date = new Date()): number | null {
+  if (!inscrito || estadoEvento(e, ahora) !== 'despegando' || !aceptaInscripciones(e, ahora)) return null;
+  const faltan = faltanParaDespegar(e);
+  return faltan === 1 || faltan === 2 ? faltan : null;
+}
+
+/** El mensaje para WhatsApp: qué, cuándo y la zona (nunca el lugar exacto) y el enlace a las ganas. */
+export function textoTraeAAlguien(datos: { titulo: string; iniciaEn: Date; zona: string | null; faltan: number; url: string }): string {
+  const donde = datos.zona ? ` en ${datos.zona}` : '';
+  const faltan = datos.faltan === 1 ? 'Falta 1' : `Faltan ${datos.faltan}`;
+  return `${faltan} para armar ${datos.titulo} el ${fechaCorta(datos.iniciaEn)}${donde}. ¿Te sumás? ${datos.url}`;
+}
