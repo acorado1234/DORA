@@ -324,4 +324,10 @@ describe('registro de la fusión automática', () => {
     await expect(como('admin', 'select archivo from dora_ci.migraciones')).rejects.toThrow(/permission denied/);
     await expect(como('ana', `insert into dora_ci.migraciones (archivo) values ('trampa.sql')`)).rejects.toThrow(/permission denied/);
   });
+
+  it('el esquema interno queda descrito y sigue cerrado para la app', async () => {
+    const { rows } = await db.query<{ descripcion: string }>(`select obj_description('dora_ci'::regnamespace, 'pg_namespace') as descripcion`);
+    expect(rows[0].descripcion).toMatch(/fusión automática/);
+    await expect(como('ana', 'select archivo from dora_ci.migraciones')).rejects.toThrow(/permission denied/);
+  });
 });
