@@ -1,9 +1,12 @@
 /**
  * LLEGADAS (reglas): cuándo se puede marcar "Ya llegué" y cómo se muestra quién está.
- * También el "¿Todo bien?" privado de después (migración 20261101160000_todo_bien.sql).
+ * También el aviso a un contacto de confianza (solo un mensaje de WhatsApp: DORA no guarda nada)
+ * y el "¿Todo bien?" privado de después (migración 20261101160000_todo_bien.sql).
  * La base revisa la misma ventana (migración 20261101040000_llegadas.sql).
  * Nunca hay coordenadas aquí: si se verifica con el GPS, el cálculo vive en el teléfono.
  */
+
+import { fechaCorta, horaCorta, terminaEn } from './eventos';
 
 export const MINUTOS_ANTES_DE_LLEGAR = 30;
 export const MINUTOS_DESPUES_DE_EMPEZAR = 60;
@@ -91,6 +94,24 @@ export function validarSena(texto: string): string | null {
   if (limpio.length < SENA_MIN) return 'Contala en al menos 3 letras.';
   if (limpio.length > SENA_MAX) return `Máximo ${SENA_MAX} letras.`;
   return null;
+}
+
+// ===== Contacto de confianza =====
+
+export const MINUTOS_DE_MARGEN_PARA_CONTACTO = 30;
+
+/**
+ * El mensaje para alguien de confianza: qué, dónde (el lugar público) y a qué hora termina.
+ * Lo manda la persona por WhatsApp a quien quiera; DORA no guarda ni el contacto ni el mensaje.
+ */
+export function textoParaContactoDeConfianza(datos: {
+  titulo: string; lugar: string; direccion: string | null; iniciaEn: Date; duracionMin: number;
+}): string {
+  const termina = terminaEn(datos);
+  const margen = new Date(termina.getTime() + MINUTOS_DE_MARGEN_PARA_CONTACTO * 60_000);
+  const donde = datos.direccion ? `${datos.lugar}, ${datos.direccion}` : datos.lugar;
+  return `Voy a ${datos.titulo} (DORA) el ${fechaCorta(datos.iniciaEn)} en ${donde}. Termina a las ${horaCorta(termina)}. `
+    + `Si no te escribo para las ${horaCorta(margen)}, llamame.`;
 }
 
 // ===== ¿Todo bien? =====

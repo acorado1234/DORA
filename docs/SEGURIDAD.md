@@ -52,9 +52,11 @@ Los enlaces de invitación llevan un código de 8 letras y números (`?de=`), nu
 
 Una comunidad "Con invitación" se entra solo con el enlace de un miembro (`unirme_con_invitacion`): la base revisa el código y que quien invitó siga dentro. Nunca sirve para una institución.
 
-## "¿Todo bien?" después de cada encuentro (1 nov 2026)
+## Contacto de confianza y "¿Todo bien?" (1 nov 2026)
 
 Desde que empiezan unas ganas en persona y hasta 7 días después de que terminan, quien iba (y quien organiza) contesta en privado "Todo bien" o "Algo no estuvo bien", con un detalle opcional. Lo leen solo la persona y el equipo de DORA (`/admin/cuidado`), nunca quien organiza ni el grupo. "Algo no estuvo bien" le llega como aviso a cada admin, sin el detalle. La pantalla recuerda llamar al 110 si es una emergencia.
+
+Antes de que terminen, quien va puede "Avisar a alguien de confianza": un mensaje de WhatsApp que manda la persona misma, con qué, el lugar público, a qué hora termina y "si no te escribo para las …, llamame". DORA no guarda ni el contacto ni el mensaje.
 
 ## Libertad con dirección (20 oct 2026)
 

@@ -462,6 +462,9 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   await pagina.getByLabel('Tu seña (opcional)').fill('camisa roja, mochila verde');
   await pagina.getByRole('button', { name: 'Guardar' }).click();
   await expect(pagina.getByText('Listo.')).toBeVisible();
+  // Puede avisarle a alguien de confianza por WhatsApp adónde va (DORA no guarda nada).
+  const confianza = await pagina.getByRole('link', { name: 'Avisar a alguien de confianza' }).getAttribute('href');
+  expect(decodeURIComponent(new URL(confianza!).searchParams.get('text') ?? '')).toMatch(/^Voy a Café y ajedrez \(DORA\) .* Si no te escribo para las \d{1,2}:\d{2}, llamame\.$/);
   await expect(pagina.getByText('Ya está aquí: Prueba D. ✓')).toBeVisible();
   // Tres viene por primera vez a esta comunidad: sabe quién lo recibe.
   await expect(pagina.getByText('Te recibe Prueba D.')).toBeVisible();
