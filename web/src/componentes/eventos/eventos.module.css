@@ -66,3 +66,5 @@
 .lista { display: flex; flex-direction: column; gap: 10px; }
 .llegada { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radio); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); }
 .yaLlegaste { margin: 0; text-align: center; font-weight: 700; color: var(--acento); text-shadow: 0 0 12px #ffffff59; }
+.traeAAlguien { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--radio); box-shadow: inset 0 0 0 1px var(--acento); }
+.traeAAlguien p { margin: 0; font-size: 14px; }

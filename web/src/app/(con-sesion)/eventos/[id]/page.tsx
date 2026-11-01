@@ -17,7 +17,9 @@ import { obtenerLugar, type Lugar } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe } from '@/dominio/enlaces';
-import { aceptaInscripciones, duracionLegible, faltanParaDespegar, fechaCorta, horaCorta, terminaEn } from '@/dominio/eventos';
+import {
+  aceptaInscripciones, duracionLegible, estadoEvento, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoTraeAAlguien,
+} from '@/dominio/eventos';
 import { estaEnVentanaDeLlegada, textoYaEstanAqui } from '@/dominio/llegadas';
 import { iniciales } from '@/dominio/perfiles';
 import com from '@/componentes/comunidades/comunidades.module.css';
@@ -62,6 +64,8 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const horaDeLlegar = publicado && voy && evento.modalidad === 'presencial' && !evento.cancelado && estaEnVentanaDeLlegada(evento.iniciaEn);
   const llegadas = horaDeLlegar ? await llegadasDe(evento.id) : [];
   const yaLlegue = llegadas.some((l) => l.perfilId === perfil.id);
+  const faltanPocas = publicado ? tarjetaFaltanPocas(evento, voy) : null;
+  const noSeArmo = publicado && voy && estadoEvento(evento) === 'apagado';
   const yaEstan = textoYaEstanAqui(llegadas.filter((l) => l.perfilId !== perfil.id).map((l) => l.nombre));
 
   return (
@@ -97,6 +101,19 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
         )}
 
         {publicado && <ProgresoEvento evento={evento} />}
+
+        {faltanPocas && (
+          <div className={estilos.traeAAlguien}>
+            <p><b>{faltanPocas === 1 ? 'Falta 1 para armarla.' : `Faltan ${faltanPocas} para armarla.`}</b> Traé a alguien.</p>
+            <a className={`${ui.boton} ${ui.primario} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
+              href={`https://wa.me/?text=${encodeURIComponent(textoTraeAAlguien({ titulo: evento.titulo, iniciaEn: evento.iniciaEn, zona: lugar?.zona ?? null, faltan: faltanPocas, url }))}`}>
+              Invitar por WhatsApp
+            </a>
+          </div>
+        )}
+        {noSeArmo && (
+          <p className={estilos.aviso}>No llegaron a {evento.minimo} esta vez. Se pueden tirar otra vez desde la comunidad, con más tiempo para sumar gente.</p>
+        )}
 
         {horaDeLlegar && (
           <div className={estilos.llegada} aria-label="Llegada">

@@ -10,7 +10,7 @@ import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiem
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
   estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, type GanasParaCerca,
-  MINIMO_EVENTO, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
+  MINIMO_EVENTO, tarjetaFaltanPocas, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
@@ -547,5 +547,32 @@ describe('"Ya llegué"', () => {
     expect(textoYaEstanAqui(['Ana Pérez', 'Luis Rivas'])).toBe('Ya están aquí: Ana P., Luis R.');
     expect(textoYaEstanAqui(['Ana Pérez'])).toBe('Ya está aquí: Ana P.');
     expect(textoYaEstanAqui([])).toBeNull();
+  });
+});
+
+describe('cuando faltan pocas', () => {
+  const ahora = new Date('2026-11-02T09:00:00-06:00');
+  const enHoras = (h: number) => new Date(ahora.getTime() + h * 3_600_000);
+  const ganas = (inscritos: number, cambios: Partial<EventoParaReglas> = {}): EventoParaReglas => ({
+    modalidad: 'presencial', iniciaEn: enHoras(72), duracionMin: 120, cierraEn: enHoras(48), minimo: 5, maximo: null,
+    cancelado: false, inscritos, ...cambios,
+  });
+
+  it('a quien ya va, con 1 o 2 por llegar, le sale "Traé a alguien"', () => {
+    expect(tarjetaFaltanPocas(ganas(3), true, ahora)).toBe(2);
+    expect(tarjetaFaltanPocas(ganas(4), true, ahora)).toBe(1);
+  });
+
+  it('no sale si no vas, si faltan más, si ya se armó o si ya se decidió', () => {
+    expect(tarjetaFaltanPocas(ganas(3), false, ahora)).toBeNull();
+    expect(tarjetaFaltanPocas(ganas(2), true, ahora)).toBeNull();
+    expect(tarjetaFaltanPocas(ganas(5), true, ahora)).toBeNull();
+    expect(tarjetaFaltanPocas(ganas(3, { cierraEn: enHoras(-1) }), true, ahora)).toBeNull();
+  });
+
+  it('el mensaje dice la zona, nunca el lugar exacto, y trae el enlace', () => {
+    const texto = textoTraeAAlguien({ titulo: 'Ajedrez', iniciaEn: new Date('2026-11-07T10:00:00-06:00'), zona: 'Zona 10', faltan: 2, url: 'https://dora/eventos/1' });
+    expect(texto).toBe('Faltan 2 para armar Ajedrez el sáb 7 nov · 10:00 en Zona 10. ¿Te sumás? https://dora/eventos/1');
+    expect(textoTraeAAlguien({ titulo: 'Ajedrez', iniciaEn: new Date('2026-11-07T10:00:00-06:00'), zona: null, faltan: 1, url: 'u' })).toMatch(/^Falta 1 para armar Ajedrez el sáb 7 nov · 10:00\. /);
   });
 });

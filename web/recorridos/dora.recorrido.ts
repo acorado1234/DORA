@@ -212,6 +212,13 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
     await p.goto(urlEncuentro);
     await p.getByRole('button', { name: 'Yo también' }).click();
     await expect(p.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
+    if (persona === PERSONAS[2]) {
+      // Van 3 de 5: a quien ya va le sale "Traé a alguien".
+      await expect(p.getByText('Faltan 2 para armarla.')).toBeVisible();
+      await expect(p.getByRole('link', { name: 'Invitar por WhatsApp' })).toHaveAttribute('href', /wa\.me/);
+      await capturar(p, 'trae-a-alguien');
+      await sinDesborde(p);
+    }
     await p.context().close();
   }
   await pagina.reload();
