@@ -9,10 +9,11 @@ import { Suspense } from 'react';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { comunidadesPorIds } from '@/datos/comunidades';
-import { ganasParaRepetir, misGanas, type Evento } from '@/datos/eventos';
+import { ganasParaRepetir, misGanas, vanJuntos, type Evento } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
+import { textoVanJuntos } from '@/dominio/avisos';
 import { agruparMiSemana, cuandoEs, debeProponerRepetir, textoPropuestaRepetir } from '@/dominio/eventos';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
@@ -28,8 +29,8 @@ async function lugaresDe(eventos: Evento[]): Promise<Map<string, Lugar>> {
   return catalogo;
 }
 
-function Grupo({ titulo, eventos, lugares, comunidades, ahora }: {
-  titulo: string; eventos: Evento[]; lugares: Map<string, Lugar>; comunidades: Map<string, string>; ahora: Date;
+function Grupo({ titulo, eventos, lugares, comunidades, juntos, ahora }: {
+  titulo: string; eventos: Evento[]; lugares: Map<string, Lugar>; comunidades: Map<string, string>; juntos: Map<string, string[]>; ahora: Date;
 }) {
   if (eventos.length === 0) return null;
   return (
@@ -38,7 +39,8 @@ function Grupo({ titulo, eventos, lugares, comunidades, ahora }: {
       <div className={estilos.lista}>
         {eventos.map((e) => (
           <TarjetaEvento key={e.id} evento={e} lugar={e.lugarId ? lugares.get(e.lugarId) ?? null : null}
-            cuando={cuandoEs(e.iniciaEn, ahora)} comunidad={e.comunidadId ? comunidades.get(e.comunidadId) : undefined} />
+            cuando={cuandoEs(e.iniciaEn, ahora)} comunidad={e.comunidadId ? comunidades.get(e.comunidadId) : undefined}
+            extra={textoVanJuntos(juntos.get(e.id) ?? []) ?? undefined} />
         ))}
       </div>
     </section>
@@ -88,13 +90,13 @@ async function Contenido() {
   }
 
   const ids = [...new Set(visibles.map((e) => e.comunidadId).filter((id): id is string => !!id))];
-  const [lugares, comunidades] = await Promise.all([lugaresDe(visibles), comunidadesPorIds(ids)]);
+  const [lugares, comunidades, juntos] = await Promise.all([lugaresDe(visibles), comunidadesPorIds(ids), vanJuntos(visibles.map((e) => e.id))]);
   const nombres = new Map(comunidades.map((c) => [c.id, c.nombre]));
   return (
     <>
       {paraRepetir}
-      <Grupo titulo="Se armó" eventos={seArmo} lugares={lugares} comunidades={nombres} ahora={ahora} />
-      <Grupo titulo="Por armarse" eventos={porArmarse} lugares={lugares} comunidades={nombres} ahora={ahora} />
+      <Grupo titulo="Se armó" eventos={seArmo} lugares={lugares} comunidades={nombres} juntos={juntos} ahora={ahora} />
+      <Grupo titulo="Por armarse" eventos={porArmarse} lugares={lugares} comunidades={nombres} juntos={juntos} ahora={ahora} />
     </>
   );
 }

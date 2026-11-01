@@ -649,9 +649,25 @@ describe('"Te invitó Ana"', () => {
     expect(await como('beto', 'select perfil_id from inscripciones where evento_id = $1', [ganas])).toHaveLength(3);
   });
 
+  it('a quien invitó le llega el aviso, y los dos ven "Van juntos"', async () => {
+    expect(await como('beto', `select tipo, sobre_perfil from avisos where evento_id = $1 and tipo = 'por_tu_invitacion'`, [ganas]))
+      .toEqual([{ tipo: 'por_tu_invitacion', sobre_perfil: PERSONAS.caro }]);
+    const deBeto = await como<{ nombre: string }>('beto', 'select nombre from van_juntos($1)', [[ganas]]);
+    const deCaro = await como<{ nombre: string }>('caro', 'select nombre from van_juntos($1)', [[ganas]]);
+    expect(deBeto).toHaveLength(1);
+    expect(deCaro).toHaveLength(1);
+    expect(await como('dani', 'select nombre from van_juntos($1)', [[ganas]])).toEqual([]);
+  });
+
   it('si quien invitó se sale, el enlace ya no dice nada', async () => {
     await como('beto', 'delete from inscripciones where evento_id = $1', [ganas]);
     expect(await como('eli', `select quien_invita('abcd2345', $1) as quien`, [ganas])).toEqual([{ quien: null }]);
+    expect(await como('caro', 'select nombre from van_juntos($1)', [[ganas]])).toEqual([]);
+  });
+
+  it('el nombre siempre sale con inicial, nunca completo', async () => {
+    expect(await como('ana', `select nombre_con_inicial('  Ana   María Pérez ') as n`)).toEqual([{ n: 'Ana P.' }]);
+    expect(await como('ana', `select nombre_con_inicial('Cata') as n`)).toEqual([{ n: 'Cata' }]);
   });
 });
 
