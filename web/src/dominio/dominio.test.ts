@@ -12,7 +12,7 @@ import {
 } from './comunidades';
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
-  estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, type GanasParaCerca,
+  descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, type GanasParaCerca,
   copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
@@ -854,5 +854,20 @@ describe('avisar a alguien de confianza', () => {
   it('sin dirección, solo el lugar', () => {
     const texto = textoParaContactoDeConfianza({ titulo: 'Lectura', lugar: 'Biblioteca', direccion: null, iniciaEn: new Date('2026-11-14T15:00:00-06:00'), duracionMin: 60 });
     expect(texto).toContain('en Biblioteca. Termina');
+  });
+});
+
+describe('tarjeta para WhatsApp', () => {
+  const vista = { dia: '2026-11-14', zona: 'Zona 10', modalidad: 'presencial', minimo: 5, van: 2, invita: null };
+  it('día, zona y cuánto falta; nunca lugar exacto ni hora', () => {
+    expect(descripcionParaCompartir(vista)).toBe('sáb 14 nov · Zona 10 · Faltan 3 personas (se arma con 5).');
+  });
+  it('con quién invita, y "Se armó" cuando llegan', () => {
+    expect(descripcionParaCompartir({ ...vista, van: 5, invita: 'Ana M.' })).toBe('Te invitó Ana M. · sáb 14 nov · Zona 10 · Se armó (se arma con 5).');
+  });
+  it('virtual o sin zona', () => {
+    expect(dondeEnVistaPublica({ modalidad: 'virtual', zona: 'Zona 1' })).toBe('Virtual');
+    expect(dondeEnVistaPublica({ modalidad: 'presencial', zona: null })).toBe('Lugar público');
+    expect(textoFaltanPersonas(5, 4)).toBe('Falta 1 persona');
   });
 });

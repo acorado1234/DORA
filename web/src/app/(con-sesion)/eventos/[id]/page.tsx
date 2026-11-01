@@ -28,7 +28,7 @@ import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe } from '@/dominio/enlaces';
 import {
-  aceptaInscripciones, debeProponerRepetir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoTraeAAlguien,
+  aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
   estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, textoParaContactoDeConfianza, textoPrimeraVez, textoTeRecibe,
@@ -41,7 +41,24 @@ import { esIdValido } from '@/dominio/ids';
 import { codigoInvitacionValido, enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
 import ui from '@/componentes/ui/ui.module.css';
 
-export const metadata: Metadata = { title: 'Encuentro' };
+type Busqueda = Promise<{ de?: string | string[] }>;
+
+/**
+ * La tarjeta que sale al pegar el enlace en WhatsApp: solo lo de la vista pública
+ * (qué, día, zona, cuánto falta y quién invita). Nunca el lugar exacto ni la hora.
+ */
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Busqueda }): Promise<Metadata> {
+  const { id } = await params;
+  const { de } = await searchParams;
+  const vista = esIdValido(id) ? await vistaPublicaDeGanas(id, codigoInvitacionValido(de) ? de : null) : null;
+  if (!vista) return { title: 'Encuentro' };
+  const description = descripcionParaCompartir(vista);
+  return {
+    title: vista.titulo,
+    description,
+    openGraph: { title: `Tengo ganas de… ${vista.titulo}`, description, siteName: 'DORA', locale: 'es_GT', type: 'website' },
+  };
+}
 
 /** El texto para WhatsApp: corto, con lo que falta y el enlace que trae de vuelta a DORA. */
 function textoParaCompartir(e: Evento, lugar: Lugar | null, url: string): string {
@@ -56,8 +73,6 @@ function IconoReloj() {
 function IconoLugar() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>;
 }
-
-type Busqueda = Promise<{ de?: string | string[] }>;
 
 async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; busqueda: Busqueda }) {
   const { id } = await params;
