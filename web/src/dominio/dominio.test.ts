@@ -3,12 +3,12 @@
  * Correr con: npm test
  */
 import { describe, expect, it } from 'vitest';
-import { destinoSeguro, esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
+import { destinoSeguro, entrarPara, esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import {
-  crearSlug, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, puedeUnirseDirecto, slugConCola,
-  textoFormaDeEntrar, validarComunidad,
+  crearSlug, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, puedeUnirseDirecto, seEntraConInvitacion,
+  slugConCola, textoFormaDeEntrar, validarComunidad,
 } from './comunidades';
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
@@ -676,6 +676,12 @@ describe('cómo se entra a una comunidad', () => {
     expect(esFormaDeEntrar('invitacion')).toBe(true);
     expect(esFormaDeEntrar('secreta')).toBe(false);
   });
+  it('con el enlace de un miembro, solo en comunidades abiertas ya nacidas "Con invitación"', () => {
+    expect(seEntraConInvitacion(c('invitacion', 5))).toBe(true);
+    expect(seEntraConInvitacion(c('invitacion', 4))).toBe(false);
+    expect(seEntraConInvitacion(c('primer_encuentro', 9))).toBe(false);
+    expect(seEntraConInvitacion({ tipo: 'institucion', miembros: 30, formaDeEntrar: 'invitacion' })).toBe(false);
+  });
 });
 
 describe('"Te recibe Luis"', () => {
@@ -759,11 +765,21 @@ describe('"Van juntos"', () => {
   });
 });
 
-describe('volver a las ganas después de entrar', () => {
+describe('volver a las ganas o a la comunidad después de entrar', () => {
   const ganas = '/eventos/11111111-1111-1111-1111-111111111111';
   it('acepta solo la página de unas ganas, con o sin código', () => {
     expect(destinoSeguro(ganas)).toBe(ganas);
     expect(destinoSeguro(`${ganas}?de=abcd2345`)).toBe(`${ganas}?de=abcd2345`);
+  });
+  it('y la de una comunidad, con o sin código', () => {
+    expect(destinoSeguro('/comunidades/club-de-lectura?de=abcd2345')).toBe('/comunidades/club-de-lectura?de=abcd2345');
+    expect(destinoSeguro('/comunidades/club-de-lectura')).toBe('/comunidades/club-de-lectura');
+    expect(destinoSeguro('/comunidades/club/eventos/nuevo')).toBeNull();
+    expect(destinoSeguro('/comunidades/../admin')).toBeNull();
+  });
+  it('la pantalla de entrar dice adónde vuelve', () => {
+    expect(entrarPara(`${ganas}?de=abcd2345`)).toBe('/entrar?para=ganas');
+    expect(entrarPara('/comunidades/club?de=abcd2345')).toBe('/entrar?para=comunidad');
   });
   it('ignora otros sitios y rutas raras', () => {
     expect(destinoSeguro('https://otro.sitio/eventos/1')).toBeNull();

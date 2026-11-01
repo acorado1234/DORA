@@ -99,6 +99,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261101120000_vista_publica.sql` | ⏳ la corre la fusión automática. `vista_publica_ganas`: la vista previa de unas ganas para quien no tiene cuenta (sin lugar exacto, hora ni quiénes van). No toca datos |
 | `20261101130000_resultados_eventos.sql` | ⏳ la corre la fusión automática. Vista `resultados_eventos` (solo admins y quien organiza). No toca datos |
 | `20261101140000_senas.sql` | ⏳ la corre la fusión automática. Tabla `senas` y `en_ventana_sena`. No toca datos |
+| `20261101150000_entrar_con_invitacion.sql` | ⏳ la corre la fusión automática. Tabla `invitaciones_comunidad`, `quien_invita_a_comunidad` y `unirme_con_invitacion`. No toca datos |
 
 ## Cambiar la base de datos
 

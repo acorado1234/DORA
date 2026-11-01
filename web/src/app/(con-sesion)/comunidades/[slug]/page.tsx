@@ -1,6 +1,8 @@
 /**
  * PÁGINA DE UNA COMUNIDAD: portada con su color, cuánto le falta para nacer,
  * quiénes están, y los botones de unirse e invitar por WhatsApp.
+ * En una comunidad "Con invitación", el enlace de cada miembro lleva su código (?de=):
+ * quien lo abre ve "Te invitó Ana M." y entra con él.
  * Antes de nacer muestra la sala de espera (lo que se abre); al nacer, la celebración
  * (una vez por miembro), lo que viene (las ganas de la comunidad) y el muro, que solo ven y usan sus miembros.
  */
@@ -8,21 +10,22 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type CSSProperties } from 'react';
-import { BotonInvitar, BotonMembresia, CambiarFormaDeEntrar } from '@/componentes/comunidades/BotonesComunidad';
+import { BotonInvitar, BotonMembresia, BotonUnirmeConInvitacion, CambiarFormaDeEntrar } from '@/componentes/comunidades/BotonesComunidad';
 import { CelebracionNacimiento } from '@/componentes/comunidades/CelebracionNacimiento';
 import { Muro } from '@/componentes/comunidades/Muro';
 import { SalaDeEspera } from '@/componentes/comunidades/SalaDeEspera';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvatarComunidad, colorDe, PildoraArea, ProgresoNacer, SelloOficial } from '@/componentes/comunidades/PiezasComunidad';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
-import { miembrosDe, obtenerComunidad } from '@/datos/comunidades';
+import { miCodigoDeComunidad, miembrosDe, obtenerComunidad, quienInvitaAComunidad, type Comunidad } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
 import { eventosDeComunidad } from '@/datos/eventos';
 import { lugaresActivos } from '@/datos/lugares';
 import { muroDe } from '@/datos/publicaciones';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { faltanParaNacer, puedeUnirseDirecto, textoFormaDeEntrar } from '@/dominio/comunidades';
+import { faltanParaNacer, puedeUnirseDirecto, seEntraConInvitacion, textoFormaDeEntrar } from '@/dominio/comunidades';
+import { codigoInvitacionValido, enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
 import { iniciales } from '@/dominio/perfiles';
 import { muroAbierto } from '@/dominio/publicaciones';
 import estilos from '@/componentes/comunidades/comunidades.module.css';
@@ -30,14 +33,36 @@ import ui from '@/componentes/ui/ui.module.css';
 
 export const metadata: Metadata = { title: 'Comunidad' };
 
-async function Detalle({ params }: { params: Promise<{ slug: string }> }) {
+type Busqueda = Promise<{ de?: string | string[] }>;
+
+/** Cómo entra quien todavía no es parte: Unirme, el enlace de un miembro, o el texto de cómo se entra. */
+async function ComoEntrar({ comunidad, codigo }: { comunidad: Comunidad; codigo: string | null }) {
+  if (puedeUnirseDirecto(comunidad)) return <BotonMembresia comunidadId={comunidad.id} soyMiembro={false} />;
+  const quien = codigo && seEntraConInvitacion(comunidad) ? await quienInvitaAComunidad(codigo, comunidad.id) : null;
+  if (quien && codigo) {
+    return (
+      <>
+        <p className={estilos.camino}>{textoTeInvito(quien)}</p>
+        <BotonUnirmeConInvitacion comunidadId={comunidad.id} codigo={codigo} />
+      </>
+    );
+  }
+  const texto = codigo && seEntraConInvitacion(comunidad) ? 'Ese enlace ya no sirve. Pedile uno nuevo a quien te invitó.' : textoFormaDeEntrar(comunidad.formaDeEntrar);
+  return <p className={estilos.camino}>{texto}</p>;
+}
+
+async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>; busqueda: Busqueda }) {
   const { slug } = await params;
+  const { de } = await busqueda;
   const { perfil } = await exigirPerfil();
   const comunidad = await obtenerComunidad(slug);
   if (!comunidad) notFound();
 
-  const [miembros, url] = await Promise.all([miembrosDe(comunidad.id), direccionPublica(`/comunidades/${comunidad.slug}`)]);
+  const [miembros, direccion] = await Promise.all([miembrosDe(comunidad.id), direccionPublica(`/comunidades/${comunidad.slug}`)]);
   const soyMiembro = miembros.some((m) => m.perfilId === perfil.id);
+  const conInvitacion = seEntraConInvitacion(comunidad);
+  // En "Con invitación", cada miembro comparte su propio enlace; quien no es parte no invita.
+  const url = conInvitacion && soyMiembro ? enlaceConInvitacion(direccion, await miCodigoDeComunidad(comunidad.id)) : direccion;
   const faltan = faltanParaNacer(comunidad);
   const soyQuienLaCreo = comunidad.creadaPor === perfil.id;
   const abierta = muroAbierto(comunidad);
@@ -67,10 +92,10 @@ async function Detalle({ params }: { params: Promise<{ slug: string }> }) {
           <p className={ui.nota}>Vos la creaste. Invitá a {faltan === 1 ? 'una persona más' : `${faltan} personas`} para que nazca.</p>
         )}
         <div className={estilos.acciones}>
-          {soyMiembro || puedeUnirseDirecto(comunidad)
-            ? <BotonMembresia comunidadId={comunidad.id} soyMiembro={soyMiembro} />
-            : <p className={estilos.camino}>{textoFormaDeEntrar(comunidad.formaDeEntrar)}</p>}
-          <BotonInvitar nombre={comunidad.nombre} url={url} faltan={faltan} />
+          {soyMiembro
+            ? <BotonMembresia comunidadId={comunidad.id} soyMiembro />
+            : <ComoEntrar comunidad={comunidad} codigo={codigoInvitacionValido(de) ? de : null} />}
+          {(soyMiembro || !conInvitacion) && <BotonInvitar nombre={comunidad.nombre} url={url} faltan={faltan} />}
         </div>
         {soyQuienLaCreo && comunidad.tipo === 'abierta' && <CambiarFormaDeEntrar comunidadId={comunidad.id} actual={comunidad.formaDeEntrar} />}
         {!abierta && <SalaDeEspera faltan={faltan} />}
@@ -106,11 +131,11 @@ async function Detalle({ params }: { params: Promise<{ slug: string }> }) {
   );
 }
 
-export default function PaginaComunidad({ params }: { params: Promise<{ slug: string }> }) {
+export default function PaginaComunidad({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Busqueda }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
     <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 320 }} />}>
-      <Detalle params={params} />
+      <Detalle params={params} busqueda={searchParams} />
     </Suspense>
   );
 }

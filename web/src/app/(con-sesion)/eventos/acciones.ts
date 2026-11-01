@@ -14,6 +14,7 @@ import {
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
 import { borrarDestino, exigirPerfil, guardarDestino, obtenerUsuario } from '@/datos/sesion';
+import { entrarPara } from '@/dominio/acceso';
 import { nacio } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
 import {
@@ -189,8 +190,9 @@ export async function darBienvenidaAccion(_previo: EstadoBienvenida, formulario:
 export async function sumarmeSinCuentaAccion(formulario: FormData): Promise<void> {
   const id = String(formulario.get('eventoId') ?? '');
   const de = formulario.get('de');
-  if (esIdValido(id)) await guardarDestino(`/eventos/${id}${codigoInvitacionValido(de) ? `?de=${de}` : ''}`);
-  redirect('/entrar?para=ganas');
+  const destino = `/eventos/${id}${codigoInvitacionValido(de) ? `?de=${de}` : ''}`;
+  if (esIdValido(id)) await guardarDestino(destino);
+  redirect(entrarPara(destino));
 }
 
 export type EstadoSena = { error?: string; guardada?: boolean };
