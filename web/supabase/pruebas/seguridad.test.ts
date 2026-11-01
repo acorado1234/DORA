@@ -254,7 +254,10 @@ describe('reglas de fuego en eventos', () => {
     await como('admin', 'select aprobar_evento($1)', [primero]);
     expect(await como('beto', 'select id from eventos_resumen where id = $1', [primero])).toHaveLength(1);
     // Quien organiza queda apuntado al aprobarse, sin tocar "Yo también".
-    expect(await como('beto', 'select perfil_id from inscripciones where evento_id = $1', [primero])).toEqual([{ perfil_id: PERSONAS.ana }]);
+    expect(await como('ana', 'select perfil_id from inscripciones where evento_id = $1', [primero])).toEqual([{ perfil_id: PERSONAS.ana }]);
+    // Beto todavía no va: ve cuántos van, pero no quiénes.
+    expect(await como('beto', 'select perfil_id from inscripciones where evento_id = $1', [primero])).toEqual([]);
+    expect(await como('beto', 'select inscritos from eventos_resumen where id = $1', [primero])).toEqual([{ inscritos: 1 }]);
     await como('beto', 'insert into inscripciones (evento_id) values ($1)', [primero]);
     const [segundo] = await como<{ revision: string }>('ana', presencial, ['Guitarra 2', enHoras(120), enHoras(71), 5, cafe, null]);
     expect(segundo.revision).toBe('no_requiere');
@@ -654,6 +657,46 @@ describe('dar la bienvenida', () => {
     expect(await como('admin', 'select perfil_id from bienvenidas where evento_id = $1', [ganas])).toHaveLength(1);
     expect(await como('ana', 'select perfil_id from bienvenidas where evento_id = $1', [ganas])).toHaveLength(1);
     expect(await como('beto', 'select perfil_id from bienvenidas where evento_id = $1', [ganas])).toHaveLength(0);
+  });
+});
+
+describe('quién ve quién va', () => {
+  let club: string;
+  let antes: string;
+  let ahora: string;
+
+  it('prepara dos ganas seguidas de una comunidad: Dani fue a las primeras; Eli llega nueva a las segundas', async () => {
+    [{ id: club }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo) values ('club-quien-va', 'Club quién va', 'abierta') returning id`);
+    for (const p of ['beto', 'caro', 'dani', 'eli'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [club]);
+    const ganas = `insert into eventos (comunidad_id, titulo, modalidad, inicia_en, cierra_en, minimo) values ($1, $2, 'virtual', $3, $4, 5) returning id`;
+    [{ id: antes }] = await como<{ id: string }>('ana', ganas, [club, 'Primeras', enHoras(48), enHoras(46)]);
+    [{ id: ahora }] = await como<{ id: string }>('ana', ganas, [club, 'Segundas', enHoras(96), enHoras(94)]);
+    await como('dani', 'insert into inscripciones (evento_id) values ($1)', [antes]);
+    for (const p of ['dani', 'eli'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [ahora]);
+  });
+
+  it('quien no va no lee quién va, ni con una consulta directa a la base', async () => {
+    expect(await como('beto', 'select perfil_id from inscripciones where evento_id = $1', [ahora])).toEqual([]);
+    expect(await como('beto', 'select evento_id from inscripciones where perfil_id = $1 and evento_id = any ($2)', [PERSONAS.dani, [antes, ahora]])).toEqual([]);
+    expect(await como('beto', 'select inscritos from eventos_resumen where id = $1', [ahora])).toEqual([{ inscritos: 2 }]);
+  });
+
+  it('quien va, quien organiza y el admin sí ven quién va', async () => {
+    expect(await como('eli', 'select perfil_id from inscripciones where evento_id = $1', [ahora])).toHaveLength(2);
+    expect(await como('ana', 'select perfil_id from inscripciones where evento_id = $1', [ahora])).toHaveLength(2);
+    expect(await como('admin', 'select perfil_id from inscripciones where evento_id = $1', [ahora])).toHaveLength(2);
+  });
+
+  it('ir a unas ganas no deja ver quién va a otras', async () => {
+    expect(await como('eli', 'select perfil_id from inscripciones where evento_id = $1', [antes])).toEqual([]);
+    expect(await como('eli', 'select evento_id from inscripciones where perfil_id = $1 and evento_id = any ($2)', [PERSONAS.dani, [antes, ahora]])).toEqual([{ evento_id: ahora }]);
+  });
+
+  it('"Primera vez" lo calcula la base y solo para quien ya ve a los inscritos', async () => {
+    expect(await como('ana', 'select primeras_veces($1) as id', [ahora])).toEqual([{ id: PERSONAS.eli }]);
+    expect(await como('eli', 'select primeras_veces($1) as id', [ahora])).toEqual([{ id: PERSONAS.eli }]);
+    expect(await como('beto', 'select primeras_veces($1) as id', [ahora])).toEqual([]);
+    await expect(sinSesion(`select primeras_veces('${ahora}')`)).rejects.toThrow(/permission denied/);
   });
 });
 

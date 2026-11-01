@@ -12,7 +12,7 @@ import {
 } from './comunidades';
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
-  descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, type GanasParaCerca,
+  descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, textoCuantosVan, type GanasParaCerca,
   copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
@@ -801,6 +801,8 @@ describe('vista previa sin cuenta', () => {
 describe('resultados de cada encuentro', () => {
   it('dice cuántos llegaron y la tasa', () => {
     expect(textoLlegaron(3, 5)).toBe('3 de 5 llegaron');
+    expect(textoCuantosVan(1)).toBe('Va 1 persona. Los nombres se ven al sumarse.');
+    expect(textoCuantosVan(4)).toBe('Van 4 personas. Los nombres se ven al sumarse.');
     expect(textoLlegaron(0, 5)).toBe('Nadie marcó "Ya llegué"');
     expect(tasaDeLlegada(3, 5)).toBe(60);
     expect(tasaDeLlegada(0, 0)).toBeNull();

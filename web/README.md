@@ -105,6 +105,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261101180000_ocultar_del_muro.sql` | ⏳ la corre la fusión automática. `ocultar_publicacion` para quien creó la comunidad. No toca datos |
 | `20261101190000_tope_por_hora.sql` | ⏳ la corre la fusión automática. Hasta 10 publicaciones y 20 reportes por persona en una hora. No toca datos |
 | `20261101200000_otra_vez.sql` | ⏳ la corre la fusión automática. `eventos.viene_de` y aviso `otra_vez`. No toca datos |
+| `20261101210000_quien_ve_inscripciones.sql` | ⏳ la corre la fusión automática. Quién va a unas ganas solo lo ven quienes van, quien organiza y un admin; `primeras_veces(evento)`. No toca datos |
 
 ## Cambiar la base de datos
 

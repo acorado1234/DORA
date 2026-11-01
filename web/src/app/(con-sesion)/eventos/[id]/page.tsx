@@ -28,7 +28,7 @@ import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe } from '@/dominio/enlaces';
 import {
-  aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoTraeAAlguien,
+  aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
   estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, textoParaContactoDeConfianza, textoPrimeraVez, textoTeRecibe,
@@ -114,7 +114,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
     && estaCercaDeLaHora(evento.iniciaEn, evento.duracionMin);
   const organizador = asistentes.find((a) => a.perfilId === evento.organizadorId);
   const nuevos = cercaDeLaHora && evento.comunidadId
-    ? await primerasVeces(evento.comunidadId, evento.iniciaEn, asistentes.map((a) => a.perfilId).filter((id) => id !== evento.organizadorId))
+    ? await primerasVeces(evento.id)
     : new Set<string>();
   const primeraVezDe = asistentes.filter((a) => nuevos.has(a.perfilId));
   // Señas: la mía siempre; las de las demás personas, solo cerca de la hora (lo decide la base).
@@ -265,8 +265,10 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
       {publicado && (
         <section className={com.seccion}>
           <h2 className={com.seccionTitulo}>Quiénes van</h2>
-          {asistentes.length === 0 ? (
+          {evento.inscritos === 0 ? (
             <p className={ui.nota}>Todavía nadie. Sé la primera persona.</p>
+          ) : !voy && !organizo ? (
+            <p className={ui.nota}>{textoCuantosVan(evento.inscritos)}</p>
           ) : (
             <ul className={com.caras} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
               {asistentes.map((a) => (
