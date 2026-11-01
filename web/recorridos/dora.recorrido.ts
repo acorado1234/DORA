@@ -70,6 +70,11 @@ test('1 · una persona nueva completa su perfil y llega a Inicio', async ({ brow
   // Nunca vacío: sin comunidades, el camino es explorar o crear una.
   await expect(pagina.getByText('Todavía no estás en ninguna comunidad')).toBeVisible();
   await expect(pagina.getByText(/Muy pronto/)).toHaveCount(0);
+  // Cerca nunca está vacío: invita a tirar las primeras ganas.
+  await expect(pagina.getByRole('region', { name: 'Cerca' }).getByText('Nadie ha tirado ganas por aquí todavía.')).toBeVisible();
+  const barra = pagina.getByRole('navigation', { name: 'Principal' });
+  await expect(barra.getByRole('link', { name: 'Cerca' })).toHaveAttribute('aria-current', 'page');
+  await expect(barra.getByRole('link', { name: 'Mi semana' })).toBeVisible();
   await capturar(pagina, 'inicio');
 
   // Mi semana nunca queda vacía: dice qué hacer.
@@ -129,8 +134,9 @@ test('3 · cuatro personas se unen y la comunidad nace', async ({ browser }) => 
   await capturar(pagina, 'inicio-con-comunidad');
   await sinDesborde(pagina);
 
-  // "+" desde cualquier lado: elige la comunidad y abre "Tengo ganas de…".
-  await pagina.goto('/ganas/nueva');
+  // "+" desde cualquier lado (la barra de abajo): elige la comunidad y abre "Tengo ganas de…".
+  await pagina.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Tengo ganas de…' }).click();
+  await expect(pagina).toHaveURL(/\/ganas\/nueva$/);
   await expect(pagina.getByText('¿Con qué comunidad?')).toBeVisible();
   await capturar(pagina, 'mas-elegir-comunidad');
   await sinDesborde(pagina);
@@ -144,7 +150,8 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
   await pagina.goto(`/comunidades/${slugComunidad}`);
   // Si es su primera visita después del nacimiento, primero ve la celebración.
   await pagina.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 5_000 }).catch(() => {});
-  await pagina.getByRole('link', { name: 'Tengo ganas de…' }).click();
+  // El de la comunidad (la barra de abajo también tiene "Tengo ganas de…").
+  await pagina.getByRole('main').getByRole('link', { name: 'Tengo ganas de…' }).click();
   await expect(pagina.getByText('¿Qué te gustaría hacer?')).toBeVisible();
   await pagina.getByLabel('Nombre', { exact: true }).fill('Partida del sábado');
   await pagina.getByLabel('En persona').check();
@@ -349,6 +356,12 @@ test('6 · arma unas ganas en un lugar del mapa y, al aprobarse, el lugar queda 
   await expect(tres.getByRole('list', { name: 'En DORA' }).getByText(LUGAR_DEL_MAPA)).toBeVisible();
   await expect(tres.getByRole('list', { name: 'En el mapa' })).toHaveCount(0);
   await capturar(tres, 'lugar-del-mapa-en-dora');
+  await sinDesborde(tres);
+
+  // Y como Tres todavía no dijo "Yo también", esas ganas le salen en Cerca.
+  await tres.goto('/inicio');
+  await expect(tres.getByRole('region', { name: 'Cerca' }).getByText(GANAS)).toBeVisible();
+  await capturar(tres, 'cerca');
   await sinDesborde(tres);
   await tres.context().close();
 });

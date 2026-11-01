@@ -8,7 +8,8 @@ import { numeroDeCampana, textoDeAviso } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, slugConCola, validarComunidad } from './comunidades';
 import {
-  aceptaInscripciones, aFechaGuatemala, agruparMiSemana, cuandoEs, decisionMasTardePresencial, decisionPara, esperaDeRevision, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta,
+  aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
+  estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, type GanasParaCerca,
   MINIMO_EVENTO, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
@@ -475,5 +476,53 @@ describe('avisos', () => {
     expect(numeroDeCampana(0)).toBeNull();
     expect(numeroDeCampana(3)).toBe('3');
     expect(numeroDeCampana(12)).toBe('9+');
+  });
+});
+
+describe('Cerca: ganas por armarse que te pueden gustar', () => {
+  const ahora = new Date('2026-11-02T09:00:00-06:00');
+  const enDias = (d: number) => new Date(ahora.getTime() + d * 86_400_000);
+  const afinidad = { misComunidades: new Set(['mia']), intereses: ['ajedrez', 'musica'] };
+  const ganas = (id: string, comunidadId: string | null, area: string | null, dias: number, inscritos = 1, cambios: Partial<GanasParaCerca> = {}) => ({
+    id, comunidadId, area, modalidad: 'presencial' as const, iniciaEn: enDias(dias), duracionMin: 120,
+    cierraEn: enDias(dias - 1), minimo: 5, maximo: null, cancelado: false, inscritos, ...cambios,
+  });
+
+  it('tu comunidad pesa más que tu interés, y tu interés más que la fecha', () => {
+    const tuya = puntajeCerca(ganas('a', 'mia', null, 10), afinidad, ahora);
+    const interes = puntajeCerca(ganas('b', 'otra', 'ajedrez', 2), afinidad, ahora);
+    const nada = puntajeCerca(ganas('c', 'otra', 'baile', 2), afinidad, ahora);
+    expect(tuya).toBeGreaterThan(interes);
+    expect(interes).toBeGreaterThan(nada);
+  });
+
+  it('solo entran las que todavía se pueden armar: nada armado, apagado, cancelado ni pasado', () => {
+    const lista = [
+      ganas('viva', 'mia', null, 3),
+      ganas('armada', 'mia', null, 3, 5),
+      ganas('apagada', 'mia', null, 0.5, 2, { cierraEn: enDias(-0.5) }),
+      ganas('cancelada', 'mia', null, 3, 1, { cancelado: true }),
+      ganas('pasada', 'mia', null, -2),
+    ];
+    expect(elegirCerca(lista, afinidad, ahora).map((e) => e.id)).toEqual(['viva']);
+  });
+
+  it('hasta 10: ~8 de lo tuyo y 2 distintas', () => {
+    const lista = [
+      ...Array.from({ length: 12 }, (_, i) => ganas(`m${i}`, 'mia', null, 2 + i)),
+      ...Array.from({ length: 5 }, (_, i) => ganas(`d${i}`, 'otra', 'baile', 2 + i)),
+    ];
+    const elegidas = elegirCerca(lista, afinidad, ahora);
+    expect(elegidas).toHaveLength(CERCA_MAXIMO);
+    expect(elegidas.filter((e) => e.id.startsWith('d'))).toHaveLength(2);
+  });
+
+  it('si no hay suficientes de lo tuyo, completa con distintas', () => {
+    const lista = [ganas('m', 'mia', null, 2), ...Array.from({ length: 4 }, (_, i) => ganas(`d${i}`, 'otra', 'baile', 2 + i))];
+    expect(elegirCerca(lista, afinidad, ahora).map((e) => e.id)).toEqual(['m', 'd0', 'd1', 'd2', 'd3']);
+  });
+
+  it('sin ganas, Cerca queda vacía sin errores', () => {
+    expect(elegirCerca([], afinidad, ahora)).toEqual([]);
   });
 });

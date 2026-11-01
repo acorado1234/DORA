@@ -233,3 +233,30 @@ export async function rechazarLugar(eventoId: string): Promise<void> {
   const { error } = await supabase.rpc('rechazar_lugar', { p_evento: eventoId });
   if (error) fallo('rechazar el lugar', error);
 }
+
+/**
+ * Para Cerca: ganas publicadas que todavía no empiezan, sin las que organizás ni a las que ya
+ * dijiste "Yo también" (esas viven en Mi semana). Trae el área de su comunidad para ordenar.
+ */
+export async function ganasParaCerca(perfilId: string, limite = 80): Promise<(Evento & { area: string | null; comunidad: string | null })[]> {
+  const supabase = await crearClienteServidor();
+  const { data: suyas, error: e1 } = await supabase.from('inscripciones').select('evento_id').eq('perfil_id', perfilId);
+  if (e1) fallo('leer tus ganas', e1);
+  const apuntada = new Set((suyas as { evento_id: string }[]).map((i) => i.evento_id));
+  const { data, error } = await supabase
+    .from('eventos_resumen').select(CAMPOS)
+    .eq('cancelado', false).in('revision', ['no_requiere', 'aprobada']).neq('organizador_id', perfilId)
+    .gte('inicia_en', new Date().toISOString())
+    .order('inicia_en', { ascending: true }).limit(limite);
+  if (error) fallo('leer las ganas de Cerca', error);
+  const eventos = (data as Fila[]).map(aEvento).filter((e) => !apuntada.has(e.id));
+  const ids = [...new Set(eventos.map((e) => e.comunidadId).filter((id): id is string => !!id))];
+  if (ids.length === 0) return eventos.map((e) => ({ ...e, area: null, comunidad: null }));
+  const { data: comunidades, error: e2 } = await supabase.from('comunidades_resumen').select('id, nombre, area').in('id', ids);
+  if (e2) fallo('leer las comunidades de Cerca', e2);
+  const porId = new Map((comunidades as { id: string; nombre: string; area: string | null }[]).map((c) => [c.id, c]));
+  return eventos.map((e) => {
+    const c = e.comunidadId ? porId.get(e.comunidadId) : undefined;
+    return { ...e, area: c?.area ?? null, comunidad: c?.nombre ?? null };
+  });
+}

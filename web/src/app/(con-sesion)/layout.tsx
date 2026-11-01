@@ -14,7 +14,7 @@ export default function MarcoConSesion({ children }: Readonly<{ children: React.
     <>
       <header className={estilos.encabezado}>
         <div>
-          <Link href="/inicio" aria-label="DORA, ir a Para vos" style={{ display: 'inline-block' }}>
+          <Link href="/inicio" aria-label="DORA, ir a Cerca" style={{ display: 'inline-block' }}>
             <Marca tamano="chica" />
           </Link>
           <Suspense fallback={<CampanaBase numero={null} />}>
