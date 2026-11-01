@@ -392,6 +392,44 @@ describe('lugares desde el mapa (OpenStreetMap)', () => {
   });
 });
 
+describe('avisos dentro de la app', () => {
+  let ganas: string;
+  const avisosDe = (p: Persona) => como<{ tipo: string }>(p, 'select tipo from avisos where evento_id = $1 order by tipo', [ganas]);
+
+  it('al revisar unas ganas, a quien organiza le llega el aviso', async () => {
+    const aprobadas = await como<{ tipo: string }>('ana', `select tipo from avisos where tipo = 'aprobada'`);
+    expect(aprobadas.length).toBeGreaterThan(0);
+  });
+
+  it('cuando faltan 2, avisa a quienes van; al llegar a 5, "se armó" a todos', async () => {
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo)
+      values ('Repaso de álgebra', 'virtual', $1, $2, 5) returning id`, [enHoras(72), enHoras(70)]);
+    for (const p of ['ana', 'beto'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    expect(await avisosDe('ana')).toEqual([]);
+    await como('caro', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    expect(await avisosDe('beto')).toEqual([{ tipo: 'faltan_2' }]);
+    expect(await avisosDe('caro')).toEqual([{ tipo: 'faltan_2' }]);
+    await como('dani', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    await como('eli', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    expect(await avisosDe('ana')).toEqual([{ tipo: 'faltan_2' }, { tipo: 'se_armo' }]);
+    expect(await avisosDe('eli')).toEqual([{ tipo: 'se_armo' }]);
+  });
+
+  it('nadie ve los avisos de otra persona ni los crea a mano', async () => {
+    expect(await como('admin', 'select id from avisos where evento_id = $1', [ganas])).toHaveLength(0);
+    await expect(como('beto', `insert into avisos (perfil_id, tipo, evento_id) values ($1, 'se_armo', $2)`, [PERSONAS.beto, ganas]))
+      .rejects.toThrow(/permission denied/);
+  });
+
+  it('cada quien marca como leídos solo los suyos', async () => {
+    await como('beto', 'update avisos set leido_en = now() where evento_id = $1', [ganas]);
+    expect(await como('beto', 'select id from avisos where evento_id = $1 and leido_en is null', [ganas])).toHaveLength(0);
+    await como('beto', 'update avisos set leido_en = now() where perfil_id = $1', [PERSONAS.caro]);
+    expect(await como('caro', 'select id from avisos where evento_id = $1 and leido_en is null', [ganas])).toHaveLength(2);
+    await expect(como('beto', `update avisos set tipo = 'aprobada' where evento_id = $1`, [ganas])).rejects.toThrow(/permission denied/);
+  });
+});
+
 describe('publicaciones y reportes', () => {
   it('lo publicado solo para una comunidad lo ven sus miembros', async () => {
     const [{ id: colegio }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'liceo-prueba'`);
