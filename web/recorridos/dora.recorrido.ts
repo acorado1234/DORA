@@ -8,6 +8,7 @@
  *   5. Una admin agrega un lugar público y lo apaga.
  *   6. Alguien arma unas ganas en un lugar del mapa; al aprobarse, el lugar queda en DORA.
  *   7. Otra persona propone un lugar que no sirve: se rechazan lugar y ganas, y se le explica.
+ *   8. A la hora de unas ganas, alguien toca "Ya llegué" y las demás ven quién ya está.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -400,4 +401,33 @@ test('7 · un lugar del mapa que no sirve se rechaza junto con sus ganas', async
   await capturar(cuatro, 'lugar-rechazado');
   await sinDesborde(cuatro);
   await cuatro.context().close();
+});
+
+test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ browser }) => {
+  const [DOS, TRES] = [PERSONAS[1], PERSONAS[2]];
+  const base = baseLocal();
+  const { data: ganas } = await base.from('eventos').select('id').eq('titulo', 'Café y ajedrez').single();
+  const { data: tres } = await base.from('perfiles').select('id').eq('nombre', TRES.nombre).single();
+  expect(ganas && tres).toBeTruthy();
+  // Tres se suma mientras todavía se puede; después, las ganas "empiezan" en 10 minutos.
+  expect((await base.from('inscripciones').insert({ evento_id: ganas!.id, perfil_id: tres!.id })).error).toBeNull();
+  const inicia = new Date(Date.now() + 10 * 60_000);
+  const cierra = new Date(inicia.getTime() - 24 * 3_600_000);
+  expect((await base.from('eventos').update({ inicia_en: inicia.toISOString(), cierra_en: cierra.toISOString() }).eq('id', ganas!.id)).error).toBeNull();
+
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(`/eventos/${ganas!.id}`);
+  await dos.getByRole('button', { name: 'Ya llegué' }).click();
+  await expect(dos.getByText('Ya llegaste')).toBeVisible();
+  await capturar(dos, 'ya-llegue');
+  await sinDesborde(dos);
+  await dos.context().close();
+
+  const pagina = await abrirComo(browser, TRES);
+  await pagina.goto(`/eventos/${ganas!.id}`);
+  await expect(pagina.getByText('Ya está aquí: Prueba D.')).toBeVisible();
+  await expect(pagina.getByRole('button', { name: 'Ya llegué' })).toBeVisible();
+  await capturar(pagina, 'ya-estan-aqui');
+  await sinDesborde(pagina);
+  await pagina.context().close();
 });

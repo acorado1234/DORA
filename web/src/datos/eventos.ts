@@ -260,3 +260,24 @@ export async function ganasParaCerca(perfilId: string, limite = 80): Promise<(Ev
     return { ...e, area: c?.area ?? null, comunidad: c?.nombre ?? null };
   });
 }
+
+export type Llegada = { perfilId: string; nombre: string; verificada: boolean };
+
+/** Quiénes ya llegaron. La base solo se lo entrega a quienes están apuntados y a admins. */
+export async function llegadasDe(eventoId: string): Promise<Llegada[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase
+    .from('llegadas').select('perfil_id, verificada, perfiles(nombre)')
+    .eq('evento_id', eventoId).order('creada', { ascending: true });
+  if (error) return [];
+  type F = { perfil_id: string; verificada: boolean; perfiles: Unido<{ nombre: string }> };
+  return (data as F[]).map((f) => ({ perfilId: f.perfil_id, nombre: unido(f.perfiles)?.nombre ?? 'Alguien', verificada: f.verificada }));
+}
+
+/** "Ya llegué". La base revisa que estés apuntado y que sea la hora. Devuelve el motivo si no se pudo. */
+export async function marcarLlegada(eventoId: string): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.from('llegadas').insert({ evento_id: eventoId });
+  if (!error || error.code === CLAVE_REPETIDA) return null;
+  return 'Todavía no se puede marcar: "Ya llegué" se abre 30 min antes de la hora.';
+}

@@ -430,6 +430,49 @@ describe('avisos dentro de la app', () => {
   });
 });
 
+describe('"Ya llegué"', () => {
+  let ganas: string;
+  // Una sola hora de referencia: si se calculan por separado, la decisión puede quedar 1 ms tarde.
+  const moverA = (id: string, iniciaEnHoras: number) => {
+    const inicia = new Date(Date.now() + iniciaEnHoras * 3_600_000);
+    const cierra = new Date(inicia.getTime() - 24 * 3_600_000);
+    return db.query('update eventos set inicia_en = $1, cierra_en = $2 where id = $3', [inicia.toISOString(), cierra.toISOString(), id]);
+  };
+
+  it('prepara unas ganas en persona con Beto y Caro apuntados', async () => {
+    const [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id)
+      values ('Ajedrez en el café', 'presencial', $1, $2, 5, $3) returning id`, [enHoras(96), enHoras(47), lugar]);
+    for (const p of ['beto', 'caro'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+  });
+
+  it('fuera de la ventana no se marca: ni 31 min antes ni 1 h 1 min después', async () => {
+    await moverA(ganas, 31 / 60);
+    await expect(como('beto', 'insert into llegadas (evento_id) values ($1)', [ganas])).rejects.toThrow(/row-level security/);
+    await moverA(ganas, -61 / 60);
+    await expect(como('beto', 'insert into llegadas (evento_id) values ($1)', [ganas])).rejects.toThrow(/row-level security/);
+  });
+
+  it('en la ventana, solo quien está apuntado marca su propia llegada', async () => {
+    await moverA(ganas, 0.2);
+    await como('beto', 'insert into llegadas (evento_id) values ($1)', [ganas]);
+    await expect(como('dani', 'insert into llegadas (evento_id) values ($1)', [ganas])).rejects.toThrow(/row-level security/);
+    await expect(como('caro', 'insert into llegadas (evento_id, perfil_id) values ($1, $2)', [ganas, PERSONAS.beto])).rejects.toThrow(/permission denied/);
+    await expect(como('caro', 'insert into llegadas (evento_id, verificada) values ($1, true)', [ganas])).rejects.toThrow(/permission denied/);
+  });
+
+  it('la lista la ven las personas apuntadas y el admin, nadie más', async () => {
+    expect(await como('caro', 'select perfil_id from llegadas where evento_id = $1', [ganas])).toEqual([{ perfil_id: PERSONAS.beto }]);
+    expect(await como('admin', 'select perfil_id from llegadas where evento_id = $1', [ganas])).toHaveLength(1);
+    expect(await como('dani', 'select perfil_id from llegadas where evento_id = $1', [ganas])).toHaveLength(0);
+  });
+
+  it('no guarda coordenadas de nadie', async () => {
+    const columnas = await db.query<{ column_name: string }>(`select column_name from information_schema.columns where table_name = 'llegadas'`);
+    expect(columnas.rows.map((c) => c.column_name).sort()).toEqual(['creada', 'evento_id', 'perfil_id', 'verificada']);
+  });
+});
+
 describe('publicaciones y reportes', () => {
   it('lo publicado solo para una comunidad lo ven sus miembros', async () => {
     const [{ id: colegio }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'liceo-prueba'`);
