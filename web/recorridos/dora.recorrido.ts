@@ -15,6 +15,8 @@
  *  12. Antes de publicar, "Ya hay unas ganas así": armar las propias o sumarse a las que ya existen.
  *  13. "Te invitó Ana": el enlace que comparte alguien lleva su código y quien lo abre ve quién ya está;
  *      a quien invitó le llega el aviso y los dos ven "Van juntos" en Mi semana.
+ *  14. Alguien sin cuenta abre ese enlace: ve la vista previa y "Yo también" lo lleva a entrar.
+ *  15. Una admin ve los resultados de cada encuentro (sumados, llegaron, con ✓); nadie más.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -456,6 +458,10 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   // Tres no da permiso de ubicación: ve a Dos con ✓, y su propia llegada cuenta igual, sin ✓.
   const pagina = await abrirConUbicacion(browser, TRES, null);
   await pagina.goto(`/eventos/${ganas!.id}`);
+  // Deja su seña para que lo encuentren.
+  await pagina.getByLabel('Tu seña (opcional)').fill('camisa roja, mochila verde');
+  await pagina.getByRole('button', { name: 'Guardar' }).click();
+  await expect(pagina.getByText('Listo.')).toBeVisible();
   await expect(pagina.getByText('Ya está aquí: Prueba D. ✓')).toBeVisible();
   // Tres viene por primera vez a esta comunidad: sabe quién lo recibe.
   await expect(pagina.getByText('Te recibe Prueba D.')).toBeVisible();
@@ -469,6 +475,8 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   const otraVez = await abrirComo(browser, DOS);
   await otraVez.goto(`/eventos/${ganas!.id}`);
   await expect(otraVez.getByText('Ya está aquí: Prueba T.', { exact: true })).toBeVisible();
+  // Cerca de la hora, ve la seña de Tres.
+  await expect(otraVez.getByRole('list', { name: 'Señas' }).getByText('camisa roja, mochila verde')).toBeVisible();
   // Quien organiza ve quién viene por primera vez y, como ya llegó, le da la bienvenida.
   const primeraVez = otraVez.getByRole('list', { name: 'Primera vez' });
   await expect(primeraVez.getByText('Prueba T.')).toBeVisible();
@@ -682,4 +690,53 @@ test('13 · "Te invitó Ana": el enlace lleva el código de quien comparte', asy
   await cuatroOtraVez.goto('/semana');
   await expect(cuatroOtraVez.getByText('Van juntos · Prueba T.')).toBeVisible();
   await cuatroOtraVez.context().close();
+});
+
+test('14 · sin cuenta, el enlace muestra la vista previa y "Yo también" lleva a entrar', async ({ browser }) => {
+  const base = baseLocal();
+  const { data: ganas } = await base.from('eventos').select('id').eq('titulo', 'Café y ajedrez').gt('inicia_en', new Date().toISOString()).single();
+  const { data: tres } = await base.from('perfiles').select('id').eq('nombre', PERSONAS[2].nombre).single();
+  const { data: invitacion } = await base.from('invitaciones').select('codigo').eq('evento_id', ganas!.id).eq('perfil_id', tres!.id).single();
+  const destino = `/eventos/${ganas!.id}?de=${invitacion!.codigo}`;
+
+  const contexto = await browser.newContext();
+  const visita = await contexto.newPage();
+  await visita.goto(destino);
+  await expect(visita.getByText('Te invitó Prueba T. · ya está dentro')).toBeVisible();
+  await expect(visita.getByRole('heading', { name: 'Café y ajedrez' })).toBeVisible();
+  await expect(visita.getByText('El lugar exacto, la hora y quiénes van se ven al sumarte.')).toBeVisible();
+  // Nada de lo que es solo para quienes van.
+  await expect(visita.getByRole('heading', { name: 'Quiénes van' })).toHaveCount(0);
+  await expect(visita.getByText(/Punto de encuentro/)).toHaveCount(0);
+  await capturar(visita, 'vista-sin-cuenta');
+  await sinDesborde(visita);
+
+  await visita.getByRole('button', { name: 'Yo también' }).click();
+  await expect(visita).toHaveURL(/\/entrar\?para=ganas$/);
+  await expect(visita.getByText('Entrá para sumarte. Después volvés directo a esas ganas.')).toBeVisible();
+  const volver = (await contexto.cookies()).find((c) => c.name === 'dora_volver');
+  expect(decodeURIComponent(volver?.value ?? '')).toBe(destino);
+  await capturar(visita, 'entrar-para-sumarte');
+  await contexto.close();
+});
+
+test('15 · una admin ve los resultados de cada encuentro; nadie más', async ({ browser }) => {
+  const dos = await abrirComo(browser, PERSONAS[1]);
+  await dos.goto('/admin/resultados');
+  await expect(dos.getByText('Esta página no está disponible')).toBeVisible();
+  await dos.context().close();
+
+  const quitarAdmin = await hacerAdmin(PERSONAS[4]);
+  try {
+    const admin = await abrirComo(browser, PERSONAS[4]);
+    await admin.goto('/admin/resultados');
+    const lista = admin.getByRole('list', { name: 'Resultados de encuentros' });
+    await expect(lista.getByText('Café y ajedrez')).toBeVisible();
+    await expect(lista.getByText('Con ✓').first()).toBeVisible();
+    await capturar(admin, 'admin-resultados');
+    await sinDesborde(admin);
+    await admin.context().close();
+  } finally {
+    await quitarAdmin();
+  }
 });

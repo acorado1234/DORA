@@ -13,14 +13,17 @@ import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { obtenerComunidadPorId } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
 import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
+import { GanasNoDisponibles, VistaPublicaDeGanas } from '@/componentes/eventos/VistaPublica';
 import { Repetimos } from '@/componentes/eventos/Repetimos';
+import { MiSena } from '@/componentes/eventos/MiSena';
 import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
 import {
   asistentesDe, bienvenidasDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miCodigoDeInvitacion, miVotoRepetir, obtenerEvento, primerasVeces,
-  puntoDeEncuentro, quienInvita, type Evento,
+  puntoDeEncuentro, quienInvita, senasDe, type Evento,
 } from '@/datos/eventos';
 import { obtenerLugar, type Lugar } from '@/datos/lugares';
-import { exigirPerfil } from '@/datos/sesion';
+import { vistaPublicaDeGanas } from '@/datos/publico';
+import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe } from '@/dominio/enlaces';
 import {
@@ -58,6 +61,11 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const { id } = await params;
   const { de } = await busqueda;
   const codigoQueTrae = codigoInvitacionValido(de) ? de : null;
+  // Sin cuenta: vista previa (lo justo para decidir) y "Yo también" lleva a entrar y vuelve aquí.
+  if (!(await obtenerUsuario())) {
+    const vista = await vistaPublicaDeGanas(id, codigoQueTrae);
+    return vista ? <VistaPublicaDeGanas eventoId={id} codigo={codigoQueTrae} vista={vista} /> : <GanasNoDisponibles />;
+  }
   if (!esIdValido(id)) notFound();
   const { perfil } = await exigirPerfil();
   const evento = await obtenerEvento(id);
@@ -92,6 +100,11 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
     ? await primerasVeces(evento.comunidadId, evento.iniciaEn, asistentes.map((a) => a.perfilId).filter((id) => id !== evento.organizadorId))
     : new Set<string>();
   const primeraVezDe = asistentes.filter((a) => nuevos.has(a.perfilId));
+  // Señas: la mía siempre; las de las demás personas, solo cerca de la hora (lo decide la base).
+  const conSena = voy && publicado && evento.modalidad === 'presencial' && !evento.cancelado && new Date() < terminaEn(evento);
+  const senas = conSena ? await senasDe(evento.id) : [];
+  const miSena = senas.find((x) => x.perfilId === perfil.id)?.texto ?? null;
+  const senasDeOtros = cercaDeLaHora ? senas.filter((x) => x.perfilId !== perfil.id) : [];
   // Para quien organiza: quiénes de "Primera vez" ya llegaron y a quiénes ya les dio la bienvenida.
   const [llegaronIds, bienvenidos] = cercaDeLaHora && organizo && primeraVezDe.length > 0
     ? await Promise.all([llegadasDe(evento.id).then((ls) => new Set(ls.map((l) => l.perfilId))), bienvenidasDe(evento.id)])
@@ -130,6 +143,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {evento.descripcion && <p className={estilos.descripcion}>{evento.descripcion}</p>}
 
         {organizo && evento.modalidad === 'presencial' && !evento.cancelado && <EditarPuntoDeEncuentro eventoId={evento.id} actual={punto} />}
+        {conSena && <MiSena eventoId={evento.id} actual={miSena} />}
 
         {organizo && evento.revision === 'pendiente' && (
           <p className={estilos.aviso}>{lugar?.estado === 'en_revision'
@@ -188,6 +202,15 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
               ))}
             </ul>
             <p className={ui.nota}>Vienen por primera vez a esta comunidad. Cuando lleguen, dales la bienvenida: así quedan como parte.</p>
+          </div>
+        )}
+
+        {senasDeOtros.length > 0 && (
+          <div className={estilos.teRecibe}>
+            <p><b>Para encontrarse</b></p>
+            <ul className={estilos.senas} aria-label="Señas">
+              {senasDeOtros.map((x) => <li key={x.perfilId}><b>{nombreConInicial(x.nombre)}</b> · {x.texto}</li>)}
+            </ul>
           </div>
         )}
 

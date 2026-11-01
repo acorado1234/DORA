@@ -8,12 +8,12 @@ import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { obtenerComunidad } from '@/datos/comunidades';
 import {
-  cancelarInscripcion, crearEvento, darBienvenida, ganasDeLaComunidadSinMi, guardarPuntoDeEncuentro, inscribirme, marcarLlegada,
+  cancelarInscripcion, crearEvento, darBienvenida, ganasDeLaComunidadSinMi, guardarPuntoDeEncuentro, guardarSena, inscribirme, marcarLlegada,
   tienePresencialAprobado, votarRepetir,
 } from '@/datos/eventos';
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
-import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
+import { borrarDestino, exigirPerfil, guardarDestino, obtenerUsuario } from '@/datos/sesion';
 import { nacio } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
 import {
@@ -21,6 +21,8 @@ import {
   type DatosEvento, type ErroresEvento,
 } from '@/dominio/eventos';
 import { codigoInvitacionValido } from '@/dominio/invitaciones';
+import { validarSena } from '@/dominio/llegadas';
+import { ocultarNumeros } from '@/dominio/contacto';
 import { leerLugarDelMapa, type LugarDelMapa } from '@/dominio/lugares';
 
 /** Unas ganas parecidas, ya en palabras, para la tarjeta "Ya hay unas ganas así". */
@@ -118,6 +120,7 @@ export async function voyAccion(_previo: EstadoVoy, formulario: FormData): Promi
   const de = formulario.get('de');
   const error = await inscribirme(idDelFormulario(formulario), codigoInvitacionValido(de) ? de : null);
   if (error) return { error };
+  await borrarDestino();
   refresh();
   return {};
 }
@@ -177,4 +180,32 @@ export async function darBienvenidaAccion(_previo: EstadoBienvenida, formulario:
   if (error) return { error };
   refresh();
   return {};
+}
+
+/**
+ * "Yo también" sin cuenta: guarda adónde volver (estas ganas, con el código de quien invitó)
+ * y lleva a entrar. Después de entrar (y de llenar el perfil si es nueva), vuelve aquí.
+ */
+export async function sumarmeSinCuentaAccion(formulario: FormData): Promise<void> {
+  const id = String(formulario.get('eventoId') ?? '');
+  const de = formulario.get('de');
+  if (esIdValido(id)) await guardarDestino(`/eventos/${id}${codigoInvitacionValido(de) ? `?de=${de}` : ''}`);
+  redirect('/entrar?para=ganas');
+}
+
+export type EstadoSena = { error?: string; guardada?: boolean };
+
+/** Mi seña para encontrarme con el grupo (sin números de teléfono). */
+export async function guardarSenaAccion(_previo: EstadoSena, formulario: FormData): Promise<EstadoSena> {
+  await exigirPerfil();
+  const texto = String(formulario.get('sena') ?? '');
+  const error = validarSena(texto);
+  if (error) return { error };
+  try {
+    await guardarSena(idDelFormulario(formulario), ocultarNumeros(texto.replace(/\s+/g, ' ').trim()));
+  } catch {
+    return { error: 'No se pudo guardar. ¿Seguís apuntado?' };
+  }
+  refresh();
+  return { guardada: true };
 }

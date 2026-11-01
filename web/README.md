@@ -96,6 +96,9 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261101090000_bienvenidas.sql` | ⏳ la corre la fusión automática. Tabla `bienvenidas`, su disparador (hace miembro y avisa) y el aviso `bienvenida`. No toca datos |
 | `20261101100000_invitaciones.sql` | ⏳ la corre la fusión automática. Tabla `invitaciones`, `inscripciones.invitado_por` (la app ya no lee la tabla completa, solo sus columnas de siempre) y sus funciones. No toca datos |
 | `20261101110000_van_juntos.sql` | ⏳ la corre la fusión automática. `avisos.sobre_perfil`, aviso `por_tu_invitacion`, `van_juntos` y `nombre_con_inicial`. No toca datos |
+| `20261101120000_vista_publica.sql` | ⏳ la corre la fusión automática. `vista_publica_ganas`: la vista previa de unas ganas para quien no tiene cuenta (sin lugar exacto, hora ni quiénes van). No toca datos |
+| `20261101130000_resultados_eventos.sql` | ⏳ la corre la fusión automática. Vista `resultados_eventos` (solo admins y quien organiza). No toca datos |
+| `20261101140000_senas.sql` | ⏳ la corre la fusión automática. Tabla `senas` y `en_ventana_sena`. No toca datos |
 
 ## Cambiar la base de datos
 

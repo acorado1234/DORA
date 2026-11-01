@@ -77,3 +77,17 @@ export function textoPrimeraVez(organizador: string): string {
   const pila = organizador.replace(/\s+/g, ' ').trim().split(' ')[0] || 'Quien organiza';
   return `Es tu primera vez: ${pila} sabe que venís.`;
 }
+
+/* ===== Seña para encontrarse (s3-4) ===== */
+
+export const SENA_MIN = 3;
+export const SENA_MAX = 80;
+
+/** La seña es opcional; si se escribe, va de 3 a 80 letras (igual que la base). */
+export function validarSena(texto: string): string | null {
+  const limpio = texto.replace(/\s+/g, ' ').trim();
+  if (!limpio) return null;
+  if (limpio.length < SENA_MIN) return 'Contala en al menos 3 letras.';
+  if (limpio.length > SENA_MAX) return `Máximo ${SENA_MAX} letras.`;
+  return null;
+}

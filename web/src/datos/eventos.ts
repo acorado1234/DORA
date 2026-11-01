@@ -446,3 +446,46 @@ export async function vanJuntos(eventoIds: string[]): Promise<Map<string, string
   for (const f of data as { evento_id: string; nombre: string }[]) juntos.set(f.evento_id, [...(juntos.get(f.evento_id) ?? []), f.nombre]);
   return juntos;
 }
+
+export type ResultadoEncuentro = {
+  eventoId: string; titulo: string; iniciaEn: Date; minimo: number; seArmo: boolean; sumados: number; llegaron: number; verificados: number;
+};
+
+/** Los últimos encuentros en persona con sus números. La base solo se los da a admins (todos) y a quien organiza (los suyos). */
+export async function resultadosDeEncuentros(limite = 30): Promise<ResultadoEncuentro[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('resultados_eventos')
+    .select('evento_id, titulo, inicia_en, minimo, se_armo, sumados, llegaron, llegaron_verificados')
+    .order('inicia_en', { ascending: false }).limit(limite);
+  if (error) fallo('leer los resultados', error);
+  type F = { evento_id: string; titulo: string; inicia_en: string; minimo: number; se_armo: boolean; sumados: number; llegaron: number; llegaron_verificados: number };
+  return (data as F[]).map((f) => ({
+    eventoId: f.evento_id, titulo: f.titulo, iniciaEn: new Date(f.inicia_en), minimo: f.minimo, seArmo: f.se_armo,
+    sumados: f.sumados, llegaron: f.llegaron, verificados: f.llegaron_verificados,
+  }));
+}
+
+export type Sena = { perfilId: string; nombre: string; texto: string };
+
+/** Las señas que puedo ver: la mía siempre; las de las demás personas apuntadas, solo cerca de la hora (lo decide la base). */
+export async function senasDe(eventoId: string): Promise<Sena[]> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('senas').select('perfil_id, texto, perfiles(nombre)').eq('evento_id', eventoId).order('creada');
+  type F = { perfil_id: string; texto: string; perfiles: Unido<{ nombre: string }> };
+  return ((data ?? []) as F[]).map((f) => ({ perfilId: f.perfil_id, texto: f.texto, nombre: unido(f.perfiles)?.nombre ?? 'Alguien' }));
+}
+
+/** Pone, cambia o quita (vacío) mi seña. La base revisa que esté apuntado. */
+export async function guardarSena(eventoId: string, texto: string): Promise<void> {
+  const supabase = await crearClienteServidor();
+  if (!texto) {
+    const { error } = await supabase.from('senas').delete().eq('evento_id', eventoId);
+    if (error) fallo('quitar tu seña', error);
+    return;
+  }
+  const { data, error } = await supabase.from('senas').update({ texto }).eq('evento_id', eventoId).select('evento_id');
+  if (error) fallo('guardar tu seña', error);
+  if ((data as unknown[]).length > 0) return;
+  const { error: e2 } = await supabase.from('senas').insert({ evento_id: eventoId, texto });
+  if (e2) fallo('guardar tu seña', e2);
+}
