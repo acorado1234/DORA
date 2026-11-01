@@ -1,10 +1,11 @@
 /**
- * COMUNIDADES (acceso a datos): leer, crear, unirse y salir.
+ * COMUNIDADES (acceso a datos): leer, crear, unirse (también con el enlace de un miembro) y salir.
  * Las reglas de quién puede hacer qué las pone la base (RLS); aquí solo se pide y se traduce
  * de los nombres de la base (snake_case) a los de la app.
  */
 import 'server-only';
 import { crearSlug, slugConCola, type DatosComunidad, type TipoComunidad } from '@/dominio/comunidades';
+import { crearCodigoInvitacion } from '@/dominio/invitaciones';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Comunidad = {
@@ -154,4 +155,32 @@ export async function cambiarFormaDeEntrar(comunidadId: string, forma: string): 
   const { data, error } = await supabase.from('comunidades').update({ forma_de_entrar: forma }).eq('id', comunidadId).select('id');
   if (error) fallo('cambiar cómo se entra', error);
   if ((data as unknown[]).length === 0) throw new Error('Solo quien creó la comunidad cambia cómo se entra.');
+}
+
+/** Mi código para invitar a esta comunidad (?de=). Si no lo tengo, lo crea. Solo miembros; si no, null. */
+export async function miCodigoDeComunidad(comunidadId: string): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('invitaciones_comunidad').select('codigo').eq('comunidad_id', comunidadId).maybeSingle();
+  if (data) return (data as { codigo: string }).codigo;
+  for (let intento = 0; intento < 3; intento++) {
+    const codigo = crearCodigoInvitacion();
+    const { error } = await supabase.from('invitaciones_comunidad').insert({ codigo, comunidad_id: comunidadId });
+    if (!error) return codigo;
+    if (error.code !== CLAVE_REPETIDA) return null;
+  }
+  return null;
+}
+
+/** "Ana M." si el código es de esta comunidad y esa persona sigue dentro; si no, null. */
+export async function quienInvitaAComunidad(codigo: string, comunidadId: string): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.rpc('quien_invita_a_comunidad', { p_codigo: codigo, p_comunidad: comunidadId });
+  return (data as string | null) ?? null;
+}
+
+/** Entrar con el enlace de un miembro. La base revisa el código y la forma de entrar. */
+export async function unirmeConInvitacion(comunidadId: string, codigo: string): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc('unirme_con_invitacion', { p_comunidad: comunidadId, p_codigo: codigo });
+  if (error) fallo('entrar con la invitación', error);
 }

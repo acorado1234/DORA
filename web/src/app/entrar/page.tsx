@@ -1,6 +1,6 @@
 /**
  * PÁGINA ENTRAR: Google o correo + código de 6 dígitos. Es pública.
- * Con ?para=ganas, avisa que después de entrar vuelve a las ganas que abrió.
+ * Con ?para=ganas o ?para=comunidad, avisa que después de entrar vuelve a lo que abrió.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -14,11 +14,17 @@ export const metadata: Metadata = { title: 'Entrar' };
 
 type Busqueda = Promise<{ para?: string | string[] }>;
 
-/** Si viene de unas ganas abiertas sin cuenta, se le dice que vuelve directo ahí. */
-async function AvisoParaGanas({ busqueda }: { busqueda: Busqueda }) {
+const AVISOS: Record<string, string> = {
+  ganas: 'Entrá para sumarte. Después volvés directo a esas ganas.',
+  comunidad: 'Entrá para ver la comunidad a la que te invitaron. Después volvés directo ahí.',
+};
+
+/** Si viene de unas ganas o de una comunidad abiertas sin cuenta, se le dice que vuelve directo ahí. */
+async function AvisoAlVolver({ busqueda }: { busqueda: Busqueda }) {
   const { para } = await busqueda;
-  if (para !== 'ganas') return null;
-  return <p className={ui.exito} role="status">Entrá para sumarte. Después volvés directo a esas ganas.</p>;
+  const aviso = typeof para === 'string' ? AVISOS[para] : undefined;
+  if (!aviso) return null;
+  return <p className={ui.exito} role="status">{aviso}</p>;
 }
 
 export default function PaginaEntrar({ searchParams }: { searchParams: Busqueda }) {
@@ -29,7 +35,7 @@ export default function PaginaEntrar({ searchParams }: { searchParams: Busqueda 
           <Marca tamano="chica" />
         </Link>
         <Suspense fallback={null}>
-          <AvisoParaGanas busqueda={searchParams} />
+          <AvisoAlVolver busqueda={searchParams} />
         </Suspense>
         <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 320 }} />}>
           <FormularioEntrar />

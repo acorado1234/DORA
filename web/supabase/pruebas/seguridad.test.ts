@@ -582,6 +582,45 @@ describe('cómo se entra a una comunidad', () => {
   });
 });
 
+describe('entrar a una comunidad "Con invitación"', () => {
+  let club: string;
+
+  it('solo quien ya es miembro crea su código', async () => {
+    [{ id: club }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo, forma_de_entrar) values ('club-invitacion', 'Club invitación', 'abierta', 'invitacion') returning id`);
+    for (const p of ['beto', 'caro', 'dani', 'eli'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [club]);
+    await como('beto', `insert into invitaciones_comunidad (codigo, comunidad_id) values ('club2345', $1)`, [club]);
+    await expect(como('admin', `insert into invitaciones_comunidad (codigo, comunidad_id) values ('adm12345', $1)`, [club])).rejects.toThrow(/row-level security/);
+    expect(await como('caro', 'select codigo from invitaciones_comunidad')).toEqual([]);
+  });
+
+  it('el enlace dice solo "Beto B.", y solo si el código es de esa comunidad', async () => {
+    const [{ quien }] = await como<{ quien: string | null }>('admin', `select quien_invita_a_comunidad('club2345', $1) as quien`, [club]);
+    expect(quien).toMatch(/^\S+( \S\.)?$/);
+    expect(await como('admin', `select quien_invita_a_comunidad('noexiste', $1) as quien`, [club])).toEqual([{ quien: null }]);
+    await expect(como('admin', `select invitador_de_comunidad('club2345', $1)`, [club])).rejects.toThrow(/permission denied/);
+  });
+
+  it('sin código no se entra; con el código, sí', async () => {
+    await expect(como('admin', 'insert into miembros (comunidad_id) values ($1)', [club])).rejects.toThrow(/row-level security/);
+    await expect(como('admin', `select unirme_con_invitacion($1, 'noexiste')`, [club])).rejects.toThrow(/ya no sirve/);
+    await como('admin', `select unirme_con_invitacion($1, 'club2345')`, [club]);
+    expect(await como('admin', 'select perfil_id from miembros where comunidad_id = $1 and perfil_id = $2', [club, PERSONAS.admin])).toHaveLength(1);
+  });
+
+  it('no sirve para comunidades que se entran de otra forma', async () => {
+    await como('ana', `update comunidades set forma_de_entrar = 'primer_encuentro' where id = $1`, [club]);
+    await expect(como('admin', `select unirme_con_invitacion($1, 'club2345')`, [club])).rejects.toThrow(/no se entra con invitación/);
+    await como('ana', `update comunidades set forma_de_entrar = 'invitacion' where id = $1`, [club]);
+  });
+
+  it('si quien invitó se sale, su enlace ya no sirve', async () => {
+    await como('beto', 'delete from miembros where comunidad_id = $1', [club]);
+    await como('admin', 'delete from miembros where comunidad_id = $1', [club]);
+    await expect(como('admin', `select unirme_con_invitacion($1, 'club2345')`, [club])).rejects.toThrow(/ya no sirve/);
+    expect(await como('admin', `select quien_invita_a_comunidad('club2345', $1) as quien`, [club])).toEqual([{ quien: null }]);
+  });
+});
+
 describe('dar la bienvenida', () => {
   let club: string;
   let ganas: string;

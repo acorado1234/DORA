@@ -740,3 +740,48 @@ test('15 · una admin ve los resultados de cada encuentro; nadie más', async ({
     await quitarAdmin();
   }
 });
+
+test('16 · una comunidad "Con invitación": se entra con el enlace de un miembro', async ({ browser }) => {
+  const CINCO = PERSONAS[4];
+  const base = baseLocal();
+  const { data: com } = await base.from('comunidades').select('slug').eq('nombre', 'Lectura de prueba').single();
+  const pagina = `/comunidades/${com!.slug}`;
+
+  // Quien la creó la pasa a "Con invitación": lo que comparte lleva su código.
+  const uno = await abrirComo(browser, UNO);
+  await uno.goto(pagina);
+  await uno.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 3_000 }).catch(() => {});
+  await uno.getByLabel('Cómo se entra').selectOption('invitacion');
+  await uno.getByRole('button', { name: 'Guardar' }).click();
+  await expect(uno.getByText('Listo.')).toBeVisible();
+  await uno.reload();
+  const href = await uno.getByRole('link', { name: 'Invitar por WhatsApp' }).getAttribute('href');
+  const texto = decodeURIComponent(new URL(href!).searchParams.get('text') ?? '');
+  const enlace = texto.match(/\/comunidades\/[a-z0-9-]+\?de=[a-z0-9]{8}/);
+  expect(enlace, 'el enlace de la comunidad lleva ?de=<código>').not.toBeNull();
+  await uno.context().close();
+
+  // Sin cuenta: el enlace lleva a entrar y guarda adónde volver.
+  const contexto = await browser.newContext();
+  const visita = await contexto.newPage();
+  await visita.goto(enlace![0]);
+  await expect(visita).toHaveURL(/\/entrar\?para=comunidad$/);
+  await expect(visita.getByText('Entrá para ver la comunidad a la que te invitaron. Después volvés directo ahí.')).toBeVisible();
+  const volver = (await contexto.cookies()).find((c) => c.name === 'dora_volver');
+  expect(decodeURIComponent(volver?.value ?? '')).toBe(enlace![0]);
+  await contexto.close();
+
+  // Cinco sin el enlace: solo el camino. Con el enlace: quién lo invita y "Unirme".
+  const cinco = await abrirComo(browser, CINCO);
+  await cinco.goto(pagina);
+  await expect(cinco.getByText('Entrás con el enlace de alguien que ya está.')).toBeVisible();
+  await expect(cinco.getByRole('button', { name: 'Unirme' })).toHaveCount(0);
+  await expect(cinco.getByRole('link', { name: 'Invitar por WhatsApp' })).toHaveCount(0);
+  await cinco.goto(enlace![0]);
+  await expect(cinco.getByText('Te invitó Prueba U. · ya está dentro')).toBeVisible();
+  await capturar(cinco, 'comunidad-con-invitacion');
+  await sinDesborde(cinco);
+  await cinco.getByRole('button', { name: 'Unirme' }).click();
+  await expect(cinco.getByRole('button', { name: 'Salir' })).toBeVisible();
+  await cinco.context().close();
+});

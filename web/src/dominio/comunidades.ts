@@ -107,6 +107,11 @@ export function puedeUnirseDirecto(c: { tipo: TipoComunidad; miembros: number; f
 }
 
 /** El camino para entrar cuando no hay "Unirme": nunca un "no" pelado. */
+/** ¿Se entra con el enlace de un miembro? Solo comunidades abiertas ya nacidas que eligieron "Con invitación". */
+export function seEntraConInvitacion(c: { tipo: TipoComunidad; miembros: number; formaDeEntrar: string }): boolean {
+  return c.tipo === 'abierta' && c.formaDeEntrar === 'invitacion' && nacio(c);
+}
+
 export function textoFormaDeEntrar(forma: string): string | null {
   if (forma === 'primer_encuentro') return 'Vení a unas ganas para entrar: ahí te reciben.';
   if (forma === 'invitacion') return 'Entrás con el enlace de alguien que ya está.';

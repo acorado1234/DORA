@@ -1,11 +1,11 @@
 'use client';
 /**
- * BOTONES DE COMUNIDAD: unirme / salir (con estado "cargando"), invitar por WhatsApp
- * y, para quien la creó, cambiar cómo se entra.
+ * BOTONES DE COMUNIDAD: unirme / salir (con estado "cargando"), unirme con el enlace de un miembro,
+ * invitar por WhatsApp y, para quien la creó, cambiar cómo se entra.
  */
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { cambiarFormaAccion, salirAccion, unirmeAccion, type EstadoForma } from '@/app/(con-sesion)/comunidades/acciones';
+import { cambiarFormaAccion, salirAccion, unirmeAccion, unirmeConInvitacionAccion, type EstadoForma } from '@/app/(con-sesion)/comunidades/acciones';
 import { FORMAS_DE_ENTRAR } from '@/dominio/comunidades';
 import ui from '@/componentes/ui/ui.module.css';
 
@@ -23,6 +23,15 @@ export function BotonMembresia({ comunidadId, soyMiembro }: { comunidadId: strin
     <form action={soyMiembro ? salirAccion : unirmeAccion}>
       <input type="hidden" name="comunidadId" value={comunidadId} />
       {soyMiembro ? <BotonEnvio texto="Salir" cargando="Saliendo…" suave /> : <BotonEnvio texto="Unirme" cargando="Uniéndote…" />}
+    </form>
+  );
+}
+
+/** En una comunidad "Con invitación": quien trae el enlace de un miembro entra con él. */
+export function BotonUnirmeConInvitacion({ comunidadId, codigo }: { comunidadId: string; codigo: string }) {
+  return (
+    <form action={unirmeConInvitacionAccion.bind(null, comunidadId, codigo)}>
+      <BotonEnvio texto="Unirme" cargando="Uniéndote…" />
     </form>
   );
 }
