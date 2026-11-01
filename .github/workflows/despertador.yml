@@ -1,0 +1,33 @@
+# Despertador (31 oct 2026): el plan gratis de Supabase pausa el proyecto si pasa
+# una semana sin uso, y la app queda sin base (pasó el 31 oct sin que nadie lo notara).
+# Cada día, GitHub hace una consulta de solo lectura a la base y abre la app.
+# Si algo falla, el job sale en rojo y GitHub le manda un correo a Adrián.
+# Secreto: SUPABASE_DB_URL (el mismo de la fusión automática, docs/FUSION.md).
+name: Despertador
+
+on:
+  schedule:
+    - cron: '17 12 * * *' # 6:17 a. m. de Guatemala
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  despertar:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Tocar la base (solo lectura)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "Falta el secreto SUPABASE_DB_URL (docs/FUSION.md)."; exit 1; fi
+          command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          COMUNIDADES=$(psql "$SUPABASE_DB_URL" -tA -v ON_ERROR_STOP=1 -c "select count(*) from public.comunidades")
+          echo "La base respondió: $COMUNIDADES comunidades."
+
+      - name: Abrir la app
+        run: |
+          CODIGO=$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 30 https://dora-eight-sable.vercel.app/entrar)
+          echo "La app respondió $CODIGO."
+          [ "$CODIGO" -lt 400 ] || { echo "La app no abre."; exit 1; }
