@@ -66,6 +66,10 @@ web/
 
 Desde ahí, cada push a `main` se publica solo, y cada pull request trae su propia vista previa.
 
+## Despertador de Supabase
+
+El plan gratis de Supabase pausa el proyecto si pasa una semana sin uso, y la app queda sin base. `.github/workflows/despertador.yml` hace cada día a las 6:17 a. m. una consulta de solo lectura y abre la app; si algo falla, GitHub le manda un correo a Adrián. Si alguna vez se pausa igual: Supabase → proyecto DORA → **Resume project**.
+
 ## Migraciones en producción
 
 Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull request que trae la migración.
@@ -80,7 +84,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261020190000_decision_24h_y_tardios.sql` | ⏳ correr en SQL Editor y fusionar el PR de tardíos. Afloja una regla (48 h → 24 h) y no toca datos: es segura en vivo |
 | `20261026150000_organizador_apuntado_al_aprobar.sql` | ✅ aplicada a mano (31 oct 2026) · PR #23 |
 | `20261031120000_registro_de_migraciones.sql` | ✅ aplicada a mano (31 oct 2026) · PR #25. Crea el registro `dora_ci.migraciones`. Desde aquí, las migraciones del equipo las corre la fusión automática y quedan anotadas en ese registro (las dos de arriba no lo necesitan: la fusión solo corre el SQL **nuevo** de cada PR) |
-| `20261031200000_prueba_fusion_automatica.sql` | ⏳ la corre la fusión automática (primera prueba de punta a punta). Solo describe el esquema `dora_ci`, no toca datos |
+| `20261031200000_prueba_fusion_automatica.sql` | ✅ aplicada sola por la fusión automática (31 oct 2026) · PR #26, primera prueba de punta a punta |
 
 ## Cambiar la base de datos
 
