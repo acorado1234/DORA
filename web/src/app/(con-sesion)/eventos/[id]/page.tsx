@@ -13,13 +13,16 @@ import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { obtenerComunidadPorId } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
 import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
-import { asistentesDe, enlaceDe, llegadasDe, obtenerEvento, puntoDeEncuentro, type Evento } from '@/datos/eventos';
+import { Repetimos } from '@/componentes/eventos/Repetimos';
+import {
+  asistentesDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miVotoRepetir, obtenerEvento, puntoDeEncuentro, type Evento,
+} from '@/datos/eventos';
 import { obtenerLugar, type Lugar } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe } from '@/dominio/enlaces';
 import {
-  aceptaInscripciones, duracionLegible, estadoEvento, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoTraeAAlguien,
+  aceptaInscripciones, duracionLegible, estadoEvento, puedeVotarRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import { estaEnVentanaDeLlegada, textoYaEstanAqui } from '@/dominio/llegadas';
 import { iniciales } from '@/dominio/perfiles';
@@ -67,6 +70,12 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const llegadas = horaDeLlegar ? await llegadasDe(evento.id) : [];
   const yaLlegue = llegadas.some((l) => l.perfilId === perfil.id);
   const faltanPocas = publicado ? tarjetaFaltanPocas(evento, voy) : null;
+  const yaTermino = publicado && evento.modalidad === 'presencial' && new Date() >= terminaEn(evento);
+  const [llegueYo, quierenRepetir] = yaTermino
+    ? await Promise.all([voy ? llegue(evento.id, perfil.id) : Promise.resolve(false), organizo ? contarRepetimos(evento.id) : Promise.resolve(null)])
+    : [false, null];
+  const votoRepetir = yaTermino && puedeVotarRepetir(evento, llegueYo) ? await miVotoRepetir(evento.id) : undefined;
+  const textoRepetir = quierenRepetir !== null ? textoQuierenRepetir(quierenRepetir) : null;
   const noSeArmo = publicado && voy && estadoEvento(evento) === 'apagado';
   const yaEstan = textoYaEstanAqui(llegadas.filter((l) => l.perfilId !== perfil.id));
 
@@ -117,6 +126,9 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
             </a>
           </div>
         )}
+        {votoRepetir !== undefined && <Repetimos eventoId={evento.id} voto={votoRepetir} />}
+        {textoRepetir && <p className={estilos.quierenRepetir}>{textoRepetir}</p>}
+
         {noSeArmo && (
           <p className={estilos.aviso}>No llegaron a {evento.minimo} esta vez. Se pueden tirar otra vez desde la comunidad, con más tiempo para sumar gente.</p>
         )}

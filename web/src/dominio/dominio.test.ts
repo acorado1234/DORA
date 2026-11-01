@@ -10,7 +10,7 @@ import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiem
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
   estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, type GanasParaCerca,
-  MINIMO_EVENTO, prepararPuntoEncuentro, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
+  MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
@@ -605,5 +605,23 @@ describe('"Ya llegué" verificado en el teléfono', () => {
   it('a 149 m sí cuenta como llegada; a 151 m, no', () => {
     expect(estaCercaDelLugar(alNorte(149), cafe.lon, cafe.lat, cafe.lon)).toBe(true);
     expect(estaCercaDelLugar(alNorte(151), cafe.lon, cafe.lat, cafe.lon)).toBe(false);
+  });
+});
+
+describe('¿Repetimos?', () => {
+  const ganas = { iniciaEn: new Date('2026-11-07T10:00:00-06:00'), duracionMin: 120, cancelado: false };
+  const a = (texto: string) => new Date(`2026-11-07T${texto}:00-06:00`);
+
+  it('se vota solo después de que terminan y solo si llegaste', () => {
+    expect(puedeVotarRepetir(ganas, true, a('11:59'))).toBe(false);
+    expect(puedeVotarRepetir(ganas, true, a('12:00'))).toBe(true);
+    expect(puedeVotarRepetir(ganas, false, a('15:00'))).toBe(false);
+    expect(puedeVotarRepetir({ ...ganas, cancelado: true }, true, a('15:00'))).toBe(false);
+  });
+
+  it('quien organiza ve solo cuántos, en palabras', () => {
+    expect(textoQuierenRepetir(0)).toBeNull();
+    expect(textoQuierenRepetir(1)).toBe('1 persona quiere repetir');
+    expect(textoQuierenRepetir(4)).toBe('4 quieren repetir');
   });
 });

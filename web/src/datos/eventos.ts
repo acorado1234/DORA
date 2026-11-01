@@ -314,3 +314,33 @@ export async function guardarPuntoDeEncuentro(eventoId: string, texto: string): 
   const { error: e2 } = await supabase.from('puntos_encuentro').insert({ evento_id: eventoId, texto });
   if (e2) fallo('guardar el punto de encuentro', e2);
 }
+
+/** Mi voto de "¿Repetimos?" en estas ganas: true, false o null si todavía no voté. */
+export async function miVotoRepetir(eventoId: string): Promise<boolean | null> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('repeticiones').select('quiere').eq('evento_id', eventoId).maybeSingle();
+  return (data as { quiere: boolean } | null)?.quiere ?? null;
+}
+
+/** Vota o cambia el voto. La base revisa que hayas llegado y que ya hayan terminado. */
+export async function votarRepetir(eventoId: string, quiere: boolean): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('repeticiones').update({ quiere }).eq('evento_id', eventoId).select('evento_id');
+  if (!error && (data as unknown[]).length > 0) return null;
+  const { error: e2 } = await supabase.from('repeticiones').insert({ evento_id: eventoId, quiere });
+  return e2 ? 'Se vota cuando terminan y solo si marcaste "Ya llegué".' : null;
+}
+
+/** Cuántos quieren repetir. Solo quien organiza (o un admin) recibe el número; nunca quién. */
+export async function contarRepetimos(eventoId: string): Promise<number | null> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('contar_repetimos', { p_evento: eventoId });
+  return error ? null : (data as number);
+}
+
+/** ¿Marqué "Ya llegué" en estas ganas? (La base solo me deja ver llegadas si estoy apuntado.) */
+export async function llegue(eventoId: string, perfilId: string): Promise<boolean> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('llegadas').select('perfil_id').eq('evento_id', eventoId).eq('perfil_id', perfilId).maybeSingle();
+  return data !== null;
+}
