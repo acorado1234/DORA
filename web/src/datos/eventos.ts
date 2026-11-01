@@ -148,8 +148,9 @@ export async function crearEvento(comunidadId: string, d: DatosEvento): Promise<
   if (error) fallo('crear el evento', error);
   const id = (data as { id: string }).id;
 
+  // El punto de encuentro no frena la publicación: si no se guardó, quien organiza lo pone en la página.
   const punto = presencial ? prepararPuntoEncuentro(d.puntoEncuentro) : '';
-  if (punto) await guardarPuntoDeEncuentro(id, punto);
+  if (punto) await supabase.from('puntos_encuentro').insert({ evento_id: id, texto: punto });
 
   const enlace = presencial ? null : limpiarEnlace(d.enlace);
   if (enlace) {
@@ -292,11 +293,21 @@ export async function puntoDeEncuentro(eventoId: string): Promise<string | null>
   return (data as { texto: string } | null)?.texto ?? null;
 }
 
-/** Pone, cambia o quita (texto vacío) el punto de encuentro. Solo funciona para quien organiza (RLS). */
+/**
+ * Pone, cambia o quita (texto vacío) el punto de encuentro. Solo funciona para quien organiza (RLS).
+ * Primero intenta cambiarlo y, si no había, lo crea: la base no deja tocar evento_id al actualizar.
+ */
 export async function guardarPuntoDeEncuentro(eventoId: string, texto: string): Promise<void> {
   const supabase = await crearClienteServidor();
-  const { error } = texto
-    ? await supabase.from('puntos_encuentro').upsert({ evento_id: eventoId, texto, actualizado: new Date().toISOString() })
-    : await supabase.from('puntos_encuentro').delete().eq('evento_id', eventoId);
+  if (!texto) {
+    const { error } = await supabase.from('puntos_encuentro').delete().eq('evento_id', eventoId);
+    if (error) fallo('quitar el punto de encuentro', error);
+    return;
+  }
+  const { data, error } = await supabase.from('puntos_encuentro')
+    .update({ texto, actualizado: new Date().toISOString() }).eq('evento_id', eventoId).select('evento_id');
   if (error) fallo('guardar el punto de encuentro', error);
+  if ((data as unknown[]).length > 0) return;
+  const { error: e2 } = await supabase.from('puntos_encuentro').insert({ evento_id: eventoId, texto });
+  if (e2) fallo('guardar el punto de encuentro', e2);
 }

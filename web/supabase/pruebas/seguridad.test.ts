@@ -494,7 +494,8 @@ describe('punto de encuentro', () => {
     expect(await como('caro', 'select texto from puntos_encuentro where evento_id = $1', [ganas])).toEqual([]);
   });
 
-  it('quien organiza lo cambia', async () => {
+  it('quien organiza lo cambia (sin tocar a qué ganas pertenece)', async () => {
+    await expect(como('ana', `update puntos_encuentro set evento_id = evento_id where evento_id = $1`, [ganas])).rejects.toThrow(/permission denied/);
     await como('ana', `update puntos_encuentro set texto = 'En la entrada' where evento_id = $1`, [ganas]);
     expect(await como('beto', 'select texto from puntos_encuentro where evento_id = $1', [ganas])).toEqual([{ texto: 'En la entrada' }]);
   });
