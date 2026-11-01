@@ -10,7 +10,7 @@ import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiem
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
   estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, type GanasParaCerca,
-  MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
+  copiarGanasParaRepetir, debeProponerRepetir, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
@@ -623,5 +623,28 @@ describe('¿Repetimos?', () => {
     expect(textoQuierenRepetir(0)).toBeNull();
     expect(textoQuierenRepetir(1)).toBe('1 persona quiere repetir');
     expect(textoQuierenRepetir(4)).toBe('4 quieren repetir');
+  });
+});
+
+describe('repetir con un toque', () => {
+  const sabado = new Date('2026-11-07T10:00:00-06:00');
+  const ganas = { titulo: 'Ajedrez', descripcion: null, modalidad: 'presencial' as const, iniciaEn: sabado, duracionMin: 120, minimo: 5, maximo: 8, lugarId: '11111111-1111-1111-1111-111111111111' };
+
+  it('se propone con 3 o más "Repetimos"', () => {
+    expect(debeProponerRepetir(2)).toBe(false);
+    expect(debeProponerRepetir(3)).toBe(true);
+    expect(debeProponerRepetir(null)).toBe(false);
+    expect(textoPropuestaRepetir(sabado)).toBe('Varios quieren repetir. ¿Lo armamos el próximo sábado a la misma hora?');
+  });
+
+  it('copia qué, dónde y la hora, una semana después', () => {
+    expect(copiarGanasParaRepetir(ganas, new Date('2026-11-08T09:00:00-06:00'))).toEqual({
+      titulo: 'Ajedrez', descripcion: '', modalidad: 'presencial', fecha: '2026-11-14', hora: '10:00',
+      duracionMin: '120', minimo: '5', maximo: '8', lugarId: ganas.lugarId,
+    });
+  });
+
+  it('si esa semana ya no da tiempo para decidir, propone la siguiente', () => {
+    expect(copiarGanasParaRepetir(ganas, new Date('2026-11-13T12:00:00-06:00')).fecha).toBe('2026-11-21');
   });
 });

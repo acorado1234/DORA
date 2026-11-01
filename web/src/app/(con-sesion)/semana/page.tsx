@@ -1,6 +1,7 @@
 /**
  * PÁGINA MI SEMANA: las ganas de la persona desde hoy (las que organiza y a las que dijo
- * "Yo también"), en dos grupos: "Se armó" y "Por armarse". Nunca queda vacía.
+ * "Yo también"), en dos grupos: "Se armó" y "Por armarse". Arriba, si varias personas quieren
+ * repetir unas ganas suyas, la propuesta de armarlas otra vez. Nunca queda vacía.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -8,11 +9,11 @@ import { Suspense } from 'react';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { comunidadesPorIds } from '@/datos/comunidades';
-import { misGanas, type Evento } from '@/datos/eventos';
+import { ganasParaRepetir, misGanas, type Evento } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { agruparMiSemana, cuandoEs } from '@/dominio/eventos';
+import { agruparMiSemana, cuandoEs, debeProponerRepetir, textoPropuestaRepetir } from '@/dominio/eventos';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
 
@@ -44,20 +45,45 @@ function Grupo({ titulo, eventos, lugares, comunidades, ahora }: {
   );
 }
 
+async function ParaRepetir({ perfilId }: { perfilId: string }) {
+  const candidatas = (await ganasParaRepetir(perfilId)).filter((e) => debeProponerRepetir(e.quierenRepetir));
+  if (candidatas.length === 0) return null;
+  const comunidades = await comunidadesPorIds([...new Set(candidatas.map((e) => e.comunidadId).filter((id): id is string => !!id))]);
+  const slugDe = new Map(comunidades.map((c) => [c.id, c.slug]));
+  return (
+    <section className={ui.tarjeta} aria-label="Para repetir">
+      <h2 className={ui.titulo}>Para repetir</h2>
+      {candidatas.map((e) => {
+        const slug = e.comunidadId ? slugDe.get(e.comunidadId) : undefined;
+        return slug ? (
+          <div key={e.id} className={estilos.lista}>
+            <p className={ui.nota}><b>{e.titulo}</b> · {textoPropuestaRepetir(e.iniciaEn)}</p>
+            <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href={`/comunidades/${slug}/eventos/nuevo?repetir=${e.id}`}>Armarlas otra vez</Link>
+          </div>
+        ) : null;
+      })}
+    </section>
+  );
+}
+
 async function Contenido() {
   const { perfil } = await exigirPerfil();
   const eventos = await misGanas(perfil.id);
+  const paraRepetir = <ParaRepetir perfilId={perfil.id} />;
   const ahora = new Date();
   const { seArmo, porArmarse } = agruparMiSemana(eventos, ahora);
   const visibles = [...seArmo, ...porArmarse];
 
   if (visibles.length === 0) {
     return (
-      <div className={ui.tarjeta}>
-        <p className={ui.titulo}>Tu semana está libre</p>
-        <p className={ui.nota}>Cuando tirés unas ganas o digás «Yo también», aparecen aquí.</p>
-        <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href="/comunidades">Ver comunidades</Link>
-      </div>
+      <>
+        {paraRepetir}
+        <div className={ui.tarjeta}>
+          <p className={ui.titulo}>Tu semana está libre</p>
+          <p className={ui.nota}>Cuando tirés unas ganas o digás «Yo también», aparecen aquí.</p>
+          <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href="/comunidades">Ver comunidades</Link>
+        </div>
+      </>
     );
   }
 
@@ -66,6 +92,7 @@ async function Contenido() {
   const nombres = new Map(comunidades.map((c) => [c.id, c.nombre]));
   return (
     <>
+      {paraRepetir}
       <Grupo titulo="Se armó" eventos={seArmo} lugares={lugares} comunidades={nombres} ahora={ahora} />
       <Grupo titulo="Por armarse" eventos={porArmarse} lugares={lugares} comunidades={nombres} ahora={ahora} />
     </>

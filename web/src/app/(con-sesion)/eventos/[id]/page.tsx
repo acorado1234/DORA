@@ -22,7 +22,7 @@ import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe } from '@/dominio/enlaces';
 import {
-  aceptaInscripciones, duracionLegible, estadoEvento, puedeVotarRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoTraeAAlguien,
+  aceptaInscripciones, debeProponerRepetir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import { estaEnVentanaDeLlegada, textoYaEstanAqui } from '@/dominio/llegadas';
 import { iniciales } from '@/dominio/perfiles';
@@ -128,6 +128,14 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
         )}
         {votoRepetir !== undefined && <Repetimos eventoId={evento.id} voto={votoRepetir} />}
         {textoRepetir && <p className={estilos.quierenRepetir}>{textoRepetir}</p>}
+        {comunidad && debeProponerRepetir(quierenRepetir) && (
+          <div className={estilos.traeAAlguien}>
+            <p><b>{textoPropuestaRepetir(evento.iniciaEn)}</b></p>
+            <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}/eventos/nuevo?repetir=${evento.id}`}>
+              Armarlas otra vez
+            </Link>
+          </div>
+        )}
 
         {noSeArmo && (
           <p className={estilos.aviso}>No llegaron a {evento.minimo} esta vez. Se pueden tirar otra vez desde la comunidad, con más tiempo para sumar gente.</p>

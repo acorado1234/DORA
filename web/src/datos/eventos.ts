@@ -344,3 +344,18 @@ export async function llegue(eventoId: string, perfilId: string): Promise<boolea
   const { data } = await supabase.from('llegadas').select('perfil_id').eq('evento_id', eventoId).eq('perfil_id', perfilId).maybeSingle();
   return data !== null;
 }
+
+/** Ganas en persona que organicé, terminadas en las últimas 2 semanas, con suficientes "Repetimos" para proponerlas otra vez. */
+export async function ganasParaRepetir(perfilId: string): Promise<(Evento & { quierenRepetir: number })[]> {
+  const supabase = await crearClienteServidor();
+  const ahora = Date.now();
+  const { data, error } = await supabase
+    .from('eventos_resumen').select(CAMPOS)
+    .eq('organizador_id', perfilId).eq('modalidad', 'presencial').eq('cancelado', false)
+    .gte('inicia_en', new Date(ahora - 14 * 24 * 3_600_000).toISOString()).lte('inicia_en', new Date(ahora).toISOString())
+    .order('inicia_en', { ascending: false }).limit(10);
+  if (error) return [];
+  const terminadas = (data as Fila[]).map(aEvento).filter((e) => e.iniciaEn.getTime() + e.duracionMin * 60_000 <= ahora);
+  const conConteo = await Promise.all(terminadas.map(async (e) => ({ ...e, quierenRepetir: (await contarRepetimos(e.id)) ?? 0 })));
+  return conConteo;
+}
