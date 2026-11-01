@@ -32,6 +32,18 @@ Lo malo casi siempre pasa cuando se juntan tres cosas: **a solas**, en un **luga
 
 ---
 
+## Ubicación: el cálculo se hace en el teléfono (31 oct 2026)
+
+DORA aprende de lo que pasa (como Waze), pero **nunca guarda dónde está una persona**.
+
+- **"Ya llegué" verificado:** solo en la ventana del encuentro (30 min antes a 1 h después). Al tocarlo, el navegador pide la ubicación **una vez** y el teléfono compara contra las coordenadas **del lugar** (radio de unos 150 m). A la base sube solo `verificada: sí/no` y la hora. **Nunca** coordenadas ni distancias de personas.
+- Si la persona niega el permiso, "Ya llegué" funciona igual, sin verificar. Nadie queda fuera por eso.
+- Es web: no hay rastreo en segundo plano, y es a propósito.
+- Las coordenadas que sí se guardan son las **de los lugares** del catálogo (son públicos).
+- Lo que DORA calcula con esto (si unas ganas se arman, cuántos llegan, la salud de un lugar) es para que DORA sugiera mejor. **Nunca** se vuelve nota, ranking ni conteo público de una persona.
+
+---
+
 ## Libertad con dirección (20 oct 2026)
 
 Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no la usen de paso y se vayan (como pasa con Tinder).
@@ -78,6 +90,8 @@ Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no 
 | 19 oct 2026 | Adolescentes solo vía su colegio verificado (ver arriba). | Un colegio responde por sus alumnos; un formulario abierto, no. |
 | 20 oct 2026 | **Libertad con dirección** (ver arriba). | Si la gente siente que le prohíben cosas, se va; si nadie guía, la usan de paso. |
 | 20 oct 2026 | **La decisión de un presencial pasa de 48 h a 24 h antes, y se aceptan tardíos.** | 48 h mataba eventos que sí iban a llenarse. Si ya hay 5, sumarse tarde a un grupo confirmado en un lugar público no agrega riesgo. |
+| 31 oct 2026 | **La ubicación de las personas nunca sale del teléfono** (ver arriba). | Para verificar "Ya llegué" basta un sí/no. Guardar dónde está alguien sería justo lo que buscaría una persona con malas intenciones. |
+| 31 oct 2026 | **Quien crea una comunidad elige cómo se entra:** Abierta, Al primer encuentro o Con invitación. | Cerrarla más es más seguro, no menos; dejar que cada comunidad elija no frena el inicio. |
 | 20 oct 2026 | **Lugares públicos primero, aliados después.** | Llamar "aliado" a un lugar que no firmó nada le carga un problema y promete algo que no existe. Lo que protege es que sea público, con gente y encargado. |
 
 ---

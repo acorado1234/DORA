@@ -55,7 +55,12 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 Vistas: `comunidades_resumen` y `eventos_resumen` (cuentan miembros e inscritos con los permisos de quien pregunta).
 Funciones clave: `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `validar_inscripcion` (frena inscripciones fuera de tiempo o en revisión), `revisar_evento` (pone en revisión el primer presencial de cada organizador), `aprobar_evento` / `rechazar_evento`, `apuntar_organizador_al_aprobar` (al aprobarse, quien organiza queda apuntado), `unir_creador`.
 
-**Formas nuevas que vienen** (se documentan aquí al entrar): `lugares.estado`, `lugares.propuesto_por` y `lugares.google_place_id` (el lugar se elige con un buscador de Google Places y entra solo al catálogo en revisión; nadie carga lugares a mano, decisión del 31 oct; ítem a20261024lugar-1) y la tabla `avisos` (avisos dentro de la app, semana 2).
+**Formas nuevas que vienen** (se documentan aquí al entrar):
+- `lugares`: `estado` (`en_revision`/`aprobado`/`rechazado`), `propuesto_por`, `osm_id` único, `tipo_osm`, `latitud`, `longitud` (del **lugar**, nunca de personas). El lugar se elige con un buscador de OpenStreetMap y entra solo al catálogo en revisión; nadie carga lugares a mano (decisión del 31 oct; ítem a20261024lugar-1).
+- `avisos`: avisos dentro de la app (semana 2).
+- `llegadas` (`evento_id`, `perfil_id`, `verificada` sí/no, `creada`; pk `evento_id`+`perfil_id`): "Ya llegué". Solo la persona inscrita la escribe, solo en la ventana del encuentro; la ven los inscritos de ese encuentro. Sin coordenadas: el cálculo se hace en el teléfono (`docs/SEGURIDAD.md`). Ítems c01 y c02.
+- `comunidades.forma_de_entrar` (`abierta` por defecto, `primer_encuentro`, `invitacion`): la elige quien crea la comunidad y se puede cambiar después. Fuera de `abierta`, la base no deja entrar con "Unirme": se entra por la bienvenida (`bienvenidas`, s3-6) o por el enlace de un miembro (s4-1). Ítems m01 y m02.
+- `resultados_eventos` (vista, solo admins y quien organiza): si unas ganas se armaron, cuántos dijeron "Yo también" y cuántos llegaron. Es la base de los "cálculos detrás" (a20261031calculos). Ítem c03.
 
 ## Las 3 reglas de fuego, en el código
 
