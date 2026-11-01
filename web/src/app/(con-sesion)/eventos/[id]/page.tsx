@@ -31,7 +31,8 @@ import {
   aceptaInscripciones, debeProponerRepetir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
-  estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, textoPrimeraVez, textoTeRecibe, textoYaEstanAqui,
+  estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, textoParaContactoDeConfianza, textoPrimeraVez, textoTeRecibe,
+  textoYaEstanAqui,
 } from '@/dominio/llegadas';
 import { iniciales } from '@/dominio/perfiles';
 import com from '@/componentes/comunidades/comunidades.module.css';
@@ -147,6 +148,15 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
 
         {organizo && evento.modalidad === 'presencial' && !evento.cancelado && <EditarPuntoDeEncuentro eventoId={evento.id} actual={punto} />}
         {conSena && <MiSena eventoId={evento.id} actual={miSena} />}
+        {conSena && lugar && (
+          <div className={estilos.punto}>
+            <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
+              href={`https://wa.me/?text=${encodeURIComponent(textoParaContactoDeConfianza({ titulo: evento.titulo, lugar: lugar.nombre, direccion: lugar.direccion, iniciaEn: evento.iniciaEn, duracionMin: evento.duracionMin }))}`}>
+              Avisar a alguien de confianza
+            </a>
+            <p className={ui.nota}>Le mandás por WhatsApp adónde vas y a qué hora termina. DORA no guarda nada.</p>
+          </div>
+        )}
 
         {organizo && evento.revision === 'pendiente' && (
           <p className={estilos.aviso}>{lugar?.estado === 'en_revision'

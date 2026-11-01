@@ -23,7 +23,7 @@ import { dominioDe, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
 import { codigoInvitacionValido, crearCodigoInvitacion, enlaceConInvitacion, textoTeInvito } from './invitaciones';
 import {
-  distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, prepararDetalleTodoBien, puedeDecirTodoBien, estaEnVentanaDeLlegada, nombreConInicial, textoPrimeraVez, textoTeRecibe,
+  distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, prepararDetalleTodoBien, puedeDecirTodoBien, textoParaContactoDeConfianza, estaEnVentanaDeLlegada, nombreConInicial, textoPrimeraVez, textoTeRecibe,
   textoYaEstanAqui,
 } from './llegadas';
 import {
@@ -841,5 +841,18 @@ describe('¿Todo bien?', () => {
     expect(textoDeAviso('algo_no_bien', 'Café y ajedrez')).toBe('Algo no estuvo bien en Café y ajedrez. Revisar en Cuidado.');
     expect(enlaceDeAviso('algo_no_bien', 'x')).toBe('/admin/cuidado');
     expect(enlaceDeAviso('se_armo', 'abc')).toBe('/eventos/abc');
+  });
+});
+
+describe('avisar a alguien de confianza', () => {
+  it('dice qué, dónde y a qué hora termina, con 30 min de margen', () => {
+    const texto = textoParaContactoDeConfianza({
+      titulo: 'Café y ajedrez', lugar: 'Café Central', direccion: '6a avenida, zona 1', iniciaEn: new Date('2026-11-14T15:00:00-06:00'), duracionMin: 90,
+    });
+    expect(texto).toBe('Voy a Café y ajedrez (DORA) el sáb 14 nov · 15:00 en Café Central, 6a avenida, zona 1. Termina a las 16:30. Si no te escribo para las 17:00, llamame.');
+  });
+  it('sin dirección, solo el lugar', () => {
+    const texto = textoParaContactoDeConfianza({ titulo: 'Lectura', lugar: 'Biblioteca', direccion: null, iniciaEn: new Date('2026-11-14T15:00:00-06:00'), duracionMin: 60 });
+    expect(texto).toContain('en Biblioteca. Termina');
   });
 });
