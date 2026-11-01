@@ -7,10 +7,10 @@
  */
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { crearComunidad, obtenerComunidad, salir, unirme } from '@/datos/comunidades';
+import { cambiarFormaDeEntrar, crearComunidad, obtenerComunidad, salir, unirme } from '@/datos/comunidades';
 import { publicarEnMuro } from '@/datos/publicaciones';
 import { exigirPerfil, exigirUsuario } from '@/datos/sesion';
-import { prepararComunidad, validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
+import { esFormaDeEntrar, prepararComunidad, validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
 import { muroAbierto, prepararPublicacion, validarPublicacion, type DatosPublicacion, type ErroresPublicacion } from '@/dominio/publicaciones';
 
@@ -23,6 +23,7 @@ export async function crearComunidadAccion(_previo: EstadoCrear, formulario: For
     area: String(formulario.get('area') ?? ''),
     descripcion: String(formulario.get('descripcion') ?? ''),
     color: String(formulario.get('color') ?? ''),
+    formaDeEntrar: String(formulario.get('formaDeEntrar') ?? 'abierta'),
   };
   const listos = prepararComunidad(datos);
   const errores = validarComunidad(listos);
@@ -76,4 +77,21 @@ export async function publicarAccion(_previo: EstadoPublicar, formulario: FormDa
   }
   refresh();
   return { errores: {} };
+}
+
+export type EstadoForma = { error?: string; guardado?: boolean };
+
+/** Quien creó la comunidad cambia cómo se entra. La base vuelve a revisar quién lo pide. */
+export async function cambiarFormaAccion(_previo: EstadoForma, formulario: FormData): Promise<EstadoForma> {
+  await exigirPerfil();
+  const id = String(formulario.get('comunidadId') ?? '');
+  const forma = String(formulario.get('formaDeEntrar') ?? '');
+  if (!esIdValido(id) || !esFormaDeEntrar(forma)) return { error: 'Elegí cómo se entra.' };
+  try {
+    await cambiarFormaDeEntrar(id, forma);
+  } catch {
+    return { error: 'Solo quien creó la comunidad cambia cómo se entra.' };
+  }
+  refresh();
+  return { guardado: true };
 }

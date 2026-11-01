@@ -41,7 +41,7 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 |---|---|---|
 | `perfiles` | nombre, rol, intereses (1 a 5), 18+ | con sesión |
 | `admins` | quién administra DORA (hoy, Adrián) | se consulta con `es_admin()` |
-| `comunidades` · `miembros` · `gestores` | comunidad, tema, quién está, quién la gestiona; nace con 5 (`nace()`) | con sesión |
+| `comunidades` · `miembros` · `gestores` | comunidad, tema, quién está, quién la gestiona; nace con 5 (`nace()`); `forma_de_entrar`: abierta · primer_encuentro · invitacion (la elige quien la crea) | con sesión |
 | `verificaciones` | pedidos para gestionar una institución | quien pidió y admins |
 | `eventos` | unas ganas: qué, cuándo, dónde (`lugar_id`), mínimo, `revision` (`no_requiere`, `pendiente`, `aprobada`, `rechazada`) | con sesión; en revisión o rechazadas, solo quien organiza y admins |
 | `eventos_enlaces` | enlace de lo virtual | solo quien va (`puede_ver_enlace`) |
@@ -57,10 +57,9 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 | `dora_ci.migraciones` | qué archivo de migración ya corrió la fusión automática y cuándo (`docs/FUSION.md`) | nadie de la app (esquema aparte, sin permisos para anon ni authenticated) |
 
 Vistas: `comunidades_resumen` y `eventos_resumen` (cuentan miembros e inscritos con los permisos de quien pregunta).
-Funciones clave: `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `validar_inscripcion` (frena inscripciones fuera de tiempo o en revisión), `revisar_evento` (pone en revisión el primer presencial de cada organizador), `aprobar_evento` (aprueba también su lugar nuevo) / `rechazar_evento` / `rechazar_lugar` (rechaza el lugar nuevo y todas las ganas que lo esperaban), `proponer_lugar` (la única puerta para que un lugar del mapa entre en revisión: solo tipos públicos, sin duplicados, tope de 5 por persona), `apuntar_organizador_al_aprobar` (al aprobarse, quien organiza queda apuntado), `unir_creador`, `esta_inscrito` y `en_ventana_de_llegada` (para "Ya llegué"), `avisar_por_inscripcion` y `avisar_por_revision` (crean los avisos).
+Funciones clave: `puede_unirse_directo` ("Unirme" solo en comunidades abiertas o que todavía no nacen), `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `validar_inscripcion` (frena inscripciones fuera de tiempo o en revisión), `revisar_evento` (pone en revisión el primer presencial de cada organizador), `aprobar_evento` (aprueba también su lugar nuevo) / `rechazar_evento` / `rechazar_lugar` (rechaza el lugar nuevo y todas las ganas que lo esperaban), `proponer_lugar` (la única puerta para que un lugar del mapa entre en revisión: solo tipos públicos, sin duplicados, tope de 5 por persona), `apuntar_organizador_al_aprobar` (al aprobarse, quien organiza queda apuntado), `unir_creador`, `esta_inscrito` y `en_ventana_de_llegada` (para "Ya llegué"), `avisar_por_inscripcion` y `avisar_por_revision` (crean los avisos).
 
 **Formas nuevas que vienen** (se documentan aquí al entrar):
-- `comunidades.forma_de_entrar` (`abierta` por defecto, `primer_encuentro`, `invitacion`): la elige quien crea la comunidad y se puede cambiar después. Fuera de `abierta`, la base no deja entrar con "Unirme": se entra por la bienvenida (`bienvenidas`, s3-6) o por el enlace de un miembro (s4-1). Ítems m01 y m02.
 - `resultados_eventos` (vista, solo admins y quien organiza): si unas ganas se armaron, cuántos dijeron "Yo también" y cuántos llegaron. Es la base de los "cálculos detrás" (a20261031calculos). Ítem c03.
 
 ## Las 3 reglas de fuego, en el código

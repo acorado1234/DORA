@@ -11,11 +11,12 @@
  *   8. A la hora de unas ganas, alguien toca "Ya llegué" y las demás ven quién ya está.
  *   9. Ya terminadas, quienes llegaron dicen "¿Repetimos?" y quien organiza ve cuántos.
  *  10. Con 3 "Repetimos", quien organiza las arma otra vez con un toque (formulario ya lleno).
+ *  11. Una comunidad "Al primer encuentro": ya nacida, quien no es parte ve el camino, no "Unirme".
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, PERSONAS, sesionDe, type Persona } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 test.describe.configure({ mode: 'serial' });
@@ -533,4 +534,48 @@ test('10 · con 3 "Repetimos", quien organiza las arma otra vez con un toque', a
   await expect(dos.getByText(/Faltan \d personas|Falta 1 persona/)).toBeVisible();
   await capturar(dos, 'repetidas');
   await dos.context().close();
+});
+
+test('11 · una comunidad "Al primer encuentro": ya nacida, quien no es parte ve el camino', async ({ browser }) => {
+  const [DOS, TRES, CUATRO, CINCO] = PERSONAS.slice(1);
+  const base = baseLocal();
+
+  const uno = await abrirComo(browser, UNO);
+  await uno.goto('/comunidades/nueva');
+  await uno.getByLabel('Nombre', { exact: true }).fill('Lectura de prueba');
+  await uno.getByLabel('¿De qué se trata?').selectOption({ index: 1 });
+  await uno.getByText('Al primer encuentro', { exact: true }).click();
+  await capturar(uno, 'crear-al-primer-encuentro');
+  await sinDesborde(uno);
+  await uno.getByRole('button', { name: 'Crear comunidad' }).click();
+  await expect(uno).toHaveURL(/\/comunidades\/lectura-de-prueba/);
+  const slug = new URL(uno.url()).pathname.split('/').pop()!;
+
+  // Nace con Uno, Dos, Tres, Cuatro y una sexta persona de prueba (directo en la base local).
+  const { data: com } = await base.from('comunidades').select('id').eq('slug', slug).single();
+  const { data: seis, error } = await base.auth.admin.createUser({ email: 'prueba6@dora.test', password: CONTRASENA, email_confirm: true });
+  expect(error).toBeNull();
+  expect((await base.from('perfiles').insert({ id: seis.user!.id, nombre: 'Prueba Seis', rol: 'Profesional', intereses: ['lectura'], confirmo_mayoria_en: new Date().toISOString() })).error).toBeNull();
+  const ids = await base.from('perfiles').select('id, nombre').in('nombre', [DOS.nombre, TRES.nombre, CUATRO.nombre, 'Prueba Seis']);
+  for (const p of ids.data!) expect((await base.from('miembros').insert({ comunidad_id: com!.id, perfil_id: p.id })).error).toBeNull();
+
+  // Cinco no es parte: no hay "Unirme", hay camino.
+  const cinco = await abrirComo(browser, CINCO);
+  await cinco.goto(`/comunidades/${slug}`);
+  await cinco.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 3_000 }).catch(() => {});
+  await expect(cinco.getByText('Vení a unas ganas para entrar: ahí te reciben.')).toBeVisible();
+  await expect(cinco.getByRole('button', { name: 'Unirme' })).toHaveCount(0);
+  await capturar(cinco, 'camino-para-entrar');
+  await sinDesborde(cinco);
+
+  // Quien la creó la vuelve abierta: aparece "Unirme".
+  await uno.reload();
+  await uno.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 3_000 }).catch(() => {});
+  await uno.getByLabel('Cómo se entra').selectOption('abierta');
+  await uno.getByRole('button', { name: 'Guardar' }).click();
+  await expect(uno.getByText('Listo.')).toBeVisible();
+  await uno.context().close();
+  await cinco.reload();
+  await expect(cinco.getByRole('button', { name: 'Unirme' })).toBeVisible();
+  await cinco.context().close();
 });

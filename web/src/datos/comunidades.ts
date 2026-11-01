@@ -20,21 +20,25 @@ export type Comunidad = {
   nacio: boolean;
   creadaPor: string | null;
   creada: string;
+  /** abierta · primer_encuentro · invitacion (decisión del 31 oct). */
+  formaDeEntrar: string;
 };
 
 export type Miembro = { perfilId: string; nombre: string; unido: string };
 
-const CAMPOS = 'id, slug, nombre, tipo, area, descripcion, color, verificada, miembros, nacio, creada_por, creada';
+const CAMPOS = 'id, slug, nombre, tipo, area, descripcion, color, verificada, miembros, nacio, creada_por, creada, forma_de_entrar';
 
 type FilaComunidad = {
   id: string; slug: string; nombre: string; tipo: TipoComunidad; area: string | null; descripcion: string | null;
   color: string | null; verificada: boolean; miembros: number; nacio: boolean; creada_por: string | null; creada: string;
+  forma_de_entrar: string;
 };
 
 function aComunidad(f: FilaComunidad): Comunidad {
   return {
     id: f.id, slug: f.slug, nombre: f.nombre, tipo: f.tipo, area: f.area, descripcion: f.descripcion,
     color: f.color, verificada: f.verificada, miembros: f.miembros, nacio: f.nacio, creadaPor: f.creada_por, creada: f.creada,
+    formaDeEntrar: f.forma_de_entrar,
   };
 }
 
@@ -115,6 +119,7 @@ export async function crearComunidad(datos: DatosComunidad): Promise<string> {
       area: datos.area,
       descripcion: datos.descripcion.trim() || null,
       color: datos.color,
+      forma_de_entrar: datos.formaDeEntrar,
     });
     if (!error) return slug;
     if (error.code !== CLAVE_REPETIDA) fallo('crear la comunidad', error);
@@ -141,4 +146,12 @@ export async function comunidadesPorIds(ids: string[]): Promise<Comunidad[]> {
   const { data, error } = await supabase.from('comunidades_resumen').select(CAMPOS).in('id', ids);
   if (error) fallo('leer las comunidades', error);
   return (data as FilaComunidad[]).map(aComunidad);
+}
+
+/** Quien creó la comunidad (o sus gestores) cambia cómo se entra. La base lo revisa. */
+export async function cambiarFormaDeEntrar(comunidadId: string, forma: string): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('comunidades').update({ forma_de_entrar: forma }).eq('id', comunidadId).select('id');
+  if (error) fallo('cambiar cómo se entra', error);
+  if ((data as unknown[]).length === 0) throw new Error('Solo quien creó la comunidad cambia cómo se entra.');
 }

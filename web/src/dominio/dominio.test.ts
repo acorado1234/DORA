@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { numeroDeCampana, textoDeAviso } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
-import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, slugConCola, validarComunidad } from './comunidades';
+import {
+  crearSlug, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, puedeUnirseDirecto, slugConCola,
+  textoFormaDeEntrar, validarComunidad,
+} from './comunidades';
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
   estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, type GanasParaCerca,
@@ -46,13 +49,13 @@ describe('comunidades', () => {
 });
 
 describe('crear comunidades', () => {
-  const valida = { nombre: 'Matemáticos de Xela', area: 'matematica', descripcion: 'Retos cada sábado.', color: '#36C7AE' };
+  const valida = { nombre: 'Matemáticos de Xela', area: 'matematica', descripcion: 'Retos cada sábado.', color: '#36C7AE', formaDeEntrar: 'abierta' };
   it('acepta una comunidad completa', () => {
     expect(validarComunidad(valida)).toEqual({});
   });
-  it('rechaza nombre corto, área, color o descripción larga', () => {
-    const e = validarComunidad({ nombre: 'ab', area: 'magia', descripcion: 'x'.repeat(601), color: '#000000' });
-    expect(Object.keys(e).sort()).toEqual(['area', 'color', 'descripcion', 'nombre']);
+  it('rechaza nombre corto, área, color, descripción larga o una forma de entrar inventada', () => {
+    const e = validarComunidad({ nombre: 'ab', area: 'magia', descripcion: 'x'.repeat(601), color: '#000000', formaDeEntrar: 'secreta' });
+    expect(Object.keys(e).sort()).toEqual(['area', 'color', 'descripcion', 'formaDeEntrar', 'nombre']);
   });
   it('arma direcciones limpias', () => {
     expect(crearSlug('Matemáticos de Xela!')).toBe('matematicos-de-xela');
@@ -251,7 +254,7 @@ describe('aquí nadie ve tu número', () => {
     expect(ocultarNumeros('mirá youtube.com/watch?v=a23456789b y llamá 22334455')).toBe('mirá youtube.com/watch?v=a23456789b y llamá [número oculto]');
     expect(prepararPublicacion({ texto: '  Info al 5555-1234 ', enlace: '' })).toEqual({ texto: 'Info al [número oculto]', enlace: '' });
     expect(validarPublicacion(prepararPublicacion({ texto: 'Info al 5555-1234', enlace: '' }))).toEqual({});
-    const comunidad = prepararComunidad({ nombre: 'Catálogo Avon', area: 'arte', descripcion: 'Pedidos al 4123-4567', color: COLORES_COMUNIDAD[0] });
+    const comunidad = prepararComunidad({ nombre: 'Catálogo Avon', area: 'arte', descripcion: 'Pedidos al 4123-4567', color: COLORES_COMUNIDAD[0], formaDeEntrar: 'abierta' });
     expect(comunidad.descripcion).toBe('Pedidos al [número oculto]');
     expect(validarComunidad(comunidad)).toEqual({});
   });
@@ -646,5 +649,25 @@ describe('repetir con un toque', () => {
 
   it('si esa semana ya no da tiempo para decidir, propone la siguiente', () => {
     expect(copiarGanasParaRepetir(ganas, new Date('2026-11-13T12:00:00-06:00')).fecha).toBe('2026-11-21');
+  });
+});
+
+describe('cómo se entra a una comunidad', () => {
+  const c = (formaDeEntrar: string, miembros: number) => ({ tipo: 'abierta' as const, miembros, formaDeEntrar });
+
+  it('abierta: siempre con Unirme', () => {
+    expect(puedeUnirseDirecto(c('abierta', 12))).toBe(true);
+  });
+  it('las demás: Unirme solo mientras no nace (fundadores)', () => {
+    expect(puedeUnirseDirecto(c('primer_encuentro', 4))).toBe(true);
+    expect(puedeUnirseDirecto(c('primer_encuentro', 5))).toBe(false);
+    expect(puedeUnirseDirecto(c('invitacion', 9))).toBe(false);
+  });
+  it('sin Unirme, siempre se dice el camino', () => {
+    expect(textoFormaDeEntrar('primer_encuentro')).toMatch(/Vení a unas ganas/);
+    expect(textoFormaDeEntrar('invitacion')).toMatch(/enlace de alguien que ya está/);
+    expect(textoFormaDeEntrar('abierta')).toBeNull();
+    expect(esFormaDeEntrar('invitacion')).toBe(true);
+    expect(esFormaDeEntrar('secreta')).toBe(false);
   });
 });

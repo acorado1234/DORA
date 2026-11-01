@@ -1,9 +1,12 @@
 'use client';
 /**
- * BOTONES DE COMUNIDAD: unirme / salir (con estado "cargando") e invitar por WhatsApp.
+ * BOTONES DE COMUNIDAD: unirme / salir (con estado "cargando"), invitar por WhatsApp
+ * y, para quien la creó, cambiar cómo se entra.
  */
+import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { salirAccion, unirmeAccion } from '@/app/(con-sesion)/comunidades/acciones';
+import { cambiarFormaAccion, salirAccion, unirmeAccion, type EstadoForma } from '@/app/(con-sesion)/comunidades/acciones';
+import { FORMAS_DE_ENTRAR } from '@/dominio/comunidades';
 import ui from '@/componentes/ui/ui.module.css';
 
 function BotonEnvio({ texto, cargando, suave }: { texto: string; cargando: string; suave?: boolean }) {
@@ -32,5 +35,28 @@ export function BotonInvitar({ nombre, url, faltan }: { nombre: string; url: str
     <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener noreferrer">
       Invitar por WhatsApp
     </a>
+  );
+}
+
+const SIN_CAMBIO: EstadoForma = {};
+
+/** Quien creó la comunidad cambia cómo se entra (Abierta · Al primer encuentro · Con invitación). */
+export function CambiarFormaDeEntrar({ comunidadId, actual }: { comunidadId: string; actual: string }) {
+  const [{ error, guardado }, accion, guardando] = useActionState(cambiarFormaAccion, SIN_CAMBIO);
+  return (
+    <form action={accion} className={ui.campo}>
+      <input type="hidden" name="comunidadId" value={comunidadId} />
+      <label className={ui.etiqueta} htmlFor="formaDeEntrar">Cómo se entra</label>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 8 }}>
+        <select className={ui.entrada} id="formaDeEntrar" name="formaDeEntrar" defaultValue={actual}>
+          {FORMAS_DE_ENTRAR.map((f) => <option key={f.id} value={f.id}>{f.nombre}</option>)}
+        </select>
+        <button type="submit" className={`${ui.boton} ${ui.suave}`} disabled={guardando} style={{ padding: '0 16px' }}>
+          {guardando ? 'Guardando…' : 'Guardar'}
+        </button>
+      </div>
+      {guardado && !error && <p className={ui.nota} role="status">Listo.</p>}
+      {error && <p className={ui.error} role="alert">{error}</p>}
+    </form>
   );
 }

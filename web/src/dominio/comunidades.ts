@@ -34,7 +34,7 @@ export const NOMBRE_COMUNIDAD_MIN = 3;
 export const NOMBRE_COMUNIDAD_MAX = 80;
 export const DESCRIPCION_MAX = 600;
 
-export type DatosComunidad = { nombre: string; area: string; descripcion: string; color: string };
+export type DatosComunidad = { nombre: string; area: string; descripcion: string; color: string; formaDeEntrar: string };
 export type ErroresComunidad = Partial<Record<keyof DatosComunidad, string>>;
 
 /** Lo que de verdad se guarda: nombre y descripción con los números ocultos. */
@@ -56,6 +56,7 @@ export function validarComunidad(d: DatosComunidad): ErroresComunidad {
   if (d.descripcion.trim().length > DESCRIPCION_MAX) errores.descripcion = `Máximo ${DESCRIPCION_MAX} letras.`;
   else agregarAviso(errores, 'descripcion', avisoEnTexto(d.descripcion));
   if (!(COLORES_COMUNIDAD as readonly string[]).includes(d.color)) errores.color = 'Elegí un color.';
+  if (!esFormaDeEntrar(d.formaDeEntrar)) errores.formaDeEntrar = 'Elegí cómo se entra.';
   return errores;
 }
 
@@ -84,4 +85,30 @@ export function inicialesComunidad(nombre: string): string {
   const partes = limpio.split(/\s+/).filter((p) => p.length > 2 || /^[A-ZÁÉÍÓÚÑ0-9]/.test(p));
   const letras = (partes.length > 1 ? [partes[0], partes[partes.length - 1]] : partes).map((p) => p[0] ?? '');
   return letras.join('').toUpperCase() || '?';
+}
+
+/* ===== Cómo se entra (decisión de Adrián del 31 oct: lo elige quien crea la comunidad) ===== */
+
+export const FORMAS_DE_ENTRAR = [
+  { id: 'abierta', nombre: 'Abierta', detalle: 'Cualquiera entra.' },
+  { id: 'primer_encuentro', nombre: 'Al primer encuentro', detalle: 'Sos parte cuando vas a unas ganas y te reciben.' },
+  { id: 'invitacion', nombre: 'Con invitación', detalle: 'Solo con el enlace de alguien que ya está.' },
+] as const;
+
+export type FormaDeEntrar = (typeof FORMAS_DE_ENTRAR)[number]['id'];
+
+export function esFormaDeEntrar(valor: string): valor is FormaDeEntrar {
+  return FORMAS_DE_ENTRAR.some((f) => f.id === valor);
+}
+
+/** ¿Se entra con "Unirme"? En abiertas siempre; en las demás, solo mientras no nace (fundadores). Igual que la base. */
+export function puedeUnirseDirecto(c: { tipo: TipoComunidad; miembros: number; formaDeEntrar: string }): boolean {
+  return c.formaDeEntrar === 'abierta' || !nacio(c);
+}
+
+/** El camino para entrar cuando no hay "Unirme": nunca un "no" pelado. */
+export function textoFormaDeEntrar(forma: string): string | null {
+  if (forma === 'primer_encuentro') return 'Vení a unas ganas para entrar: ahí te reciben.';
+  if (forma === 'invitacion') return 'Entrás con el enlace de alguien que ya está.';
+  return null;
 }
