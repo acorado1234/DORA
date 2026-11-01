@@ -15,7 +15,7 @@ import { direccionPublica } from '@/datos/direccion';
 import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
 import { Repetimos } from '@/componentes/eventos/Repetimos';
 import {
-  asistentesDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miVotoRepetir, obtenerEvento, puntoDeEncuentro, type Evento,
+  asistentesDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miVotoRepetir, obtenerEvento, primerasVeces, puntoDeEncuentro, type Evento,
 } from '@/datos/eventos';
 import { obtenerLugar, type Lugar } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
@@ -24,7 +24,9 @@ import { dominioDe } from '@/dominio/enlaces';
 import {
   aceptaInscripciones, debeProponerRepetir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoTraeAAlguien,
 } from '@/dominio/eventos';
-import { estaEnVentanaDeLlegada, textoYaEstanAqui } from '@/dominio/llegadas';
+import {
+  estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, textoPrimeraVez, textoTeRecibe, textoYaEstanAqui,
+} from '@/dominio/llegadas';
 import { iniciales } from '@/dominio/perfiles';
 import com from '@/componentes/comunidades/comunidades.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
@@ -70,6 +72,14 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const llegadas = horaDeLlegar ? await llegadasDe(evento.id) : [];
   const yaLlegue = llegadas.some((l) => l.perfilId === perfil.id);
   const faltanPocas = publicado ? tarjetaFaltanPocas(evento, voy) : null;
+  // "Te recibe Luis": cerca de la hora, en ganas en persona.
+  const cercaDeLaHora = publicado && evento.modalidad === 'presencial' && !evento.cancelado && (voy || organizo)
+    && estaCercaDeLaHora(evento.iniciaEn, evento.duracionMin);
+  const organizador = asistentes.find((a) => a.perfilId === evento.organizadorId);
+  const nuevos = cercaDeLaHora && evento.comunidadId
+    ? await primerasVeces(evento.comunidadId, evento.iniciaEn, asistentes.map((a) => a.perfilId).filter((id) => id !== evento.organizadorId))
+    : new Set<string>();
+  const primeraVezDe = asistentes.filter((a) => nuevos.has(a.perfilId));
   const yaTermino = publicado && evento.modalidad === 'presencial' && new Date() >= terminaEn(evento);
   const [llegueYo, quierenRepetir] = yaTermino
     ? await Promise.all([voy ? llegue(evento.id, perfil.id) : Promise.resolve(false), organizo ? contarRepetimos(evento.id) : Promise.resolve(null)])
@@ -139,6 +149,22 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
 
         {noSeArmo && (
           <p className={estilos.aviso}>No llegaron a {evento.minimo} esta vez. Se pueden tirar otra vez desde la comunidad, con más tiempo para sumar gente.</p>
+        )}
+
+        {cercaDeLaHora && !organizo && organizador && (
+          <div className={estilos.teRecibe}>
+            <p><b>{textoTeRecibe(organizador.nombre)}</b></p>
+            {nuevos.has(perfil.id) && <p className={ui.nota}>{textoPrimeraVez(organizador.nombre)}</p>}
+          </div>
+        )}
+        {cercaDeLaHora && organizo && primeraVezDe.length > 0 && (
+          <div className={estilos.teRecibe}>
+            <p><b>Primera vez</b></p>
+            <ul className={estilos.primeraVez} aria-label="Primera vez">
+              {primeraVezDe.map((a) => <li key={a.perfilId}>{nombreConInicial(a.nombre)}</li>)}
+            </ul>
+            <p className={ui.nota}>Vienen por primera vez a esta comunidad. Un saludo al llegar hace la diferencia.</p>
+          </div>
         )}
 
         {horaDeLlegar && (

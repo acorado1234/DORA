@@ -452,6 +452,9 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   const pagina = await abrirConUbicacion(browser, TRES, null);
   await pagina.goto(`/eventos/${ganas!.id}`);
   await expect(pagina.getByText('Ya está aquí: Prueba D. ✓')).toBeVisible();
+  // Tres viene por primera vez a esta comunidad: sabe quién lo recibe.
+  await expect(pagina.getByText('Te recibe Prueba D.')).toBeVisible();
+  await expect(pagina.getByText('Es tu primera vez: Prueba sabe que venís.')).toBeVisible();
   await capturar(pagina, 'ya-estan-aqui');
   await sinDesborde(pagina);
   await pagina.getByRole('button', { name: 'Ya llegué' }).click();
@@ -461,6 +464,10 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   const otraVez = await abrirComo(browser, DOS);
   await otraVez.goto(`/eventos/${ganas!.id}`);
   await expect(otraVez.getByText('Ya está aquí: Prueba T.', { exact: true })).toBeVisible();
+  // Quien organiza ve quién viene por primera vez.
+  await expect(otraVez.getByRole('list', { name: 'Primera vez' }).getByText('Prueba T.')).toBeVisible();
+  await capturar(otraVez, 'primera-vez');
+  await sinDesborde(otraVez);
   await otraVez.context().close();
 });
 

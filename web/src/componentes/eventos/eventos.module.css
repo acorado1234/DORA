@@ -75,3 +75,7 @@
 .repetimos { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--radio); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); }
 .repetimosTitulo { margin: 0; font-family: var(--fuente-titulo); font-size: 15px; letter-spacing: 0.04em; }
 .quierenRepetir { margin: 0; font-weight: 700; color: var(--acento); }
+.teRecibe { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: var(--radio); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); }
+.teRecibe p { margin: 0; }
+.primeraVez { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.primeraVez li { padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; box-shadow: inset 0 0 0 1px var(--acento); }

@@ -21,7 +21,10 @@ import {
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
 import { dominioDe, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
-import { distanciaEnMetros, estaCercaDelLugar, estaEnVentanaDeLlegada, nombreConInicial, textoYaEstanAqui } from './llegadas';
+import {
+  distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, estaCercaDelLugar, estaEnVentanaDeLlegada, nombreConInicial, textoPrimeraVez, textoTeRecibe,
+  textoYaEstanAqui,
+} from './llegadas';
 import {
   enlaceEnMapa, esLugarDelMapaValido, esTipoPublico, leerLugarDelFormulario, leerLugarDelMapa, lugarDesdePhoton, lugaresDesdePhoton, nombreDeTipo, nombreDeTipoOsm,
   normalizarBusqueda, prepararLugar, validarLugar, type DatosLugar, type LugarDelMapa, type ResultadoPhoton,
@@ -669,5 +672,27 @@ describe('cómo se entra a una comunidad', () => {
     expect(textoFormaDeEntrar('abierta')).toBeNull();
     expect(esFormaDeEntrar('invitacion')).toBe(true);
     expect(esFormaDeEntrar('secreta')).toBe(false);
+  });
+});
+
+describe('"Te recibe Luis"', () => {
+  const inicia = new Date('2026-11-07T10:00:00-06:00');
+  const a = (texto: string) => new Date(`2026-11-07T${texto}:00-06:00`);
+
+  it('sale cerca de la hora: de 2 h antes a 1 h después de que termina', () => {
+    expect(estaCercaDeLaHora(inicia, 120, a('07:59'))).toBe(false);
+    expect(estaCercaDeLaHora(inicia, 120, a('08:00'))).toBe(true);
+    expect(estaCercaDeLaHora(inicia, 120, a('13:00'))).toBe(true);
+    expect(estaCercaDeLaHora(inicia, 120, a('13:01'))).toBe(false);
+  });
+
+  it('primera vez = ningún encuentro anterior en esa comunidad', () => {
+    expect(esPrimeraVez(0)).toBe(true);
+    expect(esPrimeraVez(1)).toBe(false);
+  });
+
+  it('dice quién recibe, con nombre e inicial, y avisa la primera vez', () => {
+    expect(textoTeRecibe('Luis Rivas')).toBe('Te recibe Luis R.');
+    expect(textoPrimeraVez('Luis Rivas')).toBe('Es tu primera vez: Luis sabe que venís.');
   });
 });
