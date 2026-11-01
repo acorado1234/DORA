@@ -10,7 +10,7 @@ import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiem
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
   estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, type GanasParaCerca,
-  MINIMO_EVENTO, tarjetaFaltanPocas, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
+  MINIMO_EVENTO, prepararPuntoEncuentro, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
@@ -18,7 +18,7 @@ import {
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
 import { dominioDe, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
-import { estaEnVentanaDeLlegada, nombreConInicial, textoYaEstanAqui } from './llegadas';
+import { distanciaEnMetros, estaCercaDelLugar, estaEnVentanaDeLlegada, nombreConInicial, textoYaEstanAqui } from './llegadas';
 import {
   enlaceEnMapa, esLugarDelMapaValido, esTipoPublico, leerLugarDelFormulario, leerLugarDelMapa, lugarDesdePhoton, lugaresDesdePhoton, nombreDeTipo, nombreDeTipoOsm,
   normalizarBusqueda, prepararLugar, validarLugar, type DatosLugar, type LugarDelMapa, type ResultadoPhoton,
@@ -267,7 +267,7 @@ describe('crear un evento', () => {
   const LUGAR = '11111111-1111-1111-1111-111111111111';
   const base: DatosEvento = {
     titulo: 'Práctica de guitarra', descripcion: '', modalidad: 'presencial', fecha: '2026-10-24', hora: '10:00',
-    duracionMin: '120', minimo: '5', maximo: '', lugarId: LUGAR, detalleLugar: '', enlace: '', proposito: '',
+    duracionMin: '120', minimo: '5', maximo: '', lugarId: LUGAR, puntoEncuentro: '', enlace: '', proposito: '',
   };
   const validar = (d: Partial<DatosEvento>, pideProposito = false) => validarEvento({ ...base, ...d }, { pideProposito, ahora });
 
@@ -298,8 +298,9 @@ describe('crear un evento', () => {
     expect(validar({ proposito: 'Practicar en grupo, para quienes están empezando' }, true)).toEqual({});
   });
   it('aquí nadie ve tu número, tampoco en un evento', () => {
-    const listo = prepararEvento({ ...base, titulo: 'Guitarra 5555-1234', descripcion: 'info al 5555-1234', detalleLugar: 'mesa del fondo' });
+    const listo = prepararEvento({ ...base, titulo: 'Guitarra 5555-1234', descripcion: 'info al 5555-1234', puntoEncuentro: 'mesa del fondo, 5555-1234' });
     expect(listo.titulo).toBe('Guitarra [número oculto]');
+    expect(listo.puntoEncuentro).toBe('mesa del fondo, [número oculto]');
     expect(listo.descripcion).toBe('info al [número oculto]');
     expect(validar(listo)).toEqual({});
     expect(validar({ descripcion: 'unite: t.me/guitarragt' }).descripcion).toMatch(/grupo de chat|el muro es solo de ustedes/);
@@ -544,8 +545,8 @@ describe('"Ya llegué"', () => {
     expect(nombreConInicial('Ana María Pérez')).toBe('Ana P.');
     expect(nombreConInicial('  luis   rivas ')).toBe('luis R.');
     expect(nombreConInicial('Cata')).toBe('Cata');
-    expect(textoYaEstanAqui(['Ana Pérez', 'Luis Rivas'])).toBe('Ya están aquí: Ana P., Luis R.');
-    expect(textoYaEstanAqui(['Ana Pérez'])).toBe('Ya está aquí: Ana P.');
+    expect(textoYaEstanAqui([{ nombre: 'Ana Pérez', verificada: true }, { nombre: 'Luis Rivas' }])).toBe('Ya están aquí: Ana P. ✓, Luis R.');
+    expect(textoYaEstanAqui([{ nombre: 'Ana Pérez' }])).toBe('Ya está aquí: Ana P.');
     expect(textoYaEstanAqui([])).toBeNull();
   });
 });
@@ -574,5 +575,35 @@ describe('cuando faltan pocas', () => {
     const texto = textoTraeAAlguien({ titulo: 'Ajedrez', iniciaEn: new Date('2026-11-07T10:00:00-06:00'), zona: 'Zona 10', faltan: 2, url: 'https://dora/eventos/1' });
     expect(texto).toBe('Faltan 2 para armar Ajedrez el sáb 7 nov · 10:00 en Zona 10. ¿Te sumás? https://dora/eventos/1');
     expect(textoTraeAAlguien({ titulo: 'Ajedrez', iniciaEn: new Date('2026-11-07T10:00:00-06:00'), zona: null, faltan: 1, url: 'u' })).toMatch(/^Falta 1 para armar Ajedrez el sáb 7 nov · 10:00\. /);
+  });
+});
+
+describe('punto de encuentro', () => {
+  it('es opcional; si se escribe, va de 3 a 120 letras', () => {
+    expect(validarPuntoEncuentro('')).toBeNull();
+    expect(validarPuntoEncuentro('   ')).toBeNull();
+    expect(validarPuntoEncuentro('ok')).toMatch(/3 letras/);
+    expect(validarPuntoEncuentro('a'.repeat(121))).toMatch(/120/);
+    expect(validarPuntoEncuentro('En la entrada, mesa con el tablero amarillo')).toBeNull();
+  });
+  it('se guarda sin espacios de más y sin números de teléfono', () => {
+    expect(prepararPuntoEncuentro('  En la   entrada  ')).toBe('En la entrada');
+    expect(prepararPuntoEncuentro('llamame al 5555-1234')).toBe('llamame al [número oculto]');
+  });
+});
+
+describe('"Ya llegué" verificado en el teléfono', () => {
+  const cafe = { lat: 14.6, lon: -90.51 };
+  /** Un punto a `metros` al norte del café (en un meridiano, la distancia es exacta). */
+  const alNorte = (metros: number) => cafe.lat + (metros / 6_371_000) * (180 / Math.PI);
+
+  it('mide distancias en metros', () => {
+    expect(distanciaEnMetros(cafe.lat, cafe.lon, cafe.lat, cafe.lon)).toBe(0);
+    expect(distanciaEnMetros(cafe.lat, cafe.lon, alNorte(1000), cafe.lon)).toBeCloseTo(1000, 3);
+  });
+
+  it('a 149 m sí cuenta como llegada; a 151 m, no', () => {
+    expect(estaCercaDelLugar(alNorte(149), cafe.lon, cafe.lat, cafe.lon)).toBe(true);
+    expect(estaCercaDelLugar(alNorte(151), cafe.lon, cafe.lat, cafe.lon)).toBe(false);
   });
 });

@@ -458,18 +458,51 @@ describe('"Ya llegué"', () => {
     await como('beto', 'insert into llegadas (evento_id) values ($1)', [ganas]);
     await expect(como('dani', 'insert into llegadas (evento_id) values ($1)', [ganas])).rejects.toThrow(/row-level security/);
     await expect(como('caro', 'insert into llegadas (evento_id, perfil_id) values ($1, $2)', [ganas, PERSONAS.beto])).rejects.toThrow(/permission denied/);
-    await expect(como('caro', 'insert into llegadas (evento_id, verificada) values ($1, true)', [ganas])).rejects.toThrow(/permission denied/);
+  });
+
+  it('el teléfono manda solo sí o no: nunca coordenadas', async () => {
+    await como('caro', 'insert into llegadas (evento_id, verificada) values ($1, true)', [ganas]);
+    expect(await como('caro', 'select verificada from llegadas where evento_id = $1 and perfil_id = $2', [ganas, PERSONAS.caro])).toEqual([{ verificada: true }]);
+    await expect(como('caro', 'update llegadas set verificada = false where evento_id = $1', [ganas])).rejects.toThrow(/permission denied/);
   });
 
   it('la lista la ven las personas apuntadas y el admin, nadie más', async () => {
-    expect(await como('caro', 'select perfil_id from llegadas where evento_id = $1', [ganas])).toEqual([{ perfil_id: PERSONAS.beto }]);
-    expect(await como('admin', 'select perfil_id from llegadas where evento_id = $1', [ganas])).toHaveLength(1);
+    expect(await como('caro', 'select perfil_id from llegadas where evento_id = $1 order by creada', [ganas])).toEqual([{ perfil_id: PERSONAS.beto }, { perfil_id: PERSONAS.caro }]);
+    expect(await como('admin', 'select perfil_id from llegadas where evento_id = $1', [ganas])).toHaveLength(2);
     expect(await como('dani', 'select perfil_id from llegadas where evento_id = $1', [ganas])).toHaveLength(0);
   });
 
   it('no guarda coordenadas de nadie', async () => {
     const columnas = await db.query<{ column_name: string }>(`select column_name from information_schema.columns where table_name = 'llegadas'`);
     expect(columnas.rows.map((c) => c.column_name).sort()).toEqual(['creada', 'evento_id', 'perfil_id', 'verificada']);
+  });
+});
+
+describe('punto de encuentro', () => {
+  let ganas: string;
+
+  it('quien organiza lo pone; nadie más lo escribe', async () => {
+    const [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id)
+      values ('Ajedrez con punto', 'presencial', $1, $2, 5, $3) returning id`, [enHoras(96), enHoras(47), lugar]);
+    await como('ana', `insert into puntos_encuentro (evento_id, texto) values ($1, 'Mesa del fondo, tablero amarillo')`, [ganas]);
+    await como('beto', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    await expect(como('beto', `update puntos_encuentro set texto = 'En mi casa' where evento_id = $1 returning texto`, [ganas])).resolves.toEqual([]);
+    await expect(como('caro', `insert into puntos_encuentro (evento_id, texto) values ($1, 'Otro lado')`, [ganas])).rejects.toThrow(/row-level security|duplicate key/);
+  });
+
+  it('lo ven quien organiza, quienes se sumaron y admins; nadie más', async () => {
+    const texto = [{ texto: 'Mesa del fondo, tablero amarillo' }];
+    expect(await como('ana', 'select texto from puntos_encuentro where evento_id = $1', [ganas])).toEqual(texto);
+    expect(await como('beto', 'select texto from puntos_encuentro where evento_id = $1', [ganas])).toEqual(texto);
+    expect(await como('admin', 'select texto from puntos_encuentro where evento_id = $1', [ganas])).toEqual(texto);
+    expect(await como('caro', 'select texto from puntos_encuentro where evento_id = $1', [ganas])).toEqual([]);
+  });
+
+  it('quien organiza lo cambia (sin tocar a qué ganas pertenece)', async () => {
+    await expect(como('ana', `update puntos_encuentro set evento_id = evento_id where evento_id = $1`, [ganas])).rejects.toThrow(/permission denied/);
+    await como('ana', `update puntos_encuentro set texto = 'En la entrada' where evento_id = $1`, [ganas]);
+    expect(await como('beto', 'select texto from puntos_encuentro where evento_id = $1', [ganas])).toEqual([{ texto: 'En la entrada' }]);
   });
 });
 

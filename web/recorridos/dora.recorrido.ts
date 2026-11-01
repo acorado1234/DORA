@@ -41,6 +41,15 @@ async function abrirComo(browser: Browser, persona: Persona): Promise<Page> {
   return contexto.newPage();
 }
 
+/** Igual, pero con el teléfono en un lugar (permiso de ubicación dado) o sin permiso (null). */
+async function abrirConUbicacion(browser: Browser, persona: Persona, ubicacion: { latitude: number; longitude: number } | null): Promise<Page> {
+  const contexto = await browser.newContext({
+    storageState: sesionDe(persona),
+    ...(ubicacion ? { geolocation: ubicacion, permissions: ['geolocation'] } : { permissions: [] }),
+  });
+  return contexto.newPage();
+}
+
 /** Vuelve admin a una persona (directo en la base local, como lo hace Adrián en Supabase). Devuelve cómo deshacerlo. */
 async function hacerAdmin(persona: Persona): Promise<() => Promise<void>> {
   const base = baseLocal();
@@ -159,6 +168,7 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
   await pagina.getByLabel('Lugar', { exact: true }).fill('Biblioteca');
   await pagina.getByRole('list', { name: 'En DORA' }).getByRole('button', { name: new RegExp(LUGAR_DE_PRUEBA) }).click();
   await expect(pagina.getByRole('button', { name: 'Cambiar' })).toBeVisible();
+  await pagina.getByLabel('Punto de encuentro (opcional)').fill('Mesa del fondo, tablero amarillo');
   await pagina.getByLabel('¿Por qué y para quién es?').fill('Jugar en grupo, para quienes están empezando.');
   await pagina.getByLabel('Día', { exact: true }).fill(diaEnTresDias());
   await pagina.getByLabel('Hora', { exact: true }).fill('10:00');
@@ -210,8 +220,12 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
   for (const persona of PERSONAS.filter((p) => p !== UNO)) {
     const p = await abrirComo(browser, persona);
     await p.goto(urlEncuentro);
+    // El punto de encuentro solo se ve después de sumarse.
+    await expect(p.getByText('Mesa del fondo, tablero amarillo')).toHaveCount(0);
+    await expect(p.getByText('El punto de encuentro se ve al sumarte.')).toBeVisible();
     await p.getByRole('button', { name: 'Yo también' }).click();
     await expect(p.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
+    await expect(p.getByText('Punto de encuentro: Mesa del fondo, tablero amarillo')).toBeVisible();
     if (persona === PERSONAS[2]) {
       // Van 3 de 5: a quien ya va le sale "Traé a alguien".
       await expect(p.getByText('Faltan 2 para armarla.')).toBeVisible();
@@ -422,7 +436,8 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   const cierra = new Date(inicia.getTime() - 24 * 3_600_000);
   expect((await base.from('eventos').update({ inicia_en: inicia.toISOString(), cierra_en: cierra.toISOString() }).eq('id', ganas!.id)).error).toBeNull();
 
-  const dos = await abrirComo(browser, DOS);
+  // Dos está en el café (a ~15 m del lugar de prueba): su llegada queda verificada por el teléfono.
+  const dos = await abrirConUbicacion(browser, DOS, { latitude: 14.6201, longitude: -90.5101 });
   await dos.goto(`/eventos/${ganas!.id}`);
   await dos.getByRole('button', { name: 'Ya llegué' }).click();
   await expect(dos.getByText('Ya llegaste')).toBeVisible();
@@ -430,11 +445,18 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   await sinDesborde(dos);
   await dos.context().close();
 
-  const pagina = await abrirComo(browser, TRES);
+  // Tres no da permiso de ubicación: ve a Dos con ✓, y su propia llegada cuenta igual, sin ✓.
+  const pagina = await abrirConUbicacion(browser, TRES, null);
   await pagina.goto(`/eventos/${ganas!.id}`);
-  await expect(pagina.getByText('Ya está aquí: Prueba D.')).toBeVisible();
-  await expect(pagina.getByRole('button', { name: 'Ya llegué' })).toBeVisible();
+  await expect(pagina.getByText('Ya está aquí: Prueba D. ✓')).toBeVisible();
   await capturar(pagina, 'ya-estan-aqui');
   await sinDesborde(pagina);
+  await pagina.getByRole('button', { name: 'Ya llegué' }).click();
+  await expect(pagina.getByText('Ya llegaste')).toBeVisible();
   await pagina.context().close();
+
+  const otraVez = await abrirComo(browser, DOS);
+  await otraVez.goto(`/eventos/${ganas!.id}`);
+  await expect(otraVez.getByText('Ya está aquí: Prueba T.', { exact: true })).toBeVisible();
+  await otraVez.context().close();
 });

@@ -11,19 +11,21 @@ import { crearClienteServidor } from './supabase/servidor';
 export type Lugar = {
   id: string; nombre: string; tipo: string; direccion: string; zona: string | null; seConsume: boolean;
   osmId: string | null; tipoOsm: string | null; estado: EstadoLugar;
+  /** Coordenadas del LUGAR (nunca de personas): para verificar "Ya llegué" en el teléfono. */
+  latitud: number | null; longitud: number | null;
 };
 export type LugarConEstado = Lugar & { activo: boolean };
 
-const CAMPOS_LUGAR = 'id, nombre, tipo, direccion, zona, se_consume, activo, estado, osm_id, tipo_osm';
+const CAMPOS_LUGAR = 'id, nombre, tipo, direccion, zona, se_consume, activo, estado, osm_id, tipo_osm, latitud, longitud';
 type FilaLugar = {
   id: string; nombre: string; tipo: string; direccion: string; zona: string | null; se_consume: boolean; activo: boolean;
-  estado: string; osm_id: string | null; tipo_osm: string | null;
+  estado: string; osm_id: string | null; tipo_osm: string | null; latitud: number | null; longitud: number | null;
 };
 
 function aLugar(l: FilaLugar): LugarConEstado {
   return {
     id: l.id, nombre: l.nombre, tipo: l.tipo, direccion: l.direccion, zona: l.zona, seConsume: l.se_consume, activo: l.activo,
-    osmId: l.osm_id, tipoOsm: l.tipo_osm, estado: l.estado as EstadoLugar,
+    osmId: l.osm_id, tipoOsm: l.tipo_osm, estado: l.estado as EstadoLugar, latitud: l.latitud, longitud: l.longitud,
   };
 }
 

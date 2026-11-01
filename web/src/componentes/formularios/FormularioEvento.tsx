@@ -11,7 +11,7 @@ import { BuscadorLugar } from '@/componentes/lugares/BuscadorLugar';
 import { crearEventoAccion, type EstadoCrearEvento } from '@/app/(con-sesion)/eventos/acciones';
 import type { Lugar } from '@/datos/lugares';
 import {
-  DESCRIPCION_EVENTO_MAX, DURACIONES, HORAS_DECISION_PRESENCIAL, HORAS_DECISION_VIRTUAL, MINIMO_EVENTO, PROPOSITO_MAX, TITULO_EVENTO_MAX,
+  DESCRIPCION_EVENTO_MAX, DURACIONES, PUNTO_ENCUENTRO_MAX, HORAS_DECISION_PRESENCIAL, HORAS_DECISION_VIRTUAL, MINIMO_EVENTO, PROPOSITO_MAX, TITULO_EVENTO_MAX,
 } from '@/dominio/eventos';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
@@ -69,10 +69,11 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito }: {
             <Fallo texto={errores.lugarId} />
           </div>
           <div className={ui.campo}>
-            <label className={ui.etiqueta} htmlFor="detalleLugar">Dentro del lugar (opcional)</label>
-            <input className={ui.entrada} id="detalleLugar" name="detalleLugar" maxLength={200} placeholder="Ej. Mesas del fondo, segundo nivel"
-              defaultValue={datos?.detalleLugar} />
-            <Fallo texto={errores.detalleLugar} />
+            <label className={ui.etiqueta} htmlFor="puntoEncuentro">Punto de encuentro (opcional)</label>
+            <input className={ui.entrada} id="puntoEncuentro" name="puntoEncuentro" maxLength={PUNTO_ENCUENTRO_MAX}
+              placeholder="Ej. En la entrada, mesa con el tablero amarillo" defaultValue={datos?.puntoEncuentro} aria-invalid={!!errores.puntoEncuentro} />
+            <p className={ui.nota}>Solo lo ven quienes se suman.</p>
+            <Fallo texto={errores.puntoEncuentro} />
           </div>
           {pideProposito && (
             <div className={ui.campo}>

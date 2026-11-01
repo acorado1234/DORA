@@ -7,13 +7,13 @@
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { obtenerComunidad } from '@/datos/comunidades';
-import { cancelarInscripcion, crearEvento, inscribirme, marcarLlegada, tienePresencialAprobado } from '@/datos/eventos';
+import { cancelarInscripcion, crearEvento, guardarPuntoDeEncuentro, inscribirme, marcarLlegada, tienePresencialAprobado } from '@/datos/eventos';
 import { proponerLugar } from '@/datos/lugares';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { nacio } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
-import { prepararEvento, validarEvento, type DatosEvento, type ErroresEvento } from '@/dominio/eventos';
+import { prepararEvento, prepararPuntoEncuentro, validarEvento, validarPuntoEncuentro, type DatosEvento, type ErroresEvento } from '@/dominio/eventos';
 import { leerLugarDelMapa, type LugarDelMapa } from '@/dominio/lugares';
 
 export type EstadoCrearEvento = { errores: ErroresEvento; datos?: DatosEvento; lugarDelMapa?: LugarDelMapa; general?: string };
@@ -25,7 +25,7 @@ export async function buscarLugaresAccion(texto: string): Promise<BusquedaEnMapa
 }
 
 const CAMPOS: (keyof DatosEvento)[] = [
-  'titulo', 'descripcion', 'modalidad', 'fecha', 'hora', 'duracionMin', 'minimo', 'maximo', 'lugarId', 'detalleLugar', 'enlace', 'proposito',
+  'titulo', 'descripcion', 'modalidad', 'fecha', 'hora', 'duracionMin', 'minimo', 'maximo', 'lugarId', 'puntoEncuentro', 'enlace', 'proposito',
 ];
 
 function leerEvento(formulario: FormData): DatosEvento {
@@ -89,8 +89,25 @@ export type EstadoLlegada = { error?: string };
 
 export async function yaLlegueAccion(_previo: EstadoLlegada, formulario: FormData): Promise<EstadoLlegada> {
   await exigirPerfil();
-  const error = await marcarLlegada(idDelFormulario(formulario));
+  const error = await marcarLlegada(idDelFormulario(formulario), formulario.get('verificada') === 'si');
   if (error) return { error };
   refresh();
   return {};
+}
+
+export type EstadoPunto = { error?: string; guardado?: boolean };
+
+/** Quien organiza pone o cambia el punto de encuentro. La base revisa que sea quien organiza. */
+export async function guardarPuntoAccion(_previo: EstadoPunto, formulario: FormData): Promise<EstadoPunto> {
+  await exigirPerfil();
+  const texto = String(formulario.get('puntoEncuentro') ?? '');
+  const error = validarPuntoEncuentro(texto);
+  if (error) return { error };
+  try {
+    await guardarPuntoDeEncuentro(idDelFormulario(formulario), prepararPuntoEncuentro(texto));
+  } catch {
+    return { error: 'No se pudo guardar. Probá otra vez.' };
+  }
+  refresh();
+  return { guardado: true };
 }
