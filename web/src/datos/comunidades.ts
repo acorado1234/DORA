@@ -107,6 +107,11 @@ export async function miembrosDe(comunidadId: string, limite = 24): Promise<Miem
 
 const CLAVE_REPETIDA = '23505';
 
+/** Lo que se ve de una comunidad (nombre, de qué se trata, descripción, color), como lo guarda la base. */
+function loQueSeVe(datos: DatosComunidad) {
+  return { nombre: datos.nombre.replace(/\s+/g, ' ').trim(), area: datos.area, descripcion: datos.descripcion.trim() || null, color: datos.color };
+}
+
 /** Crea una comunidad abierta y devuelve su slug. Quien la crea queda como miembro (lo hace la base). */
 export async function crearComunidad(datos: DatosComunidad): Promise<string> {
   const supabase = await crearClienteServidor();
@@ -115,17 +120,26 @@ export async function crearComunidad(datos: DatosComunidad): Promise<string> {
     const slug = intento === 0 ? base : slugConCola(base);
     const { error } = await supabase.from('comunidades').insert({
       slug,
-      nombre: datos.nombre.replace(/\s+/g, ' ').trim(),
+      ...loQueSeVe(datos),
       tipo: 'abierta',
-      area: datos.area,
-      descripcion: datos.descripcion.trim() || null,
-      color: datos.color,
       forma_de_entrar: datos.formaDeEntrar,
     });
     if (!error) return slug;
     if (error.code !== CLAVE_REPETIDA) fallo('crear la comunidad', error);
   }
   throw new Error('No se pudo crear la comunidad: no encontramos una dirección libre.');
+}
+
+/** Quien creó la comunidad (o sus gestores) cambia lo que se ve. La dirección (slug) no cambia. Devuelve el slug. */
+export async function editarComunidad(comunidadId: string, datos: DatosComunidad): Promise<string> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('comunidades')
+    .update(loQueSeVe(datos))
+    .eq('id', comunidadId).select('slug');
+  if (error) fallo('guardar los cambios', error);
+  const filas = data as { slug: string }[];
+  if (filas.length === 0) throw new Error('Solo quien creó la comunidad la edita.');
+  return filas[0].slug;
 }
 
 export async function unirme(comunidadId: string): Promise<void> {

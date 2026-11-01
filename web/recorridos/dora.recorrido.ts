@@ -927,3 +927,27 @@ test('19 · quien creó la comunidad oculta una publicación ajena de su muro', 
   await expect(dosOtraVez.getByText('Solo vos la ves: se ocultó del muro.')).toBeVisible();
   await dosOtraVez.context().close();
 });
+
+test('20 · quien creó la comunidad la edita; nadie más', async ({ browser }) => {
+  const pagina = `/comunidades/${slugComunidad}`;
+  const uno = await abrirComo(browser, UNO);
+  await uno.goto(pagina);
+  await uno.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 3_000 }).catch(() => {});
+  await uno.getByRole('link', { name: 'Editar comunidad' }).click();
+  await expect(uno).toHaveURL(new RegExp(`${pagina}/editar$`));
+  await expect(uno.getByLabel('Nombre', { exact: true })).toHaveValue('Ajedrez de prueba');
+  await uno.getByLabel(/Contá en una frase/).fill('Partidas los sábados en la tarde.');
+  await capturar(uno, 'editar-comunidad');
+  await sinDesborde(uno);
+  await uno.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(uno).toHaveURL(new RegExp(`${pagina}$`));
+  await expect(uno.getByText('Partidas los sábados en la tarde.')).toBeVisible();
+  await uno.context().close();
+
+  const dos = await abrirComo(browser, PERSONAS[1]);
+  await dos.goto(pagina);
+  await expect(dos.getByRole('link', { name: 'Editar comunidad' })).toHaveCount(0);
+  await dos.goto(`${pagina}/editar`);
+  await expect(dos.getByText('Solo quien creó la comunidad la edita')).toBeVisible();
+  await dos.context().close();
+});

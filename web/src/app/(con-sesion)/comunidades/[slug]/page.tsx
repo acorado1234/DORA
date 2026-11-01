@@ -98,6 +98,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
           {(soyMiembro || !conInvitacion) && <BotonInvitar nombre={comunidad.nombre} url={url} faltan={faltan} />}
         </div>
         {soyQuienLaCreo && comunidad.tipo === 'abierta' && <CambiarFormaDeEntrar comunidadId={comunidad.id} actual={comunidad.formaDeEntrar} />}
+        {soyQuienLaCreo && <Link className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}/editar`}>Editar comunidad</Link>}
         {!abierta && <SalaDeEspera faltan={faltan} />}
       </section>
 

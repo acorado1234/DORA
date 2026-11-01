@@ -8,7 +8,7 @@
  */
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { cambiarFormaDeEntrar, crearComunidad, obtenerComunidad, salir, unirme, unirmeConInvitacion } from '@/datos/comunidades';
+import { cambiarFormaDeEntrar, crearComunidad, editarComunidad, obtenerComunidad, salir, unirme, unirmeConInvitacion } from '@/datos/comunidades';
 import { ocultarPublicacion, publicarEnMuro, reportarPublicacion } from '@/datos/publicaciones';
 import { exigirPerfil, exigirUsuario } from '@/datos/sesion';
 import { esFormaDeEntrar, prepararComunidad, validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
@@ -18,15 +18,19 @@ import { mensajeDeTopePorHora, motivoDeReporte, muroAbierto, prepararPublicacion
 
 export type EstadoCrear = { errores: ErroresComunidad; datos?: DatosComunidad; general?: string };
 
-export async function crearComunidadAccion(_previo: EstadoCrear, formulario: FormData): Promise<EstadoCrear> {
-  await exigirPerfil();
-  const datos: DatosComunidad = {
+function datosDelFormulario(formulario: FormData): DatosComunidad {
+  return {
     nombre: String(formulario.get('nombre') ?? ''),
     area: String(formulario.get('area') ?? ''),
     descripcion: String(formulario.get('descripcion') ?? ''),
     color: String(formulario.get('color') ?? ''),
     formaDeEntrar: String(formulario.get('formaDeEntrar') ?? 'abierta'),
   };
+}
+
+export async function crearComunidadAccion(_previo: EstadoCrear, formulario: FormData): Promise<EstadoCrear> {
+  await exigirPerfil();
+  const datos = datosDelFormulario(formulario);
   const listos = prepararComunidad(datos);
   const errores = validarComunidad(listos);
   if (Object.keys(errores).length > 0) return { errores, datos };
@@ -36,6 +40,25 @@ export async function crearComunidadAccion(_previo: EstadoCrear, formulario: For
     slug = await crearComunidad(listos);
   } catch {
     return { errores: {}, datos, general: 'No pudimos crear la comunidad. Probá otra vez en un momento.' };
+  }
+  redirect(`/comunidades/${slug}`);
+}
+
+/** Quien creó la comunidad cambia nombre, de qué se trata, descripción o color. La base revisa quién lo pide. */
+export async function editarComunidadAccion(_previo: EstadoCrear, formulario: FormData): Promise<EstadoCrear> {
+  await exigirPerfil();
+  const id = String(formulario.get('comunidadId') ?? '');
+  const datos = datosDelFormulario(formulario);
+  if (!esIdValido(id)) return { errores: {}, datos, general: 'No entendimos qué comunidad.' };
+  const listos = prepararComunidad(datos);
+  const errores = validarComunidad(listos);
+  if (Object.keys(errores).length > 0) return { errores, datos };
+
+  let slug: string;
+  try {
+    slug = await editarComunidad(id, listos);
+  } catch {
+    return { errores: {}, datos, general: 'Solo quien creó la comunidad la edita. Si sos vos, probá otra vez en un momento.' };
   }
   redirect(`/comunidades/${slug}`);
 }
