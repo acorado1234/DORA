@@ -133,3 +133,12 @@ export async function salir(comunidadId: string, perfilId: string): Promise<void
   const { error } = await supabase.from('miembros').delete().eq('comunidad_id', comunidadId).eq('perfil_id', perfilId);
   if (error) fallo('salir de la comunidad', error);
 }
+
+/** Varias comunidades por id (para mostrar de dónde son unas ganas). */
+export async function comunidadesPorIds(ids: string[]): Promise<Comunidad[]> {
+  if (ids.length === 0) return [];
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('comunidades_resumen').select(CAMPOS).in('id', ids);
+  if (error) fallo('leer las comunidades', error);
+  return (data as FilaComunidad[]).map(aComunidad);
+}

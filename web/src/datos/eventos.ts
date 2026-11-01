@@ -96,6 +96,24 @@ export async function enlaceDe(eventoId: string): Promise<string | null> {
   return (data as { url: string } | null)?.url ?? null;
 }
 
+/** Las ganas de esta persona (las que organiza y a las que dijo "Yo también") que no terminaron hace más de 6 h. */
+export async function misGanas(perfilId: string, limite = 40): Promise<Evento[]> {
+  const supabase = await crearClienteServidor();
+  const { data: suyas, error: e1 } = await supabase.from('inscripciones').select('evento_id').eq('perfil_id', perfilId);
+  if (e1) fallo('leer tus ganas', e1);
+  const desde = new Date(Date.now() - 6 * 3_600_000).toISOString();
+  const apuntada = (suyas as { evento_id: string }[]).map((i) => i.evento_id);
+  const filtro = apuntada.length > 0
+    ? `organizador_id.eq.${perfilId},id.in.(${apuntada.join(',')})`
+    : `organizador_id.eq.${perfilId}`;
+  const { data, error } = await supabase
+    .from('eventos_resumen').select(CAMPOS)
+    .or(filtro).eq('cancelado', false).gte('inicia_en', desde)
+    .order('inicia_en', { ascending: true }).limit(limite);
+  if (error) fallo('leer tus ganas', error);
+  return (data as Fila[]).map(aEvento);
+}
+
 /** ¿Ya le aprobaron un presencial? Si no, su próximo presencial pide propósito y espera revisión. */
 export async function tienePresencialAprobado(perfilId: string): Promise<boolean> {
   const supabase = await crearClienteServidor();

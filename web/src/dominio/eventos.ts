@@ -240,3 +240,37 @@ export function esperaDeRevision(creado: Date, ahora: Date = new Date()): Espera
   const lleva = horas === 0 ? 'Recién llegó' : `Esperando ${horas} h`;
   return { horas, vencida, texto: `${lleva} · quedan ${HORAS_PROMESA_REVISION - horas} h` };
 }
+
+// ===== Mi semana =====
+
+const DIA_GUATEMALA = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/Guatemala' });
+
+function diaEnGuatemala(fecha: Date): string {
+  return DIA_GUATEMALA.format(fecha);
+}
+
+/** "Hoy a las 10:00", "Mañana a las 15:30" o "sáb 25 oct · 10:00", en hora de Guatemala. */
+export function cuandoEs(iniciaEn: Date, ahora: Date = new Date()): string {
+  const dia = diaEnGuatemala(iniciaEn);
+  if (dia === diaEnGuatemala(ahora)) return `Hoy a las ${horaCorta(iniciaEn)}`;
+  if (dia === diaEnGuatemala(new Date(ahora.getTime() + 24 * 3_600_000))) return `Mañana a las ${horaCorta(iniciaEn)}`;
+  return fechaCorta(iniciaEn);
+}
+
+export type MiSemana<T> = { seArmo: T[]; porArmarse: T[] };
+
+/**
+ * Las ganas de una persona desde ahora: las que ya se armaron y las que todavía esperan
+ * (incluidas las que están en revisión). Las apagadas, canceladas o ya terminadas no salen.
+ */
+export function agruparMiSemana<T extends EventoParaReglas>(eventos: T[], ahora: Date = new Date()): MiSemana<T> {
+  const enOrden = [...eventos].sort((a, b) => a.iniciaEn.getTime() - b.iniciaEn.getTime());
+  const seArmo: T[] = [];
+  const porArmarse: T[] = [];
+  for (const e of enOrden) {
+    const estado = estadoEvento(e, ahora);
+    if (estado === 'confirmado' || estado === 'lleno') seArmo.push(e);
+    else if (estado === 'despegando') porArmarse.push(e);
+  }
+  return { seArmo, porArmarse };
+}
