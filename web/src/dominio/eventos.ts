@@ -359,3 +359,43 @@ export function textoQuierenRepetir(cuantos: number): string | null {
   if (cuantos <= 0) return null;
   return cuantos === 1 ? '1 persona quiere repetir' : `${cuantos} quieren repetir`;
 }
+
+/** Con 3 o más "Repetimos", a quien organiza se le propone armarlas otra vez. */
+export const UMBRAL_REPETIR = 3;
+
+export function debeProponerRepetir(quierenRepetir: number | null): boolean {
+  return quierenRepetir !== null && quierenRepetir >= UMBRAL_REPETIR;
+}
+
+const DIA_SEMANA = new Intl.DateTimeFormat('es-GT', { weekday: 'long', timeZone: 'America/Guatemala' });
+const FECHA_GT = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/Guatemala' });
+const HORA_GT = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Guatemala' });
+
+/** "Varios quieren repetir. ¿Lo armamos el próximo sábado a la misma hora?" */
+export function textoPropuestaRepetir(iniciaEn: Date): string {
+  return `Varios quieren repetir. ¿Lo armamos el próximo ${DIA_SEMANA.format(iniciaEn)} a la misma hora?`;
+}
+
+/**
+ * Lo que se copia para repetir: qué, dónde, cuánto dura, desde cuántos y la misma hora, una semana
+ * después (o la siguiente semana que deje tiempo para decidir). Pasa por las reglas de fuego de siempre.
+ */
+export function copiarGanasParaRepetir(
+  e: Pick<EventoParaReglas, 'modalidad' | 'iniciaEn' | 'duracionMin' | 'minimo' | 'maximo'> & { titulo: string; descripcion: string | null; lugarId: string | null },
+  ahora: Date = new Date(),
+): Partial<DatosEvento> {
+  const semana = 7 * 24 * 3_600_000;
+  let nueva = new Date(e.iniciaEn.getTime() + semana);
+  while (decisionPara(e.modalidad, nueva) <= ahora) nueva = new Date(nueva.getTime() + semana);
+  return {
+    titulo: e.titulo,
+    descripcion: e.descripcion ?? '',
+    modalidad: e.modalidad,
+    fecha: FECHA_GT.format(nueva),
+    hora: HORA_GT.format(nueva),
+    duracionMin: String(e.duracionMin),
+    minimo: String(e.minimo),
+    maximo: e.maximo === null ? '' : String(e.maximo),
+    lugarId: e.lugarId ?? '',
+  };
+}

@@ -3,6 +3,7 @@
  * FORMULARIO NUEVO ENCUENTRO: qué, cuándo, dónde y desde cuántos se hace.
  * Las reglas de fuego se explican en el momento, no como prohibiciones:
  * el mínimo arranca en 5, el presencial va en un lugar público (se busca en el mapa) y el primero se revisa.
+ * Para repetir unas ganas, arranca lleno con `inicial`.
  */
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
@@ -11,7 +12,7 @@ import { BuscadorLugar } from '@/componentes/lugares/BuscadorLugar';
 import { crearEventoAccion, type EstadoCrearEvento } from '@/app/(con-sesion)/eventos/acciones';
 import type { Lugar } from '@/datos/lugares';
 import {
-  DESCRIPCION_EVENTO_MAX, DURACIONES, PUNTO_ENCUENTRO_MAX, HORAS_DECISION_PRESENCIAL, HORAS_DECISION_VIRTUAL, MINIMO_EVENTO, PROPOSITO_MAX, TITULO_EVENTO_MAX,
+  DESCRIPCION_EVENTO_MAX, DURACIONES, PUNTO_ENCUENTRO_MAX, type DatosEvento, HORAS_DECISION_PRESENCIAL, HORAS_DECISION_VIRTUAL, MINIMO_EVENTO, PROPOSITO_MAX, TITULO_EVENTO_MAX,
 } from '@/dominio/eventos';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
@@ -22,10 +23,13 @@ function Fallo({ texto }: { texto?: string }) {
   return texto ? <p className={ui.error}>{texto}</p> : null;
 }
 
-export function FormularioEvento({ slug, comunidad, lugares, pideProposito }: {
+export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inicial }: {
   slug: string; comunidad: string; lugares: Lugar[]; pideProposito: boolean;
+  /** Para repetir unas ganas: el formulario arranca lleno (editable). */
+  inicial?: Partial<DatosEvento>;
 }) {
-  const [{ errores, datos, lugarDelMapa, general }, accion, creando] = useActionState(crearEventoAccion, INICIAL);
+  const [{ errores, datos: enviados, lugarDelMapa, general }, accion, creando] = useActionState(crearEventoAccion, INICIAL);
+  const datos = enviados ?? inicial;
   const [descripcion, setDescripcion] = useState(datos?.descripcion ?? '');
   const [modalidad, setModalidad] = useState(datos?.modalidad || 'presencial');
   const presencial = modalidad === 'presencial';

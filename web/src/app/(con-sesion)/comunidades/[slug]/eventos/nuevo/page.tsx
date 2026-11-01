@@ -1,6 +1,7 @@
 /**
  * PÁGINA NUEVO ENCUENTRO: armar un evento desde una comunidad que ya nació.
  * Si es el primer presencial de quien organiza, el formulario pide por qué y para quién.
+ * Con ?repetir=<id> (unas ganas tuyas de esta comunidad), arranca lleno para armarlas otra vez.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -9,17 +10,22 @@ import { Suspense } from 'react';
 import { FormularioEvento } from '@/componentes/formularios/FormularioEvento';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { obtenerComunidad } from '@/datos/comunidades';
-import { tienePresencialAprobado } from '@/datos/eventos';
+import { obtenerEvento, tienePresencialAprobado } from '@/datos/eventos';
 import { lugaresActivos } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { nacio } from '@/dominio/comunidades';
+import { copiarGanasParaRepetir } from '@/dominio/eventos';
+import { esIdValido } from '@/dominio/ids';
 import ui from '@/componentes/ui/ui.module.css';
 
 export const metadata: Metadata = { title: 'Tengo ganas de…' };
 
-async function Contenido({ params }: { params: Promise<{ slug: string }> }) {
+type Busqueda = Promise<{ repetir?: string | string[] }>;
+
+async function Contenido({ params, busqueda }: { params: Promise<{ slug: string }>; busqueda: Busqueda }) {
   const { slug } = await params;
+  const { repetir } = await busqueda;
   const { perfil } = await exigirPerfil();
   const comunidad = await obtenerComunidad(slug);
   if (!comunidad) notFound();
@@ -34,15 +40,20 @@ async function Contenido({ params }: { params: Promise<{ slug: string }> }) {
     );
   }
 
-  const [lugares, aprobado] = await Promise.all([lugaresActivos(), tienePresencialAprobado(perfil.id)]);
-  return <FormularioEvento slug={slug} comunidad={comunidad.nombre} lugares={lugares} pideProposito={!aprobado} />;
+  const idRepetir = typeof repetir === 'string' && esIdValido(repetir) ? repetir : null;
+  const [lugares, aprobado, anterior] = await Promise.all([
+    lugaresActivos(), tienePresencialAprobado(perfil.id), idRepetir ? obtenerEvento(idRepetir) : Promise.resolve(null),
+  ]);
+  const esMia = anterior && anterior.organizadorId === perfil.id && anterior.comunidadId === comunidad.id;
+  const inicial = esMia ? copiarGanasParaRepetir(anterior) : undefined;
+  return <FormularioEvento slug={slug} comunidad={comunidad.nombre} lugares={lugares} pideProposito={!aprobado} inicial={inicial} />;
 }
 
-export default function PaginaNuevoEncuentro({ params }: { params: Promise<{ slug: string }> }) {
+export default function PaginaNuevoEncuentro({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Busqueda }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
     <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 480 }} />}>
-      <Contenido params={params} />
+      <Contenido params={params} busqueda={searchParams} />
     </Suspense>
   );
 }

@@ -10,6 +10,7 @@
  *   7. Otra persona propone un lugar que no sirve: se rechazan lugar y ganas, y se le explica.
  *   8. A la hora de unas ganas, alguien toca "Ya llegué" y las demás ven quién ya está.
  *   9. Ya terminadas, quienes llegaron dicen "¿Repetimos?" y quien organiza ve cuántos.
+ *  10. Con 3 "Repetimos", quien organiza las arma otra vez con un toque (formulario ya lleno).
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -497,4 +498,39 @@ test('9 · ya terminadas, "¿Repetimos?" y quien organiza ve cuántos', async ({
   await uno.goto(url);
   await expect(uno.getByRole('form', { name: '¿Repetimos?' })).toHaveCount(0);
   await uno.context().close();
+});
+
+test('10 · con 3 "Repetimos", quien organiza las arma otra vez con un toque', async ({ browser }) => {
+  const DOS = PERSONAS[1];
+  const base = baseLocal();
+  const { data: ganas } = await base.from('eventos').select('id').eq('titulo', 'Café y ajedrez').single();
+  const { data: cuatro } = await base.from('perfiles').select('id').eq('nombre', PERSONAS[3].nombre).single();
+  // Una tercera persona que llegó dice "Repetimos" (directo en la base local, como si lo hubiera tocado).
+  expect((await base.from('llegadas').insert({ evento_id: ganas!.id, perfil_id: cuatro!.id })).error).toBeNull();
+  expect((await base.from('repeticiones').insert({ evento_id: ganas!.id, perfil_id: cuatro!.id, quiere: true })).error).toBeNull();
+
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(`/eventos/${ganas!.id}`);
+  await expect(dos.getByText('3 quieren repetir')).toBeVisible();
+  await expect(dos.getByText(/Varios quieren repetir\. ¿Lo armamos el próximo \S+ a la misma hora\?/)).toBeVisible();
+  await capturar(dos, 'propuesta-repetir');
+  await sinDesborde(dos);
+
+  // También le sale en Mi semana.
+  await dos.goto('/semana');
+  await expect(dos.getByRole('region', { name: 'Para repetir' }).getByText('Café y ajedrez')).toBeVisible();
+  await dos.getByRole('region', { name: 'Para repetir' }).getByRole('link', { name: 'Armarlas otra vez' }).click();
+
+  // El formulario arranca lleno: mismo nombre y lugar; fecha una semana después.
+  await expect(dos.getByLabel('Nombre', { exact: true })).toHaveValue('Café y ajedrez');
+  await expect(dos.getByText('Café del Mapa de prueba')).toBeVisible();
+  await expect(dos.getByLabel('Día', { exact: true })).not.toHaveValue('');
+  await capturar(dos, 'repetir-formulario-lleno');
+  await sinDesborde(dos);
+  await dos.getByRole('button', { name: 'Publicar' }).click();
+  await expect(dos).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
+  expect(dos.url()).not.toContain(ganas!.id);
+  await expect(dos.getByText(/Faltan \d personas|Falta 1 persona/)).toBeVisible();
+  await capturar(dos, 'repetidas');
+  await dos.context().close();
 });
