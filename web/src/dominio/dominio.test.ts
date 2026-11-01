@@ -30,7 +30,7 @@ import {
   enlaceEnMapa, esLugarDelMapaValido, esTipoPublico, leerLugarDelFormulario, leerLugarDelMapa, lugarDesdePhoton, lugaresDesdePhoton, nombreDeTipo, nombreDeTipoOsm,
   normalizarBusqueda, prepararLugar, validarLugar, type DatosLugar, type LugarDelMapa, type ResultadoPhoton,
 } from './lugares';
-import { haceCuanto, limpiarTexto, MOTIVOS_REPORTE, motivoDeReporte, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
+import { haceCuanto, limpiarTexto, mensajeDeTopePorHora, MOTIVOS_REPORTE, motivoDeReporte, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
 
 describe('comunidades', () => {
   it('una comunidad abierta nace al llegar a NACE miembros', () => {
@@ -878,5 +878,16 @@ describe('reportar una publicación', () => {
     expect(motivoDeReporte('cualquier cosa')).toBeNull();
     expect(motivoDeReporte(null)).toBeNull();
     for (const m of MOTIVOS_REPORTE) expect(m.texto.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('tope por hora', () => {
+  it('muestra el mensaje de la base tal cual; otros errores, no', () => {
+    expect(mensajeDeTopePorHora(new Error('No se pudo publicar: Llegaste a 10 publicaciones en una hora. Esperá un rato para publicar otra.')))
+      .toBe('Llegaste a 10 publicaciones en una hora. Esperá un rato para publicar otra.');
+    expect(mensajeDeTopePorHora(new Error('No se pudo reportar: Ya mandaste muchos reportes en una hora. Esperá un rato.')))
+      .toBe('Ya mandaste muchos reportes en una hora. Esperá un rato.');
+    expect(mensajeDeTopePorHora(new Error('No se pudo publicar: new row violates row-level security policy'))).toBeNull();
+    expect(mensajeDeTopePorHora('cualquier cosa')).toBeNull();
   });
 });

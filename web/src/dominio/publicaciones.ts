@@ -73,3 +73,13 @@ export const MOTIVOS_REPORTE = [
 export function motivoDeReporte(id: unknown): string | null {
   return MOTIVOS_REPORTE.find((m) => m.id === id)?.texto ?? null;
 }
+
+/**
+ * Si la base frenó por el tope por hora (10 publicaciones o 20 reportes), su mensaje para mostrarlo tal cual;
+ * si fue otra cosa, null (migración 20261101190000_tope_por_hora.sql).
+ */
+export function mensajeDeTopePorHora(error: unknown): string | null {
+  const texto = error instanceof Error ? error.message : '';
+  const encontrado = texto.match(/(Llegaste a \d+ publicaciones en una hora\.[^]*|Ya mandaste muchos reportes en una hora\.[^]*)$/);
+  return encontrado ? encontrado[1].trim() : null;
+}

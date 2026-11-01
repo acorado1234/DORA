@@ -103,6 +103,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261101160000_todo_bien.sql` | ⏳ la corre la fusión automática. Tabla `todo_bien`, `puede_decir_todo_bien`, aviso `algo_no_bien` para admins. No toca datos |
 | `20261101170000_reportar_publicaciones.sql` | ⏳ la corre la fusión automática. `publicaciones.oculta`, se oculta sola con 3 reportes, `resolver_reporte` para admins. No toca datos |
 | `20261101180000_ocultar_del_muro.sql` | ⏳ la corre la fusión automática. `ocultar_publicacion` para quien creó la comunidad. No toca datos |
+| `20261101190000_tope_por_hora.sql` | ⏳ la corre la fusión automática. Hasta 10 publicaciones y 20 reportes por persona en una hora. No toca datos |
 
 ## Cambiar la base de datos
 
