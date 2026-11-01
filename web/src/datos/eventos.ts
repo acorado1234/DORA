@@ -80,7 +80,7 @@ export async function obtenerEvento(id: string): Promise<Evento | null> {
   return data ? aEvento(data as Fila) : null;
 }
 
-/** Quiénes van, del primero en apuntarse al último. */
+/** Quiénes van, del primero en apuntarse al último. La base solo los muestra a quien va, a quien organiza y a un admin; a los demás, vacío. */
 export async function asistentesDe(eventoId: string, limite = 60): Promise<Asistente[]> {
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
@@ -373,20 +373,14 @@ export async function ganasParaRepetir(perfilId: string): Promise<(Evento & { qu
 }
 
 /**
- * De estas personas, quiénes nunca se sumaron a un encuentro anterior de esta comunidad.
- * (Las inscripciones las ve cualquiera con sesión; aquí solo se cruzan.)
+ * Quiénes van por primera vez a unas ganas de esta comunidad (sin contar a quien organiza).
+ * Lo calcula la base: la app no lee inscripciones de otras ganas, y solo responde a quien ya ve a los inscritos.
  */
-export async function primerasVeces(comunidadId: string, antesDe: Date, perfilIds: string[]): Promise<Set<string>> {
-  if (perfilIds.length === 0) return new Set();
+export async function primerasVeces(eventoId: string): Promise<Set<string>> {
   const supabase = await crearClienteServidor();
-  const { data: anteriores, error } = await supabase
-    .from('eventos').select('id').eq('comunidad_id', comunidadId).eq('cancelado', false).lt('inicia_en', antesDe.toISOString()).limit(500);
+  const { data, error } = await supabase.rpc('primeras_veces', { p_evento: eventoId });
   if (error) return new Set();
-  const ids = (anteriores as { id: string }[]).map((e) => e.id);
-  if (ids.length === 0) return new Set(perfilIds);
-  const { data: fueron } = await supabase.from('inscripciones').select('perfil_id').in('evento_id', ids).in('perfil_id', perfilIds);
-  const yaFueron = new Set(((fueron ?? []) as { perfil_id: string }[]).map((f) => f.perfil_id));
-  return new Set(perfilIds.filter((id) => !yaFueron.has(id)));
+  return new Set((data ?? []) as string[]);
 }
 
 /** A quiénes ya les dio la bienvenida quien organiza en estas ganas (la base solo se lo muestra a quien organiza y a cada persona). */

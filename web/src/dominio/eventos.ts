@@ -448,6 +448,12 @@ export function textoFaltanPersonas(minimo: number, van: number): string {
   return faltan === 1 ? 'Falta 1 persona' : `Faltan ${faltan} personas`;
 }
 
+/** Antes de sumarse solo se sabe cuántos van: los nombres los ven quienes ya van. */
+export function textoCuantosVan(van: number): string {
+  const cuantos = van === 1 ? 'Va 1 persona' : `Van ${van} personas`;
+  return `${cuantos}. Los nombres se ven al sumarse.`;
+}
+
 /** Lo que dice la tarjeta al pegar el enlace en WhatsApp: quién invita, día, zona y cuánto falta. */
 export function descripcionParaCompartir(v: {
   dia: string; zona: string | null; modalidad: string; minimo: number; van: number; invita: string | null;
