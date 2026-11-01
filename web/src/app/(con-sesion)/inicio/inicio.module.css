@@ -1,4 +1,4 @@
-/** INICIO (estilos): saludo con avatar, acceso a editar el perfil y tus comunidades. */
+/** INICIO (estilos): Cerca, saludo con avatar, acceso a editar el perfil y tus comunidades. */
 .persona { display: flex; align-items: center; gap: 14px; }
 .avatar {
   width: 52px;
@@ -58,3 +58,6 @@
 .comunidad > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .vacio { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; border: 1px dashed var(--linea); }
 .vacio p { margin: 0; }
+.cerca { display: flex; flex-direction: column; gap: 12px; }
+.cercaTitulo { margin: 0; font-family: var(--fuente-titulo); font-size: 22px; letter-spacing: 0.04em; }
+.cercaLista { display: flex; flex-direction: column; gap: 10px; }

@@ -1,17 +1,22 @@
 /**
- * PÁGINA INICIO: lo primero que ves con sesión y perfil.
- * Saluda (con un aviso si acabás de editar tu perfil), lleva a editar el perfil y muestra tus comunidades
- * con el camino a tirar unas ganas. Nunca queda vacía: sin comunidades, ofrece explorar o crear una.
+ * PÁGINA INICIO · CERCA: lo primero que ves con sesión y perfil.
+ * Arriba, "Cerca": hasta 10 ganas que todavía se pueden armar (~8 de tus comunidades e intereses
+ * y 2 distintas, regla elegirCerca en dominio/). Abajo, tu saludo, tus comunidades y salir.
+ * Nunca queda vacía: sin ganas cerca, invita a tirar las primeras; sin comunidades, a explorar o crear.
  */
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
-import { misComunidades, type Comunidad } from '@/datos/comunidades';
+import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
+import { idsDeMisComunidades, misComunidades, type Comunidad } from '@/datos/comunidades';
+import { ganasParaCerca } from '@/datos/eventos';
+import { lugaresActivos } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { buscarArea } from '@/dominio/catalogos';
 import { faltanParaNacer, nacio } from '@/dominio/comunidades';
+import { cuandoEs, elegirCerca } from '@/dominio/eventos';
 import { iniciales } from '@/dominio/perfiles';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './inicio.module.css';
@@ -55,6 +60,31 @@ function TusComunidades({ comunidades }: { comunidades: Comunidad[] }) {
   );
 }
 
+async function Cerca({ perfilId, intereses }: { perfilId: string; intereses: string[] }) {
+  const [ganas, mias, lugares] = await Promise.all([ganasParaCerca(perfilId), idsDeMisComunidades(perfilId), lugaresActivos()]);
+  const ahora = new Date();
+  const elegidas = elegirCerca(ganas, { misComunidades: mias, intereses }, ahora);
+  const lugarDe = (id: string | null) => (id ? lugares.find((l) => l.id === id) ?? null : null);
+  return (
+    <section className={estilos.cerca} aria-label="Cerca">
+      <h1 className={estilos.cercaTitulo}>Cerca</h1>
+      {elegidas.length === 0 ? (
+        <div className={estilos.vacio}>
+          <p><b>Nadie ha tirado ganas por aquí todavía.</b></p>
+          <p className={ui.nota}>¿Tirás las primeras? Se arman con 5.</p>
+          <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href="/ganas/nueva">Tengo ganas de…</Link>
+        </div>
+      ) : (
+        <div className={estilos.cercaLista}>
+          {elegidas.map((e) => (
+            <TarjetaEvento key={e.id} evento={e} lugar={lugarDe(e.lugarId)} cuando={cuandoEs(e.iniciaEn, ahora)} comunidad={e.comunidad ?? undefined} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 type Busqueda = Promise<{ perfil?: string | string[] }>;
 
 async function Saludo({ busqueda }: { busqueda: Busqueda }) {
@@ -64,28 +94,31 @@ async function Saludo({ busqueda }: { busqueda: Busqueda }) {
   const intereses = perfil.intereses.map(buscarArea).filter((a) => a !== undefined);
   const principal = intereses[0];
   return (
-    <section className={ui.tarjeta}>
-      {recienGuardado && <p className={ui.exito} role="status">Listo, guardamos tu perfil.</p>}
-      <div className={estilos.persona}>
-        <span className={estilos.avatar} style={{ background: principal?.color }} aria-hidden="true">{iniciales(perfil.nombre)}</span>
-        <div className={estilos.quien}>
-          <p className={ui.titulo}>Hola, {perfil.nombre.split(' ')[0]}</p>
-          <p className={ui.nota}>{perfil.rol}</p>
+    <>
+      <Cerca perfilId={perfil.id} intereses={perfil.intereses} />
+      <section className={ui.tarjeta}>
+        {recienGuardado && <p className={ui.exito} role="status">Listo, guardamos tu perfil.</p>}
+        <div className={estilos.persona}>
+          <span className={estilos.avatar} style={{ background: principal?.color }} aria-hidden="true">{iniciales(perfil.nombre)}</span>
+          <div className={estilos.quien}>
+            <p className={ui.titulo}>Hola, {perfil.nombre.split(' ')[0]}</p>
+            <p className={ui.nota}>{perfil.rol}</p>
+          </div>
+          <Link className={estilos.editar} href="/perfil">Editar perfil</Link>
         </div>
-        <Link className={estilos.editar} href="/perfil">Editar perfil</Link>
-      </div>
-      {intereses.length > 0 && (
-        <ul className={estilos.intereses} aria-label="Lo que te mueve">
-          {intereses.map((a) => (
-            <li key={a.id} style={{ '--c': a.color } as React.CSSProperties}><i aria-hidden="true" />{a.nombre}</li>
-          ))}
-        </ul>
-      )}
-      <TusComunidades comunidades={comunidades} />
-      <form action="/salir" method="post">
-        <button className={`${ui.boton} ${ui.suave} ${ui.bloque}`} type="submit">Salir</button>
-      </form>
-    </section>
+        {intereses.length > 0 && (
+          <ul className={estilos.intereses} aria-label="Lo que te mueve">
+            {intereses.map((a) => (
+              <li key={a.id} style={{ '--c': a.color } as React.CSSProperties}><i aria-hidden="true" />{a.nombre}</li>
+            ))}
+          </ul>
+        )}
+        <TusComunidades comunidades={comunidades} />
+        <form action="/salir" method="post">
+          <button className={`${ui.boton} ${ui.suave} ${ui.bloque}`} type="submit">Salir</button>
+        </form>
+      </section>
+    </>
   );
 }
 

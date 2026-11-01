@@ -274,3 +274,42 @@ export function agruparMiSemana<T extends EventoParaReglas>(eventos: T[], ahora:
   }
   return { seArmo, porArmarse };
 }
+
+// ===== Cerca: ganas por armarse que te pueden gustar =====
+
+export const CERCA_MAXIMO = 10;
+/** De cada 10, 2 son "algo distinto": ni de tus comunidades ni de tus intereses. */
+export const CERCA_DISTINTAS = 2;
+
+export type GanasParaCerca = EventoParaReglas & { comunidadId: string | null; area: string | null };
+export type AfinidadCerca = { misComunidades: Set<string>; intereses: string[] };
+
+/** Cuánto te puede interesar: tu comunidad pesa más que tu interés, y ambos más que la fecha. */
+export function puntajeCerca(e: GanasParaCerca, afinidad: AfinidadCerca, ahora: Date = new Date()): number {
+  const tuya = e.comunidadId !== null && afinidad.misComunidades.has(e.comunidadId);
+  const teInteresa = e.area !== null && afinidad.intereses.includes(e.area);
+  const dias = Math.max(0, (e.iniciaEn.getTime() - ahora.getTime()) / 86_400_000);
+  const pronto = Math.max(0, 14 - dias);
+  const faltan = faltanParaDespegar(e);
+  const casiSeArma = faltan <= 2 ? 6 : 0;
+  return (tuya ? 100 : 0) + (teInteresa ? 50 : 0) + pronto * 2 + casiSeArma;
+}
+
+/**
+ * Las ganas de Cerca: solo las que todavía se pueden armar, hasta 10, ~8 de lo tuyo y 2 distintas.
+ * Si no hay suficientes de un lado, se completa con el otro.
+ */
+export function elegirCerca<T extends GanasParaCerca>(ganas: T[], afinidad: AfinidadCerca, ahora: Date = new Date()): T[] {
+  const vivas = ganas.filter((e) => estadoEvento(e, ahora) === 'despegando' && aceptaInscripciones(e, ahora));
+  const conPuntaje = vivas
+    .map((e) => ({ e, p: puntajeCerca(e, afinidad, ahora) }))
+    .sort((a, b) => b.p - a.p || a.e.iniciaEn.getTime() - b.e.iniciaEn.getTime());
+  const esCercana = (e: T) => (e.comunidadId !== null && afinidad.misComunidades.has(e.comunidadId)) || (e.area !== null && afinidad.intereses.includes(e.area));
+  const cercanas = conPuntaje.filter((x) => esCercana(x.e)).map((x) => x.e);
+  const distintas = conPuntaje.filter((x) => !esCercana(x.e)).map((x) => x.e);
+  const cuantasDistintas = Math.min(CERCA_DISTINTAS, distintas.length, CERCA_MAXIMO);
+  const elegidas = [...cercanas.slice(0, CERCA_MAXIMO - cuantasDistintas), ...distintas.slice(0, cuantasDistintas)];
+  const faltan = CERCA_MAXIMO - elegidas.length;
+  if (faltan > 0) elegidas.push(...distintas.slice(cuantasDistintas, cuantasDistintas + faltan));
+  return elegidas;
+}
