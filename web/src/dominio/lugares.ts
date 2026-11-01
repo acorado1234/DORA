@@ -1,6 +1,7 @@
 /**
  * LUGARES (reglas): el catálogo de lugares públicos donde se puede hacer un presencial
- * (regla de fuego 2). Solo un admin los agrega; aquí se revisa lo que escribe.
+ * (regla de fuego 2). Entran desde el mapa (OpenStreetMap) al armar unas ganas, en revisión,
+ * o los agrega un admin. Aquí se revisa lo que llega.
  * Los límites copian los de la base (migración 20261020160000), que vuelve a revisar todo.
  */
 
@@ -63,3 +64,134 @@ export function validarLugar(d: DatosLugar): ErroresLugar {
   else if (zona.length > ZONA_LUGAR_MAX) e.zona = `Máximo ${ZONA_LUGAR_MAX} letras.`;
   return e;
 }
+
+/* ===== Lugares desde el mapa (OpenStreetMap, decisión del 31 oct 2026) =====
+ * Quien organiza busca el lugar en el mapa y lo elige. Solo se aceptan tipos públicos
+ * con gente y encargado (regla de fuego 2). La base revisa lo mismo en proponer_lugar(). */
+
+/** Etiquetas de OpenStreetMap que DORA acepta, con su nombre para la gente. Igual que en la base. */
+export const TIPOS_PUBLICOS_OSM = [
+  { etiqueta: 'amenity=cafe', nombre: 'Café' },
+  { etiqueta: 'amenity=restaurant', nombre: 'Restaurante' },
+  { etiqueta: 'shop=mall', nombre: 'Centro comercial' },
+  { etiqueta: 'amenity=library', nombre: 'Biblioteca' },
+  { etiqueta: 'amenity=university', nombre: 'Universidad' },
+  { etiqueta: 'amenity=college', nombre: 'Instituto' },
+  { etiqueta: 'office=coworking', nombre: 'Coworking' },
+  { etiqueta: 'amenity=coworking_space', nombre: 'Coworking' },
+  { etiqueta: 'tourism=museum', nombre: 'Museo' },
+  { etiqueta: 'leisure=fitness_centre', nombre: 'Gimnasio' },
+  { etiqueta: 'leisure=park', nombre: 'Parque' },
+] as const;
+
+/** Un lugar real del mapa, listo para proponerlo. Las coordenadas son del LUGAR, nunca de personas. */
+export type LugarDelMapa = {
+  osmId: string;      // "node/123", "way/456"
+  nombre: string;
+  tipoOsm: string;    // "amenity=cafe"
+  direccion: string;
+  zona: string;
+  latitud: number;
+  longitud: number;
+};
+
+/** Guatemala, para que nadie proponga un lugar de otro país. Igual que en la base. */
+export const GUATEMALA = { oeste: -92.5, sur: 13.5, este: -88, norte: 18 } as const;
+
+const FORMA_OSM_ID = /^(node|way|relation)\/\d{1,15}$/;
+const TIPO_OSM: Record<string, string> = { N: 'node', W: 'way', R: 'relation' };
+const NOMBRE_LUGAR_DB_MAX = 120;
+
+export function esTipoPublico(etiqueta: string): boolean {
+  return TIPOS_PUBLICOS_OSM.some((t) => t.etiqueta === etiqueta);
+}
+
+export function nombreDeTipoOsm(etiqueta: string | null): string {
+  return TIPOS_PUBLICOS_OSM.find((t) => t.etiqueta === etiqueta)?.nombre ?? 'Lugar público';
+}
+
+function enGuatemala(latitud: number, longitud: number): boolean {
+  return latitud >= GUATEMALA.sur && latitud <= GUATEMALA.norte && longitud >= GUATEMALA.oeste && longitud <= GUATEMALA.este;
+}
+
+/** ¿Se puede proponer tal cual? Revisa forma, tipo, largos y que esté en Guatemala. */
+export function esLugarDelMapaValido(l: LugarDelMapa): boolean {
+  const nombre = limpiar(l.nombre);
+  const direccion = limpiar(l.direccion);
+  return FORMA_OSM_ID.test(l.osmId)
+    && esTipoPublico(l.tipoOsm)
+    && nombre.length >= NOMBRE_LUGAR_MIN && nombre.length <= NOMBRE_LUGAR_DB_MAX
+    && direccion.length >= DIRECCION_LUGAR_MIN && direccion.length <= DIRECCION_LUGAR_MAX
+    && limpiar(l.zona).length <= ZONA_LUGAR_MAX
+    && Number.isFinite(l.latitud) && Number.isFinite(l.longitud) && enGuatemala(l.latitud, l.longitud);
+}
+
+type PropiedadesPhoton = {
+  osm_type?: string; osm_id?: number; osm_key?: string; osm_value?: string; name?: string;
+  street?: string; housenumber?: string; district?: string; locality?: string; city?: string; county?: string; state?: string;
+  countrycode?: string;
+};
+export type ResultadoPhoton = { geometry?: { coordinates?: number[] }; properties?: PropiedadesPhoton };
+
+/** "6a avenida 1-23, Zona 10, Guatemala": lo que sepa el mapa, sin repetir partes. */
+function direccionDe(p: PropiedadesPhoton): string {
+  const calle = [p.street, p.housenumber].filter(Boolean).join(' ');
+  const partes = [calle, p.district ?? p.locality, p.city ?? p.county ?? p.state].filter((x): x is string => !!x && x.trim() !== '');
+  const sinRepetir = partes.filter((x, i) => partes.indexOf(x) === i);
+  return limpiar(sinRepetir.join(', ')).slice(0, DIRECCION_LUGAR_MAX);
+}
+
+/** Convierte un resultado de Photon (OpenStreetMap) en un lugar, o null si DORA no lo acepta. */
+export function lugarDesdePhoton(r: ResultadoPhoton): LugarDelMapa | null {
+  const p = r.properties ?? {};
+  const [longitud, latitud] = r.geometry?.coordinates ?? [];
+  const tipo = p.osm_type ? TIPO_OSM[p.osm_type] : undefined;
+  if (!tipo || !p.osm_id || !p.name || p.countrycode?.toUpperCase() !== 'GT') return null;
+  const direccion = direccionDe(p);
+  const lugar: LugarDelMapa = {
+    osmId: `${tipo}/${p.osm_id}`,
+    nombre: limpiar(p.name).slice(0, NOMBRE_LUGAR_DB_MAX),
+    tipoOsm: `${p.osm_key}=${p.osm_value}`,
+    direccion: direccion.length >= DIRECCION_LUGAR_MIN ? direccion : 'Guatemala',
+    zona: limpiar(p.district ?? p.locality ?? p.city ?? '').slice(0, ZONA_LUGAR_MAX),
+    latitud: Number(latitud),
+    longitud: Number(longitud),
+  };
+  return esLugarDelMapaValido(lugar) ? lugar : null;
+}
+
+/** Los lugares aceptables de una búsqueda, sin repetidos. */
+export function lugaresDesdePhoton(resultados: ResultadoPhoton[]): LugarDelMapa[] {
+  const vistos = new Set<string>();
+  return resultados.flatMap((r) => {
+    const l = lugarDesdePhoton(r);
+    if (!l || vistos.has(l.osmId)) return [];
+    vistos.add(l.osmId);
+    return [l];
+  });
+}
+
+/** El lugar del mapa que eligió quien organiza (viaja en el formulario como JSON). */
+export function leerLugarDelMapa(formulario: FormData): LugarDelMapa | null {
+  const texto = String(formulario.get('lugarDelMapa') ?? '');
+  if (!texto || texto.length > 2000) return null;
+  try {
+    const d = JSON.parse(texto) as Partial<LugarDelMapa>;
+    const lugar: LugarDelMapa = {
+      osmId: String(d.osmId ?? ''), nombre: limpiar(String(d.nombre ?? '')), tipoOsm: String(d.tipoOsm ?? ''),
+      direccion: limpiar(String(d.direccion ?? '')), zona: limpiar(String(d.zona ?? '')),
+      latitud: Number(d.latitud), longitud: Number(d.longitud),
+    };
+    return esLugarDelMapaValido(lugar) ? lugar : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Para buscar sin importar tildes ni mayúsculas: "Café" encuentra "cafe". */
+export function normalizarBusqueda(texto: string): string {
+  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+export const BUSQUEDA_MIN = 3;
+export const BUSQUEDA_MAX = 80;

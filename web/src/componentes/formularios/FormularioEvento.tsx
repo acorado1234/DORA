@@ -2,11 +2,12 @@
 /**
  * FORMULARIO NUEVO ENCUENTRO: qué, cuándo, dónde y desde cuántos se hace.
  * Las reglas de fuego se explican en el momento, no como prohibiciones:
- * el mínimo arranca en 5, el presencial va en un lugar público y el primero se revisa.
+ * el mínimo arranca en 5, el presencial va en un lugar público (se busca en el mapa) y el primero se revisa.
  */
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { AvisoContacto } from './AvisoContacto';
+import { BuscadorLugar } from '@/componentes/lugares/BuscadorLugar';
 import { crearEventoAccion, type EstadoCrearEvento } from '@/app/(con-sesion)/eventos/acciones';
 import type { Lugar } from '@/datos/lugares';
 import {
@@ -24,9 +25,9 @@ function Fallo({ texto }: { texto?: string }) {
 export function FormularioEvento({ slug, comunidad, lugares, pideProposito }: {
   slug: string; comunidad: string; lugares: Lugar[]; pideProposito: boolean;
 }) {
-  const [{ errores, datos, general }, accion, creando] = useActionState(crearEventoAccion, INICIAL);
+  const [{ errores, datos, lugarDelMapa, general }, accion, creando] = useActionState(crearEventoAccion, INICIAL);
   const [descripcion, setDescripcion] = useState(datos?.descripcion ?? '');
-  const [modalidad, setModalidad] = useState(datos?.modalidad || (lugares.length > 0 ? 'presencial' : 'virtual'));
+  const [modalidad, setModalidad] = useState(datos?.modalidad || 'presencial');
   const presencial = modalidad === 'presencial';
 
   return (
@@ -63,17 +64,8 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito }: {
       {presencial ? (
         <>
           <div className={ui.campo}>
-            <label className={ui.etiqueta} htmlFor="lugarId">Lugar</label>
-            {lugares.length > 0 ? (
-              <select className={ui.entrada} id="lugarId" name="lugarId" defaultValue={datos?.lugarId ?? ''} aria-invalid={!!errores.lugarId}>
-                <option value="" disabled>Elegí un lugar público</option>
-                {lugares.map((l) => (
-                  <option key={l.id} value={l.id}>{l.nombre}{l.zona ? ` · ${l.zona}` : ''}{l.seConsume ? ' · se consume' : ''}</option>
-                ))}
-              </select>
-            ) : (
-              <p className={estilos.sinLugares}>Todavía no hay lugares públicos en DORA. Por ahora, armalo virtual.</p>
-            )}
+            <label className={ui.etiqueta} htmlFor="lugar">Lugar</label>
+            <BuscadorLugar catalogo={lugares} inicialId={datos?.lugarId} inicialDelMapa={lugarDelMapa} conError={!!errores.lugarId} />
             <Fallo texto={errores.lugarId} />
           </div>
           <div className={ui.campo}>

@@ -1,18 +1,28 @@
 'use server';
 /**
- * EVENTOS (acciones): crear un evento desde una comunidad nacida, apuntarse y salirse.
- * Validan con dominio/ y escriben vía datos/. La base vuelve a revisar todo (reglas de fuego).
+ * EVENTOS (acciones): buscar el lugar en el mapa, crear un evento desde una comunidad nacida,
+ * apuntarse y salirse. Validan con dominio/ y escriben vía datos/. La base vuelve a revisar todo
+ * (reglas de fuego).
  */
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { obtenerComunidad } from '@/datos/comunidades';
 import { cancelarInscripcion, crearEvento, inscribirme, tienePresencialAprobado } from '@/datos/eventos';
-import { exigirPerfil } from '@/datos/sesion';
+import { proponerLugar } from '@/datos/lugares';
+import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
+import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { nacio } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
 import { prepararEvento, validarEvento, type DatosEvento, type ErroresEvento } from '@/dominio/eventos';
+import { leerLugarDelMapa, type LugarDelMapa } from '@/dominio/lugares';
 
-export type EstadoCrearEvento = { errores: ErroresEvento; datos?: DatosEvento; general?: string };
+export type EstadoCrearEvento = { errores: ErroresEvento; datos?: DatosEvento; lugarDelMapa?: LugarDelMapa; general?: string };
+
+/** Lugares públicos del mapa que coinciden con lo escrito. Solo con sesión. */
+export async function buscarLugaresAccion(texto: string): Promise<BusquedaEnMapa> {
+  if (!(await obtenerUsuario())) return { lugares: [], sinConexion: false };
+  return buscarEnMapa(String(texto ?? ''));
+}
 
 const CAMPOS: (keyof DatosEvento)[] = [
   'titulo', 'descripcion', 'modalidad', 'fecha', 'hora', 'duracionMin', 'minimo', 'maximo', 'lugarId', 'detalleLugar', 'enlace', 'proposito',
@@ -31,8 +41,16 @@ export async function crearEventoAccion(_previo: EstadoCrearEvento, formulario: 
   }
 
   const pideProposito = datos.modalidad === 'presencial' && !(await tienePresencialAprobado(perfil.id));
-  const errores = validarEvento(datos, { pideProposito });
-  if (Object.keys(errores).length > 0) return { errores, datos };
+  // Un lugar nuevo del mapa: se propone recién cuando todo lo demás está bien.
+  const lugarDelMapa = datos.modalidad === 'presencial' && !esIdValido(datos.lugarId) ? leerLugarDelMapa(formulario) : null;
+  const errores = validarEvento(datos, { pideProposito, lugarDelMapa: lugarDelMapa !== null });
+  if (Object.keys(errores).length > 0) return { errores, datos, lugarDelMapa: lugarDelMapa ?? undefined };
+
+  if (lugarDelMapa) {
+    const propuesto = await proponerLugar(lugarDelMapa);
+    if ('error' in propuesto) return { errores: { lugarId: propuesto.error }, datos };
+    datos.lugarId = propuesto.id;
+  }
 
   let id: string;
   try {

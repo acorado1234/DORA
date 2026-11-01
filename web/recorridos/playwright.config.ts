@@ -31,5 +31,7 @@ export default defineConfig({
     url: 'http://localhost:3000',
     timeout: 120_000,
     reuseExistingServer: false,
+    // El buscador usa lugares de prueba en vez del mapa real (solo funciona con la base local).
+    env: { ...(process.env as Record<string, string>), DORA_LUGARES_SIMULADOS: '1' },
   },
 });

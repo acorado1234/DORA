@@ -297,6 +297,80 @@ describe('reglas de fuego en eventos', () => {
   });
 });
 
+describe('lugares desde el mapa (OpenStreetMap)', () => {
+  const proponer = 'select proponer_lugar($1, $2, $3, $4, $5, $6, $7) as id';
+  const cafeDelMapa = ['node/101', 'Café del Mapa', 'amenity=cafe', '5a avenida 1-23, zona 4', 'Zona 4', 14.62, -90.51];
+  const presencial = `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id, proposito)
+    values ($1, 'presencial', $2, $3, 5, $4, $5) returning id, revision`;
+  const PROPOSITO = 'Practicar ajedrez en grupo, para quienes están empezando';
+  let nuevo: string;
+  let ganasNuevas: string;
+
+  it('cualquiera propone un lugar público del mapa: queda en revisión y nadie más lo ve', async () => {
+    [{ id: nuevo }] = await como<{ id: string }>('caro', proponer, cafeDelMapa);
+    expect(await como('caro', 'select nombre, estado, se_consume, tipo from lugares where id = $1', [nuevo]))
+      .toEqual([{ nombre: 'Café del Mapa', estado: 'en_revision', se_consume: true, tipo: 'cafe' }]);
+    expect(await como('dani', 'select id from lugares where id = $1', [nuevo])).toHaveLength(0);
+    expect(await como('admin', 'select id from lugares where id = $1', [nuevo])).toHaveLength(1);
+  });
+
+  it('nadie ve quién propuso un lugar', async () => {
+    await expect(como('caro', 'select propuesto_por from lugares')).rejects.toThrow(/permission denied/);
+  });
+
+  it('nada de casas ni direcciones sueltas: solo tipos públicos', async () => {
+    await expect(como('caro', proponer, ['way/102', 'Mi casa', 'building=house', 'Calle 1, zona 5', 'Zona 5', 14.6, -90.5]))
+      .rejects.toThrow(/solo acepta lugares públicos/);
+    await expect(como('caro', `insert into lugares (nombre, tipo, direccion) values ('Mi casa', 'otro', 'Calle 1, zona 5')`))
+      .rejects.toThrow(/row-level security/);
+  });
+
+  it('el mismo lugar no se duplica', async () => {
+    const [{ id }] = await como<{ id: string }>('dani', proponer, cafeDelMapa);
+    expect(id).toBe(nuevo);
+  });
+
+  it('unas ganas en un lugar nuevo esperan revisión, aunque quien organiza ya tenga presenciales aprobados', async () => {
+    const [e] = await como<{ id: string; revision: string }>('ana', presencial, ['Ajedrez', enHoras(96), enHoras(47), nuevo, null]);
+    ganasNuevas = e.id;
+    expect(e.revision).toBe('pendiente');
+    expect(await como('ana', 'select id from lugares where id = $1', [nuevo])).toHaveLength(1);
+  });
+
+  it('nadie mueve unas ganas ya publicadas a un lugar nuevo', async () => {
+    const [{ id }] = await como<{ id: string }>('ana', `select id from eventos where titulo = 'Guitarra 2'`);
+    await expect(como('ana', 'update eventos set lugar_id = $1 where id = $2', [nuevo, id])).rejects.toThrow(/armá otras ganas/);
+  });
+
+  it('al aprobar las ganas, el lugar queda en el catálogo para todos', async () => {
+    await como('admin', 'select aprobar_evento($1)', [ganasNuevas]);
+    expect(await como('dani', 'select estado from lugares where id = $1', [nuevo])).toEqual([{ estado: 'aprobado' }]);
+    const [otra] = await como<{ revision: string }>('ana', presencial, ['Ajedrez 2', enHoras(120), enHoras(71), nuevo, null]);
+    expect(otra.revision).toBe('no_requiere');
+  });
+
+  it('un lugar rechazado no se vuelve a proponer ni se usa', async () => {
+    const [{ id }] = await como<{ id: string }>('caro', proponer, ['way/103', 'Plaza de Prueba', 'shop=mall', 'Calzada 1, zona 11', 'Zona 11', 14.6, -90.55]);
+    await db.query(`update lugares set estado = 'rechazado' where id = $1`, [id]);
+    await expect(como('dani', proponer, ['way/103', 'Plaza de Prueba', 'shop=mall', 'Calzada 1, zona 11', 'Zona 11', 14.6, -90.55]))
+      .rejects.toThrow(/no está disponible/);
+    await expect(como('caro', presencial, ['Ajedrez', enHoras(96), enHoras(47), id, PROPOSITO])).rejects.toThrow(/lugar del catálogo/);
+  });
+
+  it('nadie llena el catálogo de propuestas: máximo 5 esperando por persona', async () => {
+    for (let i = 0; i < 5; i++) {
+      await como('eli', proponer, [`node/20${i}`, `Biblioteca ${i}`, 'amenity=library', `Calle ${i}, zona 1`, 'Zona 1', 14.64, -90.51]);
+    }
+    await expect(como('eli', proponer, ['node/209', 'Biblioteca 9', 'amenity=library', 'Calle 9, zona 1', 'Zona 1', 14.64, -90.51]))
+      .rejects.toThrow(/5 lugares esperando/);
+  });
+
+  it('sin perfil no se propone nada', async () => {
+    await expect(sinSesion(`select proponer_lugar('node/300', 'Café', 'amenity=cafe', 'Calle 1, zona 1', 'Zona 1', 14.6, -90.5)`))
+      .rejects.toThrow(/permission denied/);
+  });
+});
+
 describe('publicaciones y reportes', () => {
   it('lo publicado solo para una comunidad lo ven sus miembros', async () => {
     const [{ id: colegio }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'liceo-prueba'`);
