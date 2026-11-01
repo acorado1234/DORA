@@ -50,13 +50,13 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 | `publicaciones` | muro de cada comunidad | según la comunidad |
 | `pedidos` · `votos_pedido` | "quiero aprender…" y sus votos | con sesión |
 | `reportes` | reportes de contenido | solo admins (la persona solo escribe) |
+| `avisos` | avisos dentro de la app: faltan 2, se armó, aprobada, rechazada (los crean disparadores; uno por tipo, persona y ganas) | cada quien ve y marca como leídos solo los suyos; nadie los crea desde la app |
 | `dora_ci.migraciones` | qué archivo de migración ya corrió la fusión automática y cuándo (`docs/FUSION.md`) | nadie de la app (esquema aparte, sin permisos para anon ni authenticated) |
 
 Vistas: `comunidades_resumen` y `eventos_resumen` (cuentan miembros e inscritos con los permisos de quien pregunta).
-Funciones clave: `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `validar_inscripcion` (frena inscripciones fuera de tiempo o en revisión), `revisar_evento` (pone en revisión el primer presencial de cada organizador), `aprobar_evento` (aprueba también su lugar nuevo) / `rechazar_evento` / `rechazar_lugar` (rechaza el lugar nuevo y todas las ganas que lo esperaban), `proponer_lugar` (la única puerta para que un lugar del mapa entre en revisión: solo tipos públicos, sin duplicados, tope de 5 por persona), `apuntar_organizador_al_aprobar` (al aprobarse, quien organiza queda apuntado), `unir_creador`.
+Funciones clave: `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `validar_inscripcion` (frena inscripciones fuera de tiempo o en revisión), `revisar_evento` (pone en revisión el primer presencial de cada organizador), `aprobar_evento` (aprueba también su lugar nuevo) / `rechazar_evento` / `rechazar_lugar` (rechaza el lugar nuevo y todas las ganas que lo esperaban), `proponer_lugar` (la única puerta para que un lugar del mapa entre en revisión: solo tipos públicos, sin duplicados, tope de 5 por persona), `apuntar_organizador_al_aprobar` (al aprobarse, quien organiza queda apuntado), `unir_creador`, `avisar_por_inscripcion` y `avisar_por_revision` (crean los avisos).
 
 **Formas nuevas que vienen** (se documentan aquí al entrar):
-- `avisos`: avisos dentro de la app (semana 2).
 - `llegadas` (`evento_id`, `perfil_id`, `verificada` sí/no, `creada`; pk `evento_id`+`perfil_id`): "Ya llegué". Solo la persona inscrita la escribe, solo en la ventana del encuentro; la ven los inscritos de ese encuentro. Sin coordenadas: el cálculo se hace en el teléfono (`docs/SEGURIDAD.md`). Ítems c01 y c02.
 - `comunidades.forma_de_entrar` (`abierta` por defecto, `primer_encuentro`, `invitacion`): la elige quien crea la comunidad y se puede cambiar después. Fuera de `abierta`, la base no deja entrar con "Unirme": se entra por la bienvenida (`bienvenidas`, s3-6) o por el enlace de un miembro (s4-1). Ítems m01 y m02.
 - `resultados_eventos` (vista, solo admins y quien organiza): si unas ganas se armaron, cuántos dijeron "Yo también" y cuántos llegaron. Es la base de los "cálculos detrás" (a20261031calculos). Ítem c03.
