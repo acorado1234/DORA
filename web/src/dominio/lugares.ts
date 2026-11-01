@@ -193,5 +193,13 @@ export function normalizarBusqueda(texto: string): string {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
+/** en_revision: llegó del mapa con unas ganas; aprobado: está en el catálogo; rechazado: no se usa. */
+export type EstadoLugar = 'en_revision' | 'aprobado' | 'rechazado';
+
+/** El lugar en el mapa de OpenStreetMap, para que quien revisa vea que existe. */
+export function enlaceEnMapa(osmId: string | null): string | null {
+  return osmId && FORMA_OSM_ID.test(osmId) ? `https://www.openstreetmap.org/${osmId}` : null;
+}
+
 export const BUSQUEDA_MIN = 3;
 export const BUSQUEDA_MAX = 80;

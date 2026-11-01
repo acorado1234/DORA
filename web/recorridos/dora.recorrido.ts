@@ -7,6 +7,7 @@
  *      se arman y se ven en 'Lo que viene'.
  *   5. Una admin agrega un lugar público y lo apaga.
  *   6. Alguien arma unas ganas en un lugar del mapa; al aprobarse, el lugar queda en DORA.
+ *   7. Otra persona propone un lugar que no sirve: se rechazan lugar y ganas, y se le explica.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -279,6 +280,11 @@ test('6 · arma unas ganas en un lugar del mapa y, al aprobarse, el lugar queda 
   try {
     const admin = await abrirComo(browser, PERSONAS[4]);
     await admin.goto('/admin/revisar');
+    const porRevisar = admin.getByRole('list', { name: 'Encuentros por revisar' });
+    await expect(porRevisar.getByText('Lugar nuevo')).toBeVisible();
+    await expect(porRevisar.getByRole('link', { name: 'Ver en el mapa' })).toHaveAttribute('href', /openstreetmap\.org\/node\//);
+    await capturar(admin, 'admin-lugar-nuevo');
+    await sinDesborde(admin);
     await admin.getByRole('button', { name: `Aprobar ${GANAS}` }).click();
     await expect(admin.getByText('Nada por revisar')).toBeVisible();
     await admin.context().close();
@@ -295,4 +301,40 @@ test('6 · arma unas ganas en un lugar del mapa y, al aprobarse, el lugar queda 
   await capturar(tres, 'lugar-del-mapa-en-dora');
   await sinDesborde(tres);
   await tres.context().close();
+});
+
+test('7 · un lugar del mapa que no sirve se rechaza junto con sus ganas', async ({ browser }) => {
+  const CUATRO = PERSONAS[3];
+  const GANAS = 'Lectura en grupo';
+
+  const cuatro = await abrirComo(browser, CUATRO);
+  await cuatro.goto(`/comunidades/${slugComunidad}/eventos/nuevo`);
+  await cuatro.getByLabel('Nombre', { exact: true }).fill(GANAS);
+  await cuatro.getByLabel('En persona').check();
+  await cuatro.getByLabel('Lugar', { exact: true }).fill('Biblioteca del Mapa');
+  await cuatro.getByRole('list', { name: 'En el mapa' }).getByRole('button', { name: /Biblioteca del Mapa de prueba/ }).click();
+  await cuatro.getByLabel('¿Por qué y para quién es?').fill('Leer juntos un libro al mes, para quienes quieren retomar la lectura.');
+  await cuatro.getByLabel('Día', { exact: true }).fill(diaEnTresDias());
+  await cuatro.getByLabel('Hora', { exact: true }).fill('16:00');
+  await cuatro.getByRole('button', { name: 'Publicar' }).click();
+  await expect(cuatro).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
+  await expect(cuatro.getByText(/El lugar es nuevo en DORA/)).toBeVisible();
+  const urlGanas = new URL(cuatro.url()).pathname;
+
+  const quitarAdmin = await hacerAdmin(PERSONAS[4]);
+  try {
+    const admin = await abrirComo(browser, PERSONAS[4]);
+    await admin.goto('/admin/revisar');
+    await admin.getByRole('button', { name: `Rechazar el lugar de ${GANAS}` }).click();
+    await expect(admin.getByText('Nada por revisar')).toBeVisible();
+    await admin.context().close();
+  } finally {
+    await quitarAdmin();
+  }
+
+  await cuatro.goto(urlGanas);
+  await expect(cuatro.getByText(/Ese lugar no se aprobó para DORA/)).toBeVisible();
+  await capturar(cuatro, 'lugar-rechazado');
+  await sinDesborde(cuatro);
+  await cuatro.context().close();
 });

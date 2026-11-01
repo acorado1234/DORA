@@ -1,13 +1,15 @@
 'use client';
 /**
  * LISTA POR REVISAR (admin): los presenciales que esperan a una persona de DORA (regla de fuego 3),
- * con lo necesario para decidir y los botones Aprobar o Rechazar.
+ * con lo necesario para decidir y los botones Aprobar o Rechazar. Si traen un lugar nuevo del mapa,
+ * se ve qué revisar y el enlace al mapa; Aprobar lo deja en el catálogo y "Rechazar lugar" lo descarta.
  */
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { revisarEventoAccion, type EstadoRevisar } from '@/app/(con-sesion)/admin/revisar/acciones';
-import type { EventoPorRevisar } from '@/datos/eventos';
+import type { EventoPorRevisar, LugarPorRevisar } from '@/datos/eventos';
 import { esperaDeRevision, fechaCorta } from '@/dominio/eventos';
+import { enlaceEnMapa, nombreDeTipo, nombreDeTipoOsm } from '@/dominio/lugares';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './revisar.module.css';
 
@@ -26,8 +28,29 @@ function Decision({ evento }: { evento: EventoPorRevisar }) {
         aria-label={`Rechazar ${evento.titulo}`}>
         Rechazar
       </button>
+      {evento.lugar?.nuevo && (
+        <button type="submit" name="decision" value="rechazar_lugar" className={`${ui.boton} ${ui.suave} ${estilos.ancho}`} disabled={enviando}
+          aria-label={`Rechazar el lugar de ${evento.titulo}`}>
+          Rechazar lugar (y estas ganas)
+        </button>
+      )}
       {error && <p className={ui.error} role="alert">{error}</p>}
     </form>
+  );
+}
+
+const QUE_REVISAR = ['Que exista y esté abierto', 'Que sea público, con gente y encargado', 'Que no sea una casa ni una oficina'];
+
+function LugarNuevo({ lugar }: { lugar: LugarPorRevisar }) {
+  const enlace = enlaceEnMapa(lugar.osmId);
+  return (
+    <div className={estilos.lugarNuevo}>
+      <p className={estilos.lugarNuevoTitulo}><span className={estilos.chip}>Lugar nuevo</span> {lugar.tipoOsm ? nombreDeTipoOsm(lugar.tipoOsm) : nombreDeTipo(lugar.tipo)}</p>
+      <ul className={estilos.revisar} aria-label="Qué revisar del lugar">
+        {QUE_REVISAR.map((t) => <li key={t}>{t}</li>)}
+      </ul>
+      {enlace && <a href={enlace} target="_blank" rel="noreferrer" className={estilos.mapa}>Ver en el mapa</a>}
+    </div>
   );
 }
 
@@ -46,6 +69,7 @@ function Tarjeta({ evento, ahora }: { evento: EventoPorRevisar; ahora: Date }) {
           {lugar && <span>{lugar.direccion}</span>}
           {evento.detalleLugar && <span>{evento.detalleLugar}</span>}
         </dd>
+        {lugar?.nuevo && (<><dt>Lugar</dt><dd><LugarNuevo lugar={lugar} /></dd></>)}
         <dt>Comunidad</dt>
         <dd>{evento.comunidad ? <Link href={`/comunidades/${evento.comunidad.slug}`}>{evento.comunidad.nombre}</Link> : 'Sin comunidad'}</dd>
         <dt>Organiza</dt><dd>{evento.organizador}</dd>
@@ -61,7 +85,7 @@ export function ListaPorRevisar({ eventos, ahora }: { eventos: EventoPorRevisar[
     return (
       <div className={ui.tarjeta}>
         <p className={ui.titulo}>Nada por revisar</p>
-        <p className={ui.nota}>Cuando alguien arme su primer encuentro en persona, aparece aquí.</p>
+        <p className={ui.nota}>Cuando alguien arme su primer encuentro en persona o elija un lugar nuevo del mapa, aparece aquí.</p>
       </div>
     );
   }

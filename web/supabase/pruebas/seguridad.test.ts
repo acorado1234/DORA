@@ -365,6 +365,27 @@ describe('lugares desde el mapa (OpenStreetMap)', () => {
       .rejects.toThrow(/5 lugares esperando/);
   });
 
+  it('rechazar un lugar nuevo rechaza también todas las ganas que lo esperaban', async () => {
+    const cafeRechazado = ['node/400', 'Café Rechazado', 'amenity=cafe', 'Calle 4, zona 4', 'Zona 4', 14.61, -90.52];
+    const [{ id: lugar }] = await como<{ id: string }>('beto', proponer, cafeRechazado);
+    const [deBeto] = await como<{ id: string }>('beto', presencial, ['Ajedrez', enHoras(96), enHoras(47), lugar, PROPOSITO]);
+    await como('dani', proponer, cafeRechazado);
+    const [deDani] = await como<{ id: string }>('dani', presencial, ['Ajedrez', enHoras(96), enHoras(47), lugar, PROPOSITO]);
+
+    await expect(como('beto', 'select rechazar_lugar($1)', [deBeto.id])).rejects.toThrow(/Solo un admin/);
+    await como('admin', 'select rechazar_lugar($1)', [deBeto.id]);
+    expect(await como('admin', 'select estado from lugares where id = $1', [lugar])).toEqual([{ estado: 'rechazado' }]);
+    expect(await como('admin', 'select revision from eventos where id in ($1, $2)', [deBeto.id, deDani.id]))
+      .toEqual([{ revision: 'rechazada' }, { revision: 'rechazada' }]);
+  });
+
+  it('un lugar que ya está en el catálogo no se rechaza desde unas ganas', async () => {
+    const [ganas] = await como<{ id: string; revision: string }>('caro', presencial, ['Ajedrez', enHoras(96), enHoras(47), nuevo, PROPOSITO]);
+    expect(ganas.revision).toBe('pendiente');
+    await expect(como('admin', 'select rechazar_lugar($1)', [ganas.id])).rejects.toThrow(/ya está en el catálogo/);
+    expect(await como('admin', 'select revision from eventos where id = $1', [ganas.id])).toEqual([{ revision: 'pendiente' }]);
+  });
+
   it('sin perfil no se propone nada', async () => {
     await expect(sinSesion(`select proponer_lugar('node/300', 'Café', 'amenity=cafe', 'Calle 1, zona 1', 'Zona 1', 14.6, -90.5)`))
       .rejects.toThrow(/permission denied/);
