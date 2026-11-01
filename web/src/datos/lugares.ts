@@ -5,12 +5,12 @@
  * o enciende (lo hace cumplir la base con es_admin()). Aquí solo se pide y se traduce.
  */
 import 'server-only';
-import type { DatosLugar, LugarDelMapa } from '@/dominio/lugares';
+import type { DatosLugar, EstadoLugar, LugarDelMapa } from '@/dominio/lugares';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Lugar = {
   id: string; nombre: string; tipo: string; direccion: string; zona: string | null; seConsume: boolean;
-  osmId: string | null; tipoOsm: string | null; enRevision: boolean;
+  osmId: string | null; tipoOsm: string | null; estado: EstadoLugar;
 };
 export type LugarConEstado = Lugar & { activo: boolean };
 
@@ -23,7 +23,7 @@ type FilaLugar = {
 function aLugar(l: FilaLugar): LugarConEstado {
   return {
     id: l.id, nombre: l.nombre, tipo: l.tipo, direccion: l.direccion, zona: l.zona, seConsume: l.se_consume, activo: l.activo,
-    osmId: l.osm_id, tipoOsm: l.tipo_osm, enRevision: l.estado === 'en_revision',
+    osmId: l.osm_id, tipoOsm: l.tipo_osm, estado: l.estado as EstadoLugar,
   };
 }
 

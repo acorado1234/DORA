@@ -161,9 +161,13 @@ export type EventoPorRevisar = {
   creado: Date;
   proposito: string | null;
   detalleLugar: string | null;
-  lugar: { nombre: string; direccion: string; zona: string | null } | null;
+  lugar: LugarPorRevisar | null;
   comunidad: { nombre: string; slug: string } | null;
   organizador: string;
+};
+
+export type LugarPorRevisar = {
+  nombre: string; direccion: string; zona: string | null; tipo: string; tipoOsm: string | null; osmId: string | null; nuevo: boolean;
 };
 
 /** Para el admin: los presenciales que esperan revisión (regla de fuego 3), el que más lleva esperando primero. */
@@ -171,20 +175,25 @@ export async function eventosPorRevisar(limite = 50): Promise<EventoPorRevisar[]
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
     .from('eventos')
-    .select('id, titulo, inicia_en, creado, proposito, lugar, lugares(nombre, direccion, zona), comunidades(nombre, slug), perfiles!organizador_id(nombre)')
+    .select('id, titulo, inicia_en, creado, proposito, lugar, lugares(nombre, direccion, zona, tipo, tipo_osm, osm_id, estado), comunidades(nombre, slug), perfiles!organizador_id(nombre)')
     .eq('revision', 'pendiente').eq('cancelado', false).gte('inicia_en', new Date().toISOString())
     .order('creado', { ascending: true }).limit(limite);
   if (error) fallo('leer lo que espera revisión', error);
   type F = {
     id: string; titulo: string; inicia_en: string; creado: string; proposito: string | null; lugar: string | null;
-    lugares: Unido<{ nombre: string; direccion: string; zona: string | null }>;
+    lugares: Unido<{ nombre: string; direccion: string; zona: string | null; tipo: string; tipo_osm: string | null; osm_id: string | null; estado: string }>;
     comunidades: Unido<{ nombre: string; slug: string }>;
     perfiles: Unido<{ nombre: string }>;
   };
   return (data as F[]).map((f) => ({
     id: f.id, titulo: f.titulo, iniciaEn: new Date(f.inicia_en), creado: new Date(f.creado), proposito: f.proposito,
-    detalleLugar: f.lugar, lugar: unido(f.lugares), comunidad: unido(f.comunidades), organizador: unido(f.perfiles)?.nombre ?? 'Alguien',
+    detalleLugar: f.lugar, lugar: aLugarPorRevisar(unido(f.lugares)), comunidad: unido(f.comunidades), organizador: unido(f.perfiles)?.nombre ?? 'Alguien',
   }));
+}
+
+function aLugarPorRevisar(l: { nombre: string; direccion: string; zona: string | null; tipo: string; tipo_osm: string | null; osm_id: string | null; estado: string } | null): LugarPorRevisar | null {
+  if (!l) return null;
+  return { nombre: l.nombre, direccion: l.direccion, zona: l.zona, tipo: l.tipo, tipoOsm: l.tipo_osm, osmId: l.osm_id, nuevo: l.estado === 'en_revision' };
 }
 
 /** Solo un admin: la base lo revisa otra vez y además apunta a quien organiza. */
@@ -198,4 +207,11 @@ export async function rechazarEvento(id: string): Promise<void> {
   const supabase = await crearClienteServidor();
   const { error } = await supabase.rpc('rechazar_evento', { p_evento: id });
   if (error) fallo('rechazar el evento', error);
+}
+
+/** Solo un admin: rechaza el lugar nuevo, estas ganas y las demás que lo esperaban. */
+export async function rechazarLugar(eventoId: string): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc('rechazar_lugar', { p_evento: eventoId });
+  if (error) fallo('rechazar el lugar', error);
 }

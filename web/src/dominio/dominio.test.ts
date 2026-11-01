@@ -17,7 +17,7 @@ import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './cont
 import { dominioDe, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
 import {
-  esLugarDelMapaValido, esTipoPublico, leerLugarDelFormulario, leerLugarDelMapa, lugarDesdePhoton, lugaresDesdePhoton, nombreDeTipo, nombreDeTipoOsm,
+  enlaceEnMapa, esLugarDelMapaValido, esTipoPublico, leerLugarDelFormulario, leerLugarDelMapa, lugarDesdePhoton, lugaresDesdePhoton, nombreDeTipo, nombreDeTipoOsm,
   normalizarBusqueda, prepararLugar, validarLugar, type DatosLugar, type LugarDelMapa, type ResultadoPhoton,
 } from './lugares';
 import { haceCuanto, limpiarTexto, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
@@ -386,6 +386,12 @@ describe('lugares desde el mapa (OpenStreetMap)', () => {
     f.set('lugarDelMapa', '{roto');
     expect(leerLugarDelMapa(f)).toBeNull();
     expect(esLugarDelMapaValido({ ...bueno, osmId: 'casa/1' })).toBe(false);
+  });
+
+  it('quien revisa ve el lugar en el mapa, solo con un id de OpenStreetMap válido', () => {
+    expect(enlaceEnMapa('way/456')).toBe('https://www.openstreetmap.org/way/456');
+    expect(enlaceEnMapa('javascript:alert(1)')).toBeNull();
+    expect(enlaceEnMapa(null)).toBeNull();
   });
 
   it('nombres para la gente y búsqueda sin tildes', () => {

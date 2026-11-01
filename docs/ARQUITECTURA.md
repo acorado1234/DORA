@@ -53,7 +53,7 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 | `dora_ci.migraciones` | qué archivo de migración ya corrió la fusión automática y cuándo (`docs/FUSION.md`) | nadie de la app (esquema aparte, sin permisos para anon ni authenticated) |
 
 Vistas: `comunidades_resumen` y `eventos_resumen` (cuentan miembros e inscritos con los permisos de quien pregunta).
-Funciones clave: `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `validar_inscripcion` (frena inscripciones fuera de tiempo o en revisión), `revisar_evento` (pone en revisión el primer presencial de cada organizador), `aprobar_evento` (aprueba también su lugar nuevo) / `rechazar_evento`, `proponer_lugar` (la única puerta para que un lugar del mapa entre en revisión: solo tipos públicos, sin duplicados, tope de 5 por persona), `apuntar_organizador_al_aprobar` (al aprobarse, quien organiza queda apuntado), `unir_creador`.
+Funciones clave: `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `validar_inscripcion` (frena inscripciones fuera de tiempo o en revisión), `revisar_evento` (pone en revisión el primer presencial de cada organizador), `aprobar_evento` (aprueba también su lugar nuevo) / `rechazar_evento` / `rechazar_lugar` (rechaza el lugar nuevo y todas las ganas que lo esperaban), `proponer_lugar` (la única puerta para que un lugar del mapa entre en revisión: solo tipos públicos, sin duplicados, tope de 5 por persona), `apuntar_organizador_al_aprobar` (al aprobarse, quien organiza queda apuntado), `unir_creador`.
 
 **Formas nuevas que vienen** (se documentan aquí al entrar):
 - `avisos`: avisos dentro de la app (semana 2).

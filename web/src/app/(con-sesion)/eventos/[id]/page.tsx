@@ -81,10 +81,14 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
         {evento.descripcion && <p className={estilos.descripcion}>{evento.descripcion}</p>}
 
         {organizo && evento.revision === 'pendiente' && (
-          <p className={estilos.aviso}>Es tu primer encuentro en persona: una persona de DORA lo está revisando. Cuando se apruebe, se publica y se puede sumar gente.</p>
+          <p className={estilos.aviso}>{lugar?.estado === 'en_revision'
+            ? 'El lugar es nuevo en DORA: una persona de DORA lo está revisando junto con tus ganas. Cuando se apruebe, se publica y se puede sumar gente.'
+            : 'Es tu primer encuentro en persona: una persona de DORA lo está revisando. Cuando se apruebe, se publica y se puede sumar gente.'}</p>
         )}
         {organizo && evento.revision === 'rechazada' && (
-          <p className={estilos.aviso}>Este encuentro no se publicó. Si tenés dudas, escribinos desde tu perfil.</p>
+          <p className={estilos.aviso}>{lugar?.estado === 'rechazado'
+            ? 'Ese lugar no se aprobó para DORA. Podés tirar tus ganas otra vez en otro lugar público.'
+            : 'Este encuentro no se publicó. Si tenés dudas, escribinos desde tu perfil.'}</p>
         )}
 
         {publicado && <ProgresoEvento evento={evento} />}
