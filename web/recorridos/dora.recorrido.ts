@@ -67,6 +67,9 @@ test('1 · una persona nueva completa su perfil y llega a Inicio', async ({ brow
   await sinDesborde(pagina);
   await pagina.getByRole('button', { name: 'Entrar a DORA' }).click();
   await expect(pagina).toHaveURL(/\/inicio$/);
+  // Nunca vacío: sin comunidades, el camino es explorar o crear una.
+  await expect(pagina.getByText('Todavía no estás en ninguna comunidad')).toBeVisible();
+  await expect(pagina.getByText(/Muy pronto/)).toHaveCount(0);
   await capturar(pagina, 'inicio');
   await sinDesborde(pagina);
   await pagina.context().close();
@@ -105,6 +108,14 @@ test('3 · cuatro personas se unen y la comunidad nace', async ({ browser }) => 
   await capturar(pagina, 'nacio');
   await pagina.getByRole('button', { name: 'Entrar', exact: true }).click();
   await capturar(pagina, 'comunidad-nacida');
+  await sinDesborde(pagina);
+
+  // En Inicio ya aparece su comunidad, lista para tirar unas ganas.
+  await pagina.goto('/inicio');
+  const tuyas = pagina.getByRole('list', { name: 'Tus comunidades' });
+  await expect(tuyas.getByText('Ajedrez de prueba')).toBeVisible();
+  await expect(tuyas.getByText('Ya nació · tirá unas ganas')).toBeVisible();
+  await capturar(pagina, 'inicio-con-comunidad');
   await sinDesborde(pagina);
   await pagina.context().close();
 });

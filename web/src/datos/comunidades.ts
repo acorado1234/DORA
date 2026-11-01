@@ -72,6 +72,17 @@ export async function idsDeMisComunidades(perfilId: string): Promise<Set<string>
   return new Set((data as { comunidad_id: string }[]).map((m) => m.comunidad_id));
 }
 
+/** Las comunidades de esta persona, las que ya nacieron primero. */
+export async function misComunidades(perfilId: string, limite = 6): Promise<Comunidad[]> {
+  const ids = [...(await idsDeMisComunidades(perfilId))];
+  if (ids.length === 0) return [];
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('comunidades_resumen').select(CAMPOS).in('id', ids)
+    .order('nacio', { ascending: false }).order('creada', { ascending: false }).limit(limite);
+  if (error) fallo('leer tus comunidades', error);
+  return (data as FilaComunidad[]).map(aComunidad);
+}
+
 /** Los primeros miembros de una comunidad, del más antiguo al más nuevo. */
 export async function miembrosDe(comunidadId: string, limite = 24): Promise<Miembro[]> {
   const supabase = await crearClienteServidor();

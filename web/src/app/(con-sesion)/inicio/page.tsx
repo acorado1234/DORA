@@ -1,29 +1,65 @@
 /**
  * PÁGINA INICIO: lo primero que ves con sesión y perfil.
- * Saluda (con un aviso si acabás de editar tu perfil), lleva a editar el perfil, a comunidades y muestra lo que viene; aquí va a vivir "Para vos".
+ * Saluda (con un aviso si acabás de editar tu perfil), lleva a editar el perfil y muestra tus comunidades
+ * con el camino a tirar unas ganas. Nunca queda vacía: sin comunidades, ofrece explorar o crear una.
  */
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { misComunidades, type Comunidad } from '@/datos/comunidades';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { buscarArea } from '@/dominio/catalogos';
+import { faltanParaNacer, nacio } from '@/dominio/comunidades';
 import { iniciales } from '@/dominio/perfiles';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './inicio.module.css';
 
 export const metadata: Metadata = { title: 'Inicio' };
 
-const PROXIMO = [
-  { titulo: 'Eventos', detalle: 'Solo existen si llegan a su mínimo de inscritos.' },
-  { titulo: 'Para vos', detalle: 'Lo que pasa cerca de lo que te mueve.' },
-];
+function estadoComunidad(c: Comunidad): string {
+  if (nacio(c)) return 'Ya nació · tirá unas ganas';
+  const faltan = faltanParaNacer(c);
+  return faltan === 1 ? 'Falta 1 persona para que nazca' : `Faltan ${faltan} personas para que nazca`;
+}
+
+function TusComunidades({ comunidades }: { comunidades: Comunidad[] }) {
+  if (comunidades.length === 0) {
+    return (
+      <div className={estilos.vacio}>
+        <p><b>Todavía no estás en ninguna comunidad</b></p>
+        <p className={ui.nota}>Las ganas se arman dentro de una comunidad. Uní a una o creá la tuya: nace con 5.</p>
+        <div className={ui.dos}>
+          <Link className={`${ui.boton} ${ui.primario}`} href="/comunidades">Explorar</Link>
+          <Link className={`${ui.boton} ${ui.suave}`} href="/comunidades/nueva">Crear una</Link>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <>
+      <p className={ui.etiqueta}>Tus comunidades</p>
+      <ul className={estilos.lista} aria-label="Tus comunidades">
+        {comunidades.map((c) => (
+          <li key={c.id}>
+            <Link className={estilos.comunidad} href={nacio(c) ? `/comunidades/${c.slug}/eventos/nuevo` : `/comunidades/${c.slug}`}>
+              <i aria-hidden="true" style={{ background: c.color ?? undefined }} />
+              <span><b>{c.nombre}</b><span className={ui.nota}>{estadoComunidad(c)}</span></span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Link className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href="/comunidades">Ver todas las comunidades</Link>
+    </>
+  );
+}
 
 type Busqueda = Promise<{ perfil?: string | string[] }>;
 
 async function Saludo({ busqueda }: { busqueda: Busqueda }) {
   const { perfil } = await exigirPerfil();
+  const comunidades = await misComunidades(perfil.id);
   const recienGuardado = (await busqueda).perfil === 'guardado';
   const intereses = perfil.intereses.map(buscarArea).filter((a) => a !== undefined);
   const principal = intereses[0];
@@ -45,13 +81,7 @@ async function Saludo({ busqueda }: { busqueda: Busqueda }) {
           ))}
         </ul>
       )}
-      <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href="/comunidades">Explorar comunidades</Link>
-      <p className={ui.nota}>Muy pronto, también aquí:</p>
-      <ul className={estilos.lista}>
-        {PROXIMO.map((p) => (
-          <li key={p.titulo}><b>{p.titulo}</b><span className={ui.nota}>{p.detalle}</span></li>
-        ))}
-      </ul>
+      <TusComunidades comunidades={comunidades} />
       <form action="/salir" method="post">
         <button className={`${ui.boton} ${ui.suave} ${ui.bloque}`} type="submit">Salir</button>
       </form>

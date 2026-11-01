@@ -5,10 +5,14 @@
 import 'server-only';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { connection } from 'next/server';
 import { exigirConfigSupabase } from './config';
 
 export async function crearClienteServidor() {
   const { url, clave } = exigirConfigSupabase();
+  // Al crearse, el cliente mira la hora (Date.now) para revisar la sesión: eso solo puede pasar con
+  // una visita real, nunca mientras Next prerenderiza (Cache Components). connection() lo asegura.
+  await connection();
   const almacen = await cookies();
   return createServerClient(url, clave, {
     cookies: {
