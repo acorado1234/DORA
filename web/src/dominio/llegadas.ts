@@ -53,3 +53,27 @@ export function estaCercaDelLugar(lat: number, lon: number, lugarLat: number, lu
 export function nombreDeLlegada(nombre: string, verificada: boolean): string {
   return verificada ? `${nombreConInicial(nombre)} ✓` : nombreConInicial(nombre);
 }
+
+/* ===== "Te recibe Luis" (s3-5) ===== */
+
+/** Cerca de la hora: desde 2 h antes de que empiece hasta 1 h después de que termina. */
+export function estaCercaDeLaHora(iniciaEn: Date, duracionMin: number, ahora: Date = new Date()): boolean {
+  const desde = iniciaEn.getTime() - 2 * 3_600_000;
+  const hasta = iniciaEn.getTime() + duracionMin * 60_000 + 3_600_000;
+  return ahora.getTime() >= desde && ahora.getTime() <= hasta;
+}
+
+/** Primera vez en una comunidad = ningún encuentro anterior de esa comunidad donde se haya sumado. */
+export function esPrimeraVez(encuentrosAnteriores: number): boolean {
+  return encuentrosAnteriores === 0;
+}
+
+export function textoTeRecibe(organizador: string): string {
+  return `Te recibe ${nombreConInicial(organizador)}`;
+}
+
+/** "Es tu primera vez: Luis sabe que venís." (solo el nombre de pila de quien organiza). */
+export function textoPrimeraVez(organizador: string): string {
+  const pila = organizador.replace(/\s+/g, ' ').trim().split(' ')[0] || 'Quien organiza';
+  return `Es tu primera vez: ${pila} sabe que venís.`;
+}

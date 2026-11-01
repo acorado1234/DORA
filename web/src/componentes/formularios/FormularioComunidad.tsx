@@ -7,7 +7,7 @@
 import { useActionState, useState, type CSSProperties } from 'react';
 import { crearComunidadAccion, type EstadoCrear } from '@/app/(con-sesion)/comunidades/acciones';
 import { AREAS, COLORES_COMUNIDAD, NACE } from '@/dominio/catalogos';
-import { DESCRIPCION_MAX, inicialesComunidad, NOMBRE_COMUNIDAD_MAX } from '@/dominio/comunidades';
+import { DESCRIPCION_MAX, inicialesComunidad, NOMBRE_COMUNIDAD_MAX, FORMAS_DE_ENTRAR } from '@/dominio/comunidades';
 import { AvisoContacto } from './AvisoContacto';
 import com from '@/componentes/comunidades/comunidades.module.css';
 import ui from '@/componentes/ui/ui.module.css';
@@ -68,6 +68,20 @@ export function FormularioComunidad() {
           ))}
         </div>
         {errores.color && <p className={ui.error}>{errores.color}</p>}
+      </fieldset>
+
+      <fieldset className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
+        <legend className={ui.etiqueta} style={{ marginBottom: 6 }}>¿Cómo se entra?</legend>
+        <div className={com.formas}>
+          {FORMAS_DE_ENTRAR.map((f) => (
+            <label key={f.id} className={com.forma}>
+              <input type="radio" name="formaDeEntrar" value={f.id} defaultChecked={(datos?.formaDeEntrar ?? 'abierta') === f.id} />
+              <b>{f.nombre}</b><span>{f.detalle}</span>
+            </label>
+          ))}
+        </div>
+        <p className={ui.nota}>Hasta que nazca con 5, cualquiera puede sumarse. Se puede cambiar después.</p>
+        {errores.formaDeEntrar && <p className={ui.error}>{errores.formaDeEntrar}</p>}
       </fieldset>
 
       {general && <p className={ui.error} role="alert">{general}</p>}

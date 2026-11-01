@@ -550,6 +550,74 @@ describe('¿Repetimos?', () => {
   });
 });
 
+describe('cómo se entra a una comunidad', () => {
+  let cerrada: string;
+  const crear = (p: Persona, slug: string, forma: string) =>
+    como<{ id: string }>(p, `insert into comunidades (slug, nombre, tipo, forma_de_entrar) values ($1, $2, 'abierta', $3) returning id`, [slug, `Comunidad ${slug}`, forma]);
+
+  it('las que ya existían quedan abiertas', async () => {
+    const filas = await db.query<{ forma_de_entrar: string }>(`select distinct forma_de_entrar from comunidades`);
+    expect(filas.rows).toEqual([{ forma_de_entrar: 'abierta' }]);
+  });
+
+  it('mientras no nace, cualquiera se une: son sus fundadores', async () => {
+    [{ id: cerrada }] = await crear('ana', 'lectura-al-encuentro', 'primer_encuentro');
+    for (const p of ['beto', 'caro', 'dani'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [cerrada]);
+    await como('eli', 'insert into miembros (comunidad_id) values ($1)', [cerrada]);
+    expect(await como('ana', 'select nacio, forma_de_entrar from comunidades_resumen where id = $1', [cerrada])).toEqual([{ nacio: true, forma_de_entrar: 'primer_encuentro' }]);
+  });
+
+  it('ya nacida, "Al primer encuentro" y "Con invitación" no dejan entrar con Unirme', async () => {
+    await expect(como('admin', 'insert into miembros (comunidad_id) values ($1)', [cerrada])).rejects.toThrow(/row-level security/);
+    await como('ana', `update comunidades set forma_de_entrar = 'invitacion' where id = $1`, [cerrada]);
+    await expect(como('admin', 'insert into miembros (comunidad_id) values ($1)', [cerrada])).rejects.toThrow(/row-level security/);
+    await como('ana', `update comunidades set forma_de_entrar = 'abierta' where id = $1`, [cerrada]);
+    await como('admin', 'insert into miembros (comunidad_id) values ($1)', [cerrada]);
+  });
+
+  it('solo quien la creó cambia la forma, y solo a una de las tres', async () => {
+    await como('beto', `update comunidades set forma_de_entrar = 'invitacion' where id = $1`, [cerrada]);
+    expect(await como('ana', 'select forma_de_entrar from comunidades where id = $1', [cerrada])).toEqual([{ forma_de_entrar: 'abierta' }]);
+    await expect(como('ana', `update comunidades set forma_de_entrar = 'secreta' where id = $1`, [cerrada])).rejects.toThrow(/check constraint/);
+  });
+});
+
+describe('dar la bienvenida', () => {
+  let club: string;
+  let ganas: string;
+
+  it('prepara una comunidad "Al primer encuentro" y unas ganas donde el admin llegó y Dani no', async () => {
+    [{ id: club }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo, forma_de_entrar) values ('club-bienvenida', 'Club bienvenida', 'abierta', 'primer_encuentro') returning id`);
+    // Nace con sus 5 fundadores; el admin queda afuera.
+    for (const p of ['beto', 'caro', 'dani', 'eli'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [club]);
+    const [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (comunidad_id, titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id)
+      values ($1, 'Primer encuentro del club', 'presencial', $2, $3, 5, $4) returning id`, [club, enHoras(96), enHoras(47), lugar]);
+    for (const p of ['ana', 'admin', 'dani'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    await db.query(`update eventos set inicia_en = now() + interval '10 minutes', cierra_en = now() + interval '10 minutes' - interval '24 hours' where id = $1`, [ganas]);
+    await como('admin', 'insert into llegadas (evento_id) values ($1)', [ganas]);
+    await expect(como('admin', 'insert into miembros (comunidad_id) values ($1)', [club])).rejects.toThrow(/row-level security/);
+  });
+
+  it('solo quien organiza la da, y solo a quien llegó', async () => {
+    await expect(como('beto', 'insert into bienvenidas (evento_id, perfil_id) values ($1, $2)', [ganas, PERSONAS.admin])).rejects.toThrow(/row-level security/);
+    await expect(como('ana', 'insert into bienvenidas (evento_id, perfil_id) values ($1, $2)', [ganas, PERSONAS.dani])).rejects.toThrow(/row-level security/);
+    await expect(como('ana', 'insert into bienvenidas (evento_id, perfil_id, dada_por) values ($1, $2, $3)', [ganas, PERSONAS.admin, PERSONAS.beto])).rejects.toThrow(/permission denied/);
+  });
+
+  it('al darla, la persona queda como miembro aunque la comunidad sea "Al primer encuentro", y le llega un aviso', async () => {
+    await como('ana', 'insert into bienvenidas (evento_id, perfil_id) values ($1, $2)', [ganas, PERSONAS.admin]);
+    expect(await como('admin', 'select perfil_id from miembros where comunidad_id = $1 and perfil_id = $2', [club, PERSONAS.admin])).toHaveLength(1);
+    expect(await como('admin', `select tipo from avisos where evento_id = $1 and tipo = 'bienvenida'`, [ganas])).toEqual([{ tipo: 'bienvenida' }]);
+  });
+
+  it('la ven la persona y quien organiza; nadie más', async () => {
+    expect(await como('admin', 'select perfil_id from bienvenidas where evento_id = $1', [ganas])).toHaveLength(1);
+    expect(await como('ana', 'select perfil_id from bienvenidas where evento_id = $1', [ganas])).toHaveLength(1);
+    expect(await como('beto', 'select perfil_id from bienvenidas where evento_id = $1', [ganas])).toHaveLength(0);
+  });
+});
+
 describe('publicaciones y reportes', () => {
   it('lo publicado solo para una comunidad lo ven sus miembros', async () => {
     const [{ id: colegio }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'liceo-prueba'`);

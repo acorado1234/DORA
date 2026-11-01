@@ -121,3 +121,16 @@
 .eleccion > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .eleccion > span > b { font-size: 15.5px; }
 .eleccion > span > span { font-size: 12.5px; color: var(--tenue); }
+
+/* Cómo se entra: tres opciones en el formulario y el selector de quien la creó. */
+.formas { display: flex; flex-direction: column; gap: 8px; }
+.forma {
+  position: relative; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--radio);
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); cursor: pointer;
+}
+.forma input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.forma b { font-size: 14px; }
+.forma span { font-size: 12.5px; color: var(--tenue); }
+.forma:has(input:checked) { box-shadow: inset 0 0 0 2px var(--acento); }
+.forma:has(input:focus-visible) { outline: 2px solid var(--acento); outline-offset: 3px; }
+.camino { margin: 0; padding: 12px 14px; border-radius: var(--radio); font-size: 14px; font-weight: 700; text-align: center; box-shadow: inset 0 0 0 1px var(--acento); }

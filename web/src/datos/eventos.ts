@@ -359,3 +359,35 @@ export async function ganasParaRepetir(perfilId: string): Promise<(Evento & { qu
   const conConteo = await Promise.all(terminadas.map(async (e) => ({ ...e, quierenRepetir: (await contarRepetimos(e.id)) ?? 0 })));
   return conConteo;
 }
+
+/**
+ * De estas personas, quiénes nunca se sumaron a un encuentro anterior de esta comunidad.
+ * (Las inscripciones las ve cualquiera con sesión; aquí solo se cruzan.)
+ */
+export async function primerasVeces(comunidadId: string, antesDe: Date, perfilIds: string[]): Promise<Set<string>> {
+  if (perfilIds.length === 0) return new Set();
+  const supabase = await crearClienteServidor();
+  const { data: anteriores, error } = await supabase
+    .from('eventos').select('id').eq('comunidad_id', comunidadId).eq('cancelado', false).lt('inicia_en', antesDe.toISOString()).limit(500);
+  if (error) return new Set();
+  const ids = (anteriores as { id: string }[]).map((e) => e.id);
+  if (ids.length === 0) return new Set(perfilIds);
+  const { data: fueron } = await supabase.from('inscripciones').select('perfil_id').in('evento_id', ids).in('perfil_id', perfilIds);
+  const yaFueron = new Set(((fueron ?? []) as { perfil_id: string }[]).map((f) => f.perfil_id));
+  return new Set(perfilIds.filter((id) => !yaFueron.has(id)));
+}
+
+/** A quiénes ya les dio la bienvenida quien organiza en estas ganas (la base solo se lo muestra a quien organiza y a cada persona). */
+export async function bienvenidasDe(eventoId: string): Promise<Set<string>> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('bienvenidas').select('perfil_id').eq('evento_id', eventoId);
+  return new Set(((data ?? []) as { perfil_id: string }[]).map((b) => b.perfil_id));
+}
+
+/** Quien organiza le da la bienvenida a alguien que llegó. La base revisa todo y lo hace miembro. */
+export async function darBienvenida(eventoId: string, perfilId: string): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.from('bienvenidas').insert({ evento_id: eventoId, perfil_id: perfilId });
+  if (!error || error.code === CLAVE_REPETIDA) return null;
+  return 'Se da la bienvenida a quien ya marcó "Ya llegué".';
+}

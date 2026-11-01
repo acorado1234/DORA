@@ -8,7 +8,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type CSSProperties } from 'react';
-import { BotonInvitar, BotonMembresia } from '@/componentes/comunidades/BotonesComunidad';
+import { BotonInvitar, BotonMembresia, CambiarFormaDeEntrar } from '@/componentes/comunidades/BotonesComunidad';
 import { CelebracionNacimiento } from '@/componentes/comunidades/CelebracionNacimiento';
 import { Muro } from '@/componentes/comunidades/Muro';
 import { SalaDeEspera } from '@/componentes/comunidades/SalaDeEspera';
@@ -22,7 +22,7 @@ import { lugaresActivos } from '@/datos/lugares';
 import { muroDe } from '@/datos/publicaciones';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { faltanParaNacer } from '@/dominio/comunidades';
+import { faltanParaNacer, puedeUnirseDirecto, textoFormaDeEntrar } from '@/dominio/comunidades';
 import { iniciales } from '@/dominio/perfiles';
 import { muroAbierto } from '@/dominio/publicaciones';
 import estilos from '@/componentes/comunidades/comunidades.module.css';
@@ -67,9 +67,12 @@ async function Detalle({ params }: { params: Promise<{ slug: string }> }) {
           <p className={ui.nota}>Vos la creaste. Invitá a {faltan === 1 ? 'una persona más' : `${faltan} personas`} para que nazca.</p>
         )}
         <div className={estilos.acciones}>
-          <BotonMembresia comunidadId={comunidad.id} soyMiembro={soyMiembro} />
+          {soyMiembro || puedeUnirseDirecto(comunidad)
+            ? <BotonMembresia comunidadId={comunidad.id} soyMiembro={soyMiembro} />
+            : <p className={estilos.camino}>{textoFormaDeEntrar(comunidad.formaDeEntrar)}</p>}
           <BotonInvitar nombre={comunidad.nombre} url={url} faltan={faltan} />
         </div>
+        {soyQuienLaCreo && comunidad.tipo === 'abierta' && <CambiarFormaDeEntrar comunidadId={comunidad.id} actual={comunidad.formaDeEntrar} />}
         {!abierta && <SalaDeEspera faltan={faltan} />}
       </section>
 

@@ -3,13 +3,14 @@
  * 20261101030000_avisos.sql); aquí solo se decide el texto, en hechos y sin pronombres.
  */
 
-export type TipoAviso = 'faltan_2' | 'se_armo' | 'aprobada' | 'rechazada';
+export type TipoAviso = 'faltan_2' | 'se_armo' | 'aprobada' | 'rechazada' | 'bienvenida';
 
 const TEXTOS: Record<TipoAviso, (titulo: string) => string> = {
   faltan_2: (t) => `Faltan 2 para ${t}`,
   se_armo: (t) => `Se armó: ${t}`,
   aprobada: (t) => `Ganas aprobadas: ${t}`,
   rechazada: (t) => `No se publicaron: ${t}`,
+  bienvenida: (t) => `Te dieron la bienvenida en ${t}. Ya sos parte de la comunidad.`,
 };
 
 export function textoDeAviso(tipo: string, titulo: string): string {
