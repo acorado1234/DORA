@@ -13,7 +13,7 @@ import {
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
   estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, type GanasParaCerca,
-  copiarGanasParaRepetir, debeProponerRepetir, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
+  copiarGanasParaRepetir, debeProponerRepetir, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
@@ -695,5 +695,36 @@ describe('"Te recibe Luis"', () => {
   it('dice quién recibe, con nombre e inicial, y avisa la primera vez', () => {
     expect(textoTeRecibe('Luis Rivas')).toBe('Te recibe Luis R.');
     expect(textoPrimeraVez('Luis Rivas')).toBe('Es tu primera vez: Luis sabe que venís.');
+  });
+});
+
+describe('"Ya hay unas ganas así"', () => {
+  const ahora = new Date('2026-11-02T09:00:00-06:00');
+  const sabado = new Date('2026-11-07T10:00:00-06:00');
+  const enDias = (d: number) => new Date(sabado.getTime() + d * 86_400_000);
+  const ganas = (id: string, dias: number, cambios: Partial<EventoParaReglas & { comunidadId: string | null }> = {}) => ({
+    id, comunidadId: 'ajedrez', modalidad: 'presencial' as const, iniciaEn: enDias(dias), duracionMin: 120,
+    cierraEn: new Date(enDias(dias).getTime() - 86_400_000), minimo: 5, maximo: null, cancelado: false, inscritos: 2, ...cambios,
+  });
+
+  it('encuentra las de la misma comunidad, a ±7 días, que todavía se pueden armar', () => {
+    const lista = [
+      ganas('domingo', 1),
+      ganas('lejos', 9),
+      ganas('otra-comunidad', 1, { comunidadId: 'baile' }),
+      ganas('armada', 1, { inscritos: 5 }),
+      ganas('cancelada', 1, { cancelado: true }),
+      ganas('martes', 3),
+    ];
+    expect(ganasParecidas(lista, 'ajedrez', sabado, ahora).map((e) => e.id)).toEqual(['domingo', 'martes']);
+  });
+
+  it('máximo 2, las más cercanas a la fecha primero', () => {
+    const lista = [ganas('a', -5), ganas('b', 2), ganas('c', -1)];
+    expect(ganasParecidas(lista, 'ajedrez', sabado, ahora).map((e) => e.id)).toEqual(['c', 'b']);
+  });
+
+  it('sin parecidas, el flujo sigue igual', () => {
+    expect(ganasParecidas([], 'ajedrez', sabado, ahora)).toEqual([]);
   });
 });

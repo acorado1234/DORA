@@ -12,6 +12,7 @@
  *   9. Ya terminadas, quienes llegaron dicen "¿Repetimos?" y quien organiza ve cuántos.
  *  10. Con 3 "Repetimos", quien organiza las arma otra vez con un toque (formulario ya lleno).
  *  11. Una comunidad "Al primer encuentro": ya nacida, quien no es parte ve el camino, no "Unirme".
+ *  12. Antes de publicar, "Ya hay unas ganas así": armar las propias o sumarse a las que ya existen.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -595,4 +596,41 @@ test('11 · una comunidad "Al primer encuentro": ya nacida, quien no es parte ve
   await cinco.reload();
   await expect(cinco.getByRole('button', { name: 'Unirme' })).toBeVisible();
   await cinco.context().close();
+});
+
+test('12 · antes de publicar, "Ya hay unas ganas así": armar las mías o sumarme', async ({ browser }) => {
+  const TRES = PERSONAS[2];
+  const tres = await abrirComo(browser, TRES);
+  const tirarGanas = async (nombre: string) => {
+    await tres.goto(`/comunidades/${slugComunidad}/eventos/nuevo`);
+    await tres.getByLabel('Nombre', { exact: true }).fill(nombre);
+    await tres.getByLabel('En persona').check();
+    await tres.getByLabel('Lugar', { exact: true }).fill('Biblioteca');
+    await tres.getByRole('list', { name: 'En DORA' }).getByRole('button', { name: new RegExp(LUGAR_DE_PRUEBA) }).click();
+    const proposito = tres.getByLabel('¿Por qué y para quién es?');
+    if (await proposito.count()) await proposito.fill('Jugar ajedrez por la tarde, para quienes salen del trabajo.');
+    await tres.getByLabel('Día', { exact: true }).fill(diaEnTresDias());
+    await tres.getByLabel('Hora', { exact: true }).fill('17:00');
+    await tres.getByRole('button', { name: 'Publicar' }).click();
+  };
+
+  // Las "Café y ajedrez" que Dos repitió todavía no se arman: DORA las ofrece antes de publicar.
+  await tirarGanas('Ajedrez de tarde');
+  const parecidas = tres.getByRole('region', { name: 'Ya hay unas ganas así' });
+  await expect(parecidas.getByText('Café y ajedrez')).toBeVisible();
+  await expect(tres.getByRole('button', { name: 'Publicar' })).toHaveCount(0);
+  await capturar(tres, 'ya-hay-unas-ganas-asi');
+  await sinDesborde(tres);
+  // "Armar las mías" publica como siempre.
+  await parecidas.getByRole('button', { name: 'Armar las mías' }).click();
+  await expect(tres).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
+  await expect(tres.getByRole('heading', { name: 'Ajedrez de tarde' })).toBeVisible();
+
+  // Otra vez: ahora "Sumarme" la apunta a las que ya existían.
+  await tirarGanas('Ajedrez otra tarde');
+  await tres.getByRole('region', { name: 'Ya hay unas ganas así' }).getByRole('button', { name: 'Sumarme a Café y ajedrez' }).click();
+  await expect(tres).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
+  await expect(tres.getByRole('heading', { name: 'Café y ajedrez' })).toBeVisible();
+  await expect(tres.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
+  await tres.context().close();
 });
