@@ -406,6 +406,8 @@ test('7 · un lugar del mapa que no sirve se rechaza junto con sus ganas', async
   await cuatro.getByLabel('Día', { exact: true }).fill(diaEnTresDias());
   await cuatro.getByLabel('Hora', { exact: true }).fill('16:00');
   await cuatro.getByRole('button', { name: 'Publicar' }).click();
+  // En esta comunidad ya hay unas ganas a medio armar ("Café y ajedrez"): DORA ofrece sumarse; Cuatro arma las suyas.
+  await cuatro.getByRole('region', { name: 'Ya hay unas ganas así' }).getByRole('button', { name: 'Armar las mías' }).click();
   await expect(cuatro).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
   await expect(cuatro.getByText(/El lugar es nuevo en DORA/)).toBeVisible();
   const urlGanas = new URL(cuatro.url()).pathname;
