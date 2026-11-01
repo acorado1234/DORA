@@ -159,8 +159,9 @@ export function prepararEvento(d: DatosEvento): DatosEvento {
 /**
  * Revisa lo que escribió quien organiza. `pideProposito` es true en su primer presencial
  * (la base lo deja esperando revisión y necesita saber por qué y para quién es).
+ * `lugarDelMapa` es true si eligió un lugar nuevo del mapa (todavía no tiene id del catálogo).
  */
-export function validarEvento(d: DatosEvento, opciones: { pideProposito: boolean; ahora?: Date }): ErroresEvento {
+export function validarEvento(d: DatosEvento, opciones: { pideProposito: boolean; lugarDelMapa?: boolean; ahora?: Date }): ErroresEvento {
   const ahora = opciones.ahora ?? new Date();
   const e: ErroresEvento = {};
   const titulo = d.titulo.replace(/\s+/g, ' ').trim();
@@ -198,7 +199,7 @@ export function validarEvento(d: DatosEvento, opciones: { pideProposito: boolean
   }
 
   if (modalidad === 'presencial') {
-    if (!esIdValido(d.lugarId)) e.lugarId = 'Elegí un lugar del catálogo.';
+    if (!esIdValido(d.lugarId) && !opciones.lugarDelMapa) e.lugarId = 'Buscá y elegí un lugar público de la lista.';
     if (d.detalleLugar.trim().length > 200) e.detalleLugar = 'Máximo 200 letras.';
     const proposito = d.proposito.trim();
     if (opciones.pideProposito && proposito.length < PROPOSITO_MIN) {

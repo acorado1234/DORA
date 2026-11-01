@@ -1,29 +1,40 @@
 /**
  * LUGARES (acceso a datos): el catálogo de lugares públicos para los presenciales.
- * Todos leen los activos; solo un admin ve los apagados, agrega y apaga o enciende
- * (lo hace cumplir la base con es_admin()). Aquí solo se pide y se traduce.
+ * Todos leen los aprobados y activos. Quien arma unas ganas propone un lugar del mapa
+ * (queda en revisión, con proponer_lugar()); solo un admin ve los apagados, agrega y apaga
+ * o enciende (lo hace cumplir la base con es_admin()). Aquí solo se pide y se traduce.
  */
 import 'server-only';
-import type { DatosLugar } from '@/dominio/lugares';
+import type { DatosLugar, LugarDelMapa } from '@/dominio/lugares';
 import { crearClienteServidor } from './supabase/servidor';
 
-export type Lugar = { id: string; nombre: string; tipo: string; direccion: string; zona: string | null; seConsume: boolean };
+export type Lugar = {
+  id: string; nombre: string; tipo: string; direccion: string; zona: string | null; seConsume: boolean;
+  osmId: string | null; tipoOsm: string | null; enRevision: boolean;
+};
 export type LugarConEstado = Lugar & { activo: boolean };
 
-const CAMPOS_LUGAR = 'id, nombre, tipo, direccion, zona, se_consume, activo';
-type FilaLugar = { id: string; nombre: string; tipo: string; direccion: string; zona: string | null; se_consume: boolean; activo: boolean };
+const CAMPOS_LUGAR = 'id, nombre, tipo, direccion, zona, se_consume, activo, estado, osm_id, tipo_osm';
+type FilaLugar = {
+  id: string; nombre: string; tipo: string; direccion: string; zona: string | null; se_consume: boolean; activo: boolean;
+  estado: string; osm_id: string | null; tipo_osm: string | null;
+};
 
 function aLugar(l: FilaLugar): LugarConEstado {
-  return { id: l.id, nombre: l.nombre, tipo: l.tipo, direccion: l.direccion, zona: l.zona, seConsume: l.se_consume, activo: l.activo };
+  return {
+    id: l.id, nombre: l.nombre, tipo: l.tipo, direccion: l.direccion, zona: l.zona, seConsume: l.se_consume, activo: l.activo,
+    osmId: l.osm_id, tipoOsm: l.tipo_osm, enRevision: l.estado === 'en_revision',
+  };
 }
 
 function fallo(que: string, error: { message: string }): never {
   throw new Error(`No se pudo ${que}: ${error.message}`);
 }
 
+/** El catálogo para armar unas ganas: solo lugares aprobados y activos. */
 export async function lugaresActivos(): Promise<Lugar[]> {
   const supabase = await crearClienteServidor();
-  const { data, error } = await supabase.from('lugares').select(CAMPOS_LUGAR).eq('activo', true).order('nombre');
+  const { data, error } = await supabase.from('lugares').select(CAMPOS_LUGAR).eq('activo', true).eq('estado', 'aprobado').order('nombre');
   if (error) fallo('leer los lugares', error);
   return (data as FilaLugar[]).map(aLugar);
 }
@@ -65,4 +76,20 @@ export async function cambiarActivoLugar(id: string, activo: boolean): Promise<v
   const supabase = await crearClienteServidor();
   const { error } = await supabase.from('lugares').update({ activo }).eq('id', id);
   if (error) fallo('cambiar el lugar', error);
+}
+
+const AVISO_DE_LA_BASE = 'P0001';
+
+/**
+ * Propone un lugar del mapa (ya revisado con dominio/). Si ya estaba, devuelve el mismo.
+ * Si la base dice que no (tipo no público, rechazado, tope), devuelve su mensaje para la persona.
+ */
+export async function proponerLugar(l: LugarDelMapa): Promise<{ id: string } | { error: string }> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('proponer_lugar', {
+    p_osm_id: l.osmId, p_nombre: l.nombre, p_tipo_osm: l.tipoOsm, p_direccion: l.direccion, p_zona: l.zona,
+    p_latitud: l.latitud, p_longitud: l.longitud,
+  });
+  if (error) return { error: error.code === AVISO_DE_LA_BASE ? error.message : 'No se pudo guardar ese lugar. Probá otra vez.' };
+  return { id: data as string };
 }

@@ -26,7 +26,7 @@ delgadas                      a Supabase     puras y probadas
 | Capa | Carpeta (`web/src/`) | Qué hace | Puede usar |
 |---|---|---|---|
 | Dominio | `dominio/` | Reglas: nacer con 5, estados de unas ganas, perfil 18+, lugares, números ocultos | nada (ni React ni Supabase) |
-| Datos | `datos/` | Lee y escribe en Supabase; sesión (`sesion.ts`) | dominio |
+| Datos | `datos/` | Lee y escribe en Supabase; sesión (`sesion.ts`); busca lugares en el mapa (`mapa.ts`, OpenStreetMap vía Photon, sin clave) | dominio |
 | Componentes | `componentes/<tema>/` | Formularios, tarjetas, barra inferior, marca | datos, dominio |
 | Rutas | `app/` | Cada carpeta es una página; las acciones del servidor viven en `acciones.ts` junto a su página | todo lo de arriba |
 | Base | `supabase/migrations/` | Tablas, funciones y RLS. Su prueba en `supabase/pruebas/` | — |
@@ -46,17 +46,16 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 | `eventos` | unas ganas: qué, cuándo, dónde (`lugar_id`), mínimo, `revision` (`no_requiere`, `pendiente`, `aprobada`, `rechazada`) | con sesión; en revisión o rechazadas, solo quien organiza y admins |
 | `eventos_enlaces` | enlace de lo virtual | solo quien va (`puede_ver_enlace`) |
 | `inscripciones` | quién dijo "Yo también" | con sesión |
-| `lugares` | catálogo de lugares públicos (nombre, tipo, dirección, zona, si se consume, activo) | activos: con sesión; todos: admins |
+| `lugares` | catálogo de lugares públicos (nombre, tipo, dirección, zona, si se consume, activo, `estado` en_revision/aprobado/rechazado, `osm_id` y `tipo_osm` de OpenStreetMap, `latitud`/`longitud` del LUGAR, `propuesto_por`) | aprobados y activos: con sesión; en revisión: quien lo propuso, quien arma ganas ahí y admins. `propuesto_por` no lo lee nadie desde la app |
 | `publicaciones` | muro de cada comunidad | según la comunidad |
 | `pedidos` · `votos_pedido` | "quiero aprender…" y sus votos | con sesión |
 | `reportes` | reportes de contenido | solo admins (la persona solo escribe) |
 | `dora_ci.migraciones` | qué archivo de migración ya corrió la fusión automática y cuándo (`docs/FUSION.md`) | nadie de la app (esquema aparte, sin permisos para anon ni authenticated) |
 
 Vistas: `comunidades_resumen` y `eventos_resumen` (cuentan miembros e inscritos con los permisos de quien pregunta).
-Funciones clave: `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `validar_inscripcion` (frena inscripciones fuera de tiempo o en revisión), `revisar_evento` (pone en revisión el primer presencial de cada organizador), `aprobar_evento` / `rechazar_evento`, `apuntar_organizador_al_aprobar` (al aprobarse, quien organiza queda apuntado), `unir_creador`.
+Funciones clave: `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `validar_inscripcion` (frena inscripciones fuera de tiempo o en revisión), `revisar_evento` (pone en revisión el primer presencial de cada organizador), `aprobar_evento` (aprueba también su lugar nuevo) / `rechazar_evento`, `proponer_lugar` (la única puerta para que un lugar del mapa entre en revisión: solo tipos públicos, sin duplicados, tope de 5 por persona), `apuntar_organizador_al_aprobar` (al aprobarse, quien organiza queda apuntado), `unir_creador`.
 
 **Formas nuevas que vienen** (se documentan aquí al entrar):
-- `lugares`: `estado` (`en_revision`/`aprobado`/`rechazado`), `propuesto_por`, `osm_id` único, `tipo_osm`, `latitud`, `longitud` (del **lugar**, nunca de personas). El lugar se elige con un buscador de OpenStreetMap y entra solo al catálogo en revisión; nadie carga lugares a mano (decisión del 31 oct; ítem a20261024lugar-1).
 - `avisos`: avisos dentro de la app (semana 2).
 - `llegadas` (`evento_id`, `perfil_id`, `verificada` sí/no, `creada`; pk `evento_id`+`perfil_id`): "Ya llegué". Solo la persona inscrita la escribe, solo en la ventana del encuentro; la ven los inscritos de ese encuentro. Sin coordenadas: el cálculo se hace en el teléfono (`docs/SEGURIDAD.md`). Ítems c01 y c02.
 - `comunidades.forma_de_entrar` (`abierta` por defecto, `primer_encuentro`, `invitacion`): la elige quien crea la comunidad y se puede cambiar después. Fuera de `abierta`, la base no deja entrar con "Unirme": se entra por la bienvenida (`bienvenidas`, s3-6) o por el enlace de un miembro (s4-1). Ítems m01 y m02.
@@ -67,7 +66,7 @@ Funciones clave: `es_admin`, `es_miembro`, `es_organizador`, `cupos_ocupados`, `
 | Regla | Dónde se cumple |
 |---|---|
 | Todo arranca con 5, nada a solas, sin mensajes privados | `nace()` en la base, `MINIMO_EVENTO` en `dominio/eventos.ts`; `dominio/contacto.ts` oculta números y enlaces a chats |
-| Presencial solo en lugares públicos del catálogo | `eventos.lugar_id` obligatorio en presencial; catálogo en `lugares` (lo maneja `/admin/lugares`) |
+| Presencial solo en lugares públicos del catálogo | `eventos.lugar_id` obligatorio en presencial; el lugar se busca en el mapa (`BuscadorLugar` + `datos/mapa.ts`) y entra con `proponer_lugar` solo si su tipo es público (`TIPOS_PUBLICOS_OSM` en `dominio/lugares.ts`, igual en la base); unas ganas en un lugar nuevo nacen en revisión. `/admin/lugares` queda como respaldo |
 | El primer presencial de cada organizador lo revisa una persona | trigger `revisar_evento` + `aprobar_evento`; pantalla `/admin/revisar` con `esperaDeRevision` (promesa de 24 h) en `dominio/eventos.ts` |
 
 ## ¿Algo falla? Andá aquí

@@ -6,6 +6,7 @@
  *   4. Tira unas ganas en persona: quedan en revisión, una admin las aprueba en /admin/revisar,
  *      se arman y se ven en 'Lo que viene'.
  *   5. Una admin agrega un lugar público y lo apaga.
+ *   6. Alguien arma unas ganas en un lugar del mapa; al aprobarse, el lugar queda en DORA.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -116,7 +117,9 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
   await expect(pagina.getByText('¿Qué te gustaría hacer?')).toBeVisible();
   await pagina.getByLabel('Nombre', { exact: true }).fill('Partida del sábado');
   await pagina.getByLabel('En persona').check();
-  await pagina.getByLabel('Lugar', { exact: true }).selectOption({ label: `${LUGAR_DE_PRUEBA} · Zona 1` });
+  await pagina.getByLabel('Lugar', { exact: true }).fill('Biblioteca');
+  await pagina.getByRole('list', { name: 'En DORA' }).getByRole('button', { name: new RegExp(LUGAR_DE_PRUEBA) }).click();
+  await expect(pagina.getByRole('button', { name: 'Cambiar' })).toBeVisible();
   await pagina.getByLabel('¿Por qué y para quién es?').fill('Jugar en grupo, para quienes están empezando.');
   await pagina.getByLabel('Día', { exact: true }).fill(diaEnTresDias());
   await pagina.getByLabel('Hora', { exact: true }).fill('10:00');
@@ -225,10 +228,71 @@ test('5 · una admin agrega un lugar público y lo apaga', async ({ browser }) =
     const uno = await abrirComo(browser, UNO);
     await uno.goto(`/comunidades/${slugComunidad}/eventos/nuevo`);
     await uno.getByLabel('En persona').check();
-    await expect(uno.locator('option', { hasText: LUGAR_DE_PRUEBA })).toHaveCount(1);
-    await expect(uno.locator('option', { hasText: LUGAR_NUEVO })).toHaveCount(0);
+    await uno.getByLabel('Lugar', { exact: true }).fill('de prueba');
+    const enDora = uno.getByRole('list', { name: 'En DORA' });
+    await expect(enDora.getByText(LUGAR_DE_PRUEBA)).toBeVisible();
+    await expect(enDora.getByText(LUGAR_NUEVO, { exact: true })).toHaveCount(0);
     await uno.context().close();
   } finally {
     await quitarAdmin();
   }
+});
+
+test('6 · arma unas ganas en un lugar del mapa y, al aprobarse, el lugar queda para todos', async ({ browser }) => {
+  const DOS = PERSONAS[1];
+  const LUGAR_DEL_MAPA = 'Café del Mapa de prueba';
+  const GANAS = 'Café y ajedrez';
+
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(`/comunidades/${slugComunidad}/eventos/nuevo`);
+  await expect(dos.getByText('¿Qué te gustaría hacer?')).toBeVisible();
+  await dos.getByLabel('Nombre', { exact: true }).fill(GANAS);
+  await dos.getByLabel('En persona').check();
+  await dos.getByLabel('Lugar', { exact: true }).fill('Café del Mapa');
+  const delMapa = dos.getByRole('list', { name: 'En el mapa' });
+  await expect(delMapa.getByText(LUGAR_DEL_MAPA)).toBeVisible();
+  await expect(dos.getByRole('link', { name: '© OpenStreetMap' })).toBeVisible();
+  await capturar(dos, 'buscador-mapa');
+  await sinDesborde(dos);
+  await delMapa.getByRole('button', { name: new RegExp(LUGAR_DEL_MAPA) }).click();
+  await expect(dos.getByText(/Lugar nuevo en DORA/)).toBeVisible();
+  await capturar(dos, 'lugar-del-mapa-elegido');
+  await dos.getByLabel('¿Por qué y para quién es?').fill('Jugar ajedrez con café, para quienes quieren practicar.');
+  await dos.getByLabel('Día', { exact: true }).fill(diaEnTresDias());
+  await dos.getByLabel('Hora', { exact: true }).fill('11:00');
+  await dos.getByRole('button', { name: 'Publicar' }).click();
+  await expect(dos).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
+  await expect(dos.getByText('En revisión')).toBeVisible();
+  await expect(dos.getByText(LUGAR_DEL_MAPA).first()).toBeVisible();
+  await capturar(dos, 'ganas-en-lugar-nuevo');
+  await dos.context().close();
+
+  // Mientras se revisa, para las demás personas todavía no está en DORA.
+  const tres = await abrirComo(browser, PERSONAS[2]);
+  await tres.goto(`/comunidades/${slugComunidad}/eventos/nuevo`);
+  await tres.getByLabel('En persona').check();
+  await tres.getByLabel('Lugar', { exact: true }).fill('Café del Mapa');
+  await expect(tres.getByRole('list', { name: 'En el mapa' }).getByText(LUGAR_DEL_MAPA)).toBeVisible();
+  await expect(tres.getByRole('list', { name: 'En DORA' })).toHaveCount(0);
+
+  const quitarAdmin = await hacerAdmin(PERSONAS[4]);
+  try {
+    const admin = await abrirComo(browser, PERSONAS[4]);
+    await admin.goto('/admin/revisar');
+    await admin.getByRole('button', { name: `Aprobar ${GANAS}` }).click();
+    await expect(admin.getByText('Nada por revisar')).toBeVisible();
+    await admin.context().close();
+  } finally {
+    await quitarAdmin();
+  }
+
+  // Aprobado: el lugar ya es de DORA para todos.
+  await tres.reload();
+  await tres.getByLabel('En persona').check();
+  await tres.getByLabel('Lugar', { exact: true }).fill('Café del Mapa');
+  await expect(tres.getByRole('list', { name: 'En DORA' }).getByText(LUGAR_DEL_MAPA)).toBeVisible();
+  await expect(tres.getByRole('list', { name: 'En el mapa' })).toHaveCount(0);
+  await capturar(tres, 'lugar-del-mapa-en-dora');
+  await sinDesborde(tres);
+  await tres.context().close();
 });

@@ -16,7 +16,10 @@ import {
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
 import { dominioDe, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
-import { leerLugarDelFormulario, nombreDeTipo, prepararLugar, validarLugar, type DatosLugar } from './lugares';
+import {
+  esLugarDelMapaValido, esTipoPublico, leerLugarDelFormulario, leerLugarDelMapa, lugarDesdePhoton, lugaresDesdePhoton, nombreDeTipo, nombreDeTipoOsm,
+  normalizarBusqueda, prepararLugar, validarLugar, type DatosLugar, type LugarDelMapa, type ResultadoPhoton,
+} from './lugares';
 import { haceCuanto, limpiarTexto, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
 
 describe('comunidades', () => {
@@ -282,6 +285,8 @@ describe('crear un evento', () => {
   });
   it('un presencial necesita lugar del catálogo y más de un día de anticipación', () => {
     expect(validar({ lugarId: '' }).lugarId).toBeDefined();
+    // Un lugar nuevo del mapa todavía no tiene id: se propone después de validar.
+    expect(validarEvento({ ...base, lugarId: '' }, { pideProposito: false, lugarDelMapa: true, ahora }).lugarId).toBeUndefined();
     expect(validar({ fecha: '2026-10-21', hora: '09:00' }).fecha).toMatch(/más de un día/);
     expect(validar({ modalidad: 'virtual', lugarId: '', fecha: '2026-10-21', hora: '09:00' })).toEqual({});
   });
@@ -327,6 +332,66 @@ describe('lugares', () => {
     expect(leerLugarDelFormulario(f)).toMatchObject({ nombre: 'Café de prueba', tipo: 'cafe', direccion: '', seConsume: true });
     expect(nombreDeTipo('cafe')).toBe('Café o restaurante');
     expect(nombreDeTipo('raro')).toBe('Lugar público');
+  });
+});
+
+describe('lugares desde el mapa (OpenStreetMap)', () => {
+  const photon = (cambios: Partial<NonNullable<ResultadoPhoton['properties']>> = {}, coordenadas = [-90.51, 14.62]): ResultadoPhoton => ({
+    geometry: { coordinates: coordenadas },
+    properties: {
+      osm_type: 'N', osm_id: 123, osm_key: 'amenity', osm_value: 'cafe', name: 'Café de prueba',
+      street: '6a avenida', housenumber: '1-23', district: 'Zona 10', city: 'Guatemala', countrycode: 'GT', ...cambios,
+    },
+  });
+
+  it('un café del mapa se vuelve un lugar listo para proponer', () => {
+    expect(lugarDesdePhoton(photon())).toEqual({
+      osmId: 'node/123', nombre: 'Café de prueba', tipoOsm: 'amenity=cafe',
+      direccion: '6a avenida 1-23, Zona 10, Guatemala', zona: 'Zona 10', latitud: 14.62, longitud: -90.51,
+    });
+  });
+
+  it('solo tipos públicos con gente y encargado: nada de casas, calles ni oficinas', () => {
+    expect(esTipoPublico('amenity=library')).toBe(true);
+    expect(esTipoPublico('shop=mall')).toBe(true);
+    expect(lugarDesdePhoton(photon({ osm_key: 'building', osm_value: 'house' }))).toBeNull();
+    expect(lugarDesdePhoton(photon({ osm_key: 'highway', osm_value: 'residential' }))).toBeNull();
+    expect(lugarDesdePhoton(photon({ osm_key: 'office', osm_value: 'company' }))).toBeNull();
+  });
+
+  it('sin nombre, fuera de Guatemala o sin id no entra', () => {
+    expect(lugarDesdePhoton(photon({ name: undefined }))).toBeNull();
+    expect(lugarDesdePhoton(photon({ countrycode: 'MX' }))).toBeNull();
+    expect(lugarDesdePhoton(photon({}, [-99.13, 19.43]))).toBeNull();
+    expect(lugarDesdePhoton(photon({ osm_type: undefined }))).toBeNull();
+  });
+
+  it('si el mapa no trae calle, la dirección usa lo que sepa', () => {
+    expect(lugarDesdePhoton(photon({ street: undefined, housenumber: undefined, osm_type: 'W' }))).toMatchObject({
+      osmId: 'way/123', direccion: 'Zona 10, Guatemala',
+    });
+  });
+
+  it('no repite el mismo lugar', () => {
+    expect(lugaresDesdePhoton([photon(), photon(), photon({ osm_id: 9 })]).map((l) => l.osmId)).toEqual(['node/123', 'node/9']);
+  });
+
+  it('lo que llega del formulario se vuelve a revisar', () => {
+    const bueno = lugarDesdePhoton(photon()) as LugarDelMapa;
+    const f = new FormData();
+    f.set('lugarDelMapa', JSON.stringify(bueno));
+    expect(leerLugarDelMapa(f)).toEqual(bueno);
+    f.set('lugarDelMapa', JSON.stringify({ ...bueno, tipoOsm: 'building=house' }));
+    expect(leerLugarDelMapa(f)).toBeNull();
+    f.set('lugarDelMapa', '{roto');
+    expect(leerLugarDelMapa(f)).toBeNull();
+    expect(esLugarDelMapaValido({ ...bueno, osmId: 'casa/1' })).toBe(false);
+  });
+
+  it('nombres para la gente y búsqueda sin tildes', () => {
+    expect(nombreDeTipoOsm('shop=mall')).toBe('Centro comercial');
+    expect(nombreDeTipoOsm(null)).toBe('Lugar público');
+    expect(normalizarBusqueda('  Café   CAYALÁ ')).toBe('cafe cayala');
   });
 });
 
