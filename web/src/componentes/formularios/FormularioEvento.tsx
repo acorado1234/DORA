@@ -156,7 +156,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
               <p><b>{p.titulo}</b></p>
               <p className={ui.nota}>{p.cuando} · {p.donde}. {p.faltan === 1 ? 'Falta 1' : `Faltan ${p.faltan}`}. ¿Te sumás?</p>
               <div className={ui.dos}>
-                <button type="submit" formAction={sumarmeAParecidaAccion} name="sumarmeA" value={p.id} className={`${ui.boton} ${ui.primario}`}
+                <button type="submit" formAction={sumarmeAParecidaAccion.bind(null, p.id)} className={`${ui.boton} ${ui.primario}`}
                   aria-label={`Sumarme a ${p.titulo}`}>Sumarme</button>
                 <button type="submit" name="armarIgual" value="si" className={`${ui.boton} ${ui.suave}`} disabled={creando}>Armar las mías</button>
               </div>

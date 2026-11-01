@@ -93,10 +93,12 @@ async function buscarParecidas(comunidadId: string, perfilId: string, d: DatosEv
   });
 }
 
-/** "Sumarme" desde la tarjeta "Ya hay unas ganas así": el mismo "Yo también" y a esas ganas. */
-export async function sumarmeAParecidaAccion(formulario: FormData): Promise<void> {
+/**
+ * "Sumarme" desde la tarjeta "Ya hay unas ganas así": el mismo "Yo también" y a esas ganas.
+ * El id va atado a la acción (.bind): Next le cambia el nombre al botón que lleva su propia acción.
+ */
+export async function sumarmeAParecidaAccion(id: string): Promise<void> {
   await exigirPerfil();
-  const id = String(formulario.get('sumarmeA') ?? '');
   if (!esIdValido(id)) throw new Error('Ganas inválidas.');
   await inscribirme(id);
   redirect(`/eventos/${id}`);
