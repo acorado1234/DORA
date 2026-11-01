@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { AvisoContacto } from './AvisoContacto';
 import { BuscadorLugar } from '@/componentes/lugares/BuscadorLugar';
-import { crearEventoAccion, type EstadoCrearEvento } from '@/app/(con-sesion)/eventos/acciones';
+import { crearEventoAccion, sumarmeAParecidaAccion, type EstadoCrearEvento } from '@/app/(con-sesion)/eventos/acciones';
 import type { Lugar } from '@/datos/lugares';
 import {
   DESCRIPCION_EVENTO_MAX, DURACIONES, PUNTO_ENCUENTRO_MAX, type DatosEvento, HORAS_DECISION_PRESENCIAL, HORAS_DECISION_VIRTUAL, MINIMO_EVENTO, PROPOSITO_MAX, TITULO_EVENTO_MAX,
@@ -28,7 +28,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
   /** Para repetir unas ganas: el formulario arranca lleno (editable). */
   inicial?: Partial<DatosEvento>;
 }) {
-  const [{ errores, datos: enviados, lugarDelMapa, general }, accion, creando] = useActionState(crearEventoAccion, INICIAL);
+  const [{ errores, datos: enviados, lugarDelMapa, general, parecidas }, accion, creando] = useActionState(crearEventoAccion, INICIAL);
   const datos = enviados ?? inicial;
   const [descripcion, setDescripcion] = useState(datos?.descripcion ?? '');
   const [modalidad, setModalidad] = useState(datos?.modalidad || 'presencial');
@@ -148,9 +148,26 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
       </div>
 
       {general && <p className={ui.error} role="alert">{general}</p>}
-      <button className={`${ui.boton} ${ui.primario} ${ui.bloque}`} type="submit" disabled={creando}>
-        {creando ? 'Publicando…' : 'Publicar'}
-      </button>
+      {parecidas && parecidas.length > 0 ? (
+        <section className={estilos.parecidas} aria-label="Ya hay unas ganas así">
+          <p className={ui.titulo}>Ya hay unas ganas así</p>
+          {parecidas.map((p) => (
+            <div key={p.id} className={estilos.parecida}>
+              <p><b>{p.titulo}</b></p>
+              <p className={ui.nota}>{p.cuando} · {p.donde}. {p.faltan === 1 ? 'Falta 1' : `Faltan ${p.faltan}`}. ¿Te sumás?</p>
+              <div className={ui.dos}>
+                <button type="submit" formAction={sumarmeAParecidaAccion.bind(null, p.id)} className={`${ui.boton} ${ui.primario}`}
+                  aria-label={`Sumarme a ${p.titulo}`}>Sumarme</button>
+                <button type="submit" name="armarIgual" value="si" className={`${ui.boton} ${ui.suave}`} disabled={creando}>Armar las mías</button>
+              </div>
+            </div>
+          ))}
+        </section>
+      ) : (
+        <button className={`${ui.boton} ${ui.primario} ${ui.bloque}`} type="submit" disabled={creando}>
+          {creando ? 'Publicando…' : 'Publicar'}
+        </button>
+      )}
       <Link className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`/comunidades/${slug}`}>Volver</Link>
     </form>
   );

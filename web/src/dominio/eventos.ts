@@ -399,3 +399,24 @@ export function copiarGanasParaRepetir(
     lugarId: e.lugarId ?? '',
   };
 }
+
+// ===== "Ya hay unas ganas así" =====
+
+export const DIAS_PARECIDAS = 7;
+export const MAXIMO_PARECIDAS = 2;
+
+/**
+ * Ganas de la misma comunidad que todavía se pueden armar (no llegaron al mínimo y aceptan gente),
+ * a ±7 días de la fecha elegida. Las más cercanas a esa fecha primero; máximo 2. Recorte v1: sin "tema".
+ */
+export function ganasParecidas<T extends EventoParaReglas & { id: string; comunidadId: string | null }>(
+  ganas: T[], comunidadId: string, fecha: Date, ahora: Date = new Date(),
+): T[] {
+  const ventana = DIAS_PARECIDAS * 24 * 3_600_000;
+  return ganas
+    .filter((e) => e.comunidadId === comunidadId
+      && Math.abs(e.iniciaEn.getTime() - fecha.getTime()) <= ventana
+      && estadoEvento(e, ahora) === 'despegando' && aceptaInscripciones(e, ahora))
+    .sort((a, b) => Math.abs(a.iniciaEn.getTime() - fecha.getTime()) - Math.abs(b.iniciaEn.getTime() - fecha.getTime()))
+    .slice(0, MAXIMO_PARECIDAS);
+}

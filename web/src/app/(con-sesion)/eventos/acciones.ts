@@ -8,17 +8,26 @@ import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { obtenerComunidad } from '@/datos/comunidades';
 import {
-  cancelarInscripcion, crearEvento, darBienvenida, guardarPuntoDeEncuentro, inscribirme, marcarLlegada, tienePresencialAprobado, votarRepetir,
+  cancelarInscripcion, crearEvento, darBienvenida, ganasDeLaComunidadSinMi, guardarPuntoDeEncuentro, inscribirme, marcarLlegada,
+  tienePresencialAprobado, votarRepetir,
 } from '@/datos/eventos';
-import { proponerLugar } from '@/datos/lugares';
+import { lugaresActivos, proponerLugar } from '@/datos/lugares';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { nacio } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
-import { prepararEvento, prepararPuntoEncuentro, validarEvento, validarPuntoEncuentro, type DatosEvento, type ErroresEvento } from '@/dominio/eventos';
+import {
+  aFechaGuatemala, faltanParaDespegar, fechaCorta, ganasParecidas, prepararEvento, prepararPuntoEncuentro, validarEvento, validarPuntoEncuentro,
+  type DatosEvento, type ErroresEvento,
+} from '@/dominio/eventos';
 import { leerLugarDelMapa, type LugarDelMapa } from '@/dominio/lugares';
 
-export type EstadoCrearEvento = { errores: ErroresEvento; datos?: DatosEvento; lugarDelMapa?: LugarDelMapa; general?: string };
+/** Unas ganas parecidas, ya en palabras, para la tarjeta "Ya hay unas ganas así". */
+export type GanasParecida = { id: string; titulo: string; cuando: string; donde: string; faltan: number };
+
+export type EstadoCrearEvento = {
+  errores: ErroresEvento; datos?: DatosEvento; lugarDelMapa?: LugarDelMapa; general?: string; parecidas?: GanasParecida[];
+};
 
 /** Lugares públicos del mapa que coinciden con lo escrito. Solo con sesión. */
 export async function buscarLugaresAccion(texto: string): Promise<BusquedaEnMapa> {
@@ -48,6 +57,12 @@ export async function crearEventoAccion(_previo: EstadoCrearEvento, formulario: 
   const errores = validarEvento(datos, { pideProposito, lugarDelMapa: lugarDelMapa !== null });
   if (Object.keys(errores).length > 0) return { errores, datos, lugarDelMapa: lugarDelMapa ?? undefined };
 
+  // Antes de publicar: si ya hay unas ganas así en la comunidad, se ofrece sumarse (una sola vez).
+  if (formulario.get('armarIgual') !== 'si') {
+    const parecidas = await buscarParecidas(comunidad.id, perfil.id, datos);
+    if (parecidas.length > 0) return { errores: {}, datos, lugarDelMapa: lugarDelMapa ?? undefined, parecidas };
+  }
+
   if (lugarDelMapa) {
     const propuesto = await proponerLugar(lugarDelMapa);
     if ('error' in propuesto) return { errores: { lugarId: propuesto.error }, datos };
@@ -61,6 +76,30 @@ export async function crearEventoAccion(_previo: EstadoCrearEvento, formulario: 
     return { errores: {}, datos, general: 'No se pudieron publicar las ganas. ¿Seguís en la comunidad? Probá otra vez.' };
   }
   // Quien organiza va. Si el evento espera revisión, la base no deja apuntarse todavía: la base lo apunta al aprobarse.
+  await inscribirme(id);
+  redirect(`/eventos/${id}`);
+}
+
+async function buscarParecidas(comunidadId: string, perfilId: string, d: DatosEvento): Promise<GanasParecida[]> {
+  const fecha = aFechaGuatemala(d.fecha, d.hora);
+  if (!fecha) return [];
+  const [candidatas, lugares] = await Promise.all([ganasDeLaComunidadSinMi(comunidadId, perfilId), lugaresActivos()]);
+  return ganasParecidas(candidatas, comunidadId, fecha).map((e) => {
+    const lugar = lugares.find((l) => l.id === e.lugarId);
+    return {
+      id: e.id, titulo: e.titulo, cuando: fechaCorta(e.iniciaEn), faltan: faltanParaDespegar(e),
+      donde: e.modalidad === 'virtual' ? 'Virtual' : lugar ? (lugar.zona ? `${lugar.nombre} · ${lugar.zona}` : lugar.nombre) : 'Lugar por confirmar',
+    };
+  });
+}
+
+/**
+ * "Sumarme" desde la tarjeta "Ya hay unas ganas así": el mismo "Yo también" y a esas ganas.
+ * El id va atado a la acción (.bind): Next le cambia el nombre al botón que lleva su propia acción.
+ */
+export async function sumarmeAParecidaAccion(id: string): Promise<void> {
+  await exigirPerfil();
+  if (!esIdValido(id)) throw new Error('Ganas inválidas.');
   await inscribirme(id);
   redirect(`/eventos/${id}`);
 }

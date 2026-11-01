@@ -391,3 +391,17 @@ export async function darBienvenida(eventoId: string, perfilId: string): Promise
   if (!error || error.code === CLAVE_REPETIDA) return null;
   return 'Se da la bienvenida a quien ya marcó "Ya llegué".';
 }
+
+/** Para "Ya hay unas ganas así": las ganas publicadas de una comunidad que todavía vienen, sin las mías ni a las que ya voy. */
+export async function ganasDeLaComunidadSinMi(comunidadId: string, perfilId: string): Promise<Evento[]> {
+  const supabase = await crearClienteServidor();
+  const [{ data, error }, { data: mias }] = await Promise.all([
+    supabase.from('eventos_resumen').select(CAMPOS)
+      .eq('comunidad_id', comunidadId).eq('cancelado', false).in('revision', ['no_requiere', 'aprobada']).neq('organizador_id', perfilId)
+      .gte('inicia_en', new Date().toISOString()).order('inicia_en', { ascending: true }).limit(40),
+    supabase.from('inscripciones').select('evento_id').eq('perfil_id', perfilId),
+  ]);
+  if (error) return [];
+  const voy = new Set(((mias ?? []) as { evento_id: string }[]).map((i) => i.evento_id));
+  return (data as Fila[]).map(aEvento).filter((e) => !voy.has(e.id));
+}
