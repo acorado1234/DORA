@@ -75,7 +75,8 @@ export async function crearEventoAccion(_previo: EstadoCrearEvento, formulario: 
 
   let id: string;
   try {
-    id = await crearEvento(comunidad.id, datos);
+    const vieneDe = String(formulario.get('vieneDe') ?? '');
+    id = await crearEvento(comunidad.id, datos, esIdValido(vieneDe) ? vieneDe : null);
   } catch {
     return { errores: {}, datos, general: 'No se pudieron publicar las ganas. ¿Seguís en la comunidad? Probá otra vez.' };
   }

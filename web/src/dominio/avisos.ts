@@ -3,7 +3,7 @@
  * 20261101030000_avisos.sql); aquí solo se decide el texto, en hechos y sin pronombres.
  */
 
-export type TipoAviso = 'faltan_2' | 'se_armo' | 'aprobada' | 'rechazada' | 'bienvenida' | 'por_tu_invitacion' | 'algo_no_bien';
+export type TipoAviso = 'faltan_2' | 'se_armo' | 'aprobada' | 'rechazada' | 'bienvenida' | 'por_tu_invitacion' | 'algo_no_bien' | 'otra_vez';
 
 const TEXTOS: Record<TipoAviso, (titulo: string, quien: string) => string> = {
   faltan_2: (t) => `Faltan 2 para ${t}`,
@@ -13,6 +13,7 @@ const TEXTOS: Record<TipoAviso, (titulo: string, quien: string) => string> = {
   bienvenida: (t) => `Te dieron la bienvenida en ${t}. Ya sos parte de la comunidad.`,
   por_tu_invitacion: (t, quien) => `${quien} se sumó por tu invitación a ${t}.`,
   algo_no_bien: (t) => `Algo no estuvo bien en ${t}. Revisar en Cuidado.`,
+  otra_vez: (t) => `Otra vez: ${t}`,
 };
 
 /** `quien` es el nombre con inicial de la persona de la que habla el aviso (si hay). */

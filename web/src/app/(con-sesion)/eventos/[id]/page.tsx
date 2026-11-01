@@ -210,6 +210,11 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {noSeArmo && (
           <p className={estilos.aviso}>No llegaron a {evento.minimo} esta vez. Se pueden tirar otra vez desde la comunidad, con más tiempo para sumar gente.</p>
         )}
+        {noSeArmo && organizo && comunidad && (
+          <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}/eventos/nuevo?repetir=${evento.id}`}>
+            Probemos otro día
+          </Link>
+        )}
 
         {cercaDeLaHora && !organizo && organizador && (
           <div className={estilos.teRecibe}>
