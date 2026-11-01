@@ -1,7 +1,8 @@
 /**
  * PÁGINA NUEVO ENCUENTRO: armar un evento desde una comunidad que ya nació.
  * Si es el primer presencial de quien organiza, el formulario pide por qué y para quién.
- * Con ?repetir=<id> (unas ganas tuyas de esta comunidad), arranca lleno para armarlas otra vez.
+ * Con ?repetir=<id> (unas ganas tuyas de esta comunidad), arranca lleno para armarlas otra vez,
+ * y al publicarlas les avisa a quienes dijeron "Yo también" en las anteriores.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -46,7 +47,7 @@ async function Contenido({ params, busqueda }: { params: Promise<{ slug: string 
   ]);
   const esMia = anterior && anterior.organizadorId === perfil.id && anterior.comunidadId === comunidad.id;
   const inicial = esMia ? copiarGanasParaRepetir(anterior) : undefined;
-  return <FormularioEvento slug={slug} comunidad={comunidad.nombre} lugares={lugares} pideProposito={!aprobado} inicial={inicial} />;
+  return <FormularioEvento slug={slug} comunidad={comunidad.nombre} lugares={lugares} pideProposito={!aprobado} inicial={inicial} vieneDe={esMia ? anterior.id : undefined} />;
 }
 
 export default function PaginaNuevoEncuentro({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Busqueda }) {

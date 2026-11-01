@@ -567,6 +567,14 @@ test('10 · con 3 "Repetimos", quien organiza las arma otra vez con un toque', a
   await expect(dos.getByText(/Faltan \d personas|Falta 1 persona/)).toBeVisible();
   await capturar(dos, 'repetidas');
   await dos.context().close();
+
+  // A quienes dijeron "Yo también" en las anteriores les llega "Otra vez".
+  const tres = await abrirComo(browser, PERSONAS[2]);
+  await tres.goto('/avisos');
+  await tres.getByText('Otra vez: Café y ajedrez').click();
+  await expect(tres).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
+  expect(tres.url()).not.toContain(ganas!.id);
+  await tres.context().close();
 });
 
 test('11 · una comunidad "Al primer encuentro": ya nacida, quien no es parte ve el camino', async ({ browser }) => {

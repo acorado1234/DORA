@@ -127,7 +127,8 @@ export async function tienePresencialAprobado(perfilId: string): Promise<boolean
 }
 
 /** Crea el evento (ya validado con dominio/) y devuelve su id. */
-export async function crearEvento(comunidadId: string, d: DatosEvento): Promise<string> {
+/** Crea unas ganas. Con `vieneDe` (unas anteriores propias), la base avisa "Otra vez" a quienes iban. */
+export async function crearEvento(comunidadId: string, d: DatosEvento, vieneDe: string | null = null): Promise<string> {
   const supabase = await crearClienteServidor();
   const modalidad = d.modalidad as Modalidad;
   const inicia = aFechaGuatemala(d.fecha, d.hora);
@@ -146,6 +147,7 @@ export async function crearEvento(comunidadId: string, d: DatosEvento): Promise<
     lugar_id: presencial ? d.lugarId : null,
     lugar: null,
     proposito: presencial ? d.proposito.trim() || null : null,
+    viene_de: vieneDe,
   }).select('id').single();
   if (error) fallo('crear el evento', error);
   const id = (data as { id: string }).id;

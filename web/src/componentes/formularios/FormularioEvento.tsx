@@ -23,10 +23,12 @@ function Fallo({ texto }: { texto?: string }) {
   return texto ? <p className={ui.error}>{texto}</p> : null;
 }
 
-export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inicial }: {
+export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inicial, vieneDe }: {
   slug: string; comunidad: string; lugares: Lugar[]; pideProposito: boolean;
   /** Para repetir unas ganas: el formulario arranca lleno (editable). */
   inicial?: Partial<DatosEvento>;
+  /** Las ganas de las que vienen estas: a quienes dijeron "Yo también" les llega "Otra vez". */
+  vieneDe?: string;
 }) {
   const [{ errores, datos: enviados, lugarDelMapa, general, parecidas }, accion, creando] = useActionState(crearEventoAccion, INICIAL);
   const datos = enviados ?? inicial;
@@ -37,6 +39,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
   return (
     <form action={accion} className={ui.tarjeta} noValidate>
       <input type="hidden" name="slug" value={slug} />
+      {vieneDe && <input type="hidden" name="vieneDe" value={vieneDe} />}
       <div>
         <p className={ui.eyebrow}>Tengo ganas de… · {comunidad}</p>
         <p className={ui.titulo} style={{ marginTop: 6 }}>¿Qué te gustaría hacer?</p>

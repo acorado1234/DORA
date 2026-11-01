@@ -841,6 +841,28 @@ describe('¿Todo bien?', () => {
   });
 });
 
+describe('"Otra vez": volver a tirar unas ganas', () => {
+  let antes: string;
+
+  it('a quienes dijeron "Yo también" les llega el aviso; a quien organiza, no', async () => {
+    [{ id: antes }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo)
+      values ('Repaso de cálculo', 'virtual', $1, $2, 5) returning id`, [enHoras(72), enHoras(70)]);
+    for (const p of ['ana', 'beto', 'caro'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [antes]);
+    const [{ id: nuevas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, viene_de)
+      values ('Repaso de cálculo', 'virtual', $1, $2, 5, $3) returning id`, [enHoras(240), enHoras(238), antes]);
+    expect(await como('beto', `select tipo from avisos where evento_id = $1`, [nuevas])).toEqual([{ tipo: 'otra_vez' }]);
+    expect(await como('caro', `select tipo from avisos where evento_id = $1`, [nuevas])).toEqual([{ tipo: 'otra_vez' }]);
+    expect(await como('ana', `select tipo from avisos where evento_id = $1`, [nuevas])).toEqual([]);
+  });
+
+  it('viene_de solo vale con ganas propias', async () => {
+    const [{ id, viene_de }] = await como<{ id: string; viene_de: string | null }>('dani', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, viene_de)
+      values ('Copia ajena', 'virtual', $1, $2, 5, $3) returning id, viene_de`, [enHoras(240), enHoras(238), antes]);
+    expect(viene_de).toBeNull();
+    expect(await como('beto', `select tipo from avisos where evento_id = $1`, [id])).toEqual([]);
+  });
+});
+
 describe('publicaciones y reportes', () => {
   it('lo publicado solo para una comunidad lo ven sus miembros', async () => {
     const [{ id: colegio }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'liceo-prueba'`);
