@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
+import { numeroDeCampana, textoDeAviso } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, slugConCola, validarComunidad } from './comunidades';
 import {
@@ -459,5 +460,20 @@ describe('mi semana', () => {
 
   it('una semana sin ganas queda vacía, sin errores', () => {
     expect(agruparMiSemana([], ahora)).toEqual({ seArmo: [], porArmarse: [] });
+  });
+});
+
+describe('avisos', () => {
+  it('cada aviso dice el hecho, sin pronombres', () => {
+    expect(textoDeAviso('faltan_2', 'Ajedrez')).toBe('Faltan 2 para Ajedrez');
+    expect(textoDeAviso('se_armo', 'Ajedrez')).toBe('Se armó: Ajedrez');
+    expect(textoDeAviso('aprobada', 'Ajedrez')).toBe('Ganas aprobadas: Ajedrez');
+    expect(textoDeAviso('rechazada', 'Ajedrez')).toBe('No se publicaron: Ajedrez');
+    expect(textoDeAviso('raro', 'Ajedrez')).toBe('Ajedrez');
+  });
+  it('la campana muestra hasta 9+ y nada si no hay', () => {
+    expect(numeroDeCampana(0)).toBeNull();
+    expect(numeroDeCampana(3)).toBe('3');
+    expect(numeroDeCampana(12)).toBe('9+');
   });
 });

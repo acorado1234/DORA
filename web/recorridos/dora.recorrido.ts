@@ -196,6 +196,17 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
   await pagina.reload();
   await expect(pagina.getByText('Se armó')).toBeVisible();
   await capturar(pagina, 'ganas-se-armo');
+
+  // La campana avisa: "Se armó" (y antes, "Ganas aprobadas").
+  await pagina.getByRole('link', { name: /^Avisos, \d+ sin leer$/ }).click();
+  const avisos = pagina.getByRole('list', { name: 'Avisos' });
+  await expect(avisos.getByText('Se armó: Partida del sábado')).toBeVisible();
+  await expect(avisos.getByText('Ganas aprobadas: Partida del sábado')).toBeVisible();
+  await capturar(pagina, 'avisos');
+  await sinDesborde(pagina);
+  await pagina.reload();
+  await expect(pagina.getByRole('link', { name: 'Avisos', exact: true })).toBeVisible();
+  await pagina.goto(urlEncuentro);
   await sinDesborde(pagina);
 
   await pagina.goto(`/comunidades/${slugComunidad}`);
