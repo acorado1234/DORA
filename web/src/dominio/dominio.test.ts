@@ -30,7 +30,7 @@ import {
   enlaceEnMapa, esLugarDelMapaValido, esTipoPublico, leerLugarDelFormulario, leerLugarDelMapa, lugarDesdePhoton, lugaresDesdePhoton, nombreDeTipo, nombreDeTipoOsm,
   normalizarBusqueda, prepararLugar, validarLugar, type DatosLugar, type LugarDelMapa, type ResultadoPhoton,
 } from './lugares';
-import { haceCuanto, limpiarTexto, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
+import { haceCuanto, limpiarTexto, MOTIVOS_REPORTE, motivoDeReporte, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
 
 describe('comunidades', () => {
   it('una comunidad abierta nace al llegar a NACE miembros', () => {
@@ -869,5 +869,14 @@ describe('tarjeta para WhatsApp', () => {
     expect(dondeEnVistaPublica({ modalidad: 'virtual', zona: 'Zona 1' })).toBe('Virtual');
     expect(dondeEnVistaPublica({ modalidad: 'presencial', zona: null })).toBe('Lugar público');
     expect(textoFaltanPersonas(5, 4)).toBe('Falta 1 persona');
+  });
+});
+
+describe('reportar una publicación', () => {
+  it('solo motivos de la lista, y cada uno cabe en la base (3 a 500 letras)', () => {
+    expect(motivoDeReporte('venta')).toBe('Venta o publicidad');
+    expect(motivoDeReporte('cualquier cosa')).toBeNull();
+    expect(motivoDeReporte(null)).toBeNull();
+    for (const m of MOTIVOS_REPORTE) expect(m.texto.length).toBeGreaterThanOrEqual(3);
   });
 });

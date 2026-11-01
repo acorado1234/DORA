@@ -842,3 +842,56 @@ test('17 · después del encuentro, "¿Todo bien?" privado: solo lo lee el equip
     await quitarAdmin();
   }
 });
+
+test('18 · alguien reporta una publicación del muro y el equipo de DORA la oculta', async ({ browser }) => {
+  const [DOS, TRES] = [PERSONAS[1], PERSONAS[2]];
+  const pagina = `/comunidades/${slugComunidad}`;
+
+  const uno = await abrirComo(browser, UNO);
+  await uno.goto(pagina);
+  await uno.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 3_000 }).catch(() => {});
+  await uno.getByLabel('Escribile a la comunidad').fill('Vendo tableros de ajedrez, escribanme');
+  await uno.getByRole('button', { name: 'Publicar' }).click();
+  await expect(uno.getByText('Vendo tableros de ajedrez, escribanme')).toBeVisible();
+  // Lo propio no se reporta.
+  await expect(uno.getByRole('article').filter({ hasText: 'Vendo tableros' }).getByRole('button', { name: 'Reportar' })).toHaveCount(0);
+  await uno.context().close();
+
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(pagina);
+  await dos.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 3_000 }).catch(() => {});
+  const publicacion = dos.getByRole('article').filter({ hasText: 'Vendo tableros' });
+  await publicacion.getByRole('button', { name: 'Reportar' }).click();
+  await publicacion.getByLabel('Venta o publicidad').check();
+  await capturar(dos, 'reportar-publicacion');
+  await sinDesborde(dos);
+  await publicacion.getByRole('form', { name: 'Reportar publicación' }).getByRole('button', { name: 'Reportar' }).click();
+  await expect(publicacion.getByText('Gracias. El equipo de DORA lo revisa.')).toBeVisible();
+  await dos.context().close();
+
+  const quitarAdmin = await hacerAdmin(PERSONAS[4]);
+  try {
+    const admin = await abrirComo(browser, PERSONAS[4]);
+    await admin.goto('/admin/reportes');
+    const fila = admin.getByRole('list', { name: 'Publicaciones reportadas' }).getByRole('listitem').filter({ hasText: 'Vendo tableros' });
+    await expect(fila.getByText('1 persona la reportó')).toBeVisible();
+    await expect(fila.getByText('Venta o publicidad')).toBeVisible();
+    await capturar(admin, 'admin-reportes');
+    await sinDesborde(admin);
+    await fila.getByRole('button', { name: 'Ocultarla' }).click();
+    await expect(admin.getByText('No hay reportes por revisar.')).toBeVisible();
+    await admin.context().close();
+  } finally {
+    await quitarAdmin();
+  }
+
+  // Ya no la ve el grupo; quien la escribió, sí, con el aviso.
+  const tres = await abrirComo(browser, TRES);
+  await tres.goto(pagina);
+  await expect(tres.getByText('Vendo tableros de ajedrez, escribanme')).toHaveCount(0);
+  await tres.context().close();
+  const unoOtraVez = await abrirComo(browser, UNO);
+  await unoOtraVez.goto(pagina);
+  await expect(unoOtraVez.getByText('Solo vos la ves: se ocultó por reportes.')).toBeVisible();
+  await unoOtraVez.context().close();
+});
