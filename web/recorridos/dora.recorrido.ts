@@ -68,6 +68,12 @@ test('1 · una persona nueva completa su perfil y llega a Inicio', async ({ brow
   await pagina.getByRole('button', { name: 'Entrar a DORA' }).click();
   await expect(pagina).toHaveURL(/\/inicio$/);
   await capturar(pagina, 'inicio');
+
+  // Mi semana nunca queda vacía: dice qué hacer.
+  await pagina.goto('/semana');
+  await expect(pagina.getByText('Tu semana está libre')).toBeVisible();
+  await capturar(pagina, 'mi-semana-libre');
+  await sinDesborde(pagina);
   await sinDesborde(pagina);
   await pagina.context().close();
 });
@@ -185,6 +191,15 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
   await expect(pagina.getByRole('heading', { name: 'Lo que viene' })).toBeVisible();
   await expect(pagina.getByText('Partida del sábado')).toBeVisible();
   await capturar(pagina, 'lo-que-viene');
+  await sinDesborde(pagina);
+
+  // Y en Mi semana, en "Se armó", con su comunidad.
+  await pagina.goto('/semana');
+  const seArmo = pagina.getByRole('region', { name: 'Se armó' });
+  await expect(seArmo.getByText('Partida del sábado')).toBeVisible();
+  await expect(seArmo.getByText('Ajedrez de prueba')).toBeVisible();
+  await expect(pagina.getByRole('region', { name: 'Por armarse' })).toHaveCount(0);
+  await capturar(pagina, 'mi-semana');
   await sinDesborde(pagina);
 });
 

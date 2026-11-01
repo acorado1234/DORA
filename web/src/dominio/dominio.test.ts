@@ -7,7 +7,7 @@ import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import { crearSlug, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, slugConCola, validarComunidad } from './comunidades';
 import {
-  aceptaInscripciones, aFechaGuatemala, decisionMasTardePresencial, decisionPara, esperaDeRevision, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta,
+  aceptaInscripciones, aFechaGuatemala, agruparMiSemana, cuandoEs, decisionMasTardePresencial, decisionPara, esperaDeRevision, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta,
   MINIMO_EVENTO, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
@@ -425,5 +425,39 @@ describe('ids', () => {
     expect(esIdValido('3f2b8c1e-9a4d-4e7f-8b6a-1c2d3e4f5a6b')).toBe(true);
     expect(esIdValido('ajedrez')).toBe(false);
     expect(esIdValido("1' or '1'='1")).toBe(false);
+  });
+});
+
+describe('mi semana', () => {
+  const ahora = new Date('2026-11-02T09:00:00-06:00'); // lunes 2 nov, 9:00 en Guatemala
+  const enHoras = (h: number) => new Date(ahora.getTime() + h * 3_600_000);
+  const ganas = (id: string, iniciaEnHoras: number, inscritos: number, cambios: Partial<EventoParaReglas> = {}) => ({
+    id, modalidad: 'presencial' as const, iniciaEn: enHoras(iniciaEnHoras), duracionMin: 120,
+    cierraEn: enHoras(iniciaEnHoras - 24), minimo: 5, maximo: null, cancelado: false, inscritos, ...cambios,
+  });
+
+  it('dice hoy, mañana o la fecha, en hora de Guatemala', () => {
+    expect(cuandoEs(enHoras(6), ahora)).toBe('Hoy a las 15:00');
+    expect(cuandoEs(enHoras(16), ahora)).toBe('Mañana a las 01:00');
+    expect(cuandoEs(enHoras(14.5), ahora)).toBe('Hoy a las 23:30');
+    expect(cuandoEs(enHoras(72), ahora)).toBe('jue 5 nov · 09:00');
+  });
+
+  it('separa lo que ya se armó de lo que todavía espera, en orden de fecha', () => {
+    const lista = [
+      ganas('tarde', 60, 2),
+      ganas('armada', 30, 5),
+      ganas('pronto', 48, 3),
+      ganas('apagada', 6, 2, { cierraEn: enHoras(-18) }),
+      ganas('cancelada', 50, 5, { cancelado: true }),
+      ganas('terminada', -5, 6),
+    ];
+    const { seArmo, porArmarse } = agruparMiSemana(lista, ahora);
+    expect(seArmo.map((e) => e.id)).toEqual(['armada']);
+    expect(porArmarse.map((e) => e.id)).toEqual(['pronto', 'tarde']);
+  });
+
+  it('una semana sin ganas queda vacía, sin errores', () => {
+    expect(agruparMiSemana([], ahora)).toEqual({ seArmo: [], porArmarse: [] });
   });
 });
