@@ -433,6 +433,29 @@ export function diaCorto(fecha: string): string {
   return `${partes.weekday} ${partes.day} ${partes.month}`;
 }
 
+// ===== Vista pública y tarjeta para WhatsApp (sin cuenta: nunca lugar exacto ni hora) =====
+
+/** "Zona 10", "Virtual" o "Lugar público" si no hay zona. */
+export function dondeEnVistaPublica(v: { modalidad: string; zona: string | null }): string {
+  if (v.modalidad === 'virtual') return 'Virtual';
+  return v.zona ?? 'Lugar público';
+}
+
+/** "Faltan 3 personas", "Falta 1 persona" o "Se armó". */
+export function textoFaltanPersonas(minimo: number, van: number): string {
+  const faltan = Math.max(0, minimo - van);
+  if (faltan === 0) return 'Se armó';
+  return faltan === 1 ? 'Falta 1 persona' : `Faltan ${faltan} personas`;
+}
+
+/** Lo que dice la tarjeta al pegar el enlace en WhatsApp: quién invita, día, zona y cuánto falta. */
+export function descripcionParaCompartir(v: {
+  dia: string; zona: string | null; modalidad: string; minimo: number; van: number; invita: string | null;
+}): string {
+  const invita = v.invita ? `Te invitó ${v.invita} · ` : '';
+  return `${invita}${diaCorto(v.dia)} · ${dondeEnVistaPublica(v)} · ${textoFaltanPersonas(v.minimo, v.van)} (se arma con ${v.minimo}).`;
+}
+
 // ===== Resultados (para admins y quien organiza) =====
 
 /** "3 de 5 llegaron" / "Nadie marcó Ya llegué". La parte verificada va aparte, con ✓. */

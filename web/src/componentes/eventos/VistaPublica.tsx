@@ -5,25 +5,23 @@
  */
 import { sumarmeSinCuentaAccion } from '@/app/(con-sesion)/eventos/acciones';
 import type { VistaPublica } from '@/datos/publico';
-import { diaCorto } from '@/dominio/eventos';
+import { diaCorto, dondeEnVistaPublica, textoFaltanPersonas } from '@/dominio/eventos';
 import { textoTeInvito } from '@/dominio/invitaciones';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './eventos.module.css';
 
 export function VistaPublicaDeGanas({ eventoId, codigo, vista }: { eventoId: string; codigo: string | null; vista: VistaPublica }) {
-  const faltan = Math.max(0, vista.minimo - vista.van);
-  const donde = vista.modalidad === 'virtual' ? 'Virtual' : vista.zona ?? 'Lugar público';
   return (
     <section className={`${ui.tarjeta} ${estilos.portada}`}>
       {vista.invita && <p className={estilos.teInvito}>{textoTeInvito(vista.invita)}</p>}
       <p className={ui.eyebrow}>Tengo ganas de…{vista.comunidad ? ` · ${vista.comunidad}` : ''}</p>
       <h1 className={estilos.nombre}>{vista.titulo}</h1>
-      <p className={estilos.cuando}>{diaCorto(vista.dia)} · {donde}</p>
+      <p className={estilos.cuando}>{diaCorto(vista.dia)} · {dondeEnVistaPublica(vista)}</p>
       <div className={estilos.barra} role="img" aria-label={`${vista.van} de ${vista.minimo} para que se arme`}>
         <i style={{ width: `${Math.max(Math.min(1, vista.van / vista.minimo) * 100, 4)}%` }} />
       </div>
       <p className={estilos.textoProgreso}>
-        <span>{faltan === 0 ? 'Se armó' : faltan === 1 ? 'Falta 1 persona' : `Faltan ${faltan} personas`}</span>
+        <span>{textoFaltanPersonas(vista.minimo, vista.van)}</span>
         <span>Se arma con {vista.minimo}</span>
       </p>
       <p className={ui.nota}>El lugar exacto, la hora y quiénes van se ven al sumarte.</p>

@@ -708,6 +708,10 @@ test('14 · sin cuenta, el enlace muestra la vista previa y "Yo también" lleva 
   await expect(visita.getByText('Te invitó Prueba T. · ya está dentro')).toBeVisible();
   await expect(visita.getByRole('heading', { name: 'Café y ajedrez' })).toBeVisible();
   await expect(visita.getByText('El lugar exacto, la hora y quiénes van se ven al sumarte.')).toBeVisible();
+  // La tarjeta de WhatsApp dice lo mismo que la vista previa: nunca lugar exacto ni hora.
+  await expect(visita.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Tengo ganas de… Café y ajedrez');
+  await expect(visita.locator('meta[property="og:description"]').first())
+    .toHaveAttribute('content', /^Te invitó Prueba T\. · \S+ \d+ \S+ · .+ · (Faltan \d+ personas|Falta 1 persona|Se armó) \(se arma con \d+\)\.$/);
   // Nada de lo que es solo para quienes van.
   await expect(visita.getByRole('heading', { name: 'Quiénes van' })).toHaveCount(0);
   await expect(visita.getByText(/Punto de encuentro/)).toHaveCount(0);
