@@ -278,10 +278,13 @@ export async function llegadasDe(eventoId: string): Promise<Llegada[]> {
   return (data as F[]).map((f) => ({ perfilId: f.perfil_id, nombre: unido(f.perfiles)?.nombre ?? 'Alguien', verificada: f.verificada }));
 }
 
-/** "Ya llegué". La base revisa que estés apuntado y que sea la hora. Devuelve el motivo si no se pudo. */
-export async function marcarLlegada(eventoId: string): Promise<string | null> {
+/**
+ * "Ya llegué". `verificada` la calculó el teléfono; a la base solo va ese sí/no, nunca coordenadas.
+ * La base revisa que estés apuntado y que sea la hora. Devuelve el motivo si no se pudo.
+ */
+export async function marcarLlegada(eventoId: string, verificada: boolean): Promise<string | null> {
   const supabase = await crearClienteServidor();
-  const { error } = await supabase.from('llegadas').insert({ evento_id: eventoId });
+  const { error } = await supabase.from('llegadas').insert({ evento_id: eventoId, verificada });
   if (!error || error.code === CLAVE_REPETIDA) return null;
   return 'Todavía no se puede marcar: "Ya llegué" se abre 30 min antes de la hora.';
 }

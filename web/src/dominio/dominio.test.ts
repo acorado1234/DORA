@@ -18,7 +18,7 @@ import {
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
 import { dominioDe, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
-import { estaEnVentanaDeLlegada, nombreConInicial, textoYaEstanAqui } from './llegadas';
+import { distanciaEnMetros, estaCercaDelLugar, estaEnVentanaDeLlegada, nombreConInicial, textoYaEstanAqui } from './llegadas';
 import {
   enlaceEnMapa, esLugarDelMapaValido, esTipoPublico, leerLugarDelFormulario, leerLugarDelMapa, lugarDesdePhoton, lugaresDesdePhoton, nombreDeTipo, nombreDeTipoOsm,
   normalizarBusqueda, prepararLugar, validarLugar, type DatosLugar, type LugarDelMapa, type ResultadoPhoton,
@@ -545,8 +545,8 @@ describe('"Ya llegué"', () => {
     expect(nombreConInicial('Ana María Pérez')).toBe('Ana P.');
     expect(nombreConInicial('  luis   rivas ')).toBe('luis R.');
     expect(nombreConInicial('Cata')).toBe('Cata');
-    expect(textoYaEstanAqui(['Ana Pérez', 'Luis Rivas'])).toBe('Ya están aquí: Ana P., Luis R.');
-    expect(textoYaEstanAqui(['Ana Pérez'])).toBe('Ya está aquí: Ana P.');
+    expect(textoYaEstanAqui([{ nombre: 'Ana Pérez', verificada: true }, { nombre: 'Luis Rivas' }])).toBe('Ya están aquí: Ana P. ✓, Luis R.');
+    expect(textoYaEstanAqui([{ nombre: 'Ana Pérez' }])).toBe('Ya está aquí: Ana P.');
     expect(textoYaEstanAqui([])).toBeNull();
   });
 });
@@ -589,5 +589,21 @@ describe('punto de encuentro', () => {
   it('se guarda sin espacios de más y sin números de teléfono', () => {
     expect(prepararPuntoEncuentro('  En la   entrada  ')).toBe('En la entrada');
     expect(prepararPuntoEncuentro('llamame al 5555-1234')).toBe('llamame al [número oculto]');
+  });
+});
+
+describe('"Ya llegué" verificado en el teléfono', () => {
+  const cafe = { lat: 14.6, lon: -90.51 };
+  /** Un punto a `metros` al norte del café (en un meridiano, la distancia es exacta). */
+  const alNorte = (metros: number) => cafe.lat + (metros / 6_371_000) * (180 / Math.PI);
+
+  it('mide distancias en metros', () => {
+    expect(distanciaEnMetros(cafe.lat, cafe.lon, cafe.lat, cafe.lon)).toBe(0);
+    expect(distanciaEnMetros(cafe.lat, cafe.lon, alNorte(1000), cafe.lon)).toBeCloseTo(1000, 3);
+  });
+
+  it('a 149 m sí cuenta como llegada; a 151 m, no', () => {
+    expect(estaCercaDelLugar(alNorte(149), cafe.lon, cafe.lat, cafe.lon)).toBe(true);
+    expect(estaCercaDelLugar(alNorte(151), cafe.lon, cafe.lat, cafe.lon)).toBe(false);
   });
 });

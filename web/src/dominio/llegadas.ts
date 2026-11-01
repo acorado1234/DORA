@@ -22,9 +22,34 @@ export function nombreConInicial(nombre: string): string {
   return `${partes[0]} ${partes[partes.length - 1].charAt(0).toUpperCase()}.`;
 }
 
-/** "Ya están aquí: Ana M., Luis R." (o "Ya está aquí: Ana M."). */
-export function textoYaEstanAqui(nombres: string[]): string | null {
-  if (nombres.length === 0) return null;
-  const lista = nombres.map(nombreConInicial).join(', ');
-  return nombres.length === 1 ? `Ya está aquí: ${lista}` : `Ya están aquí: ${lista}`;
+/** "Ya están aquí: Ana M. ✓, Luis R." (o "Ya está aquí: Ana M."). ✓ = llegó verificada por su teléfono. */
+export function textoYaEstanAqui(llegadas: { nombre: string; verificada?: boolean }[]): string | null {
+  if (llegadas.length === 0) return null;
+  const lista = llegadas.map((l) => nombreDeLlegada(l.nombre, l.verificada ?? false)).join(', ');
+  return llegadas.length === 1 ? `Ya está aquí: ${lista}` : `Ya están aquí: ${lista}`;
+}
+
+/* ===== Verificación en el teléfono (c02) =====
+ * Estas cuentas corren en el navegador de la persona. A la base solo llega el resultado (sí/no). */
+
+export const RADIO_LLEGADA_METROS = 150;
+const RADIO_TIERRA_METROS = 6_371_000;
+
+/** Distancia entre dos puntos (fórmula del haversine), en metros. */
+export function distanciaEnMetros(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const rad = (g: number) => (g * Math.PI) / 180;
+  const dLat = rad(lat2 - lat1);
+  const dLon = rad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * RADIO_TIERRA_METROS * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+/** ¿El teléfono está a 150 m o menos del lugar? */
+export function estaCercaDelLugar(lat: number, lon: number, lugarLat: number, lugarLon: number): boolean {
+  return distanciaEnMetros(lat, lon, lugarLat, lugarLon) <= RADIO_LLEGADA_METROS;
+}
+
+/** "Ana P. ✓" si llegó verificada; solo "Ana P." si no. Sin conteos ni notas. */
+export function nombreDeLlegada(nombre: string, verificada: boolean): string {
+  return verificada ? `${nombreConInicial(nombre)} ✓` : nombreConInicial(nombre);
 }

@@ -68,7 +68,7 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const yaLlegue = llegadas.some((l) => l.perfilId === perfil.id);
   const faltanPocas = publicado ? tarjetaFaltanPocas(evento, voy) : null;
   const noSeArmo = publicado && voy && estadoEvento(evento) === 'apagado';
-  const yaEstan = textoYaEstanAqui(llegadas.filter((l) => l.perfilId !== perfil.id).map((l) => l.nombre));
+  const yaEstan = textoYaEstanAqui(llegadas.filter((l) => l.perfilId !== perfil.id));
 
   return (
     <>
@@ -123,7 +123,7 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
 
         {horaDeLlegar && (
           <div className={estilos.llegada} aria-label="Llegada">
-            {yaLlegue ? <p className={estilos.yaLlegaste}>Ya llegaste</p> : <BotonYaLlegue eventoId={evento.id} />}
+            {yaLlegue ? <p className={estilos.yaLlegaste}>Ya llegaste</p> : <BotonYaLlegue eventoId={evento.id} lugar={lugar ? { latitud: lugar.latitud, longitud: lugar.longitud } : null} />}
             {yaEstan && <p className={ui.nota}>{yaEstan}</p>}
           </div>
         )}

@@ -458,12 +458,17 @@ describe('"Ya llegué"', () => {
     await como('beto', 'insert into llegadas (evento_id) values ($1)', [ganas]);
     await expect(como('dani', 'insert into llegadas (evento_id) values ($1)', [ganas])).rejects.toThrow(/row-level security/);
     await expect(como('caro', 'insert into llegadas (evento_id, perfil_id) values ($1, $2)', [ganas, PERSONAS.beto])).rejects.toThrow(/permission denied/);
-    await expect(como('caro', 'insert into llegadas (evento_id, verificada) values ($1, true)', [ganas])).rejects.toThrow(/permission denied/);
+  });
+
+  it('el teléfono manda solo sí o no: nunca coordenadas', async () => {
+    await como('caro', 'insert into llegadas (evento_id, verificada) values ($1, true)', [ganas]);
+    expect(await como('caro', 'select verificada from llegadas where evento_id = $1 and perfil_id = $2', [ganas, PERSONAS.caro])).toEqual([{ verificada: true }]);
+    await expect(como('caro', 'update llegadas set verificada = false where evento_id = $1', [ganas])).rejects.toThrow(/permission denied/);
   });
 
   it('la lista la ven las personas apuntadas y el admin, nadie más', async () => {
-    expect(await como('caro', 'select perfil_id from llegadas where evento_id = $1', [ganas])).toEqual([{ perfil_id: PERSONAS.beto }]);
-    expect(await como('admin', 'select perfil_id from llegadas where evento_id = $1', [ganas])).toHaveLength(1);
+    expect(await como('caro', 'select perfil_id from llegadas where evento_id = $1 order by creada', [ganas])).toEqual([{ perfil_id: PERSONAS.beto }, { perfil_id: PERSONAS.caro }]);
+    expect(await como('admin', 'select perfil_id from llegadas where evento_id = $1', [ganas])).toHaveLength(2);
     expect(await como('dani', 'select perfil_id from llegadas where evento_id = $1', [ganas])).toHaveLength(0);
   });
 

@@ -3,9 +3,10 @@
  * BOTONES DE EVENTO: "Yo también" (muestra el motivo si la base no deja: cerró, sin cupo…),
  * "Ya no voy", "Ya llegué" (cerca de la hora) y compartir por WhatsApp. WhatsApp es el altavoz; el evento vive en DORA.
  */
-import { useActionState } from 'react';
+import { startTransition, useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { voyAccion, yaLlegueAccion, yaNoVoyAccion, type EstadoLlegada, type EstadoVoy } from '@/app/(con-sesion)/eventos/acciones';
+import { estaCercaDelLugar } from '@/dominio/llegadas';
 import ui from '@/componentes/ui/ui.module.css';
 
 const INICIAL: EstadoVoy = {};
@@ -24,14 +25,45 @@ export function BotonVoy({ eventoId }: { eventoId: string }) {
 }
 
 const SIN_LLEGADA: EstadoLlegada = {};
+const ESPERA_UBICACION_MS = 10_000;
 
-export function BotonYaLlegue({ eventoId }: { eventoId: string }) {
+/**
+ * Pide la ubicación UNA vez y la compara en el teléfono con la del lugar.
+ * Devuelve solo sí/no: la ubicación nunca sale de aquí. Sin permiso, sin respuesta en 10 s
+ * o sin coordenadas del lugar, la llegada cuenta igual, sin verificar.
+ */
+function verificarEnElTelefono(lugar: { latitud: number | null; longitud: number | null } | null): Promise<boolean> {
+  return new Promise((listo) => {
+    if (!lugar || lugar.latitud === null || lugar.longitud === null || !('geolocation' in navigator)) return listo(false);
+    const { latitud, longitud } = lugar;
+    const corte = setTimeout(() => listo(false), ESPERA_UBICACION_MS);
+    navigator.geolocation.getCurrentPosition(
+      (p) => { clearTimeout(corte); listo(estaCercaDelLugar(p.coords.latitude, p.coords.longitude, latitud, longitud)); },
+      () => { clearTimeout(corte); listo(false); },
+      { enableHighAccuracy: true, timeout: ESPERA_UBICACION_MS - 500, maximumAge: 60_000 },
+    );
+  });
+}
+
+export function BotonYaLlegue({ eventoId, lugar }: {
+  eventoId: string; lugar: { latitud: number | null; longitud: number | null } | null;
+}) {
   const [{ error }, accion, enviando] = useActionState(yaLlegueAccion, SIN_LLEGADA);
+  const [ubicando, setUbicando] = useState(false);
+  const marcar = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setUbicando(true);
+    const verificada = await verificarEnElTelefono(lugar);
+    setUbicando(false);
+    const datos = new FormData();
+    datos.set('eventoId', eventoId);
+    datos.set('verificada', verificada ? 'si' : 'no');
+    startTransition(() => accion(datos));
+  };
   return (
-    <form action={accion}>
-      <input type="hidden" name="eventoId" value={eventoId} />
-      <button type="submit" className={`${ui.boton} ${ui.primario} ${ui.bloque}`} disabled={enviando}>
-        {enviando ? 'Marcando…' : 'Ya llegué'}
+    <form onSubmit={marcar}>
+      <button type="submit" className={`${ui.boton} ${ui.primario} ${ui.bloque}`} disabled={enviando || ubicando}>
+        {ubicando || enviando ? 'Marcando…' : 'Ya llegué'}
       </button>
       {error && <p className={ui.error} role="alert" style={{ marginTop: 8 }}>{error}</p>}
     </form>

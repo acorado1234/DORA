@@ -89,7 +89,7 @@ export type EstadoLlegada = { error?: string };
 
 export async function yaLlegueAccion(_previo: EstadoLlegada, formulario: FormData): Promise<EstadoLlegada> {
   await exigirPerfil();
-  const error = await marcarLlegada(idDelFormulario(formulario));
+  const error = await marcarLlegada(idDelFormulario(formulario), formulario.get('verificada') === 'si');
   if (error) return { error };
   refresh();
   return {};
