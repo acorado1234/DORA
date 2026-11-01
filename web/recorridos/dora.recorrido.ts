@@ -892,6 +892,38 @@ test('18 · alguien reporta una publicación del muro y el equipo de DORA la ocu
   await tres.context().close();
   const unoOtraVez = await abrirComo(browser, UNO);
   await unoOtraVez.goto(pagina);
-  await expect(unoOtraVez.getByText('Solo vos la ves: se ocultó por reportes.')).toBeVisible();
+  await expect(unoOtraVez.getByText('Solo vos la ves: se ocultó del muro.')).toBeVisible();
   await unoOtraVez.context().close();
+});
+
+test('19 · quien creó la comunidad oculta una publicación ajena de su muro', async ({ browser }) => {
+  const DOS = PERSONAS[1];
+  const pagina = `/comunidades/${slugComunidad}`;
+
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(pagina);
+  await dos.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 3_000 }).catch(() => {});
+  await dos.getByLabel('Escribile a la comunidad').fill('Rifa de un celular, compren números');
+  await dos.getByRole('button', { name: 'Publicar' }).click();
+  await expect(dos.getByText('Rifa de un celular, compren números')).toBeVisible();
+  // Solo quien la creó ve "Ocultar".
+  await expect(dos.getByRole('button', { name: 'Ocultar' })).toHaveCount(0);
+  await dos.context().close();
+
+  const uno = await abrirComo(browser, UNO);
+  await uno.goto(pagina);
+  await uno.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 3_000 }).catch(() => {});
+  const publicacion = uno.getByRole('article').filter({ hasText: 'Rifa de un celular' });
+  await publicacion.getByRole('button', { name: 'Ocultar' }).click();
+  await expect(publicacion.getByText('¿Ocultarla del muro? Quien la escribió la sigue viendo.')).toBeVisible();
+  await capturar(uno, 'ocultar-del-muro');
+  await sinDesborde(uno);
+  await publicacion.getByRole('button', { name: 'Sí, ocultar' }).click();
+  await expect(uno.getByText('Rifa de un celular, compren números')).toHaveCount(0);
+  await uno.context().close();
+
+  const dosOtraVez = await abrirComo(browser, DOS);
+  await dosOtraVez.goto(pagina);
+  await expect(dosOtraVez.getByText('Solo vos la ves: se ocultó del muro.')).toBeVisible();
+  await dosOtraVez.context().close();
 });

@@ -888,6 +888,16 @@ describe('publicaciones y reportes', () => {
     expect(await como('eli', 'select id from publicaciones where id = $1', [id])).toHaveLength(1);
     expect(await como('admin', `select id from reportes where objeto_id = $1 and not resuelto`, [id])).toEqual([]);
   });
+
+  it('quien creó la comunidad oculta lo ajeno de su muro; nadie más, y nunca lo propio', async () => {
+    const [{ id: club }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'club-invitacion'`);
+    const [{ id }] = await como<{ id: string }>('caro', `insert into publicaciones (comunidad_id, texto, alcance) values ($1, 'Promo de mi tienda', 'comunidad') returning id`, [club]);
+    await expect(como('dani', 'select ocultar_publicacion($1)', [id])).rejects.toThrow(/Solo quien creó/);
+    await expect(como('caro', 'select ocultar_publicacion($1)', [id])).rejects.toThrow(/Lo tuyo/);
+    await como('ana', 'select ocultar_publicacion($1)', [id]);
+    expect(await como('dani', 'select id from publicaciones where id = $1', [id])).toEqual([]);
+    expect(await como('caro', 'select oculta from publicaciones where id = $1', [id])).toEqual([{ oculta: true }]);
+  });
 });
 
 describe('registro de la fusión automática', () => {

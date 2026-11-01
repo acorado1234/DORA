@@ -113,7 +113,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
         </section>
       )}
 
-      {abierta && soyMiembro && <Muro slug={comunidad.slug} publicaciones={publicaciones} miPerfilId={perfil.id} />}
+      {abierta && soyMiembro && <Muro slug={comunidad.slug} publicaciones={publicaciones} miPerfilId={perfil.id} puedoOcultar={soyQuienLaCreo} />}
       {abierta && !soyMiembro && <p className={ui.nota} style={{ textAlign: 'center' }}>Unite para ver y escribir en el muro.</p>}
 
       <section className={estilos.seccion}>
