@@ -20,6 +20,7 @@ import {
   aFechaGuatemala, faltanParaDespegar, fechaCorta, ganasParecidas, prepararEvento, prepararPuntoEncuentro, validarEvento, validarPuntoEncuentro,
   type DatosEvento, type ErroresEvento,
 } from '@/dominio/eventos';
+import { codigoInvitacionValido } from '@/dominio/invitaciones';
 import { leerLugarDelMapa, type LugarDelMapa } from '@/dominio/lugares';
 
 /** Unas ganas parecidas, ya en palabras, para la tarjeta "Ya hay unas ganas así". */
@@ -114,7 +115,8 @@ export type EstadoVoy = { error?: string };
 
 export async function voyAccion(_previo: EstadoVoy, formulario: FormData): Promise<EstadoVoy> {
   await exigirPerfil();
-  const error = await inscribirme(idDelFormulario(formulario));
+  const de = formulario.get('de');
+  const error = await inscribirme(idDelFormulario(formulario), codigoInvitacionValido(de) ? de : null);
   if (error) return { error };
   refresh();
   return {};

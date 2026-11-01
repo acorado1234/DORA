@@ -618,6 +618,43 @@ describe('dar la bienvenida', () => {
   });
 });
 
+describe('"Te invitó Ana"', () => {
+  let ganas: string;
+
+  it('quien ya va crea su código; quien no va, no', async () => {
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo)
+      values ('Repaso con invitación', 'virtual', $1, $2, 5) returning id`, [enHoras(72), enHoras(70)]);
+    await como('beto', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    await como('beto', `insert into invitaciones (codigo, evento_id) values ('abcd2345', $1)`, [ganas]);
+    await expect(como('caro', `insert into invitaciones (codigo, evento_id) values ('zzzz9999', $1)`, [ganas])).rejects.toThrow(/row-level security/);
+    expect(await como('caro', 'select codigo from invitaciones')).toEqual([]);
+  });
+
+  it('el enlace dice solo "Beto B."… y solo si el código es bueno y Beto sigue apuntado', async () => {
+    const [{ quien }] = await como<{ quien: string | null }>('caro', `select quien_invita('abcd2345', $1) as quien`, [ganas]);
+    expect(quien).toMatch(/^\S+( \S\.)?$/);
+    expect(await como('caro', `select quien_invita('noexiste', $1) as quien`, [ganas])).toEqual([{ quien: null }]);
+  });
+
+  it('al sumarse con el código queda quién invitó; con uno inventado, no', async () => {
+    await como('caro', 'insert into inscripciones (evento_id, invitado_por) values ($1, $2)', [ganas, PERSONAS.beto]);
+    await como('dani', 'insert into inscripciones (evento_id, invitado_por) values ($1, $2)', [ganas, PERSONAS.eli]);
+    const filas = await db.query<{ perfil_id: string; invitado_por: string | null }>('select perfil_id, invitado_por from inscripciones where evento_id = $1 order by creada', [ganas]);
+    expect(filas.rows.find((f) => f.perfil_id === PERSONAS.caro)?.invitado_por).toBe(PERSONAS.beto);
+    expect(filas.rows.find((f) => f.perfil_id === PERSONAS.dani)?.invitado_por).toBeNull();
+  });
+
+  it('nadie lee quién invitó a quién desde la app', async () => {
+    await expect(como('beto', 'select invitado_por from inscripciones where evento_id = $1', [ganas])).rejects.toThrow(/permission denied/);
+    expect(await como('beto', 'select perfil_id from inscripciones where evento_id = $1', [ganas])).toHaveLength(3);
+  });
+
+  it('si quien invitó se sale, el enlace ya no dice nada', async () => {
+    await como('beto', 'delete from inscripciones where evento_id = $1', [ganas]);
+    expect(await como('eli', `select quien_invita('abcd2345', $1) as quien`, [ganas])).toEqual([{ quien: null }]);
+  });
+});
+
 describe('publicaciones y reportes', () => {
   it('lo publicado solo para una comunidad lo ven sus miembros', async () => {
     const [{ id: colegio }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'liceo-prueba'`);

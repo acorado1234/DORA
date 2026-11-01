@@ -16,7 +16,8 @@ import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
 import { Repetimos } from '@/componentes/eventos/Repetimos';
 import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
 import {
-  asistentesDe, bienvenidasDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miVotoRepetir, obtenerEvento, primerasVeces, puntoDeEncuentro, type Evento,
+  asistentesDe, bienvenidasDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miCodigoDeInvitacion, miVotoRepetir, obtenerEvento, primerasVeces,
+  puntoDeEncuentro, quienInvita, type Evento,
 } from '@/datos/eventos';
 import { obtenerLugar, type Lugar } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
@@ -32,6 +33,7 @@ import { iniciales } from '@/dominio/perfiles';
 import com from '@/componentes/comunidades/comunidades.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
 import { esIdValido } from '@/dominio/ids';
+import { codigoInvitacionValido, enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
 import ui from '@/componentes/ui/ui.module.css';
 
 export const metadata: Metadata = { title: 'Encuentro' };
@@ -50,8 +52,12 @@ function IconoLugar() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>;
 }
 
-async function Detalle({ params }: { params: Promise<{ id: string }> }) {
+type Busqueda = Promise<{ de?: string | string[] }>;
+
+async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; busqueda: Busqueda }) {
   const { id } = await params;
+  const { de } = await busqueda;
+  const codigoQueTrae = codigoInvitacionValido(de) ? de : null;
   if (!esIdValido(id)) notFound();
   const { perfil } = await exigirPerfil();
   const evento = await obtenerEvento(id);
@@ -69,6 +75,11 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   const organizo = evento.organizadorId === perfil.id;
   const publicado = evento.revision === 'no_requiere' || evento.revision === 'aprobada';
   const puedeApuntarse = publicado && !voy && aceptaInscripciones(evento);
+  // "Te invitó Ana": quien llega por un enlace con código ve quién ya está dentro.
+  const teInvito = codigoQueTrae && !voy && publicado ? await quienInvita(codigoQueTrae, evento.id) : null;
+  // Lo que comparto lleva mi código, para que se sepa que vienen por mí.
+  const miCodigo = voy && publicado ? await miCodigoDeInvitacion(evento.id) : null;
+  const urlParaCompartir = enlaceConInvitacion(url, miCodigo);
   const horaDeLlegar = publicado && voy && evento.modalidad === 'presencial' && !evento.cancelado && estaEnVentanaDeLlegada(evento.iniciaEn);
   const llegadas = horaDeLlegar ? await llegadasDe(evento.id) : [];
   const yaLlegue = llegadas.some((l) => l.perfilId === perfil.id);
@@ -97,6 +108,7 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <section className={`${ui.tarjeta} ${estilos.portada}`}>
+        {teInvito && <p className={estilos.teInvito}>{textoTeInvito(teInvito)}</p>}
         <p className={estilos.cuando}>{fechaCorta(evento.iniciaEn)}</p>
         <h1 className={estilos.nombre}>{evento.titulo}</h1>
         <EstadoDelEvento evento={evento} />
@@ -136,7 +148,7 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
           <div className={estilos.traeAAlguien}>
             <p><b>{faltanPocas === 1 ? 'Falta 1 para armarla.' : `Faltan ${faltanPocas} para armarla.`}</b> Traé a alguien.</p>
             <a className={`${ui.boton} ${ui.primario} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
-              href={`https://wa.me/?text=${encodeURIComponent(textoTraeAAlguien({ titulo: evento.titulo, iniciaEn: evento.iniciaEn, zona: lugar?.zona ?? null, faltan: faltanPocas, url }))}`}>
+              href={`https://wa.me/?text=${encodeURIComponent(textoTraeAAlguien({ titulo: evento.titulo, iniciaEn: evento.iniciaEn, zona: lugar?.zona ?? null, faltan: faltanPocas, url: urlParaCompartir }))}`}>
               Invitar por WhatsApp
             </a>
           </div>
@@ -187,9 +199,9 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
         )}
 
         <div className={estilos.acciones}>
-          {puedeApuntarse && <BotonVoy eventoId={evento.id} />}
+          {puedeApuntarse && <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} />}
           {voy && !horaDeLlegar && <BotonYaNoVoy eventoId={evento.id} />}
-          {publicado && <BotonCompartir texto={textoParaCompartir(evento, lugar, url)} />}
+          {publicado && <BotonCompartir texto={textoParaCompartir(evento, lugar, urlParaCompartir)} />}
         </div>
       </section>
 
@@ -218,11 +230,11 @@ async function Detalle({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-export default function PaginaEncuentro({ params }: { params: Promise<{ id: string }> }) {
+export default function PaginaEncuentro({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Busqueda }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
     <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 420 }} />}>
-      <Detalle params={params} />
+      <Detalle params={params} busqueda={searchParams} />
     </Suspense>
   );
 }
