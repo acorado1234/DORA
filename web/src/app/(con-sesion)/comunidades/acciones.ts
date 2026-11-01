@@ -1,6 +1,6 @@
 'use server';
 /**
- * COMUNIDADES (acciones): crear, unirse (también con el enlace de un miembro), salir y publicar en el muro. Preparan y validan con dominio/
+ * COMUNIDADES (acciones): crear, unirse (también con el enlace de un miembro), salir, publicar en el muro y reportar. Preparan y validan con dominio/
  * (los números salen como [número oculto]) y escriben vía datos/.
  * La base vuelve a revisar todo con RLS: aunque alguien llame estas acciones a mano,
  * no puede unir a otra persona ni crear comunidades con sello Oficial.
@@ -8,12 +8,12 @@
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { cambiarFormaDeEntrar, crearComunidad, obtenerComunidad, salir, unirme, unirmeConInvitacion } from '@/datos/comunidades';
-import { publicarEnMuro } from '@/datos/publicaciones';
+import { publicarEnMuro, reportarPublicacion } from '@/datos/publicaciones';
 import { exigirPerfil, exigirUsuario } from '@/datos/sesion';
 import { esFormaDeEntrar, prepararComunidad, validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
 import { codigoInvitacionValido } from '@/dominio/invitaciones';
-import { muroAbierto, prepararPublicacion, validarPublicacion, type DatosPublicacion, type ErroresPublicacion } from '@/dominio/publicaciones';
+import { motivoDeReporte, muroAbierto, prepararPublicacion, validarPublicacion, type DatosPublicacion, type ErroresPublicacion } from '@/dominio/publicaciones';
 
 export type EstadoCrear = { errores: ErroresComunidad; datos?: DatosComunidad; general?: string };
 
@@ -106,4 +106,21 @@ export async function cambiarFormaAccion(_previo: EstadoForma, formulario: FormD
   }
   refresh();
   return { guardado: true };
+}
+
+export type EstadoReportar = { error?: string; enviado?: boolean };
+
+/** Reporta una publicación del muro. Nadie ve quién reportó, salvo el equipo de DORA. */
+export async function reportarAccion(_previo: EstadoReportar, formulario: FormData): Promise<EstadoReportar> {
+  await exigirPerfil();
+  const id = String(formulario.get('publicacionId') ?? '');
+  const motivo = motivoDeReporte(formulario.get('motivo'));
+  if (!esIdValido(id)) return { error: 'No entendimos qué reportar.' };
+  if (!motivo) return { error: 'Elegí por qué.' };
+  try {
+    await reportarPublicacion(id, motivo);
+  } catch {
+    return { error: 'No se pudo mandar. Probá otra vez en un momento.' };
+  }
+  return { enviado: true };
 }

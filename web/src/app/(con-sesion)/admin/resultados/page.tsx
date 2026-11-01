@@ -6,6 +6,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { NavegacionAdmin } from '@/componentes/navegacion/NavegacionAdmin';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { resultadosDeEncuentros, type ResultadoEncuentro } from '@/datos/eventos';
 import { soyAdmin } from '@/datos/lugares';
@@ -48,8 +49,9 @@ async function Contenido() {
         <p className={ui.eyebrow}>Admin</p>
         <h1 className={ui.titulo} style={{ margin: '6px 0 0' }}>Resultados</h1>
         <p className={ui.nota} style={{ marginTop: 4 }}>
-          Encuentros en persona que ya empezaron. Solo números, nada por persona. <Link href="/admin/revisar">Por revisar</Link> · <Link href="/admin/lugares">Lugares</Link> · <Link href="/admin/cuidado">Cuidado</Link>
+          Encuentros en persona que ya empezaron. Solo números, nada por persona.
         </p>
+        <NavegacionAdmin actual="/admin/resultados" />
       </div>
       {resultados.length === 0
         ? <div className={ui.tarjeta}><p className={ui.nota}>Todavía no pasó ningún encuentro en persona.</p></div>

@@ -860,6 +860,34 @@ describe('publicaciones y reportes', () => {
     expect(await como('dani', 'select id from reportes')).toHaveLength(0);
     expect(await como('admin', 'select id from reportes')).toHaveLength(1);
   });
+
+  it('solo se reporta lo que se ve, y nunca lo propio', async () => {
+    const [{ id: colegio }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'liceo-prueba'`);
+    const [{ id: interno }] = await como<{ id: string }>('caro', `insert into publicaciones (comunidad_id, texto, alcance) values ($1, 'Otro aviso interno', 'comunidad') returning id`, [colegio]);
+    await expect(como('dani', `insert into reportes (objeto_tipo, objeto_id, motivo) values ('publicacion', $1, 'Spam')`, [interno])).rejects.toThrow(/row-level security/);
+    await expect(como('caro', `insert into reportes (objeto_tipo, objeto_id, motivo) values ('publicacion', $1, 'Spam')`, [interno])).rejects.toThrow(/row-level security/);
+  });
+
+  it('con 3 personas que la reportan, se oculta; quien la escribió y el admin la siguen viendo', async () => {
+    const [{ id }] = await como<{ id: string }>('ana', `insert into publicaciones (texto) values ('Vendo cursos baratos') returning id`);
+    for (const p of ['beto', 'caro'] as const) await como(p, `insert into reportes (objeto_tipo, objeto_id, motivo) values ('publicacion', $1, 'Venta')`, [id]);
+    // La misma persona reportando dos veces no cuenta doble.
+    await como('caro', `insert into reportes (objeto_tipo, objeto_id, motivo) values ('publicacion', $1, 'Venta')`, [id]);
+    expect(await como('eli', 'select id from publicaciones where id = $1', [id])).toHaveLength(1);
+    await como('dani', `insert into reportes (objeto_tipo, objeto_id, motivo) values ('publicacion', $1, 'Spam')`, [id]);
+    expect(await como('eli', 'select id from publicaciones where id = $1', [id])).toHaveLength(0);
+    expect(await como('ana', 'select oculta from publicaciones where id = $1', [id])).toEqual([{ oculta: true }]);
+    expect(await como('admin', 'select oculta from publicaciones where id = $1', [id])).toEqual([{ oculta: true }]);
+  });
+
+  it('el admin la deja o la oculta, y cierra sus reportes; nadie más puede', async () => {
+    const [{ id }] = await como<{ id: string }>('admin', `select id from publicaciones where texto = 'Vendo cursos baratos'`);
+    await expect(como('ana', 'select resolver_reporte($1, false)', [id])).rejects.toThrow(/Solo un admin/);
+    await expect(como('ana', 'update publicaciones set oculta = false where id = $1', [id])).rejects.toThrow(/permission denied/);
+    await como('admin', 'select resolver_reporte($1, false)', [id]);
+    expect(await como('eli', 'select id from publicaciones where id = $1', [id])).toHaveLength(1);
+    expect(await como('admin', `select id from reportes where objeto_id = $1 and not resuelto`, [id])).toEqual([]);
+  });
 });
 
 describe('registro de la fusión automática', () => {

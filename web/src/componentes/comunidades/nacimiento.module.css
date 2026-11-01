@@ -89,3 +89,12 @@
   padding: 22px 16px; text-align: center; border-radius: var(--radio-lg);
   border: 1px dashed var(--linea); color: var(--tenue); font-size: 14px;
 }
+.oculta { margin: 0; font-size: 12.5px; color: var(--tenue); }
+.reportar {
+  align-self: flex-start; min-height: 32px; padding: 0 2px; border: none; background: none; cursor: pointer;
+  font-size: 12px; font-weight: 700; color: var(--apagado);
+}
+.reportar:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.reporte { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--radio); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); }
+.motivos { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; border: none; min-width: 0; }
+.motivo { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; }

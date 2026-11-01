@@ -3,10 +3,10 @@
  * Solo un admin la ve; a cualquier otra persona le dice que no está disponible, sin dar más pistas.
  */
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
 import { FormularioLugar } from '@/componentes/formularios/FormularioLugar';
 import { ListaLugares } from '@/componentes/lugares/ListaLugares';
+import { NavegacionAdmin } from '@/componentes/navegacion/NavegacionAdmin';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { soyAdmin, todosLosLugares } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
@@ -32,7 +32,8 @@ async function Contenido() {
       <div>
         <p className={ui.eyebrow}>Admin</p>
         <h1 className={ui.titulo} style={{ margin: '6px 0 0' }}>Lugares públicos</h1>
-        <p className={ui.nota} style={{ marginTop: 4 }}>Los presenciales solo se arman en estos lugares. <Link href="/admin/revisar">Por revisar</Link>.</p>
+        <p className={ui.nota} style={{ marginTop: 4 }}>Los presenciales solo se arman en estos lugares.</p>
+        <NavegacionAdmin actual="/admin/lugares" />
       </div>
       <ListaLugares lugares={lugares} />
       <FormularioLugar />

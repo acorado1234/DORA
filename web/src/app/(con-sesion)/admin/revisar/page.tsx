@@ -3,9 +3,9 @@
  * Promesa: respuesta en menos de 24 h. Solo un admin la ve; a cualquier otra persona le dice que no está disponible.
  */
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
 import { ListaPorRevisar } from '@/componentes/eventos/ListaPorRevisar';
+import { NavegacionAdmin } from '@/componentes/navegacion/NavegacionAdmin';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { eventosPorRevisar } from '@/datos/eventos';
 import { soyAdmin } from '@/datos/lugares';
@@ -33,8 +33,9 @@ async function Contenido() {
         <p className={ui.eyebrow}>Admin</p>
         <h1 className={ui.titulo} style={{ margin: '6px 0 0' }}>Por revisar</h1>
         <p className={ui.nota} style={{ marginTop: 4 }}>
-          Primeros encuentros en persona. Respuesta en menos de 24 h. <Link href="/admin/lugares">Lugares</Link> · <Link href="/admin/resultados">Resultados</Link> · <Link href="/admin/cuidado">Cuidado</Link>
+          Primeros encuentros en persona. Respuesta en menos de 24 h.
         </p>
+        <NavegacionAdmin actual="/admin/revisar" />
       </div>
       <ListaPorRevisar eventos={eventos} ahora={new Date()} />
     </div>

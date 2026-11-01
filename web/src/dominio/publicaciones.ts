@@ -1,6 +1,6 @@
 /**
  * PUBLICACIONES (reglas): qué es una publicación válida en el muro de una comunidad,
- * cuándo se abre el muro y cómo se dice "hace cuánto" se publicó.
+ * cuándo se abre el muro, cómo se dice "hace cuánto" se publicó y por qué se reporta.
  * Funciones puras: se prueban solas en dominio.test.ts.
  */
 import { nacio, type ComunidadParaReglas } from './comunidades';
@@ -57,4 +57,19 @@ export function haceCuanto(fecha: Date, ahora: Date = new Date()): string {
   return new Intl.DateTimeFormat('es-GT', { day: 'numeric', month: 'short', timeZone: 'America/Guatemala' })
     .format(fecha)
     .replace('.', '');
+}
+
+// ===== Reportar (migración 20261101170000_reportar_publicaciones.sql) =====
+
+export const MOTIVOS_REPORTE = [
+  { id: 'venta', texto: 'Venta o publicidad' },
+  { id: 'spam', texto: 'Spam o se repite' },
+  { id: 'ofensiva', texto: 'Ofensiva o acoso' },
+  { id: 'riesgo', texto: 'Pone en riesgo a alguien' },
+  { id: 'otro', texto: 'Otra cosa' },
+] as const;
+
+/** El texto del motivo que se guarda, o null si no es uno de la lista. */
+export function motivoDeReporte(id: unknown): string | null {
+  return MOTIVOS_REPORTE.find((m) => m.id === id)?.texto ?? null;
 }
