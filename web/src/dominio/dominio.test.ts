@@ -21,6 +21,7 @@ import {
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
 import { dominioDe, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
+import { codigoInvitacionValido, crearCodigoInvitacion, enlaceConInvitacion, textoTeInvito } from './invitaciones';
 import {
   distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, estaCercaDelLugar, estaEnVentanaDeLlegada, nombreConInicial, textoPrimeraVez, textoTeRecibe,
   textoYaEstanAqui,
@@ -726,5 +727,25 @@ describe('"Ya hay unas ganas así"', () => {
 
   it('sin parecidas, el flujo sigue igual', () => {
     expect(ganasParecidas([], 'ajedrez', sabado, ahora)).toEqual([]);
+  });
+});
+
+describe('"Te invitó Ana"', () => {
+  it('el código son 8 letras y números al azar, sin ids', () => {
+    const codigo = crearCodigoInvitacion();
+    expect(codigo).toMatch(/^[a-z0-9]{8}$/);
+    expect(codigoInvitacionValido(codigo)).toBe(true);
+    expect(crearCodigoInvitacion(() => 0)).toBe('aaaaaaaa');
+  });
+  it('solo acepta códigos con esa forma', () => {
+    expect(codigoInvitacionValido('abcd2345')).toBe(true);
+    expect(codigoInvitacionValido('ABCD2345')).toBe(false);
+    expect(codigoInvitacionValido('11111111-1111-1111-1111-111111111111')).toBe(false);
+    expect(codigoInvitacionValido(undefined)).toBe(false);
+  });
+  it('el enlace lleva solo el código y la línea dice quién ya está', () => {
+    expect(enlaceConInvitacion('https://dora/eventos/1', 'abcd2345')).toBe('https://dora/eventos/1?de=abcd2345');
+    expect(enlaceConInvitacion('https://dora/eventos/1', null)).toBe('https://dora/eventos/1');
+    expect(textoTeInvito('Ana M.')).toBe('Te invitó Ana M. · ya está dentro');
   });
 });

@@ -5,6 +5,7 @@
  */
 import 'server-only';
 import { limpiarEnlace } from '@/dominio/enlaces';
+import { crearCodigoInvitacion } from '@/dominio/invitaciones';
 import { aFechaGuatemala, decisionPara, prepararPuntoEncuentro, type DatosEvento, type Modalidad } from '@/dominio/eventos';
 import { crearClienteServidor } from './supabase/servidor';
 
@@ -82,7 +83,7 @@ export async function obtenerEvento(id: string): Promise<Evento | null> {
 export async function asistentesDe(eventoId: string, limite = 60): Promise<Asistente[]> {
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
-    .from('inscripciones').select('perfil_id, perfiles(nombre)')
+    .from('inscripciones').select('perfil_id, perfiles!perfil_id(nombre)')
     .eq('evento_id', eventoId).order('creada', { ascending: true }).limit(limite);
   if (error) fallo('leer quién va', error);
   type F = { perfil_id: string; perfiles: Unido<{ nombre: string }> };
@@ -162,10 +163,18 @@ export async function crearEvento(comunidadId: string, d: DatosEvento): Promise<
 
 const CLAVE_REPETIDA = '23505';
 
-/** Apunta a esta persona. Devuelve el mensaje de la base si no se pudo (cerró, sin cupo…). */
-export async function inscribirme(eventoId: string): Promise<string | null> {
+/**
+ * Apunta a esta persona. Con el código de quien la invitó, queda quién fue (la base lo revisa).
+ * Devuelve el mensaje de la base si no se pudo (cerró, sin cupo…).
+ */
+export async function inscribirme(eventoId: string, codigoInvitacion?: string | null): Promise<string | null> {
   const supabase = await crearClienteServidor();
-  const { error } = await supabase.from('inscripciones').insert({ evento_id: eventoId });
+  let invitadoPor: string | null = null;
+  if (codigoInvitacion) {
+    const { data } = await supabase.rpc('invitador_de', { p_codigo: codigoInvitacion, p_evento: eventoId });
+    invitadoPor = (data as string | null) ?? null;
+  }
+  const { error } = await supabase.from('inscripciones').insert({ evento_id: eventoId, ...(invitadoPor ? { invitado_por: invitadoPor } : {}) });
   if (!error || error.code === CLAVE_REPETIDA) return null;
   return error.message;
 }
@@ -404,4 +413,25 @@ export async function ganasDeLaComunidadSinMi(comunidadId: string, perfilId: str
   if (error) return [];
   const voy = new Set(((mias ?? []) as { evento_id: string }[]).map((i) => i.evento_id));
   return (data as Fila[]).map(aEvento).filter((e) => !voy.has(e.id));
+}
+
+/** Mi código para invitar a estas ganas: el que ya tengo o uno nuevo. Solo si ya voy (lo revisa la base). */
+export async function miCodigoDeInvitacion(eventoId: string): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('invitaciones').select('codigo').eq('evento_id', eventoId).maybeSingle();
+  if (data) return (data as { codigo: string }).codigo;
+  for (let intento = 0; intento < 3; intento++) {
+    const codigo = crearCodigoInvitacion();
+    const { error } = await supabase.from('invitaciones').insert({ codigo, evento_id: eventoId });
+    if (!error) return codigo;
+    if (error.code !== CLAVE_REPETIDA) return null;
+  }
+  return null;
+}
+
+/** "Ana M." si el código es de estas ganas y esa persona sigue dentro; si no, null. */
+export async function quienInvita(codigo: string, eventoId: string): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.rpc('quien_invita', { p_codigo: codigo, p_evento: eventoId });
+  return (data as string | null) ?? null;
 }

@@ -11,11 +11,13 @@ import ui from '@/componentes/ui/ui.module.css';
 
 const INICIAL: EstadoVoy = {};
 
-export function BotonVoy({ eventoId }: { eventoId: string }) {
+/** "Yo también". Si llegó por un enlace de invitación, lleva su código para que quede quién invitó. */
+export function BotonVoy({ eventoId, codigoInvitacion }: { eventoId: string; codigoInvitacion?: string | null }) {
   const [{ error }, accion, enviando] = useActionState(voyAccion, INICIAL);
   return (
     <form action={accion}>
       <input type="hidden" name="eventoId" value={eventoId} />
+      {codigoInvitacion && <input type="hidden" name="de" value={codigoInvitacion} />}
       <button type="submit" className={`${ui.boton} ${ui.primario} ${ui.bloque}`} disabled={enviando}>
         {enviando ? 'Sumando…' : 'Yo también'}
       </button>

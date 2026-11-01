@@ -13,6 +13,7 @@
  *  10. Con 3 "Repetimos", quien organiza las arma otra vez con un toque (formulario ya lleno).
  *  11. Una comunidad "Al primer encuentro": ya nacida, quien no es parte ve el camino, no "Unirme".
  *  12. Antes de publicar, "Ya hay unas ganas así": armar las propias o sumarse a las que ya existen.
+ *  13. "Te invitó Ana": el enlace que comparte alguien lleva su código y quien lo abre ve quién ya está.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -635,4 +636,35 @@ test('12 · antes de publicar, "Ya hay unas ganas así": armar las mías o sumar
   await expect(tres.getByRole('heading', { name: 'Café y ajedrez' })).toBeVisible();
   await expect(tres.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
   await tres.context().close();
+});
+
+test('13 · "Te invitó Ana": el enlace lleva el código de quien comparte', async ({ browser }) => {
+  const [TRES, CUATRO] = [PERSONAS[2], PERSONAS[3]];
+  const base = baseLocal();
+  const { data: ganas } = await base.from('eventos').select('id').eq('titulo', 'Café y ajedrez').gt('inicia_en', new Date().toISOString()).single();
+
+  // Tres ya va: lo que comparte lleva su código (nunca su id).
+  const tres = await abrirComo(browser, TRES);
+  await tres.goto(`/eventos/${ganas!.id}`);
+  const href = await tres.getByRole('link', { name: 'Compartir por WhatsApp' }).getAttribute('href');
+  const texto = decodeURIComponent(new URL(href!).searchParams.get('text') ?? '');
+  const enlace = texto.match(/\/eventos\/[0-9a-f-]{36}\?de=([a-z0-9]{8})/);
+  expect(enlace, 'el enlace compartido lleva ?de=<código>').not.toBeNull();
+  await tres.context().close();
+
+  // Cuatro abre ese enlace: ve quién lo invitó y se suma.
+  const cuatro = await abrirComo(browser, CUATRO);
+  await cuatro.goto(enlace![0]);
+  await expect(cuatro.getByText('Te invitó Prueba T. · ya está dentro')).toBeVisible();
+  await capturar(cuatro, 'te-invito');
+  await sinDesborde(cuatro);
+  await cuatro.getByRole('button', { name: 'Yo también' }).click();
+  await expect(cuatro.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
+  await cuatro.context().close();
+
+  // Quedó quién invitó (lo lee la base local; la app no lo muestra a nadie más).
+  const { data: tresPerfil } = await base.from('perfiles').select('id').eq('nombre', TRES.nombre).single();
+  const { data: cuatroPerfil } = await base.from('perfiles').select('id').eq('nombre', CUATRO.nombre).single();
+  const { data: inscripcion } = await base.from('inscripciones').select('invitado_por').eq('evento_id', ganas!.id).eq('perfil_id', cuatroPerfil!.id).single();
+  expect(inscripcion!.invitado_por).toBe(tresPerfil!.id);
 });
