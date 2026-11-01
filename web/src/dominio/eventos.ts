@@ -432,3 +432,16 @@ export function diaCorto(fecha: string): string {
   const partes = Object.fromEntries(DIA_CORTO.formatToParts(d).map((p) => [p.type, p.value.replace('.', '')]));
   return `${partes.weekday} ${partes.day} ${partes.month}`;
 }
+
+// ===== Resultados (para admins y quien organiza) =====
+
+/** "3 de 5 llegaron" / "Nadie marcó Ya llegué". La parte verificada va aparte, con ✓. */
+export function textoLlegaron(llegaron: number, sumados: number): string {
+  if (llegaron === 0) return 'Nadie marcó "Ya llegué"';
+  return `${llegaron} de ${sumados} llegaron`;
+}
+
+/** Qué tanto de lo prometido se cumplió: llegaron / sumados, en porcentaje entero. */
+export function tasaDeLlegada(llegaron: number, sumados: number): number | null {
+  return sumados > 0 ? Math.round((llegaron / sumados) * 100) : null;
+}

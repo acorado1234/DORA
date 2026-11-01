@@ -446,3 +446,21 @@ export async function vanJuntos(eventoIds: string[]): Promise<Map<string, string
   for (const f of data as { evento_id: string; nombre: string }[]) juntos.set(f.evento_id, [...(juntos.get(f.evento_id) ?? []), f.nombre]);
   return juntos;
 }
+
+export type ResultadoEncuentro = {
+  eventoId: string; titulo: string; iniciaEn: Date; minimo: number; seArmo: boolean; sumados: number; llegaron: number; verificados: number;
+};
+
+/** Los últimos encuentros en persona con sus números. La base solo se los da a admins (todos) y a quien organiza (los suyos). */
+export async function resultadosDeEncuentros(limite = 30): Promise<ResultadoEncuentro[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('resultados_eventos')
+    .select('evento_id, titulo, inicia_en, minimo, se_armo, sumados, llegaron, llegaron_verificados')
+    .order('inicia_en', { ascending: false }).limit(limite);
+  if (error) fallo('leer los resultados', error);
+  type F = { evento_id: string; titulo: string; inicia_en: string; minimo: number; se_armo: boolean; sumados: number; llegaron: number; llegaron_verificados: number };
+  return (data as F[]).map((f) => ({
+    eventoId: f.evento_id, titulo: f.titulo, iniciaEn: new Date(f.inicia_en), minimo: f.minimo, seArmo: f.se_armo,
+    sumados: f.sumados, llegaron: f.llegaron, verificados: f.llegaron_verificados,
+  }));
+}

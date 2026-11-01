@@ -16,6 +16,7 @@
  *  13. "Te invitó Ana": el enlace que comparte alguien lleva su código y quien lo abre ve quién ya está;
  *      a quien invitó le llega el aviso y los dos ven "Van juntos" en Mi semana.
  *  14. Alguien sin cuenta abre ese enlace: ve la vista previa y "Yo también" lo lleva a entrar.
+ *  15. Una admin ve los resultados de cada encuentro (sumados, llegaron, con ✓); nadie más.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -711,4 +712,25 @@ test('14 · sin cuenta, el enlace muestra la vista previa y "Yo también" lleva 
   expect(decodeURIComponent(volver?.value ?? '')).toBe(destino);
   await capturar(visita, 'entrar-para-sumarte');
   await contexto.close();
+});
+
+test('15 · una admin ve los resultados de cada encuentro; nadie más', async ({ browser }) => {
+  const dos = await abrirComo(browser, PERSONAS[1]);
+  await dos.goto('/admin/resultados');
+  await expect(dos.getByText('Esta página no está disponible')).toBeVisible();
+  await dos.context().close();
+
+  const quitarAdmin = await hacerAdmin(PERSONAS[4]);
+  try {
+    const admin = await abrirComo(browser, PERSONAS[4]);
+    await admin.goto('/admin/resultados');
+    const lista = admin.getByRole('list', { name: 'Resultados de encuentros' });
+    await expect(lista.getByText('Café y ajedrez')).toBeVisible();
+    await expect(lista.getByText('Con ✓').first()).toBeVisible();
+    await capturar(admin, 'admin-resultados');
+    await sinDesborde(admin);
+    await admin.context().close();
+  } finally {
+    await quitarAdmin();
+  }
 });

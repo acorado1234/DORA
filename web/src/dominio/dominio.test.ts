@@ -13,7 +13,7 @@ import {
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
   estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, type GanasParaCerca,
-  copiarGanasParaRepetir, debeProponerRepetir, diaCorto, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
+  copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
@@ -778,5 +778,14 @@ describe('vista previa sin cuenta', () => {
   it('muestra solo el día, sin hora', () => {
     expect(diaCorto('2026-11-07')).toBe('sáb 7 nov');
     expect(diaCorto('raro')).toBe('');
+  });
+});
+
+describe('resultados de cada encuentro', () => {
+  it('dice cuántos llegaron y la tasa', () => {
+    expect(textoLlegaron(3, 5)).toBe('3 de 5 llegaron');
+    expect(textoLlegaron(0, 5)).toBe('Nadie marcó "Ya llegué"');
+    expect(tasaDeLlegada(3, 5)).toBe(60);
+    expect(tasaDeLlegada(0, 0)).toBeNull();
   });
 });
