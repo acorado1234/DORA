@@ -1,0 +1,39 @@
+/**
+ * AVISOS (acceso a datos): los avisos de quien está conectado. La base solo entrega los suyos
+ * y solo deja marcarlos como leídos (RLS). Aquí solo se pide y se traduce.
+ */
+import 'server-only';
+import { crearClienteServidor } from './supabase/servidor';
+
+export type Aviso = { id: string; tipo: string; eventoId: string; titulo: string; creado: Date; leido: boolean };
+
+function fallo(que: string, error: { message: string }): never {
+  throw new Error(`No se pudo ${que}: ${error.message}`);
+}
+
+export async function contarSinLeer(): Promise<number> {
+  const supabase = await crearClienteServidor();
+  const { count, error } = await supabase.from('avisos').select('id', { count: 'exact', head: true }).is('leido_en', null);
+  if (error) return 0;
+  return count ?? 0;
+}
+
+/** Los más nuevos primero, con el nombre de sus ganas. */
+export async function misAvisos(limite = 40): Promise<Aviso[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase
+    .from('avisos').select('id, tipo, evento_id, creado, leido_en, eventos(titulo)')
+    .order('creado', { ascending: false }).limit(limite);
+  if (error) fallo('leer tus avisos', error);
+  type F = { id: string; tipo: string; evento_id: string; creado: string; leido_en: string | null; eventos: { titulo: string } | { titulo: string }[] | null };
+  return (data as F[]).map((f) => {
+    const ev = Array.isArray(f.eventos) ? f.eventos[0] : f.eventos;
+    return { id: f.id, tipo: f.tipo, eventoId: f.evento_id, titulo: ev?.titulo ?? 'unas ganas', creado: new Date(f.creado), leido: f.leido_en !== null };
+  });
+}
+
+export async function marcarTodosLeidos(): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.from('avisos').update({ leido_en: new Date().toISOString() }).is('leido_en', null);
+  if (error) fallo('marcar tus avisos', error);
+}
