@@ -35,7 +35,7 @@ async function Lista() {
         <li key={a.id}>
           <Link href={`/eventos/${a.eventoId}`} className={estilos.fila} data-nuevo={!a.leido}>
             <i aria-hidden="true" />
-            <span><b>{textoDeAviso(a.tipo, a.titulo)}</b><span>{haceCuanto(a.creado, ahora)}</span></span>
+            <span><b>{textoDeAviso(a.tipo, a.titulo, a.quien ?? undefined)}</b><span>{haceCuanto(a.creado, ahora)}</span></span>
           </Link>
         </li>
       ))}

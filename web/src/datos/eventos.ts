@@ -435,3 +435,14 @@ export async function quienInvita(codigo: string, eventoId: string): Promise<str
   const { data } = await supabase.rpc('quien_invita', { p_codigo: codigo, p_evento: eventoId });
   return (data as string | null) ?? null;
 }
+
+/** Con quién voy en cada una de estas ganas (quien me invitó y a quienes invité, si siguen dentro). Solo nombre con inicial. */
+export async function vanJuntos(eventoIds: string[]): Promise<Map<string, string[]>> {
+  const juntos = new Map<string, string[]>();
+  if (eventoIds.length === 0) return juntos;
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('van_juntos', { p_eventos: eventoIds });
+  if (error) return juntos;
+  for (const f of data as { evento_id: string; nombre: string }[]) juntos.set(f.evento_id, [...(juntos.get(f.evento_id) ?? []), f.nombre]);
+  return juntos;
+}

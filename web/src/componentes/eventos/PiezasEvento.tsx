@@ -54,9 +54,12 @@ export function dondeEs(evento: Evento, lugar: Lugar | null): string {
   return lugar.zona ? `${lugar.nombre} · ${lugar.zona}` : lugar.nombre;
 }
 
-/** Una fila de unas ganas para listas. `cuando` cambia la hora por "Hoy a las 10:00"; `comunidad` dice de dónde son. */
-export function TarjetaEvento({ evento, lugar, cuando, comunidad }: {
-  evento: Evento; lugar: Lugar | null; cuando?: string; comunidad?: string;
+/**
+ * Una fila de unas ganas para listas. `cuando` cambia la hora por "Hoy a las 10:00"; `comunidad` dice
+ * de dónde son; `extra` es una línea más (ej. "Van juntos · Mario R.").
+ */
+export function TarjetaEvento({ evento, lugar, cuando, comunidad, extra }: {
+  evento: Evento; lugar: Lugar | null; cuando?: string; comunidad?: string; extra?: string;
 }) {
   return (
     <Link href={`/eventos/${evento.id}`} className={estilos.tarjeta}>
@@ -68,6 +71,7 @@ export function TarjetaEvento({ evento, lugar, cuando, comunidad }: {
         <span className={estilos.titulo}>{evento.titulo}</span>
         <span className={estilos.donde}>{cuando ?? horaCorta(evento.iniciaEn)} · {dondeEs(evento, lugar)}</span>
         {comunidad && <span className={estilos.donde}>{comunidad}</span>}
+        {extra && <span className={estilos.extra}>{extra}</span>}
         <EstadoDelEvento evento={evento} />
       </span>
     </Link>

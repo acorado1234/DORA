@@ -13,7 +13,8 @@
  *  10. Con 3 "Repetimos", quien organiza las arma otra vez con un toque (formulario ya lleno).
  *  11. Una comunidad "Al primer encuentro": ya nacida, quien no es parte ve el camino, no "Unirme".
  *  12. Antes de publicar, "Ya hay unas ganas así": armar las propias o sumarse a las que ya existen.
- *  13. "Te invitó Ana": el enlace que comparte alguien lleva su código y quien lo abre ve quién ya está.
+ *  13. "Te invitó Ana": el enlace que comparte alguien lleva su código y quien lo abre ve quién ya está;
+ *      a quien invitó le llega el aviso y los dos ven "Van juntos" en Mi semana.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -667,4 +668,18 @@ test('13 · "Te invitó Ana": el enlace lleva el código de quien comparte', asy
   const { data: cuatroPerfil } = await base.from('perfiles').select('id').eq('nombre', CUATRO.nombre).single();
   const { data: inscripcion } = await base.from('inscripciones').select('invitado_por').eq('evento_id', ganas!.id).eq('perfil_id', cuatroPerfil!.id).single();
   expect(inscripcion!.invitado_por).toBe(tresPerfil!.id);
+
+  // A Tres le llega el aviso, y en Mi semana los dos ven "Van juntos".
+  const tresOtraVez = await abrirComo(browser, TRES);
+  await tresOtraVez.goto('/avisos');
+  await expect(tresOtraVez.getByText('Prueba C. se sumó por tu invitación a Café y ajedrez.')).toBeVisible();
+  await tresOtraVez.goto('/semana');
+  await expect(tresOtraVez.getByText('Van juntos · Prueba C.')).toBeVisible();
+  await capturar(tresOtraVez, 'van-juntos');
+  await sinDesborde(tresOtraVez);
+  await tresOtraVez.context().close();
+  const cuatroOtraVez = await abrirComo(browser, CUATRO);
+  await cuatroOtraVez.goto('/semana');
+  await expect(cuatroOtraVez.getByText('Van juntos · Prueba T.')).toBeVisible();
+  await cuatroOtraVez.context().close();
 });

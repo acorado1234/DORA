@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
-import { numeroDeCampana, textoDeAviso } from './avisos';
+import { numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import {
   crearSlug, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, puedeUnirseDirecto, slugConCola,
@@ -480,6 +480,7 @@ describe('avisos', () => {
     expect(textoDeAviso('aprobada', 'Ajedrez')).toBe('Ganas aprobadas: Ajedrez');
     expect(textoDeAviso('rechazada', 'Ajedrez')).toBe('No se publicaron: Ajedrez');
     expect(textoDeAviso('bienvenida', 'Ajedrez')).toBe('Te dieron la bienvenida en Ajedrez. Ya sos parte de la comunidad.');
+    expect(textoDeAviso('por_tu_invitacion', 'Ajedrez', 'Mario R.')).toBe('Mario R. se sumó por tu invitación a Ajedrez.');
     expect(textoDeAviso('raro', 'Ajedrez')).toBe('Ajedrez');
   });
   it('la campana muestra hasta 9+ y nada si no hay', () => {
@@ -747,5 +748,13 @@ describe('"Te invitó Ana"', () => {
     expect(enlaceConInvitacion('https://dora/eventos/1', 'abcd2345')).toBe('https://dora/eventos/1?de=abcd2345');
     expect(enlaceConInvitacion('https://dora/eventos/1', null)).toBe('https://dora/eventos/1');
     expect(textoTeInvito('Ana M.')).toBe('Te invitó Ana M. · ya está dentro');
+  });
+});
+
+describe('"Van juntos"', () => {
+  it('dice con quién vas, sin conteos', () => {
+    expect(textoVanJuntos(['Mario R.'])).toBe('Van juntos · Mario R.');
+    expect(textoVanJuntos(['Mario R.', 'Ana M.'])).toBe('Van juntos · Mario R., Ana M.');
+    expect(textoVanJuntos([])).toBeNull();
   });
 });
