@@ -1,0 +1,55 @@
+# Respaldo (1 nov 2026): el plan gratis de Supabase no deja copias que se puedan
+# bajar, y la fusión automática cambia la base de verdad todos los días.
+# Cada noche GitHub:
+#   1. saca una copia de la base (tablas de la app con sus filas, y las cuentas);
+#   2. la restaura en una base vacía y comprueba que cada tabla quedó completa;
+#   3. guarda la copia cifrada en Actions por 7 días.
+# Si algo falla, el job sale en rojo y GitHub le manda un correo a Adrián.
+# Secretos: SUPABASE_DB_URL (docs/FUSION.md) y RESPALDO_CLAVE (docs/RESPALDO.md).
+name: Respaldo
+
+on:
+  schedule:
+    - cron: '47 8 * * *' # 2:47 a. m. de Guatemala, antes del turno del equipo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo
+  cancel-in-progress: false
+
+jobs:
+  respaldar:
+    runs-on: ubuntu-24.04
+    env:
+      SALIDA: /tmp/respaldo
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sacar la copia cifrada
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+        run: web/scripts/respaldar.sh
+
+      - name: Probar que se restaura en una base vacía
+        run: |
+          MAYOR=$(cat "$SALIDA/mayor")
+          export PATH="/usr/lib/postgresql/$MAYOR/bin:$PATH"
+          docker run -d --name prueba -e POSTGRES_PASSWORD=prueba -p 55432:5432 "postgres:$MAYOR" > /dev/null
+          for _ in $(seq 1 30); do pg_isready -q -h localhost -p 55432 && break; sleep 2; done
+          web/scripts/probar-restauracion.sh "$SALIDA/copia" "postgresql://postgres:prueba@localhost:55432/postgres"
+
+      - name: Borrar la copia sin cifrar
+        if: always()
+        run: rm -rf "$SALIDA/copia"
+
+      - name: Guardar la copia cifrada (7 días)
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-${{ github.run_id }}
+          path: /tmp/respaldo/*.tar.gpg
+          retention-days: 7
+          if-no-files-found: error
