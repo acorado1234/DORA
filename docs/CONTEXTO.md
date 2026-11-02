@@ -55,7 +55,7 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
 - **Google:** proyecto de Google Cloud "NEXG", en la cuenta personal de Adrián. Pantalla de consentimiento "DORA", en producción, sin logo (con logo, Google pide revisar la app). Cliente OAuth "DORA web". Activo en Supabase.
 - **Correo:** el de Supabase gratis solo manda el enlace y pocos por hora. El código de 6 dígitos ya está construido pero apagado (`CORREO_TRAE_CODIGO` en `web/src/dominio/acceso.ts`) hasta tener SMTP propio (Resend + dominio). La plantilla espera en `web/supabase/plantillas/entrar.html`.
 - **Cómo se trabaja:**
-  - El equipo crea una rama y abre el PR. Desde el 31 oct, cuando las pruebas quedan en verde, GitHub corre el SQL nuevo en Supabase y fusiona solo (`docs/FUSION.md`). Adrián puede frenar un PR con la etiqueta `esperar` o apagar todo con la variable `FUSION_AUTOMATICA`.
+  - El equipo crea una rama y abre el PR. Desde el 31 oct, cuando las pruebas quedan en verde, GitHub corre el SQL nuevo en Supabase y fusiona solo (`docs/FUSION.md`). Adrián puede frenar un PR con la etiqueta `esperar` o apagar todo con la variable `FUSION_AUTOMATICA`. Desde el 1 nov hay copia cifrada de la base cada noche y antes de cada SQL, y el SQL que borra o cambia datos espera a Adrián (`docs/RESPALDO.md`).
   - Los PR que no son del equipo los fusiona Adrián, corriendo antes su SQL en el SQL Editor.
   - Lo que se hace en los paneles de Supabase, Vercel y Google lo hace Adrián con el Claude de Chrome. Las claves y secretos solo los pega él.
   - Ojo: el traductor de Chrome cambia textos y rompe paneles; está desactivado en Supabase y Vercel.

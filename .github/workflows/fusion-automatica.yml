@@ -9,6 +9,12 @@
 #   · Etiqueta "esperar" en un PR → ese PR no se fusiona solo.
 #   · Variable del repo FUSION_AUTOMATICA = "apagada" → nada se fusiona solo.
 #   · Sin el secreto SUPABASE_DB_URL, los PR con SQL esperan su Merge como antes.
+# Frenos solos (1 nov 2026):
+#   · SQL que puede borrar o cambiar datos reales (drop table/column, delete,
+#     truncate, update, cambio de tipo, bloque do) → espera a Adrián. Lo revisa
+#     web/scripts/sql-que-borra.mjs, siempre en su versión de main.
+#   · Antes de correr cualquier SQL se saca una copia cifrada de la base
+#     (docs/RESPALDO.md). Si no se puede respaldar, no se toca la base.
 # Cómo configurarlo y cómo deshacer un cambio: docs/FUSION.md
 name: Fusión automática
 
@@ -75,18 +81,42 @@ jobs:
           NUEVAS=$(echo "$CAMBIOS" | awk '$1 == "A" && $2 ~ /\.sql$/ {print $2}' | sort | tr '\n' ' ')
           echo "nuevas=$NUEVAS" >> "$GITHUB_OUTPUT"
           echo "SQL nuevo: ${NUEVAS:-ninguno}"
+          [ -z "$NUEVAS" ] && exit 0
+          # El revisor sale de main: un PR no puede cambiar el freno que lo revisa a él.
+          if ! git show origin/main:web/scripts/sql-que-borra.mjs > "$RUNNER_TEMP/sql-que-borra.mjs" 2> /dev/null; then
+            echo "motivo=no encontré el revisor de SQL en main (web/scripts/sql-que-borra.mjs)" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # shellcheck disable=SC2086 # NUEVAS es una lista de archivos: se separa a propósito.
+          if ! BORRA=$(node "$RUNNER_TEMP/sql-que-borra.mjs" $NUEVAS); then
+            echo "$BORRA"
+            echo "motivo=trae SQL que puede borrar o cambiar datos reales ($(echo "$BORRA" | tr '\n' ' ' | sed 's/ *$//')). Revisalo y, si está bien, corré su SQL y dale Merge" >> "$GITHUB_OUTPUT"; exit 0
+          fi
 
       - name: Correr el SQL nuevo en Supabase
         if: steps.pr.outputs.seguir == 'si' && steps.sql.outputs.motivo == '' && steps.sql.outputs.nuevas != ''
         id: base
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
           NUEVAS: ${{ steps.sql.outputs.nuevas }}
+          SALIDA: /tmp/respaldo
         run: |
           if [ -z "$SUPABASE_DB_URL" ]; then
             echo "motivo=trae SQL y todavía no está el secreto SUPABASE_DB_URL (docs/FUSION.md)" >> "$GITHUB_OUTPUT"; exit 0
           fi
+          if [ -z "$RESPALDO_CLAVE" ]; then
+            echo "motivo=trae SQL y todavía no está el secreto RESPALDO_CLAVE para respaldar antes (docs/RESPALDO.md)" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
+          # Copia de la base antes de tocarla, con los scripts de main.
+          DE_MAIN="$RUNNER_TEMP/de-main"; mkdir -p "$DE_MAIN"
+          for S in respaldar postgres-cliente contar-filas; do git show "origin/main:web/scripts/$S.sh" > "$DE_MAIN/$S.sh" 2> /dev/null; done
+          chmod +x "$DE_MAIN"/*.sh
+          if ! "$DE_MAIN/respaldar.sh"; then
+            echo "motivo=no se pudo respaldar la base antes de correr el SQL, así que no se tocó nada" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          rm -rf "$SALIDA/copia"
+          echo "respaldo=si" >> "$GITHUB_OUTPUT"
           for RUTA in $NUEVAS; do
             ARCHIVO=$(basename "$RUTA")
             YA=$(psql "$SUPABASE_DB_URL" -tA -c "select 1 from dora_ci.migraciones where archivo = '$ARCHIVO'" 2>/dev/null || true)
@@ -98,6 +128,15 @@ jobs:
             fi
           done
           echo "aplicadas=$NUEVAS" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar la copia de antes del SQL (30 días)
+        if: steps.base.outputs.respaldo == 'si'
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-antes-del-pr-${{ steps.pr.outputs.numero }}
+          path: /tmp/respaldo/*.tar.gpg
+          retention-days: 30
+          if-no-files-found: error
 
       - name: Fusionar
         if: steps.pr.outputs.seguir == 'si' && steps.sql.outputs.motivo == '' && steps.base.outputs.motivo == ''
@@ -124,7 +163,7 @@ jobs:
           if [ "$LISTO" = "si" ]; then
             TEXTO="✅ Ya está en DORA: $TITULO"
             [ -n "$APLICADAS" ] && TEXTO="$TEXTO (con su SQL)"
-            NOTA="🤖 Fusionado solo: pasó todas las pruebas.${APLICADAS:+ SQL corrido en Supabase: $APLICADAS.} Para deshacerlo: botón Revert de este PR (docs/FUSION.md)."
+            NOTA="🤖 Fusionado solo: pasó todas las pruebas.${APLICADAS:+ SQL corrido en Supabase: $APLICADAS. Antes se guardó una copia cifrada de la base: respaldo-antes-del-pr-$NUMERO (docs/RESPALDO.md).} Para deshacerlo: botón Revert de este PR (docs/FUSION.md)."
             BOTON="Ver el cambio"
           else
             TEXTO="⏸ Espera tu Merge: $TITULO. Motivo: ${MOTIVO:-no se pudo fusionar solo}"

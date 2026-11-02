@@ -28,11 +28,12 @@ Los PR que no son del equipo (otras ramas) siguen como siempre: los fusionás vo
 Sin el paso 3, todo funciona igual, salvo que los PR con SQL esperan tu Merge.
 
 ## Frenos
+- **Solos (1 nov):** si el SQL de un PR puede borrar o cambiar datos reales (`drop table/column`, `delete`, `truncate`, `update`, cambio de tipo, bloque `do`), el PR espera tu Merge. Y antes de correr cualquier SQL se saca una copia cifrada de la base; si no se puede, no se toca nada. Detalle en `docs/RESPALDO.md`. Un PR frenado así: revisalo, corré su SQL en el SQL Editor y dale Merge.
 - **Frenar un PR:** ponele la etiqueta `esperar`. No se fusiona solo.
 - **Frenar todo:** GitHub → Settings → Secrets and variables → Actions → pestaña Variables → `FUSION_AUTOMATICA` = `apagada`. Vuelve a ser como antes (avisos de "listo para Merge"). Para encenderla, borrá la variable.
 
 ## Deshacer un cambio
-En el PR fusionado, botón **Revert** → se abre un PR que lo quita → Merge. El SQL no se deshace solo, pero solo agrega cosas (regla del equipo), así que el código viejo sigue funcionando con él.
+En el PR fusionado, botón **Revert** → se abre un PR que lo quita → Merge. El SQL no se deshace solo, pero solo agrega cosas (regla del equipo), así que el código viejo sigue funcionando con él. Si algo se borró de la base, se recupera de la copia (`docs/RESPALDO.md`).
 
 ## Reglas que hacen esto seguro
 - Solo entra lo que pasa tipos, estilo, reglas, pruebas de seguridad de la base y los recorridos con personas de prueba.
