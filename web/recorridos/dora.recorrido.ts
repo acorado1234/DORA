@@ -1013,7 +1013,8 @@ test('22 · Tres entra con su correo: le llega su código con la cara de DORA y 
   for (const url of direcciones) expect(url.startsWith('http://localhost:3000/'), url).toBe(true);
 
   const vistaCorreo = await contexto.newPage();
-  await vistaCorreo.setContent(correo.html);
+  // Las apps de correo lo muestran al ancho del teléfono; el viewport hace lo mismo aquí.
+  await vistaCorreo.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1">${correo.html}`);
   await capturar(vistaCorreo, 'correo-del-codigo');
   await sinDesborde(vistaCorreo);
   await vistaCorreo.close();
