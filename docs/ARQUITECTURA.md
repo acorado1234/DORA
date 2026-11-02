@@ -68,6 +68,9 @@ Funciones clave: `vista_publica_ganas` (lo único que ve alguien sin cuenta: la 
 
 **Formas nuevas que vienen** (se documentan aquí al entrar):
 
+- `recuerdos` (semana del 2 nov, ítems s5-3 y s5-4): fotos de un encuentro en persona que ya terminó. Columnas: `id`, `evento_id`, `perfil_id`, `ruta` (archivo en el bucket privado `recuerdos` de Storage, nunca público), `creado`, `oculta`. Las sube solo quien marcó "Ya llegué" (`llegadas`), de que terminan hasta 7 días después, máximo 3 por persona y ganas, comprimidas en el teléfono (1 MB o menos). Las ven solo las personas apuntadas a esas ganas y admins, con enlaces firmados de corta vida. Nunca en comunidades de una institución (estudiantes: sin rostros de menores). Se reportan como las publicaciones (3 reportes → se oculta).
+- `perfiles.zona` (ítem s5-10): la zona de la persona elegida de una lista cerrada (`dominio/zonas.ts`, ej. "Zona 10", "Mixco", "Antigua"), nunca dirección ni coordenadas. "Cerca" pone primero las ganas cuyo lugar está en la misma zona. Opcional; sin zona, Cerca sigue igual.
+
 ## Las 3 reglas de fuego, en el código
 
 | Regla | Dónde se cumple |
@@ -89,7 +92,7 @@ Funciones clave: `vista_publica_ganas` (lo único que ve alguien sin cuenta: la 
 
 ## Escala: qué se rompe primero
 
-- **100 personas (beta):** nada grave. Riesgo: listas sin límite y "con sesión" que ve perfiles e inscripciones de todos (aceptable solo porque son mayores de 18).
+- **100 personas (beta):** nada grave. Riesgo: listas sin límite (ítem s5-11 las corta en 30 con "Ver más") y "con sesión" que ve perfiles de todos (aceptable solo porque son mayores de 18). Quién va a unas ganas ya lo ven solo quienes van (PR #62).
 - **1,000:** `inscripciones` y `perfiles` legibles por todos ya no sirven: limitar a quien comparte comunidad. Listas paginadas. Avisos con índice por persona.
 - **10,000:** recomendaciones ("Cerca", "el cielo") calculadas aparte, no en cada visita; imágenes en Storage; Supabase de pruebas separado del real.
 
