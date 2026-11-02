@@ -1,5 +1,5 @@
 /**
- * PÁGINA DE UN ENCUENTRO: cuándo y dónde, si ya se hace, quién va, "Voy" / "Ya no voy",
+ * PÁGINA DE UN ENCUENTRO: cuándo y dónde (quien organiza edita el nombre y la descripción), si ya se hace, quién va, "Voy" / "Ya no voy",
  * "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
  * (a quien organiza y a inscritos, cuando llegó al mínimo).
  */
@@ -12,6 +12,7 @@ import { dondeEs, EstadoDelEvento, ProgresoEvento } from '@/componentes/eventos/
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { obtenerComunidadPorId } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
+import { EditarGanas } from '@/componentes/eventos/EditarGanas';
 import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
 import { GanasNoDisponibles, VistaPublicaDeGanas } from '@/componentes/eventos/VistaPublica';
 import { Repetimos } from '@/componentes/eventos/Repetimos';
@@ -161,6 +162,9 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
 
         {evento.descripcion && <p className={estilos.descripcion}>{evento.descripcion}</p>}
 
+        {organizo && !evento.cancelado && new Date() < terminaEn(evento) && (
+          <EditarGanas eventoId={evento.id} titulo={evento.titulo} descripcion={evento.descripcion} />
+        )}
         {organizo && evento.modalidad === 'presencial' && !evento.cancelado && <EditarPuntoDeEncuentro eventoId={evento.id} actual={punto} />}
         {conSena && <MiSena eventoId={evento.id} actual={miSena} />}
         {conSena && lugar && (

@@ -13,7 +13,7 @@ import {
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
   descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, textoCuantosVan, type GanasParaCerca,
-  copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
+  copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
@@ -312,6 +312,20 @@ describe('crear un evento', () => {
     expect(validar(listo)).toEqual({});
     expect(validar({ descripcion: 'unite: t.me/guitarragt' }).descripcion).toMatch(/grupo de chat|el muro es solo de ustedes/);
     expect(validar({ modalidad: 'virtual', lugarId: '', enlace: 'chat.whatsapp.com/abc' }).enlace).toMatch(/grupo de chat/);
+  });
+});
+
+describe('editar unas ganas: qué y de qué se trata', () => {
+  it('pide el mismo nombre y descripción que al crearlas', () => {
+    expect(validarQueYDeQue({ titulo: 'Ajedrez en zona 10', descripcion: '' })).toEqual({});
+    expect(validarQueYDeQue({ titulo: ' a ', descripcion: '' }).titulo).toMatch(/al menos 3/);
+    expect(validarQueYDeQue({ titulo: 'Ajedrez', descripcion: 'x'.repeat(2001) }).descripcion).toMatch(/Máximo/);
+    expect(validarQueYDeQue({ titulo: 'Ajedrez', descripcion: 'unite: t.me/ajedrezgt' }).descripcion).toMatch(/grupo de chat|el muro es solo de ustedes/);
+  });
+  it('un número en la descripción editada sale oculto', () => {
+    expect(prepararQueYDeQue({ titulo: '  Ajedrez   sábado ', descripcion: ' Dudas al 5555-1234 ' }))
+      .toEqual({ titulo: 'Ajedrez sábado', descripcion: 'Dudas al [número oculto]' });
+    expect(prepararQueYDeQue({ titulo: 'Ajedrez', descripcion: '   ' }).descripcion).toBeNull();
   });
 });
 

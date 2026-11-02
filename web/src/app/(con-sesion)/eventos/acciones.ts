@@ -8,7 +8,7 @@ import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { obtenerComunidad } from '@/datos/comunidades';
 import {
-  cancelarInscripcion, crearEvento, darBienvenida, decirTodoBien, ganasDeLaComunidadSinMi, guardarPuntoDeEncuentro, guardarSena, inscribirme,
+  cancelarInscripcion, crearEvento, darBienvenida, decirTodoBien, editarQueYDeQue, ganasDeLaComunidadSinMi, guardarPuntoDeEncuentro, guardarSena, inscribirme,
   marcarLlegada, tienePresencialAprobado, votarRepetir,
 } from '@/datos/eventos';
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
@@ -18,8 +18,8 @@ import { entrarPara } from '@/dominio/acceso';
 import { nacio } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
 import {
-  aFechaGuatemala, faltanParaDespegar, fechaCorta, ganasParecidas, prepararEvento, prepararPuntoEncuentro, validarEvento, validarPuntoEncuentro,
-  type DatosEvento, type ErroresEvento,
+  aFechaGuatemala, faltanParaDespegar, fechaCorta, ganasParecidas, prepararEvento, prepararPuntoEncuentro, prepararQueYDeQue, validarEvento, validarPuntoEncuentro,
+  validarQueYDeQue, type DatosEvento, type ErroresEvento, type ErroresQueYDeQue,
 } from '@/dominio/eventos';
 import { codigoInvitacionValido } from '@/dominio/invitaciones';
 import { prepararDetalleTodoBien, validarSena } from '@/dominio/llegadas';
@@ -155,6 +155,25 @@ export async function guardarPuntoAccion(_previo: EstadoPunto, formulario: FormD
     await guardarPuntoDeEncuentro(idDelFormulario(formulario), prepararPuntoEncuentro(texto));
   } catch {
     return { error: 'No se pudo guardar. Probá otra vez.' };
+  }
+  refresh();
+  return { guardado: true };
+}
+
+export type EstadoEditarGanas = { errores?: ErroresQueYDeQue; general?: string; guardado?: boolean };
+
+/** Quien organiza cambia el nombre y la descripción. Fecha, lugar y mínimo no se tocan aquí. */
+export async function editarGanasAccion(_previo: EstadoEditarGanas, formulario: FormData): Promise<EstadoEditarGanas> {
+  await exigirPerfil();
+  const datos = { titulo: String(formulario.get('titulo') ?? ''), descripcion: String(formulario.get('descripcion') ?? '') };
+  const errores = validarQueYDeQue(datos);
+  if (Object.keys(errores).length > 0) return { errores };
+  try {
+    if (!(await editarQueYDeQue(idDelFormulario(formulario), prepararQueYDeQue(datos)))) {
+      return { general: 'Solo quien organiza puede editar estas ganas.' };
+    }
+  } catch {
+    return { general: 'No se pudo guardar. Probá otra vez.' };
   }
   refresh();
   return { guardado: true };

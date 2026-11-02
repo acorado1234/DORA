@@ -266,7 +266,8 @@ describe('reglas de fuego en eventos', () => {
 
   it('quien organiza no puede mover su evento a un lugar fuera del catálogo', async () => {
     const [{ id: cerrado }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Cerrado'`);
-    await expect(como('ana', 'update eventos set lugar_id = $1 where id = $2', [cerrado, primero])).rejects.toThrow(/lugar del catálogo/);
+    // Desde "Editar unas ganas" (2 nov) el lugar ya no se cambia después de tirarlas.
+    await expect(como('ana', 'update eventos set lugar_id = $1 where id = $2', [cerrado, primero])).rejects.toThrow(/permission denied/);
   });
 
   /** Crea un evento de Ana con cupo para 8 y le pone `cupos` inscritos (todos de Beto). */
@@ -276,8 +277,9 @@ describe('reglas de fuego en eventos', () => {
     await como('beto', 'insert into inscripciones (evento_id, cupos) values ($1, $2)', [e.id, cupos]);
     return e.id;
   }
+  /** Simula que pasó el tiempo (nadie de la app puede mover la fecha). */
   const moverHoras = (id: string, inicia: number, cierra: number) =>
-    como('ana', 'update eventos set inicia_en = $1, cierra_en = $2 where id = $3', [enHoras(inicia), enHoras(cierra), id]);
+    db.query('update eventos set inicia_en = $1, cierra_en = $2 where id = $3', [enHoras(inicia), enHoras(cierra), id]);
 
   it('si ya llegó a su mínimo, se suma gente después de la decisión, hasta 1 h antes', async () => {
     const id = await eventoConInscritos('presencial', 5);
@@ -342,7 +344,7 @@ describe('lugares desde el mapa (OpenStreetMap)', () => {
 
   it('nadie mueve unas ganas ya publicadas a un lugar nuevo', async () => {
     const [{ id }] = await como<{ id: string }>('ana', `select id from eventos where titulo = 'Guitarra 2'`);
-    await expect(como('ana', 'update eventos set lugar_id = $1 where id = $2', [nuevo, id])).rejects.toThrow(/armá otras ganas/);
+    await expect(como('ana', 'update eventos set lugar_id = $1 where id = $2', [nuevo, id])).rejects.toThrow(/permission denied/);
   });
 
   it('al aprobar las ganas, el lugar queda en el catálogo para todos', async () => {
@@ -903,6 +905,32 @@ describe('"Otra vez": volver a tirar unas ganas', () => {
       values ('Copia ajena', 'virtual', $1, $2, 5, $3) returning id, viene_de`, [enHoras(240), enHoras(238), antes]);
     expect(viene_de).toBeNull();
     expect(await como('beto', `select tipo from avisos where evento_id = $1`, [id])).toEqual([]);
+  });
+});
+
+describe('editar unas ganas', () => {
+  let ganas: string;
+
+  it('quien organiza cambia el nombre y la descripción', async () => {
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo)
+      values ('Club de lectura', 'virtual', $1, $2, 5) returning id`, [enHoras(72), enHoras(70)]);
+    await como('beto', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    const editadas = await como('ana', `update eventos set titulo = 'Club de lectura: Rayuela', descripcion = 'Traé el libro'
+      where id = $1 returning titulo, descripcion`, [ganas]);
+    expect(editadas).toEqual([{ titulo: 'Club de lectura: Rayuela', descripcion: 'Traé el libro' }]);
+    expect(await como('beto', 'select titulo from eventos where id = $1', [ganas])).toEqual([{ titulo: 'Club de lectura: Rayuela' }]);
+  });
+
+  it('otra persona apuntada no puede', async () => {
+    expect(await como('beto', `update eventos set descripcion = 'Cambiado' where id = $1 returning id`, [ganas])).toEqual([]);
+    expect(await como('ana', 'select descripcion from eventos where id = $1', [ganas])).toEqual([{ descripcion: 'Traé el libro' }]);
+  });
+
+  it('nadie cambia la fecha, el lugar ni el mínimo', async () => {
+    for (const cambio of [`inicia_en = now() + interval '9 days'`, `cierra_en = now() + interval '8 days'`, 'duracion_min = 180',
+      `lugar = 'Otro lado'`, 'lugar_id = null', 'minimo = 2']) {
+      await expect(como('ana', `update eventos set ${cambio} where id = $1`, [ganas]), cambio).rejects.toThrow(/permission denied/);
+    }
   });
 });
 

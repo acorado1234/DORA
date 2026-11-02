@@ -17,6 +17,7 @@
  *      a quien invitó le llega el aviso y los dos ven "Van juntos" en Mi semana.
  *  14. Alguien sin cuenta abre ese enlace: ve la vista previa y "Yo también" lo lleva a entrar.
  *  15. Una admin ve los resultados de cada encuentro (sumados, llegaron, con ✓); nadie más.
+ *  21. Quien organiza edita de qué se tratan sus ganas (su número sale oculto); quien se sumó lo ve, sin "Editar".
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -958,4 +959,31 @@ test('20 · quien creó la comunidad la edita; nadie más', async ({ browser }) 
   await dos.goto(`${pagina}/editar`);
   await expect(dos.getByText('Solo quien creó la comunidad la edita')).toBeVisible();
   await dos.context().close();
+});
+
+test('21 · quien organiza edita de qué se tratan sus ganas; quien se sumó lo ve, sin el botón', async ({ browser }) => {
+  const base = baseLocal();
+  const { data: ganas } = await base.from('eventos').select('id, organizador_id').eq('titulo', 'Café y ajedrez').gt('inicia_en', new Date().toISOString()).single();
+  const { data: quienOrganiza } = await base.from('perfiles').select('nombre').eq('id', ganas!.organizador_id).single();
+  const organiza = PERSONAS.find((p) => p.nombre === quienOrganiza!.nombre)!;
+  const pagina = `/eventos/${ganas!.id}`;
+
+  const yo = await abrirComo(browser, organiza);
+  await yo.goto(pagina);
+  await yo.getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(yo.getByLabel('Qué', { exact: true })).toHaveValue('Café y ajedrez');
+  await yo.getByLabel('De qué se trata').fill('Traé tu tablero si tenés. Dudas al 5555-1234.');
+  await capturar(yo, 'editar-ganas');
+  await sinDesborde(yo);
+  await yo.getByRole('form', { name: 'Editar las ganas' }).getByRole('button', { name: 'Guardar' }).click();
+  await expect(yo.getByText('Traé tu tablero si tenés. Dudas al [número oculto].')).toBeVisible();
+  await expect(yo.getByText('Listo, ya lo ven así quienes se sumaron.')).toBeVisible();
+  await yo.context().close();
+
+  const otra = await abrirComo(browser, PERSONAS.find((p) => p !== organiza && p !== UNO) ?? OTRAS[0]);
+  await otra.goto(pagina);
+  await expect(otra.getByText('Traé tu tablero si tenés. Dudas al [número oculto].')).toBeVisible();
+  await expect(otra.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
+  await capturar(otra, 'ganas-editadas');
+  await otra.context().close();
 });
