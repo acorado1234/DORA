@@ -1,14 +1,20 @@
 <!-- PLANTILLA DE CORREO "Entrar a DORA". Se pega en Supabase → Authentication → Emails,
      en las dos plantillas: "Magic link" y "Confirm signup" (asunto: "Tu código para entrar a DORA").
-     El código sirve en cualquier navegador; el botón usa token_hash, así tampoco depende del navegador. -->
-<div style="background:#05060b;padding:32px 16px;font-family:Helvetica,Arial,sans-serif;color:#eef1f8">
+     En modo local (recorridos) ya está conectada en supabase/config.toml.
+     El código sirve en cualquier navegador; el botón usa token_hash, así tampoco depende del navegador.
+     El logo sale de la misma DORA ({{ .SiteURL }}/marca/…): ningún enlace ni imagen de terceros. -->
+<div style="background:#ffffff;padding:32px 16px;font-family:Helvetica,Arial,sans-serif;color:#05060b">
   <div style="max-width:440px;margin:0 auto;text-align:center">
+    <!-- El isotipo es blanco: va sobre una placa oscura, como el ícono de la app. -->
+    <div style="display:inline-block;background:#05060b;border-radius:18px;padding:12px 15px;margin:0 0 12px">
+      <img src="{{ .SiteURL }}/marca/isotipo-original.png" width="42" height="47" alt="" style="display:block;border:0">
+    </div>
     <p style="font-size:22px;letter-spacing:0.25em;font-weight:700;margin:0 0 28px">DORA</p>
-    <p style="font-size:17px;margin:0 0 8px">Tu código para entrar es</p>
+    <p style="font-size:17px;margin:0 0 8px">Tu código para entrar a DORA</p>
     <p style="font-size:36px;letter-spacing:0.3em;font-weight:700;margin:0 0 24px">{{ .Token }}</p>
-    <p style="font-size:14px;color:#a9b0c2;margin:0 0 20px">Escribilo en la pantalla donde lo pediste, o tocá el botón:</p>
+    <p style="font-size:14px;color:#4a5060;margin:0 0 20px">Escribilo en la pantalla donde lo pediste, o tocá el botón:</p>
     <a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=email"
-       style="display:inline-block;background:#ffffff;color:#05060b;font-weight:700;font-size:16px;text-decoration:none;padding:14px 28px;border-radius:14px">Entrar a DORA</a>
-    <p style="font-size:12px;color:#7d8496;margin:28px 0 0">Vence en una hora y sirve una sola vez. Si no lo pediste, ignorá este correo.</p>
+       style="display:inline-block;background:#05060b;color:#ffffff;font-weight:700;font-size:16px;text-decoration:none;padding:14px 28px;border-radius:14px">Entrar a DORA</a>
+    <p style="font-size:12px;color:#6b7180;margin:28px 0 0">Vence en una hora y sirve una sola vez. Si no lo pediste, ignorá este correo.</p>
   </div>
 </div>

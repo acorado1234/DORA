@@ -18,11 +18,13 @@
  *  14. Alguien sin cuenta abre ese enlace: ve la vista previa y "Yo también" lo lleva a entrar.
  *  15. Una admin ve los resultados de cada encuentro (sumados, llegaron, con ✓); nadie más.
  *  21. Quien organiza edita de qué se tratan sus ganas (su número sale oculto); quien se sumó lo ve, sin "Editar".
+ *  22. Tres entra con su correo: le llega "Tu código para entrar a DORA" (con la cara de DORA) y entra.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, PERSONAS, sesionDe, type Persona } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, PERSONAS, sesionDe, ultimoCorreoDe, type Persona } from './personas';
+import { CORREO_TRAE_CODIGO } from '../src/dominio/acceso';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 test.describe.configure({ mode: 'serial' });
@@ -986,4 +988,43 @@ test('21 · quien organiza edita de qué se tratan sus ganas; quien se sumó lo 
   await expect(otra.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
   await capturar(otra, 'ganas-editadas');
   await otra.context().close();
+});
+
+test('22 · Tres entra con su correo: le llega su código con la cara de DORA y entra', async ({ browser }) => {
+  const tres = PERSONAS[2];
+  const contexto = await browser.newContext();
+  const pagina = await contexto.newPage();
+  await pagina.goto('/entrar');
+  await pagina.getByLabel('Tu correo').fill(tres.correo);
+  await pagina.getByRole('button', { name: /^Mandarme (un código|el enlace)$/ }).click();
+  await expect(pagina.getByText('Revisá tu correo')).toBeVisible();
+  await capturar(pagina, 'entrar-revisa-tu-correo');
+  await sinDesborde(pagina);
+
+  const correo = await ultimoCorreoDe(tres);
+  expect(correo.asunto).toBe('Tu código para entrar a DORA');
+  const codigo = correo.html.match(/>\s*(\d{6})\s*</)?.[1];
+  expect(codigo, 'el correo no trae el código de 6 números').toBeTruthy();
+  expect(correo.html).toContain('Si no lo pediste, ignorá este correo.');
+  expect(correo.html).not.toMatch(/Libera tu potencial/i);
+  // Ningún enlace ni imagen de terceros: todo sale de la misma DORA.
+  const direcciones = [...correo.html.matchAll(/(?:href|src)="([^"]+)"/g)].map(([, url]) => url);
+  expect(direcciones.length).toBeGreaterThanOrEqual(2);
+  for (const url of direcciones) expect(url.startsWith('http://localhost:3000/'), url).toBe(true);
+
+  const vistaCorreo = await contexto.newPage();
+  await vistaCorreo.setContent(correo.html);
+  await capturar(vistaCorreo, 'correo-del-codigo');
+  await sinDesborde(vistaCorreo);
+  await vistaCorreo.close();
+
+  if (CORREO_TRAE_CODIGO) {
+    await pagina.getByLabel('Código').fill(codigo!);
+    await pagina.getByRole('button', { name: 'Entrar', exact: true }).click();
+  } else {
+    const enlace = direcciones.find((url) => url.includes('/auth/confirmar?'))!;
+    await pagina.goto(enlace.replaceAll('&amp;', '&'));
+  }
+  await expect(pagina).toHaveURL(/\/inicio$/);
+  await contexto.close();
 });

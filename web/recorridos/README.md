@@ -6,6 +6,7 @@ Un recorrido es una persona de mentira usando DORA en un teléfono de 390 px, pa
 En cada PR, GitHub (job **Recorridos** de `.github/workflows/revisar.yml`):
 1. Levanta una **Supabase local** desechable (`supabase start`, con `web/supabase/config.toml`) y le aplica `web/supabase/migrations/`.
 2. Construye la plataforma apuntando a esa base y la arranca.
+   Los correos que manda esa base caen en un buzón de mentira (Mailpit, puerto 54324): `ultimoCorreoDe()` en `personas.ts` los lee.
 3. `preparar.ts` crea las 5 personas de prueba (Prueba Uno a Cinco, `pruebaN@dora.test`) y un lugar público de prueba.
 4. Corre los `*.recorrido.ts` con Playwright.
 5. Sube las capturas como artifact **capturas** (y el reporte, como **reporte**). Se ven en la página del run, en GitHub → Actions.

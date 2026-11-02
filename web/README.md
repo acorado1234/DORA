@@ -43,7 +43,7 @@ web/
 4. **Correo en español con código** (necesita SMTP propio: Supabase no deja editar plantillas sin él). Primero conectá Resend en **Authentication → Emails → SMTP Settings**. Después, en *Magic link* y en *Confirm signup*:
    - *Subject*: `Tu código para entrar a DORA`
    - *Body*: pegá todo `supabase/plantillas/entrar.html`.
-   Así el correo trae un código de 6 números que sirve en cualquier navegador.
+   Así el correo trae un código de 6 números que sirve en cualquier navegador. Es blanco, con el isotipo (lo toma de la misma DORA) y sin enlaces de terceros; el recorrido 22 lo prueba en cada PR con un buzón de mentira (captura `correo-del-codigo`).
    Por último, cambiá `CORREO_TRAE_CODIGO` a `true` en `src/dominio/acceso.ts` (en un PR) para que la pantalla pida el código.
 5. **Entrar con Google:**
    - En [Google Cloud Console](https://console.cloud.google.com) → *APIs y servicios → Pantalla de consentimiento de OAuth*: tipo **Externo**, nombre `DORA`, tu correo de soporte.
