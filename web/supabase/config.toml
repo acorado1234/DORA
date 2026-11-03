@@ -31,8 +31,10 @@ enabled = false
 enabled = true
 port = 54324
 
+# Storage: como en la real (bucket privado "recuerdos", lo crea su migración).
 [storage]
-enabled = false
+enabled = true
+file_size_limit = "1MiB"
 
 [auth]
 enabled = true
