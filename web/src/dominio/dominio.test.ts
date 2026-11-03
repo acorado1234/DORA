@@ -3,6 +3,7 @@
  * Correr con: npm test
  */
 import { describe, expect, it } from 'vitest';
+import { estaEnVentanaDeRecuerdos, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { destinoSeguro, entrarPara, esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
@@ -906,5 +907,37 @@ describe('tope por hora', () => {
       .toBe('Ya mandaste muchos reportes en una hora. Esperá un rato.');
     expect(mensajeDeTopePorHora(new Error('No se pudo publicar: new row violates row-level security policy'))).toBeNull();
     expect(mensajeDeTopePorHora('cualquier cosa')).toBeNull();
+  });
+});
+
+describe('recuerdos del encuentro', () => {
+  const inicia = new Date('2026-11-07T15:00:00-06:00');
+  const ganas = { iniciaEn: inicia, duracionMin: 60, cancelado: false, esDeInstitucion: false };
+  const enHoras = (h: number) => new Date(inicia.getTime() + h * 3_600_000);
+
+  it('se sube desde que terminan hasta 7 días después', () => {
+    expect(estaEnVentanaDeRecuerdos(ganas, enHoras(0.5))).toBe(false);
+    expect(estaEnVentanaDeRecuerdos(ganas, enHoras(1))).toBe(true);
+    expect(estaEnVentanaDeRecuerdos(ganas, enHoras(1 + 7 * 24))).toBe(true);
+    expect(estaEnVentanaDeRecuerdos(ganas, enHoras(1 + 7 * 24 + 0.1))).toBe(false);
+  });
+
+  it('hasta 3 fotos por persona', () => {
+    expect(recuerdosQueQuedan(0)).toBe(3);
+    expect(recuerdosQueQuedan(2)).toBe(1);
+    expect(recuerdosQueQuedan(5)).toBe(0);
+    expect(puedeSubirRecuerdo(ganas, true, 2, enHoras(2))).toBe(true);
+    expect(puedeSubirRecuerdo(ganas, true, 3, enHoras(2))).toBe(false);
+  });
+
+  it('solo quien llegó, sin cancelar y nunca en una institución', () => {
+    expect(puedeSubirRecuerdo(ganas, false, 0, enHoras(2))).toBe(false);
+    expect(puedeSubirRecuerdo({ ...ganas, cancelado: true }, true, 0, enHoras(2))).toBe(false);
+    expect(puedeSubirRecuerdo({ ...ganas, esDeInstitucion: true }, true, 0, enHoras(2))).toBe(false);
+  });
+
+  it('la ruta va en la carpeta de las ganas y de la persona, con un nombre limpio', () => {
+    expect(rutaDeRecuerdo('e1', 'p1', 'mi foto!.png', 'image/jpeg')).toBe('e1/p1/mifotopng.jpg');
+    expect(rutaDeRecuerdo('e1', 'p1', '../../', 'image/webp')).toBe('e1/p1/foto.webp');
   });
 });
