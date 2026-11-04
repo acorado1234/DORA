@@ -35,3 +35,30 @@ export function rutaDeRecuerdo(eventoId: string, perfilId: string, nombre: strin
   const limpio = nombre.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'foto';
   return `${eventoId}/${perfilId}/${limpio}.${tipo === 'image/webp' ? 'webp' : 'jpg'}`;
 }
+
+/** Cada intento de achicar la foto en el teléfono: el lado largo máximo (px) y la calidad JPEG. Primero se baja la calidad, después el tamaño. */
+export const INTENTOS_DE_COMPRESION: readonly { lado: number; calidad: number }[] = [
+  { lado: 1600, calidad: 0.82 },
+  { lado: 1600, calidad: 0.7 },
+  { lado: 1280, calidad: 0.7 },
+  { lado: 1024, calidad: 0.65 },
+  { lado: 800, calidad: 0.6 },
+];
+
+/** Las medidas para dibujar la foto con el lado largo en `lado` como mucho (nunca la agranda). */
+export function medidasParaRecuerdo(ancho: number, alto: number, lado: number): { ancho: number; alto: number } {
+  const escala = Math.min(1, lado / Math.max(ancho, alto));
+  return { ancho: Math.max(1, Math.round(ancho * escala)), alto: Math.max(1, Math.round(alto * escala)) };
+}
+
+/**
+ * Prueba los intentos en orden y devuelve el primero que pesa 1 MB o menos (o null si ninguno cabe).
+ * `codificar` hace el trabajo de verdad (en el teléfono, con un canvas); aquí solo se decide el orden.
+ */
+export async function comprimirRecuerdo<T extends { size: number }>(codificar: (lado: number, calidad: number) => Promise<T>): Promise<T | null> {
+  for (const { lado, calidad } of INTENTOS_DE_COMPRESION) {
+    const resultado = await codificar(lado, calidad);
+    if (resultado.size <= BYTES_MAXIMOS_RECUERDO) return resultado;
+  }
+  return null;
+}

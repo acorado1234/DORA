@@ -1041,6 +1041,14 @@ describe('recuerdos del encuentro', () => {
     await expect(subirArchivo('beto', 4)).rejects.toThrow(/row-level security/);
   });
 
+  it('con la primera foto, a quienes se apuntaron y a quien organiza les llega un solo aviso; a quien la subió, no', async () => {
+    const avisos = (p: Persona) => como(p, `select tipo from avisos where evento_id = $1 and tipo = 'primer_recuerdo'`, [ganas]);
+    expect(await avisos('caro')).toEqual([{ tipo: 'primer_recuerdo' }]);
+    expect(await avisos('ana')).toEqual([{ tipo: 'primer_recuerdo' }]);
+    expect(await avisos('beto')).toHaveLength(0);
+    expect(await avisos('dani')).toHaveLength(0);
+  });
+
   it('quien no llegó no sube, ni en la carpeta de otra persona', async () => {
     await expect(subir('caro', 1)).rejects.toThrow(/row-level security/);
     await expect(como('caro', `insert into storage.objects (bucket_id, name) values ('recuerdos', $1)`, [`${ganas}/${PERSONAS.beto}/otra.jpg`])).rejects.toThrow(/row-level security/);

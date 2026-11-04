@@ -3,7 +3,7 @@
  * Correr con: npm test
  */
 import { describe, expect, it } from 'vitest';
-import { estaEnVentanaDeRecuerdos, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
+import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { destinoSeguro, entrarPara, esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
@@ -493,6 +493,7 @@ describe('avisos', () => {
     expect(textoDeAviso('faltan_2', 'Ajedrez')).toBe('Faltan 2 para Ajedrez');
     expect(textoDeAviso('se_armo', 'Ajedrez')).toBe('Se armó: Ajedrez');
     expect(textoDeAviso('otra_vez', 'Ajedrez')).toBe('Otra vez: Ajedrez');
+    expect(textoDeAviso('primer_recuerdo', 'Ajedrez')).toBe('Ya hay fotos de Ajedrez');
     expect(textoDeAviso('aprobada', 'Ajedrez')).toBe('Ganas aprobadas: Ajedrez');
     expect(textoDeAviso('rechazada', 'Ajedrez')).toBe('No se publicaron: Ajedrez');
     expect(textoDeAviso('bienvenida', 'Ajedrez')).toBe('Te dieron la bienvenida en Ajedrez. Ya sos parte de la comunidad.');
@@ -939,5 +940,29 @@ describe('recuerdos del encuentro', () => {
   it('la ruta va en la carpeta de las ganas y de la persona, con un nombre limpio', () => {
     expect(rutaDeRecuerdo('e1', 'p1', 'mi foto!.png', 'image/jpeg')).toBe('e1/p1/mifotopng.jpg');
     expect(rutaDeRecuerdo('e1', 'p1', '../../', 'image/webp')).toBe('e1/p1/foto.webp');
+  });
+
+  it('achica la foto sin agrandarla y sin cambiar su forma', () => {
+    expect(medidasParaRecuerdo(4000, 3000, 1600)).toEqual({ ancho: 1600, alto: 1200 });
+    expect(medidasParaRecuerdo(3000, 4000, 1600)).toEqual({ ancho: 1200, alto: 1600 });
+    expect(medidasParaRecuerdo(800, 600, 1600)).toEqual({ ancho: 800, alto: 600 });
+  });
+
+  it('una foto de 5 MB queda en 1 MB o menos', async () => {
+    // Una foto de teléfono de 4000×3000 que pesa 5 MB a calidad 0.92: el peso crece con los píxeles y la calidad.
+    const bytesPorPixel = 5_000_000 / (4000 * 3000 * 0.92);
+    const pruebas: number[] = [];
+    const foto = await comprimirRecuerdo(async (lado, calidad) => {
+      const { ancho, alto } = medidasParaRecuerdo(4000, 3000, lado);
+      pruebas.push(lado);
+      return { size: Math.round(ancho * alto * calidad * bytesPorPixel) };
+    });
+    expect(foto).not.toBeNull();
+    expect(foto!.size).toBeLessThanOrEqual(BYTES_MAXIMOS_RECUERDO);
+    expect(pruebas[0]).toBe(1600);
+  });
+
+  it('si ninguna versión cabe en 1 MB, no se sube', async () => {
+    expect(await comprimirRecuerdo(async () => ({ size: BYTES_MAXIMOS_RECUERDO + 1 }))).toBeNull();
   });
 });

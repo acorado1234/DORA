@@ -12,6 +12,7 @@ import {
   marcarLlegada, tienePresencialAprobado, votarRepetir,
 } from '@/datos/eventos';
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
+import { reportarRecuerdo, subirRecuerdo, type TipoDeFoto } from '@/datos/recuerdos';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
 import { borrarDestino, exigirPerfil, guardarDestino, obtenerUsuario } from '@/datos/sesion';
 import { entrarPara } from '@/dominio/acceso';
@@ -25,6 +26,9 @@ import { codigoInvitacionValido } from '@/dominio/invitaciones';
 import { prepararDetalleTodoBien, validarSena } from '@/dominio/llegadas';
 import { ocultarNumeros } from '@/dominio/contacto';
 import { leerLugarDelMapa, type LugarDelMapa } from '@/dominio/lugares';
+import { mensajeDeTopePorHora, motivoDeReporte } from '@/dominio/publicaciones';
+import { BYTES_MAXIMOS_RECUERDO } from '@/dominio/recuerdos';
+import type { EstadoReportar } from '../comunidades/acciones';
 
 /** Unas ganas parecidas, ya en palabras, para la tarjeta "Ya hay unas ganas así". */
 export type GanasParecida = { id: string; titulo: string; cuando: string; donde: string; faltan: number };
@@ -245,4 +249,40 @@ export async function guardarSenaAccion(_previo: EstadoSena, formulario: FormDat
   }
   refresh();
   return { guardada: true };
+}
+
+export type EstadoRecuerdo = { error?: string; subida?: boolean };
+
+const TIPOS_DE_FOTO: readonly TipoDeFoto[] = ['image/jpeg', 'image/webp'];
+
+/** Sube una foto de Recuerdos (ya comprimida en el teléfono). La base revisa que haya llegado, la ventana de 7 días y el tope de 3. */
+export async function subirRecuerdoAccion(_previo: EstadoRecuerdo, formulario: FormData): Promise<EstadoRecuerdo> {
+  const { perfil } = await exigirPerfil();
+  const eventoId = idDelFormulario(formulario);
+  const foto = formulario.get('foto');
+  if (!(foto instanceof Blob) || foto.size === 0) return { error: 'Elegí una foto.' };
+  if (!TIPOS_DE_FOTO.includes(foto.type as TipoDeFoto)) return { error: 'Esa foto no se pudo preparar. Probá con otra.' };
+  if (foto.size > BYTES_MAXIMOS_RECUERDO) return { error: 'La foto pesa más de 1 MB. Probá con otra.' };
+  try {
+    await subirRecuerdo(eventoId, perfil.id, foto, foto.type as TipoDeFoto);
+  } catch {
+    return { error: 'No se pudo subir. Puede que ya hayas subido 3 o que ya pasaron los 7 días.' };
+  }
+  refresh();
+  return { subida: true };
+}
+
+/** Reporta una foto de Recuerdos. Nadie ve quién reportó, salvo el equipo de DORA. */
+export async function reportarRecuerdoAccion(_previo: EstadoReportar, formulario: FormData): Promise<EstadoReportar> {
+  await exigirPerfil();
+  const id = String(formulario.get('objetoId') ?? '');
+  const motivo = motivoDeReporte(formulario.get('motivo'));
+  if (!esIdValido(id)) return { error: 'No entendimos qué reportar.' };
+  if (!motivo) return { error: 'Elegí por qué.' };
+  try {
+    await reportarRecuerdo(id, motivo);
+  } catch (e) {
+    return { error: mensajeDeTopePorHora(e) ?? 'No se pudo mandar. Probá otra vez en un momento.' };
+  }
+  return { enviado: true };
 }

@@ -19,6 +19,7 @@
  *  15. Una admin ve los resultados de cada encuentro (sumados, llegaron, con ✓); nadie más.
  *  21. Quien organiza edita de qué se tratan sus ganas (su número sale oculto); quien se sumó lo ve, sin "Editar".
  *  22. Tres entra con su correo: le llega "Tu código para entrar a DORA" (con la cara de DORA) y entra.
+ *  23. Ya terminadas, Dos (llegó) sube una foto a Recuerdos; Tres (apuntada) recibe el aviso, la ve y la reporta; Uno (no fue) no ve la sección.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -1028,4 +1029,77 @@ test('22 · Tres entra con su correo: le llega su código con la cara de DORA y 
   }
   await expect(pagina).toHaveURL(/\/inicio$/);
   await contexto.close();
+});
+
+/** Una foto de prueba de 1600×1200 (PNG), dibujada en el navegador: nada de fotos de personas reales. */
+async function fotoDePrueba(pagina: Page): Promise<Buffer> {
+  const datos = await pagina.evaluate(() => {
+    const lienzo = document.createElement('canvas');
+    lienzo.width = 1600;
+    lienzo.height = 1200;
+    const pincel = lienzo.getContext('2d')!;
+    for (let fila = 0; fila < 8; fila++) {
+      for (let col = 0; col < 8; col++) {
+        pincel.fillStyle = (fila + col) % 2 ? '#2b2b2b' : '#f4efe6';
+        pincel.fillRect(col * 200, fila * 150, 200, 150);
+      }
+    }
+    return lienzo.toDataURL('image/png').split(',')[1];
+  });
+  return Buffer.from(datos, 'base64');
+}
+
+test('23 · Recuerdos: Dos (llegó) sube una foto; Tres la ve y la reporta; Uno no ve la sección', async ({ browser }) => {
+  const [DOS, TRES] = [PERSONAS[1], PERSONAS[2]];
+  const base = baseLocal();
+  // Las de los recorridos 8 y 9: ya terminaron, Dos y Tres llegaron, Uno no se apuntó.
+  const { data: ganas } = await base.from('eventos').select('id').eq('titulo', 'Café y ajedrez').lt('inicia_en', new Date().toISOString()).single();
+  const pagina = `/eventos/${ganas!.id}`;
+
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(pagina);
+  const recuerdos = dos.getByRole('region', { name: 'Recuerdos' });
+  await expect(recuerdos.getByText('Todavía no hay fotos. ¿Subís la primera?')).toBeVisible();
+  await expect(recuerdos.getByText('Solo las ven quienes se apuntaron.')).toBeVisible();
+  await capturar(dos, 'recuerdos-vacio');
+  await sinDesborde(dos);
+  await recuerdos.getByLabel('Subir foto').setInputFiles({ name: 'tablero.png', mimeType: 'image/png', buffer: await fotoDePrueba(dos) });
+  await expect(recuerdos.getByText('¡Listo! Ya la ven quienes se apuntaron. Podés subir 2 más.')).toBeVisible();
+  const foto = recuerdos.getByRole('img', { name: 'Foto 1 del encuentro' });
+  await expect(foto).toBeVisible();
+  await expect.poll(() => foto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  // Lo propio no se reporta.
+  await expect(recuerdos.getByRole('button', { name: 'Reportar' })).toHaveCount(0);
+  await capturar(dos, 'recuerdos-foto-subida');
+  await sinDesborde(dos);
+  await dos.context().close();
+
+  // En la base quedó comprimida: 1 MB o menos, en JPEG.
+  const { data: fila } = await base.from('recuerdos').select('ruta').eq('evento_id', ganas!.id).single();
+  const { data: archivo } = await base.storage.from('recuerdos').download(fila!.ruta);
+  expect(archivo!.size).toBeLessThanOrEqual(1_048_576);
+  expect(fila!.ruta).toMatch(/\.jpg$/);
+
+  // A Tres le llega el aviso; la ve, sin "Subir foto" de más si ya no le toca, y la reporta.
+  const tres = await abrirComo(browser, TRES);
+  await tres.goto('/avisos');
+  await tres.getByText('Ya hay fotos de Café y ajedrez').click();
+  await expect(tres).toHaveURL(new RegExp(`${pagina}$`));
+  const enTres = tres.getByRole('region', { name: 'Recuerdos' });
+  await expect(enTres.getByRole('img', { name: 'Foto 1 del encuentro' })).toBeVisible();
+  const enLaFoto = enTres.getByRole('listitem').first();
+  await enLaFoto.getByRole('button', { name: 'Reportar' }).click();
+  await enLaFoto.getByLabel('Venta o publicidad').check();
+  await capturar(tres, 'recuerdos-reportar');
+  await sinDesborde(tres);
+  await enLaFoto.getByRole('form', { name: 'Reportar foto' }).getByRole('button', { name: 'Reportar' }).click();
+  await expect(enLaFoto.getByText('Gracias. El equipo de DORA lo revisa.')).toBeVisible();
+  await tres.context().close();
+
+  // Uno no fue: ni la sección.
+  const uno = await abrirComo(browser, UNO);
+  await uno.goto(pagina);
+  await expect(uno.getByRole('heading', { name: 'Café y ajedrez' })).toBeVisible();
+  await expect(uno.getByRole('region', { name: 'Recuerdos' })).toHaveCount(0);
+  await uno.context().close();
 });

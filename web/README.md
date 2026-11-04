@@ -108,6 +108,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261101210000_quien_ve_inscripciones.sql` | ⏳ la corre la fusión automática. Quién va a unas ganas solo lo ven quienes van, quien organiza y un admin; `primeras_veces(evento)`. No toca datos |
 | `20261102010000_editar_ganas.sql` | ⏳ la corre la fusión automática. Quien organiza ya no puede cambiar día, hora, duración ni lugar de sus ganas (nombre y descripción sí). Solo quita permisos de columna. No toca datos |
 | `20261103010000_recuerdos.sql` | ⏳ la corre la fusión automática. Tabla `recuerdos` + bucket privado `recuerdos` (1 MB, jpeg/webp): sube quien llegó, de que terminan a 7 días, máx. 3; ven quienes se apuntaron; reporte `recuerdo` (3 → se oculta). No toca datos |
+| `20261104010000_aviso_primer_recuerdo.sql` | ⏳ la corre la fusión automática. Aviso `primer_recuerdo`: con la primera foto de unas ganas, a quienes se apuntaron y a quien organiza (nunca a quien la subió), uno por ganas. No toca datos |
 
 ## Cambiar la base de datos
 
