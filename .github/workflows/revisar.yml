@@ -59,19 +59,25 @@ jobs:
         run: npm run recorridos
       - name: Subir capturas
         if: always()
+        # Si se llena la cuota de artifacts, las capturas no suben pero los recorridos ya dijeron si pasaron.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: capturas
           path: web/recorridos/capturas/
+          retention-days: 7
           if-no-files-found: ignore
       - name: Subir reporte
         if: always()
+        # Si se llena la cuota de artifacts, las capturas no suben pero los recorridos ya dijeron si pasaron.
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: reporte
           path: |
             web/recorridos/reporte/
             web/recorridos/resultados/
+          retention-days: 7
           if-no-files-found: ignore
 
   prototipo:
