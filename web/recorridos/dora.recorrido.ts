@@ -953,7 +953,8 @@ test('20 · quien creó la comunidad la edita; nadie más', async ({ browser }) 
   await sinDesborde(uno);
   await uno.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(uno).toHaveURL(new RegExp(`${pagina}$`));
-  await expect(uno.getByText('Partidas los sábados en la tarde.')).toBeVisible();
+  // Al volver, Next puede dejar un momento el formulario anterior escondido en la página: se busca el párrafo, no el cuadro de texto.
+  await expect(uno.getByRole('paragraph').filter({ hasText: 'Partidas los sábados en la tarde.' })).toBeVisible();
   await uno.context().close();
 
   const dos = await abrirComo(browser, PERSONAS[1]);
