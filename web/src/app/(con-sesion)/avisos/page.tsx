@@ -13,6 +13,7 @@ import { enlaceDeAviso, textoDeAviso } from '@/dominio/avisos';
 import { haceCuanto } from '@/dominio/publicaciones';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './avisos.module.css';
+import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 
 export const metadata: Metadata = { title: 'Avisos' };
 
@@ -22,10 +23,8 @@ async function Lista() {
   if (avisos.some((a) => !a.leido)) await marcarTodosLeidos();
   if (avisos.length === 0) {
     return (
-      <div className={ui.tarjeta}>
-        <p className={ui.titulo}>Nada nuevo por ahora</p>
-        <p className={ui.nota}>Cuando a tus ganas les falten 2 o se armen, aparece aquí.</p>
-      </div>
+      <EstadoVacio titulo="Nada nuevo por ahora" texto="Cuando a tus ganas les falten 2 o se armen, aparece aquí."
+        principal={{ texto: 'Ver lo que hay cerca', href: '/inicio' }} />
     );
   }
   const ahora = new Date();

@@ -47,6 +47,13 @@ async function sinDesborde(pagina: Page) {
   expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
 }
 
+/** Nunca una pantalla vacía sin salida: cada estado vacío trae al menos un botón que lleva a algo. */
+async function vacioConCamino(pagina: Page) {
+  const vacio = pagina.locator('[data-vacio]').first();
+  await expect(vacio).toBeVisible();
+  await expect(vacio.getByRole('link').first()).toBeVisible();
+}
+
 async function abrirComo(browser: Browser, persona: Persona): Promise<Page> {
   const contexto = await browser.newContext({ storageState: sesionDe(persona) });
   return contexto.newPage();
@@ -92,7 +99,14 @@ test('1 · una persona nueva completa su perfil y llega a Inicio', async ({ brow
   await expect(pagina.getByText('Todavía no estás en ninguna comunidad')).toBeVisible();
   await expect(pagina.getByText(/Muy pronto/)).toHaveCount(0);
   // Cerca nunca está vacío: invita a tirar las primeras ganas.
-  await expect(pagina.getByRole('region', { name: 'Cerca' }).getByText('Nadie ha tirado ganas por aquí todavía.')).toBeVisible();
+  const cerca = pagina.getByRole('region', { name: 'Cerca' });
+  await expect(cerca.getByText('Nadie ha tirado ganas por aquí todavía')).toBeVisible();
+  // Con ideas para empezar según sus intereses (Tecnología e IA y Deporte), y siempre 3.
+  const ideas = cerca.getByRole('list', { name: 'Ideas para empezar' });
+  await expect(ideas.getByRole('listitem')).toHaveCount(3);
+  await expect(ideas.getByText('Probar herramientas de IA en grupo')).toBeVisible();
+  await expect(ideas.getByText('Correr 5 km el sábado')).toBeVisible();
+  await expect(cerca.getByRole('link', { name: 'Tengo ganas de…' })).toHaveAttribute('href', '/ganas/nueva');
   const barra = pagina.getByRole('navigation', { name: 'Principal' });
   await expect(barra.getByRole('link', { name: 'Cerca' })).toHaveAttribute('aria-current', 'page');
   await expect(barra.getByRole('link', { name: 'Mi semana' })).toBeVisible();
@@ -101,13 +115,27 @@ test('1 · una persona nueva completa su perfil y llega a Inicio', async ({ brow
   // Mi semana nunca queda vacía: dice qué hacer.
   await pagina.goto('/semana');
   await expect(pagina.getByText('Tu semana está libre')).toBeVisible();
+  await vacioConCamino(pagina);
   await capturar(pagina, 'mi-semana-libre');
   await sinDesborde(pagina);
 
   // "+" sin comunidades: dice cómo empezar.
   await pagina.goto('/ganas/nueva');
   await expect(pagina.getByText('Primero unite a una comunidad')).toBeVisible();
+  await vacioConCamino(pagina);
   await capturar(pagina, 'mas-sin-comunidades');
+  await sinDesborde(pagina);
+
+  // Comunidades, sin ninguna todavía: el camino es crear la primera.
+  await pagina.goto('/comunidades');
+  await expect(pagina.getByText('Todavía no hay comunidades')).toBeVisible();
+  await vacioConCamino(pagina);
+  await capturar(pagina, 'comunidades-sin-nada');
+  await sinDesborde(pagina);
+
+  // Avisos: si no hay ninguno, también ofrece a dónde ir.
+  await pagina.goto('/avisos');
+  if (await pagina.locator('[data-vacio]').count()) await vacioConCamino(pagina);
   await sinDesborde(pagina);
   await pagina.context().close();
 });

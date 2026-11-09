@@ -11,6 +11,7 @@ import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import estilos from '@/componentes/comunidades/comunidades.module.css';
 import ui from '@/componentes/ui/ui.module.css';
+import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 
 export const metadata: Metadata = { title: 'Comunidades' };
 
@@ -32,11 +33,8 @@ async function Listado() {
 
   if (todas.length === 0) {
     return (
-      <div className={estilos.vacio}>
-        <p className={ui.titulo}>Todavía no hay comunidades</p>
-        <p className={ui.nota}>Creá la primera. Nace cuando llegan a 5 personas.</p>
-        <Link className={`${ui.boton} ${ui.primario}`} href="/comunidades/nueva">Crear una comunidad</Link>
-      </div>
+      <EstadoVacio titulo="Todavía no hay comunidades" texto="Creá la primera. Nace cuando llegan a 5 personas."
+        principal={{ texto: 'Crear una comunidad', href: '/comunidades/nueva' }} />
     );
   }
 

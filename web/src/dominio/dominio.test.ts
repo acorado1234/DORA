@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { estaEnVentanaDeRecuerdos, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { destinoSeguro, entrarPara, esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
-import { COLORES_COMUNIDAD, NACE } from './catalogos';
+import { AREAS, COLORES_COMUNIDAD, IDEAS_POR_AREA, ideasParaEmpezar, NACE } from './catalogos';
 import {
   crearSlug, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, puedeUnirseDirecto, seEntraConInvitacion,
   slugConCola, textoFormaDeEntrar, validarComunidad,
@@ -939,5 +939,20 @@ describe('recuerdos del encuentro', () => {
   it('la ruta va en la carpeta de las ganas y de la persona, con un nombre limpio', () => {
     expect(rutaDeRecuerdo('e1', 'p1', 'mi foto!.png', 'image/jpeg')).toBe('e1/p1/mifotopng.jpg');
     expect(rutaDeRecuerdo('e1', 'p1', '../../', 'image/webp')).toBe('e1/p1/foto.webp');
+  });
+});
+
+describe('ideas para empezar (pantalla vacía de Cerca)', () => {
+  it('cada área tiene su idea', () => {
+    for (const area of AREAS) expect(IDEAS_POR_AREA[area.id], area.id).toBeTruthy();
+  });
+  it('pone primero las de tus intereses, en tu orden', () => {
+    expect(ideasParaEmpezar(['musica', 'deporte'])).toEqual([IDEAS_POR_AREA.musica, IDEAS_POR_AREA.deporte, 'Jugar ajedrez en un café']);
+  });
+  it('siempre da 3, sin repetir, aunque no haya intereses o sean desconocidos', () => {
+    expect(ideasParaEmpezar([])).toHaveLength(3);
+    expect(ideasParaEmpezar(['magia'])).toHaveLength(3);
+    const muchas = ideasParaEmpezar(['arte', 'arte', 'lectura', 'baile', 'deporte']);
+    expect(muchas).toEqual([IDEAS_POR_AREA.arte, IDEAS_POR_AREA.lectura, IDEAS_POR_AREA.baile]);
   });
 });
