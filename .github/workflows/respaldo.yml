@@ -3,7 +3,7 @@
 # Cada noche GitHub:
 #   1. saca una copia de la base (tablas de la app con sus filas, y las cuentas);
 #   2. la restaura en una base vacía y comprueba que cada tabla quedó completa;
-#   3. guarda la copia cifrada en Actions por 7 días.
+#   3. guarda la copia cifrada en la release privada "respaldos" (quedan las últimas 7).
 # Si algo falla, el job sale en rojo y GitHub le manda un correo a Adrián.
 # Secretos: SUPABASE_DB_URL (docs/FUSION.md) y RESPALDO_CLAVE (docs/RESPALDO.md).
 name: Respaldo
@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # para guardar la copia en la release "respaldos"
 
 concurrency:
   group: respaldo
@@ -46,10 +46,9 @@ jobs:
         if: always()
         run: rm -rf "$SALIDA/copia"
 
-      - name: Guardar la copia cifrada (7 días)
-        uses: actions/upload-artifact@v4
-        with:
-          name: respaldo-${{ github.run_id }}
-          path: /tmp/respaldo/*.tar.gpg
-          retention-days: 7
-          if-no-files-found: error
+      - name: Guardar la copia cifrada (quedan las últimas 7)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ARCHIVO=$(ls "$SALIDA"/*.tar.gpg)
+          web/scripts/guardar-respaldo.sh "$ARCHIVO" "noche-$(basename "$ARCHIVO")" noche- 7
