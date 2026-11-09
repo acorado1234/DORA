@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { destinoSeguro, entrarPara, esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
-import { COLORES_COMUNIDAD, NACE } from './catalogos';
+import { AREAS, COLORES_COMUNIDAD, IDEAS_POR_AREA, ideasParaEmpezar, NACE } from './catalogos';
 import {
   crearSlug, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, puedeUnirseDirecto, seEntraConInvitacion,
   slugConCola, textoFormaDeEntrar, validarComunidad,
@@ -892,5 +892,20 @@ describe('tope por hora', () => {
       .toBe('Ya mandaste muchos reportes en una hora. Esperá un rato.');
     expect(mensajeDeTopePorHora(new Error('No se pudo publicar: new row violates row-level security policy'))).toBeNull();
     expect(mensajeDeTopePorHora('cualquier cosa')).toBeNull();
+  });
+});
+
+describe('ideas para empezar (pantalla vacía de Cerca)', () => {
+  it('cada área tiene su idea', () => {
+    for (const area of AREAS) expect(IDEAS_POR_AREA[area.id], area.id).toBeTruthy();
+  });
+  it('pone primero las de tus intereses, en tu orden', () => {
+    expect(ideasParaEmpezar(['musica', 'deporte'])).toEqual([IDEAS_POR_AREA.musica, IDEAS_POR_AREA.deporte, 'Jugar ajedrez en un café']);
+  });
+  it('siempre da 3, sin repetir, aunque no haya intereses o sean desconocidos', () => {
+    expect(ideasParaEmpezar([])).toHaveLength(3);
+    expect(ideasParaEmpezar(['magia'])).toHaveLength(3);
+    const muchas = ideasParaEmpezar(['arte', 'arte', 'lectura', 'baile', 'deporte']);
+    expect(muchas).toEqual([IDEAS_POR_AREA.arte, IDEAS_POR_AREA.lectura, IDEAS_POR_AREA.baile]);
   });
 });

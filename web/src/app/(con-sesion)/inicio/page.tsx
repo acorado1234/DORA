@@ -8,13 +8,14 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { EstadoVacio, IdeasParaEmpezar } from '@/componentes/ui/EstadoVacio';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { idsDeMisComunidades, misComunidades, type Comunidad } from '@/datos/comunidades';
 import { ganasParaCerca } from '@/datos/eventos';
 import { lugaresActivos } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { buscarArea } from '@/dominio/catalogos';
+import { buscarArea, ideasParaEmpezar } from '@/dominio/catalogos';
 import { faltanParaNacer, nacio } from '@/dominio/comunidades';
 import { cuandoEs, elegirCerca } from '@/dominio/eventos';
 import { iniciales } from '@/dominio/perfiles';
@@ -32,14 +33,9 @@ function estadoComunidad(c: Comunidad): string {
 function TusComunidades({ comunidades }: { comunidades: Comunidad[] }) {
   if (comunidades.length === 0) {
     return (
-      <div className={estilos.vacio}>
-        <p><b>Todavía no estás en ninguna comunidad</b></p>
-        <p className={ui.nota}>Las ganas se arman dentro de una comunidad. Uní a una o creá la tuya: nace con 5.</p>
-        <div className={ui.dos}>
-          <Link className={`${ui.boton} ${ui.primario}`} href="/comunidades">Explorar</Link>
-          <Link className={`${ui.boton} ${ui.suave}`} href="/comunidades/nueva">Crear una</Link>
-        </div>
-      </div>
+      <EstadoVacio titulo="Todavía no estás en ninguna comunidad"
+        texto="Las ganas se arman dentro de una comunidad. Uní a una o creá la tuya: nace con 5."
+        principal={{ texto: 'Explorar', href: '/comunidades' }} secundaria={{ texto: 'Crear una', href: '/comunidades/nueva' }} />
     );
   }
   return (
@@ -69,11 +65,10 @@ async function Cerca({ perfilId, intereses }: { perfilId: string; intereses: str
     <section className={estilos.cerca} aria-label="Cerca">
       <h1 className={estilos.cercaTitulo}>Cerca</h1>
       {elegidas.length === 0 ? (
-        <div className={estilos.vacio}>
-          <p><b>Nadie ha tirado ganas por aquí todavía.</b></p>
-          <p className={ui.nota}>¿Tirás las primeras? Se arman con 5.</p>
-          <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href="/ganas/nueva">Tengo ganas de…</Link>
-        </div>
+        <EstadoVacio titulo="Nadie ha tirado ganas por aquí todavía" texto="¿Tirás las primeras? Se arman con 5."
+          principal={{ texto: 'Tengo ganas de…', href: '/ganas/nueva' }}>
+          <IdeasParaEmpezar ideas={ideasParaEmpezar(intereses)} />
+        </EstadoVacio>
       ) : (
         <div className={estilos.cercaLista}>
           {elegidas.map((e) => (

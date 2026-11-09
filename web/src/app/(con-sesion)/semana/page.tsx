@@ -10,6 +10,7 @@ import { Suspense } from 'react';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { TodoBien } from '@/componentes/eventos/TodoBien';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 import { comunidadesPorIds } from '@/datos/comunidades';
 import { ganasParaRepetir, misGanas, pendientesDeTodoBien, vanJuntos, type Evento } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
@@ -93,11 +94,8 @@ async function Contenido() {
     return (
       <>
         {paraRepetir}
-        <div className={ui.tarjeta}>
-          <p className={ui.titulo}>Tu semana está libre</p>
-          <p className={ui.nota}>Cuando tirés unas ganas o digás «Yo también», aparecen aquí.</p>
-          <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href="/comunidades">Ver comunidades</Link>
-        </div>
+        <EstadoVacio titulo="Tu semana está libre" texto="Cuando tirés unas ganas o digás «Yo también», aparecen aquí."
+          principal={{ texto: 'Tengo ganas de…', href: '/ganas/nueva' }} secundaria={{ texto: 'Ver Cerca', href: '/inicio' }} />
       </>
     );
   }
