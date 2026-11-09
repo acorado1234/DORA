@@ -69,14 +69,14 @@ export async function eventosDeComunidad(comunidadId: string, limite = 20): Prom
     .from('eventos_resumen').select(CAMPOS)
     .eq('comunidad_id', comunidadId).eq('cancelado', false).gte('inicia_en', desde)
     .order('inicia_en', { ascending: true }).limit(limite);
-  if (error) fallo('leer los eventos', error);
+  if (error) fallo('leer las ganas', error);
   return (data as Fila[]).map(aEvento);
 }
 
 export async function obtenerEvento(id: string): Promise<Evento | null> {
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase.from('eventos_resumen').select(CAMPOS).eq('id', id).maybeSingle();
-  if (error) fallo('leer el evento', error);
+  if (error) fallo('leer esas ganas', error);
   return data ? aEvento(data as Fila) : null;
 }
 
@@ -122,7 +122,7 @@ export async function tienePresencialAprobado(perfilId: string): Promise<boolean
   const { count, error } = await supabase
     .from('eventos').select('id', { count: 'exact', head: true })
     .eq('organizador_id', perfilId).eq('modalidad', 'presencial').eq('revision', 'aprobada');
-  if (error) fallo('revisar tus eventos', error);
+  if (error) fallo('revisar tus ganas', error);
   return (count ?? 0) > 0;
 }
 
@@ -149,7 +149,7 @@ export async function crearEvento(comunidadId: string, d: DatosEvento, vieneDe: 
     proposito: presencial ? d.proposito.trim() || null : null,
     viene_de: vieneDe,
   }).select('id').single();
-  if (error) fallo('crear el evento', error);
+  if (error) fallo('crear las ganas', error);
   const id = (data as { id: string }).id;
 
   // El punto de encuentro no frena la publicación: si no se guardó, quien organiza lo pone en la página.
@@ -234,13 +234,13 @@ function aLugarPorRevisar(l: { nombre: string; direccion: string; zona: string |
 export async function aprobarEvento(id: string): Promise<void> {
   const supabase = await crearClienteServidor();
   const { error } = await supabase.rpc('aprobar_evento', { p_evento: id });
-  if (error) fallo('aprobar el evento', error);
+  if (error) fallo('aprobar las ganas', error);
 }
 
 export async function rechazarEvento(id: string): Promise<void> {
   const supabase = await crearClienteServidor();
   const { error } = await supabase.rpc('rechazar_evento', { p_evento: id });
-  if (error) fallo('rechazar el evento', error);
+  if (error) fallo('rechazar las ganas', error);
 }
 
 /** Solo un admin: rechaza el lugar nuevo, estas ganas y las demás que lo esperaban. */

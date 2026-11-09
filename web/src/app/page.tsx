@@ -29,7 +29,7 @@ export default function Portada() {
         </header>
         <ul className={estilos.ideas}>
           <li><b>Comunidades que nacen con 5</b><span>Cualquiera crea la suya; nace cuando llega a cinco personas.</span></li>
-          <li><b>Eventos que despegan</b><span>Solo se hacen si llegan a su mínimo de inscritos. Presenciales o virtuales.</span></li>
+          <li><b>Ganas que se arman</b><span>Tirás lo que querés hacer y se arma cuando llega a su mínimo. En persona o en línea.</span></li>
           <li><b>Colegios y universidades verificados</b><span>Las instituciones oficiales dan respaldo y confianza.</span></li>
         </ul>
         <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href="/entrar">Entrar a DORA</Link>

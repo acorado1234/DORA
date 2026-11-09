@@ -18,7 +18,7 @@ export default function Privacidad() {
         <ul>
           <li><b>Para entrar:</b> tu correo. Si entrás con Google, Google nos comparte tu correo, tu nombre y la dirección de tu foto de perfil. No recibimos tu contraseña de Google.</li>
           <li><b>Tu perfil:</b> el nombre que escribís, tu rol (por ejemplo, docente o profesional), tus intereses, la institución a la que pertenecés si la elegís y la fecha en que confirmaste ser mayor de 18.</li>
-          <li><b>Lo que hacés en DORA:</b> las comunidades que creás o a las que te unís, los eventos en los que te inscribís, lo que publicás (texto, enlaces e imágenes), los pedidos y votos que hacés y los reportes que mandás.</li>
+          <li><b>Lo que hacés en DORA:</b> las comunidades que creás o a las que te unís, las ganas a las que te apuntás, lo que publicás (texto, enlaces e imágenes), los pedidos y votos que hacés y los reportes que mandás.</li>
           <li><b>Si pedís verificar una institución:</b> tu cargo y un dato de contacto, para poder confirmar que la representás.</li>
           <li><b>Datos técnicos:</b> una cookie que mantiene tu sesión abierta. No usamos cookies de publicidad ni de rastreo.</li>
         </ul>
@@ -26,15 +26,15 @@ export default function Privacidad() {
 
       <Seccion titulo="Para qué los usamos">
         <ul>
-          <li>Para que puedas entrar y para mostrar tu nombre en las comunidades y eventos donde participás.</li>
-          <li>Para recomendarte comunidades y eventos según tus intereses.</li>
+          <li>Para que puedas entrar y para mostrar tu nombre en las comunidades y encuentros donde participás.</li>
+          <li>Para recomendarte comunidades y ganas según tus intereses.</li>
           <li>Para cuidar la comunidad: revisar reportes y hacer cumplir las <Link href="/condiciones">condiciones</Link>.</li>
         </ul>
         <p>No vendemos tus datos ni los usamos para publicidad.</p>
       </Seccion>
 
       <Seccion titulo="Quién más los ve">
-        <p>Otras personas en DORA ven tu nombre y lo que publicás o compartís en comunidades y eventos. Tu correo no se muestra a nadie.</p>
+        <p>Otras personas en DORA ven tu nombre y lo que publicás o compartís en comunidades y encuentros. Tu correo no se muestra a nadie.</p>
         <p>Para funcionar usamos servicios de terceros que guardan o procesan datos por nosotros: Supabase (base de datos e inicio de sesión), Vercel (donde vive la app) y Google (si entrás con Google). Sus servidores pueden estar fuera de Guatemala, por ejemplo en Estados Unidos.</p>
         <p>Solo compartiríamos datos con una autoridad si la ley nos obliga.</p>
       </Seccion>

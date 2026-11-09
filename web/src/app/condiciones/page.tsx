@@ -32,16 +32,16 @@ export default function Condiciones() {
         <p>Lo que publicás sigue siendo tuyo. Al publicarlo nos das permiso para mostrarlo dentro de DORA a las personas que elegiste (todo DORA o solo tu comunidad). Publicá solo lo que tenés derecho a compartir.</p>
       </Seccion>
 
-      <Seccion titulo="Comunidades, eventos e instituciones">
+      <Seccion titulo="Comunidades, ganas e instituciones">
         <ul>
           <li>Una comunidad nace cuando llega a 5 personas. Quien la crea es responsable de lo que propone.</li>
-          <li>Un evento se hace solo si llega a su mínimo de inscritos. Quien lo organiza es responsable de que suceda como lo anunció.</li>
+          <li>Unas ganas se hacen solo si llegan a su mínimo de personas apuntadas. Quien las organiza es responsable de que el encuentro suceda como lo anunció.</li>
           <li>Solo quien de verdad representa a una institución puede pedir que la verifiquemos.</li>
         </ul>
       </Seccion>
 
       <Seccion titulo="Reportes y moderación">
-        <p>Si ves algo que rompe estas reglas, reportalo. Podemos quitar contenido, comunidades o eventos y suspender cuentas que no cumplan, sobre todo si ponen en riesgo a alguien.</p>
+        <p>Si ves algo que rompe estas reglas, reportalo. Podemos quitar contenido, comunidades o ganas y suspender cuentas que no cumplan, sobre todo si ponen en riesgo a alguien.</p>
       </Seccion>
 
       <Seccion titulo="DORA está creciendo">

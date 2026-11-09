@@ -115,7 +115,7 @@ export async function sumarmeAParecidaAccion(id: string): Promise<void> {
 
 function idDelFormulario(formulario: FormData): string {
   const id = String(formulario.get('eventoId') ?? '');
-  if (!esIdValido(id)) throw new Error('Evento inválido.');
+  if (!esIdValido(id)) throw new Error('Ganas inválidas.');
   return id;
 }
 
