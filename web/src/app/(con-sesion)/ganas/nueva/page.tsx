@@ -7,6 +7,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 import { misComunidades, type Comunidad } from '@/datos/comunidades';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -37,14 +38,8 @@ async function Contenido() {
 
   if (comunidades.length === 0) {
     return (
-      <div className={ui.tarjeta}>
-        <p className={ui.titulo}>Primero unite a una comunidad</p>
-        <p className={ui.nota}>Las ganas se arman dentro de una comunidad, con al menos 5 personas.</p>
-        <div className={ui.dos}>
-          <Link className={`${ui.boton} ${ui.primario}`} href="/comunidades">Explorar</Link>
-          <Link className={`${ui.boton} ${ui.suave}`} href="/comunidades/nueva">Crear una</Link>
-        </div>
-      </div>
+      <EstadoVacio titulo="Primero unite a una comunidad" texto="Las ganas se arman dentro de una comunidad, con al menos 5 personas."
+        principal={{ texto: 'Explorar', href: '/comunidades' }} secundaria={{ texto: 'Crear una', href: '/comunidades/nueva' }} />
     );
   }
 
