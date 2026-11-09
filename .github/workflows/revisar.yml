@@ -42,7 +42,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.122.1  # fija: "latest" consulta la API de GitHub y choca con su límite
       - name: Levantar una Supabase local de prueba (con las migraciones)
         run: supabase start
       - name: Claves de la base local (desechable, no son las reales)
