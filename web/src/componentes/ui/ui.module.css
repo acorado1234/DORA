@@ -113,3 +113,16 @@ select.entrada {
 }
 .titulo { font-family: var(--fuente-titulo); font-size: 18px; letter-spacing: 0.05em; line-height: 1.35; }
 .eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #e9e8f2; text-shadow: 0 0 12px #ffffff59; }
+
+/* Estado vacío (EstadoVacio.tsx): borde punteado, nunca un hueco sin botón. */
+.vacio {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 18px; border-radius: var(--radio-lg); border: 1px dashed var(--linea);
+}
+.vacio p { margin: 0; }
+.ideas { display: flex; flex-direction: column; gap: 8px; }
+.ideas ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ideas li {
+  font-size: 13.5px; padding: 6px 11px; border-radius: 999px;
+  background: var(--surface-2); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--linea);
+}
