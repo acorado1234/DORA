@@ -19,7 +19,7 @@ Hasta que exista el secreto, la fusión automática deja esperando los PR que tr
 
 ## Restaurar (si algo se borró)
 No lo hagás a mano: abrí una sesión de Claude con el repo, decile qué se perdió y desde cuándo, y pasale el archivo de la copia. Lo que hará:
-1. Bajar la copia: GitHub → Actions → la corrida de **Respaldo** (o de la fusión del PR que rompió algo) → Artifacts.
+1. Bajar la copia: GitHub → el repo → **Releases** → **respaldos** (privada). Las de cada noche empiezan con `noche-` (quedan 7) y las de antes de cada SQL con `antes-pr-<número>-` (quedan 30). Desde el 9 nov se guardan ahí y no en Artifacts, porque las capturas de las pruebas llenaban esa cuota y frenaban todo.
 2. Abrirla con tu frase: `gpg -d dora-<fecha>.tar.gpg | tar -x` (la frase la escribís vos en tu computadora).
 3. Probarla primero en una base vacía: `web/scripts/probar-restauracion.sh <carpeta> <base vacía>`.
 4. Devolver a Supabase **solo lo que se perdió** (una tabla o unas filas), con `pg_restore --data-only --table=<tabla>`, sin pisar lo que entró después.

@@ -129,14 +129,16 @@ jobs:
           done
           echo "aplicadas=$NUEVAS" >> "$GITHUB_OUTPUT"
 
-      - name: Guardar la copia de antes del SQL (30 días)
+      - name: Guardar la copia de antes del SQL (quedan las últimas 30)
         if: steps.base.outputs.respaldo == 'si'
-        uses: actions/upload-artifact@v4
-        with:
-          name: respaldo-antes-del-pr-${{ steps.pr.outputs.numero }}
-          path: /tmp/respaldo/*.tar.gpg
-          retention-days: 30
-          if-no-files-found: error
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMERO: ${{ steps.pr.outputs.numero }}
+        run: |
+          git show origin/main:web/scripts/guardar-respaldo.sh > "$RUNNER_TEMP/guardar-respaldo.sh"
+          chmod +x "$RUNNER_TEMP/guardar-respaldo.sh"
+          ARCHIVO=$(ls /tmp/respaldo/*.tar.gpg)
+          "$RUNNER_TEMP/guardar-respaldo.sh" "$ARCHIVO" "antes-pr-$NUMERO-$(basename "$ARCHIVO")" antes-pr- 30
 
       - name: Fusionar
         if: steps.pr.outputs.seguir == 'si' && steps.sql.outputs.motivo == '' && steps.base.outputs.motivo == ''
