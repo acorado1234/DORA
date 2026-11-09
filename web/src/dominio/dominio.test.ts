@@ -2,7 +2,9 @@
  * PRUEBAS DE LAS REGLAS: si alguien cambia una regla sin querer, esto falla.
  * Correr con: npm test
  */
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { palabrasQueNoVan, textosVisibles } from './palabras';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { destinoSeguro, entrarPara, esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
@@ -979,5 +981,36 @@ describe('ideas para empezar (pantalla vacía de Cerca)', () => {
     expect(ideasParaEmpezar(['magia'])).toHaveLength(3);
     const muchas = ideasParaEmpezar(['arte', 'arte', 'lectura', 'baile', 'deporte']);
     expect(muchas).toEqual([IDEAS_POR_AREA.arte, IDEAS_POR_AREA.lectura, IDEAS_POR_AREA.baile]);
+  });
+});
+
+describe('palabras de DORA (VISION.md)', () => {
+  it('ve el lema, el usted, el tuteo y el "evento"', () => {
+    expect(palabrasQueNoVan('Libera tu potencial')).toHaveLength(1);
+    expect(palabrasQueNoVan('Si usted quiere entrar')).toHaveLength(1);
+    expect(palabrasQueNoVan('Tú puedes armarlo')).toHaveLength(1);
+    expect(palabrasQueNoVan('Creá tu evento')).toHaveLength(1);
+    expect(palabrasQueNoVan('Eventos que despegan')).toHaveLength(1);
+  });
+
+  it('deja pasar el voseo, "ustedes", "tu" y los nombres de código', () => {
+    expect(palabrasQueNoVan('Vos podés armarlo con ustedes en tu zona')).toEqual([]);
+    expect(palabrasQueNoVan('select evento_id, eventos(titulo) from /eventos/x')).toEqual([]);
+  });
+
+  it('saca solo frases y texto JSX, sin comentarios ni valores incrustados', () => {
+    const codigo = "// un evento\nconst t = from('eventos');\nconst f = `Aprobar ${evento.titulo}`;\n<p>Tengo ganas</p>";
+    expect(textosVisibles(codigo)).toEqual(['Aprobar', 'Tengo ganas']);
+  });
+
+  it('ningún texto de web/src/ rompe las palabras de DORA', () => {
+    const raiz = new URL('../', import.meta.url);
+    const archivos = readdirSync(raiz, { recursive: true, encoding: 'utf8' })
+      .filter((ruta) => /\.tsx?$/.test(ruta) && !ruta.includes('.test.'));
+    const fallas = archivos.flatMap((ruta) =>
+      textosVisibles(readFileSync(new URL(ruta, raiz), 'utf8'))
+        .flatMap((texto) => palabrasQueNoVan(texto).map((motivo) => `${ruta}: "${texto.slice(0, 60)}" → ${motivo}`)),
+    );
+    expect(fallas).toEqual([]);
   });
 });

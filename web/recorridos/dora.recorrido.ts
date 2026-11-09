@@ -85,6 +85,18 @@ function diaEnTresDias(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala' }).format(dia);
 }
 
+test('0 · la portada y las condiciones hablan de ganas (palabras de DORA)', async ({ browser }) => {
+  const pagina = await (await browser.newContext()).newPage();
+  await pagina.goto('/');
+  await expect(pagina.getByText('Ganas que se arman')).toBeVisible();
+  await expect(pagina.getByText(/eventos?\b/i)).toHaveCount(0);
+  await capturar(pagina, 'portada');
+  await sinDesborde(pagina);
+  await pagina.goto('/condiciones');
+  await expect(pagina.getByRole('heading', { name: 'Comunidades, ganas e instituciones' })).toBeVisible();
+  await capturar(pagina, 'condiciones');
+});
+
 test('1 · una persona nueva completa su perfil y llega a Inicio', async ({ browser }) => {
   const pagina = await abrirComo(browser, UNO);
   await pagina.goto('/bienvenida');

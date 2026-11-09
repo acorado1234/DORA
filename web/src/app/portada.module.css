@@ -1,4 +1,6 @@
 /** PORTADA (estilos): hero con la marca y las tres ideas de DORA. */
+/* El brillo de la marca gira y su caja sale del borde: se recorta ahí para que la pantalla no se mueva de lado. */
+.portada { overflow-x: clip; }
 .hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding-top: 30px; }
 .lema { font-size: 16.5px; color: var(--tenue); max-width: 340px; }
 .ideas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

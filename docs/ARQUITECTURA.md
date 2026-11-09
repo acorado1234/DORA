@@ -88,6 +88,7 @@ Funciones clave: `vista_publica_ganas` (lo único que ve alguien sin cuenta: la 
 | La base no deja hacer algo | la política en `web/supabase/migrations/` y su prueba en `supabase/pruebas/seguridad.test.ts` |
 | No reconoce la sesión o pide entrar de nuevo | `web/src/proxy.ts` y `web/src/datos/sesion.ts` |
 | Un texto en pantalla | `grep -rn "el texto" web/src` |
+| La prueba de palabras falla (lema, "usted", tuteo, "evento" en pantalla) | `web/src/dominio/palabras.ts`: el mensaje dice el archivo y el texto; cambialo por voseo y "ganas"/"encuentro" |
 | Un recorrido en rojo en el PR | `web/recorridos/` y las capturas del run |
 
 ## Escala: qué se rompe primero
