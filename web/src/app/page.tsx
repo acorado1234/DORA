@@ -19,7 +19,7 @@ async function SiYaEntraste() {
 
 export default function Portada() {
   return (
-    <main className={ui.pantalla}>
+    <main className={`${ui.pantalla} ${estilos.portada}`}>
       <div className={ui.columna}>
         <Suspense fallback={null}><SiYaEntraste /></Suspense>
         <header className={estilos.hero}>
