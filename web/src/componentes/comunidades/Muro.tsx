@@ -10,7 +10,7 @@ import { iniciales } from '@/dominio/perfiles';
 import { dominioDe } from '@/dominio/enlaces';
 import { haceCuanto } from '@/dominio/publicaciones';
 import { OcultarPublicacion } from './OcultarPublicacion';
-import { ReportarPublicacion } from './ReportarPublicacion';
+import { Reportar } from './Reportar';
 import com from './comunidades.module.css';
 import estilos from './nacimiento.module.css';
 
@@ -33,7 +33,7 @@ function TarjetaPublicacion({ p, soyYo, puedoOcultar }: { p: Publicacion; soyYo:
         )}
         {!soyYo && !p.oculta && (
           <div className={estilos.accionesPublicacion}>
-            <ReportarPublicacion publicacionId={p.id} />
+            <Reportar objetoId={p.id} tipo="publicacion" />
             {puedoOcultar && <OcultarPublicacion publicacionId={p.id} />}
           </div>
         )}

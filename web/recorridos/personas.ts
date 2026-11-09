@@ -71,3 +71,21 @@ export async function iniciarSesion(p: Persona) {
     origins: [],
   };
 }
+
+export type Correo = { asunto: string; html: string; texto: string };
+
+/** Espera el último correo que le llegó a una persona en el buzón de mentira (Mailpit) de la base local. */
+export async function ultimoCorreoDe(p: Persona, esperaMs = 20_000): Promise<Correo> {
+  const buzon = process.env.SUPABASE_BUZON_URL ?? 'http://127.0.0.1:54324';
+  const hasta = Date.now() + esperaMs;
+  while (Date.now() < hasta) {
+    const busqueda = await fetch(`${buzon}/api/v1/search?query=${encodeURIComponent(`to:${p.correo}`)}&limit=1`);
+    const [ultimo] = busqueda.ok ? ((await busqueda.json()).messages ?? []) : [];
+    if (ultimo) {
+      const mensaje = await (await fetch(`${buzon}/api/v1/message/${ultimo.ID}`)).json();
+      return { asunto: mensaje.Subject, html: mensaje.HTML, texto: mensaje.Text };
+    }
+    await new Promise((listo) => setTimeout(listo, 500));
+  }
+  throw new Error(`No le llegó ningún correo a ${p.nombre} (buzón ${buzon}).`);
+}

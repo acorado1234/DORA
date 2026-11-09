@@ -173,6 +173,32 @@ export function prepararEvento(d: DatosEvento): DatosEvento {
   };
 }
 
+// ===== qué y de qué se trata (al crear y al editar) =====
+
+/** Lo único que se edita de unas ganas ya tiradas. Fecha, lugar y mínimo no: quien se sumó dijo sí a eso. */
+export type QueYDeQue = { titulo: string; descripcion: string };
+export type ErroresQueYDeQue = Partial<Record<keyof QueYDeQue, string>>;
+
+/** El nombre (3 a 120 letras) y la descripción (hasta 2000), sin chats ni grupos de afuera. */
+export function validarQueYDeQue(d: QueYDeQue): ErroresQueYDeQue {
+  const e: ErroresQueYDeQue = {};
+  const titulo = d.titulo.replace(/\s+/g, ' ').trim();
+  if (titulo.length < TITULO_EVENTO_MIN) e.titulo = 'Ponele un nombre de al menos 3 letras.';
+  else if (titulo.length > TITULO_EVENTO_MAX) e.titulo = `Máximo ${TITULO_EVENTO_MAX} letras.`;
+  if (d.descripcion.trim().length > DESCRIPCION_EVENTO_MAX) e.descripcion = `Máximo ${DESCRIPCION_EVENTO_MAX} letras.`;
+  else agregar(e, 'descripcion', avisoEnTexto(d.descripcion));
+  agregar(e, 'titulo', e.titulo ? null : avisoEnTexto(titulo));
+  return e;
+}
+
+/** Lo que se guarda al editar: espacios limpios y los números como [número oculto]. */
+export function prepararQueYDeQue(d: QueYDeQue): { titulo: string; descripcion: string | null } {
+  return {
+    titulo: ocultarNumeros(d.titulo.replace(/\s+/g, ' ').trim()),
+    descripcion: ocultarNumeros(d.descripcion.trim()) || null,
+  };
+}
+
 /**
  * Revisa lo que escribió quien organiza. `pideProposito` es true en su primer presencial
  * (la base lo deja esperando revisión y necesita saber por qué y para quién es).
@@ -180,13 +206,7 @@ export function prepararEvento(d: DatosEvento): DatosEvento {
  */
 export function validarEvento(d: DatosEvento, opciones: { pideProposito: boolean; lugarDelMapa?: boolean; ahora?: Date }): ErroresEvento {
   const ahora = opciones.ahora ?? new Date();
-  const e: ErroresEvento = {};
-  const titulo = d.titulo.replace(/\s+/g, ' ').trim();
-  if (titulo.length < TITULO_EVENTO_MIN) e.titulo = 'Ponele un nombre de al menos 3 letras.';
-  else if (titulo.length > TITULO_EVENTO_MAX) e.titulo = `Máximo ${TITULO_EVENTO_MAX} letras.`;
-  if (d.descripcion.trim().length > DESCRIPCION_EVENTO_MAX) e.descripcion = `Máximo ${DESCRIPCION_EVENTO_MAX} letras.`;
-  else agregar(e, 'descripcion', avisoEnTexto(d.descripcion));
-  agregar(e, 'titulo', e.titulo ? null : avisoEnTexto(titulo));
+  const e: ErroresEvento = validarQueYDeQue(d);
 
   const modalidad = d.modalidad === 'presencial' || d.modalidad === 'virtual' ? d.modalidad : null;
   if (!modalidad) e.modalidad = 'Elegí si es presencial o virtual.';

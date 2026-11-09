@@ -327,6 +327,18 @@ export async function guardarPuntoDeEncuentro(eventoId: string, texto: string): 
   if (e2) fallo('guardar el punto de encuentro', e2);
 }
 
+/**
+ * Cambia el nombre y la descripción de unas ganas (ya preparados con dominio/).
+ * Solo funciona para quien organiza (RLS); devuelve false si la base no dejó cambiar nada.
+ */
+export async function editarQueYDeQue(eventoId: string, cambios: { titulo: string; descripcion: string | null }): Promise<boolean> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('eventos')
+    .update({ titulo: cambios.titulo, descripcion: cambios.descripcion }).eq('id', eventoId).select('id');
+  if (error) fallo('editar las ganas', error);
+  return (data as unknown[]).length > 0;
+}
+
 /** Mi voto de "¿Repetimos?" en estas ganas: true, false o null si todavía no voté. */
 export async function miVotoRepetir(eventoId: string): Promise<boolean | null> {
   const supabase = await crearClienteServidor();

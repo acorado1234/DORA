@@ -3,6 +3,7 @@
  * Correr con: npm test
  */
 import { describe, expect, it } from 'vitest';
+import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { destinoSeguro, entrarPara, esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { AREAS, COLORES_COMUNIDAD, IDEAS_POR_AREA, ideasParaEmpezar, NACE } from './catalogos';
@@ -13,7 +14,7 @@ import {
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
   descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, textoCuantosVan, type GanasParaCerca,
-  copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, validarEvento, type DatosEvento, type EventoParaReglas,
+  copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
@@ -315,6 +316,20 @@ describe('crear un evento', () => {
   });
 });
 
+describe('editar unas ganas: qué y de qué se trata', () => {
+  it('pide el mismo nombre y descripción que al crearlas', () => {
+    expect(validarQueYDeQue({ titulo: 'Ajedrez en zona 10', descripcion: '' })).toEqual({});
+    expect(validarQueYDeQue({ titulo: ' a ', descripcion: '' }).titulo).toMatch(/al menos 3/);
+    expect(validarQueYDeQue({ titulo: 'Ajedrez', descripcion: 'x'.repeat(2001) }).descripcion).toMatch(/Máximo/);
+    expect(validarQueYDeQue({ titulo: 'Ajedrez', descripcion: 'unite: t.me/ajedrezgt' }).descripcion).toMatch(/grupo de chat|el muro es solo de ustedes/);
+  });
+  it('un número en la descripción editada sale oculto', () => {
+    expect(prepararQueYDeQue({ titulo: '  Ajedrez   sábado ', descripcion: ' Dudas al 5555-1234 ' }))
+      .toEqual({ titulo: 'Ajedrez sábado', descripcion: 'Dudas al [número oculto]' });
+    expect(prepararQueYDeQue({ titulo: 'Ajedrez', descripcion: '   ' }).descripcion).toBeNull();
+  });
+});
+
 describe('lugares', () => {
   const base: DatosLugar = { nombre: 'Biblioteca de prueba', tipo: 'biblioteca', direccion: 'Dirección de prueba, zona 1', zona: 'Zona 1', seConsume: false };
   const validar = (cambios: Partial<DatosLugar>) => validarLugar({ ...base, ...cambios });
@@ -478,6 +493,7 @@ describe('avisos', () => {
     expect(textoDeAviso('faltan_2', 'Ajedrez')).toBe('Faltan 2 para Ajedrez');
     expect(textoDeAviso('se_armo', 'Ajedrez')).toBe('Se armó: Ajedrez');
     expect(textoDeAviso('otra_vez', 'Ajedrez')).toBe('Otra vez: Ajedrez');
+    expect(textoDeAviso('primer_recuerdo', 'Ajedrez')).toBe('Ya hay fotos de Ajedrez');
     expect(textoDeAviso('aprobada', 'Ajedrez')).toBe('Ganas aprobadas: Ajedrez');
     expect(textoDeAviso('rechazada', 'Ajedrez')).toBe('No se publicaron: Ajedrez');
     expect(textoDeAviso('bienvenida', 'Ajedrez')).toBe('Te dieron la bienvenida en Ajedrez. Ya sos parte de la comunidad.');
@@ -892,6 +908,62 @@ describe('tope por hora', () => {
       .toBe('Ya mandaste muchos reportes en una hora. Esperá un rato.');
     expect(mensajeDeTopePorHora(new Error('No se pudo publicar: new row violates row-level security policy'))).toBeNull();
     expect(mensajeDeTopePorHora('cualquier cosa')).toBeNull();
+  });
+});
+
+describe('recuerdos del encuentro', () => {
+  const inicia = new Date('2026-11-07T15:00:00-06:00');
+  const ganas = { iniciaEn: inicia, duracionMin: 60, cancelado: false, esDeInstitucion: false };
+  const enHoras = (h: number) => new Date(inicia.getTime() + h * 3_600_000);
+
+  it('se sube desde que terminan hasta 7 días después', () => {
+    expect(estaEnVentanaDeRecuerdos(ganas, enHoras(0.5))).toBe(false);
+    expect(estaEnVentanaDeRecuerdos(ganas, enHoras(1))).toBe(true);
+    expect(estaEnVentanaDeRecuerdos(ganas, enHoras(1 + 7 * 24))).toBe(true);
+    expect(estaEnVentanaDeRecuerdos(ganas, enHoras(1 + 7 * 24 + 0.1))).toBe(false);
+  });
+
+  it('hasta 3 fotos por persona', () => {
+    expect(recuerdosQueQuedan(0)).toBe(3);
+    expect(recuerdosQueQuedan(2)).toBe(1);
+    expect(recuerdosQueQuedan(5)).toBe(0);
+    expect(puedeSubirRecuerdo(ganas, true, 2, enHoras(2))).toBe(true);
+    expect(puedeSubirRecuerdo(ganas, true, 3, enHoras(2))).toBe(false);
+  });
+
+  it('solo quien llegó, sin cancelar y nunca en una institución', () => {
+    expect(puedeSubirRecuerdo(ganas, false, 0, enHoras(2))).toBe(false);
+    expect(puedeSubirRecuerdo({ ...ganas, cancelado: true }, true, 0, enHoras(2))).toBe(false);
+    expect(puedeSubirRecuerdo({ ...ganas, esDeInstitucion: true }, true, 0, enHoras(2))).toBe(false);
+  });
+
+  it('la ruta va en la carpeta de las ganas y de la persona, con un nombre limpio', () => {
+    expect(rutaDeRecuerdo('e1', 'p1', 'mi foto!.png', 'image/jpeg')).toBe('e1/p1/mifotopng.jpg');
+    expect(rutaDeRecuerdo('e1', 'p1', '../../', 'image/webp')).toBe('e1/p1/foto.webp');
+  });
+
+  it('achica la foto sin agrandarla y sin cambiar su forma', () => {
+    expect(medidasParaRecuerdo(4000, 3000, 1600)).toEqual({ ancho: 1600, alto: 1200 });
+    expect(medidasParaRecuerdo(3000, 4000, 1600)).toEqual({ ancho: 1200, alto: 1600 });
+    expect(medidasParaRecuerdo(800, 600, 1600)).toEqual({ ancho: 800, alto: 600 });
+  });
+
+  it('una foto de 5 MB queda en 1 MB o menos', async () => {
+    // Una foto de teléfono de 4000×3000 que pesa 5 MB a calidad 0.92: el peso crece con los píxeles y la calidad.
+    const bytesPorPixel = 5_000_000 / (4000 * 3000 * 0.92);
+    const pruebas: number[] = [];
+    const foto = await comprimirRecuerdo(async (lado, calidad) => {
+      const { ancho, alto } = medidasParaRecuerdo(4000, 3000, lado);
+      pruebas.push(lado);
+      return { size: Math.round(ancho * alto * calidad * bytesPorPixel) };
+    });
+    expect(foto).not.toBeNull();
+    expect(foto!.size).toBeLessThanOrEqual(BYTES_MAXIMOS_RECUERDO);
+    expect(pruebas[0]).toBe(1600);
+  });
+
+  it('si ninguna versión cabe en 1 MB, no se sube', async () => {
+    expect(await comprimirRecuerdo(async () => ({ size: BYTES_MAXIMOS_RECUERDO + 1 }))).toBeNull();
   });
 });
 

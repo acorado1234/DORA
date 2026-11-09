@@ -26,11 +26,15 @@ enabled = false
 [studio]
 enabled = false
 
+# Buzón de mentira (Mailpit): atrapa los correos de la base local para que el recorrido lea el código.
 [local_smtp]
-enabled = false
+enabled = true
+port = 54324
 
+# Storage: como en la real (bucket privado "recuerdos", lo crea su migración).
 [storage]
-enabled = false
+enabled = true
+file_size_limit = "1MiB"
 
 [auth]
 enabled = true
@@ -41,6 +45,16 @@ enable_signup = true
 [auth.email]
 enable_signup = true
 enable_confirmations = false
+otp_length = 6
+
+# El correo de "Entrar": la misma plantilla que se pega en la base real (web/README.md, paso 4).
+[auth.email.template.magic_link]
+subject = "Tu código para entrar a DORA"
+content_path = "./supabase/plantillas/entrar.html"
+
+[auth.email.template.confirmation]
+subject = "Tu código para entrar a DORA"
+content_path = "./supabase/plantillas/entrar.html"
 
 [edge_runtime]
 enabled = false

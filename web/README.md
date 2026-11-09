@@ -43,7 +43,7 @@ web/
 4. **Correo en español con código** (necesita SMTP propio: Supabase no deja editar plantillas sin él). Primero conectá Resend en **Authentication → Emails → SMTP Settings**. Después, en *Magic link* y en *Confirm signup*:
    - *Subject*: `Tu código para entrar a DORA`
    - *Body*: pegá todo `supabase/plantillas/entrar.html`.
-   Así el correo trae un código de 6 números que sirve en cualquier navegador.
+   Así el correo trae un código de 6 números que sirve en cualquier navegador. Es blanco, con el isotipo (lo toma de la misma DORA) y sin enlaces de terceros; el recorrido 22 lo prueba en cada PR con un buzón de mentira (captura `correo-del-codigo`).
    Por último, cambiá `CORREO_TRAE_CODIGO` a `true` en `src/dominio/acceso.ts` (en un PR) para que la pantalla pida el código.
 5. **Entrar con Google:**
    - En [Google Cloud Console](https://console.cloud.google.com) → *APIs y servicios → Pantalla de consentimiento de OAuth*: tipo **Externo**, nombre `DORA`, tu correo de soporte.
@@ -106,6 +106,9 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261101190000_tope_por_hora.sql` | ⏳ la corre la fusión automática. Hasta 10 publicaciones y 20 reportes por persona en una hora. No toca datos |
 | `20261101200000_otra_vez.sql` | ⏳ la corre la fusión automática. `eventos.viene_de` y aviso `otra_vez`. No toca datos |
 | `20261101210000_quien_ve_inscripciones.sql` | ⏳ la corre la fusión automática. Quién va a unas ganas solo lo ven quienes van, quien organiza y un admin; `primeras_veces(evento)`. No toca datos |
+| `20261102010000_editar_ganas.sql` | ⏳ la corre la fusión automática. Quien organiza ya no puede cambiar día, hora, duración ni lugar de sus ganas (nombre y descripción sí). Solo quita permisos de columna. No toca datos |
+| `20261103010000_recuerdos.sql` | ⏳ la corre la fusión automática. Tabla `recuerdos` + bucket privado `recuerdos` (1 MB, jpeg/webp): sube quien llegó, de que terminan a 7 días, máx. 3; ven quienes se apuntaron; reporte `recuerdo` (3 → se oculta). No toca datos |
+| `20261104010000_aviso_primer_recuerdo.sql` | ⏳ la corre la fusión automática. Aviso `primer_recuerdo`: con la primera foto de unas ganas, a quienes se apuntaron y a quien organiza (nunca a quien la subió), uno por ganas. No toca datos |
 
 ## Cambiar la base de datos
 

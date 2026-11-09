@@ -17,11 +17,15 @@
  *      a quien invitó le llega el aviso y los dos ven "Van juntos" en Mi semana.
  *  14. Alguien sin cuenta abre ese enlace: ve la vista previa y "Yo también" lo lleva a entrar.
  *  15. Una admin ve los resultados de cada encuentro (sumados, llegaron, con ✓); nadie más.
+ *  21. Quien organiza edita de qué se tratan sus ganas (su número sale oculto); quien se sumó lo ve, sin "Editar".
+ *  22. Tres entra con su correo: le llega "Tu código para entrar a DORA" (con la cara de DORA) y entra.
+ *  23. Ya terminadas, Dos (llegó) sube una foto a Recuerdos; Tres (apuntada) recibe el aviso, la ve y la reporta; Uno (no fue) no ve la sección.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, PERSONAS, sesionDe, type Persona } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, PERSONAS, sesionDe, ultimoCorreoDe, type Persona } from './personas';
+import { CORREO_TRAE_CODIGO } from '../src/dominio/acceso';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 test.describe.configure({ mode: 'serial' });
@@ -977,7 +981,8 @@ test('20 · quien creó la comunidad la edita; nadie más', async ({ browser }) 
   await sinDesborde(uno);
   await uno.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(uno).toHaveURL(new RegExp(`${pagina}$`));
-  await expect(uno.getByText('Partidas los sábados en la tarde.')).toBeVisible();
+  // Al volver, Next puede dejar un momento el formulario anterior escondido en la página: se busca el párrafo, no el cuadro de texto.
+  await expect(uno.getByRole('paragraph').filter({ hasText: 'Partidas los sábados en la tarde.' })).toBeVisible();
   await uno.context().close();
 
   const dos = await abrirComo(browser, PERSONAS[1]);
@@ -986,4 +991,144 @@ test('20 · quien creó la comunidad la edita; nadie más', async ({ browser }) 
   await dos.goto(`${pagina}/editar`);
   await expect(dos.getByText('Solo quien creó la comunidad la edita')).toBeVisible();
   await dos.context().close();
+});
+
+test('21 · quien organiza edita de qué se tratan sus ganas; quien se sumó lo ve, sin el botón', async ({ browser }) => {
+  const base = baseLocal();
+  const { data: ganas } = await base.from('eventos').select('id, organizador_id').eq('titulo', 'Café y ajedrez').gt('inicia_en', new Date().toISOString()).single();
+  const { data: quienOrganiza } = await base.from('perfiles').select('nombre').eq('id', ganas!.organizador_id).single();
+  const organiza = PERSONAS.find((p) => p.nombre === quienOrganiza!.nombre)!;
+  const pagina = `/eventos/${ganas!.id}`;
+
+  const yo = await abrirComo(browser, organiza);
+  await yo.goto(pagina);
+  await yo.getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(yo.getByLabel('Qué', { exact: true })).toHaveValue('Café y ajedrez');
+  await yo.getByLabel('De qué se trata').fill('Traé tu tablero si tenés. Dudas al 5555-1234.');
+  await capturar(yo, 'editar-ganas');
+  await sinDesborde(yo);
+  await yo.getByRole('form', { name: 'Editar las ganas' }).getByRole('button', { name: 'Guardar' }).click();
+  await expect(yo.getByText('Traé tu tablero si tenés. Dudas al [número oculto].')).toBeVisible();
+  await expect(yo.getByText('Listo, ya lo ven así quienes se sumaron.')).toBeVisible();
+  await yo.context().close();
+
+  const otra = await abrirComo(browser, PERSONAS.find((p) => p !== organiza && p !== UNO) ?? OTRAS[0]);
+  await otra.goto(pagina);
+  await expect(otra.getByText('Traé tu tablero si tenés. Dudas al [número oculto].')).toBeVisible();
+  await expect(otra.getByRole('button', { name: 'Editar', exact: true })).toHaveCount(0);
+  await capturar(otra, 'ganas-editadas');
+  await otra.context().close();
+});
+
+test('22 · Tres entra con su correo: le llega su código con la cara de DORA y entra', async ({ browser }) => {
+  const tres = PERSONAS[2];
+  const contexto = await browser.newContext();
+  const pagina = await contexto.newPage();
+  await pagina.goto('/entrar');
+  await pagina.getByLabel('Tu correo').fill(tres.correo);
+  await pagina.getByRole('button', { name: /^Mandarme (un código|el enlace)$/ }).click();
+  await expect(pagina.getByText('Revisá tu correo')).toBeVisible();
+  await capturar(pagina, 'entrar-revisa-tu-correo');
+  await sinDesborde(pagina);
+
+  const correo = await ultimoCorreoDe(tres);
+  expect(correo.asunto).toBe('Tu código para entrar a DORA');
+  const codigo = correo.html.match(/>\s*(\d{6})\s*</)?.[1];
+  expect(codigo, 'el correo no trae el código de 6 números').toBeTruthy();
+  expect(correo.html).toContain('Si no lo pediste, ignorá este correo.');
+  expect(correo.html).not.toMatch(/Libera tu potencial/i);
+  // Ningún enlace ni imagen de terceros: todo sale de la misma DORA.
+  const direcciones = [...correo.html.matchAll(/(?:href|src)="([^"]+)"/g)].map(([, url]) => url);
+  expect(direcciones.length).toBeGreaterThanOrEqual(2);
+  for (const url of direcciones) expect(url.startsWith('http://localhost:3000/'), url).toBe(true);
+
+  const vistaCorreo = await contexto.newPage();
+  // Las apps de correo lo muestran al ancho del teléfono; el viewport hace lo mismo aquí.
+  await vistaCorreo.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1">${correo.html}`);
+  await capturar(vistaCorreo, 'correo-del-codigo');
+  await sinDesborde(vistaCorreo);
+  await vistaCorreo.close();
+
+  if (CORREO_TRAE_CODIGO) {
+    await pagina.getByLabel('Código').fill(codigo!);
+    await pagina.getByRole('button', { name: 'Entrar', exact: true }).click();
+  } else {
+    const enlace = direcciones.find((url) => url.includes('/auth/confirmar?'))!;
+    await pagina.goto(enlace.replaceAll('&amp;', '&'));
+  }
+  await expect(pagina).toHaveURL(/\/inicio$/);
+  await contexto.close();
+});
+
+/** Una foto de prueba de 1600×1200 (PNG), dibujada en el navegador: nada de fotos de personas reales. */
+async function fotoDePrueba(pagina: Page): Promise<Buffer> {
+  const datos = await pagina.evaluate(() => {
+    const lienzo = document.createElement('canvas');
+    lienzo.width = 1600;
+    lienzo.height = 1200;
+    const pincel = lienzo.getContext('2d')!;
+    for (let fila = 0; fila < 8; fila++) {
+      for (let col = 0; col < 8; col++) {
+        pincel.fillStyle = (fila + col) % 2 ? '#2b2b2b' : '#f4efe6';
+        pincel.fillRect(col * 200, fila * 150, 200, 150);
+      }
+    }
+    return lienzo.toDataURL('image/png').split(',')[1];
+  });
+  return Buffer.from(datos, 'base64');
+}
+
+test('23 · Recuerdos: Dos (llegó) sube una foto; Tres la ve y la reporta; Uno no ve la sección', async ({ browser }) => {
+  const [DOS, TRES] = [PERSONAS[1], PERSONAS[2]];
+  const base = baseLocal();
+  // Las de los recorridos 8 y 9: ya terminaron, Dos y Tres llegaron, Uno no se apuntó.
+  const { data: ganas } = await base.from('eventos').select('id').eq('titulo', 'Café y ajedrez').lt('inicia_en', new Date().toISOString()).single();
+  const pagina = `/eventos/${ganas!.id}`;
+
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(pagina);
+  const recuerdos = dos.getByRole('region', { name: 'Recuerdos' });
+  await expect(recuerdos.getByText('Todavía no hay fotos. ¿Subís la primera?')).toBeVisible();
+  await expect(recuerdos.getByText('Solo las ven quienes se apuntaron.')).toBeVisible();
+  await capturar(dos, 'recuerdos-vacio');
+  await sinDesborde(dos);
+  await recuerdos.getByLabel('Subir foto').setInputFiles({ name: 'tablero.png', mimeType: 'image/png', buffer: await fotoDePrueba(dos) });
+  await expect(recuerdos.getByText('¡Listo! Ya la ven quienes se apuntaron. Podés subir 2 más.')).toBeVisible();
+  const foto = recuerdos.getByRole('img', { name: 'Foto 1 del encuentro' });
+  await expect(foto).toBeVisible();
+  await expect.poll(() => foto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  // Lo propio no se reporta.
+  await expect(recuerdos.getByRole('button', { name: 'Reportar' })).toHaveCount(0);
+  await capturar(dos, 'recuerdos-foto-subida');
+  await sinDesborde(dos);
+  await dos.context().close();
+
+  // En la base quedó comprimida: 1 MB o menos, en JPEG.
+  const { data: fila } = await base.from('recuerdos').select('ruta').eq('evento_id', ganas!.id).single();
+  const { data: archivo } = await base.storage.from('recuerdos').download(fila!.ruta);
+  expect(archivo!.size).toBeLessThanOrEqual(1_048_576);
+  expect(fila!.ruta).toMatch(/\.jpg$/);
+
+  // A Tres le llega el aviso; la ve, sin "Subir foto" de más si ya no le toca, y la reporta.
+  const tres = await abrirComo(browser, TRES);
+  await tres.goto('/avisos');
+  await tres.getByText('Ya hay fotos de Café y ajedrez').click();
+  await expect(tres).toHaveURL(new RegExp(`${pagina}$`));
+  const enTres = tres.getByRole('region', { name: 'Recuerdos' });
+  await expect(enTres.getByRole('img', { name: 'Foto 1 del encuentro' })).toBeVisible();
+  const enLaFoto = enTres.getByRole('listitem').first();
+  await enLaFoto.getByRole('button', { name: 'Reportar' }).click();
+  await enLaFoto.getByLabel('Venta o publicidad').check();
+  await capturar(tres, 'recuerdos-reportar');
+  await sinDesborde(tres);
+  await enLaFoto.getByRole('form', { name: 'Reportar foto' }).getByRole('button', { name: 'Reportar' }).click();
+  await expect(enLaFoto.getByText('Gracias. El equipo de DORA lo revisa.')).toBeVisible();
+  await tres.context().close();
+
+  // Uno no fue: ni la sección.
+  const uno = await abrirComo(browser, UNO);
+  await uno.goto(pagina);
+  await expect(uno.getByRole('heading', { name: 'Café y ajedrez' })).toBeVisible();
+  await expect(uno.getByRole('region', { name: 'Recuerdos' })).toHaveCount(0);
+  await uno.context().close();
 });

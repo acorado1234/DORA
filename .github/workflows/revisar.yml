@@ -65,7 +65,8 @@ jobs:
         with:
           name: capturas
           path: web/recorridos/capturas/
-          retention-days: 7
+          # Pesan ~100 MB por corrida y la cuota gratis es de 500 MB: QA las mira el mismo día.
+          retention-days: 1
           if-no-files-found: ignore
       - name: Subir reporte
         if: always()
@@ -77,7 +78,7 @@ jobs:
           path: |
             web/recorridos/reporte/
             web/recorridos/resultados/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
   prototipo:

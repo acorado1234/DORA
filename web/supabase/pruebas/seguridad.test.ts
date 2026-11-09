@@ -25,6 +25,14 @@ const SIMULACION_SUPABASE = `
   grant usage on schema public to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on functions to anon, authenticated;
+  create schema storage;
+  create table storage.buckets (id text primary key, name text not null, public boolean default false, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id), name text not null, owner uuid default auth.uid(), unique (bucket_id, name));
+  alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language sql immutable as
+    $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+  grant usage on schema storage to anon, authenticated;
+  grant select, insert, delete on storage.objects to authenticated;
 `;
 
 const PERSONAS = {
@@ -266,7 +274,8 @@ describe('reglas de fuego en eventos', () => {
 
   it('quien organiza no puede mover su evento a un lugar fuera del catálogo', async () => {
     const [{ id: cerrado }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Cerrado'`);
-    await expect(como('ana', 'update eventos set lugar_id = $1 where id = $2', [cerrado, primero])).rejects.toThrow(/lugar del catálogo/);
+    // Desde "Editar unas ganas" (2 nov) el lugar ya no se cambia después de tirarlas.
+    await expect(como('ana', 'update eventos set lugar_id = $1 where id = $2', [cerrado, primero])).rejects.toThrow(/permission denied/);
   });
 
   /** Crea un evento de Ana con cupo para 8 y le pone `cupos` inscritos (todos de Beto). */
@@ -276,8 +285,9 @@ describe('reglas de fuego en eventos', () => {
     await como('beto', 'insert into inscripciones (evento_id, cupos) values ($1, $2)', [e.id, cupos]);
     return e.id;
   }
+  /** Simula que pasó el tiempo (nadie de la app puede mover la fecha). */
   const moverHoras = (id: string, inicia: number, cierra: number) =>
-    como('ana', 'update eventos set inicia_en = $1, cierra_en = $2 where id = $3', [enHoras(inicia), enHoras(cierra), id]);
+    db.query('update eventos set inicia_en = $1, cierra_en = $2 where id = $3', [enHoras(inicia), enHoras(cierra), id]);
 
   it('si ya llegó a su mínimo, se suma gente después de la decisión, hasta 1 h antes', async () => {
     const id = await eventoConInscritos('presencial', 5);
@@ -342,7 +352,7 @@ describe('lugares desde el mapa (OpenStreetMap)', () => {
 
   it('nadie mueve unas ganas ya publicadas a un lugar nuevo', async () => {
     const [{ id }] = await como<{ id: string }>('ana', `select id from eventos where titulo = 'Guitarra 2'`);
-    await expect(como('ana', 'update eventos set lugar_id = $1 where id = $2', [nuevo, id])).rejects.toThrow(/armá otras ganas/);
+    await expect(como('ana', 'update eventos set lugar_id = $1 where id = $2', [nuevo, id])).rejects.toThrow(/permission denied/);
   });
 
   it('al aprobar las ganas, el lugar queda en el catálogo para todos', async () => {
@@ -906,6 +916,32 @@ describe('"Otra vez": volver a tirar unas ganas', () => {
   });
 });
 
+describe('editar unas ganas', () => {
+  let ganas: string;
+
+  it('quien organiza cambia el nombre y la descripción', async () => {
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo)
+      values ('Club de lectura', 'virtual', $1, $2, 5) returning id`, [enHoras(72), enHoras(70)]);
+    await como('beto', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    const editadas = await como('ana', `update eventos set titulo = 'Club de lectura: Rayuela', descripcion = 'Traé el libro'
+      where id = $1 returning titulo, descripcion`, [ganas]);
+    expect(editadas).toEqual([{ titulo: 'Club de lectura: Rayuela', descripcion: 'Traé el libro' }]);
+    expect(await como('beto', 'select titulo from eventos where id = $1', [ganas])).toEqual([{ titulo: 'Club de lectura: Rayuela' }]);
+  });
+
+  it('otra persona apuntada no puede', async () => {
+    expect(await como('beto', `update eventos set descripcion = 'Cambiado' where id = $1 returning id`, [ganas])).toEqual([]);
+    expect(await como('ana', 'select descripcion from eventos where id = $1', [ganas])).toEqual([{ descripcion: 'Traé el libro' }]);
+  });
+
+  it('nadie cambia la fecha, el lugar ni el mínimo', async () => {
+    for (const cambio of [`inicia_en = now() + interval '9 days'`, `cierra_en = now() + interval '8 days'`, 'duracion_min = 180',
+      `lugar = 'Otro lado'`, 'lugar_id = null', 'minimo = 2']) {
+      await expect(como('ana', `update eventos set ${cambio} where id = $1`, [ganas]), cambio).rejects.toThrow(/permission denied/);
+    }
+  });
+});
+
 describe('publicaciones y reportes', () => {
   it('lo publicado solo para una comunidad lo ven sus miembros', async () => {
     const [{ id: colegio }] = await como<{ id: string }>('ana', `select id from comunidades where slug = 'liceo-prueba'`);
@@ -968,6 +1004,94 @@ describe('publicaciones y reportes', () => {
     const [{ n }] = await como<{ n: number }>('eli', `select count(*)::int as n from publicaciones where autor_id = $1 and creada > now() - interval '1 hour'`, [PERSONAS.eli]);
     for (let i = n; i < 10; i++) await como('eli', `insert into publicaciones (texto) values ($1)`, [`Nota ${i}`]);
     await expect(como('eli', `insert into publicaciones (texto) values ('Una más')`)).rejects.toThrow(/10 publicaciones en una hora/);
+  });
+});
+
+describe('recuerdos del encuentro', () => {
+  let ganas: string;
+  const ruta = (p: Persona, n: number) => `${ganas}/${PERSONAS[p]}/foto${n}.jpg`;
+  const subir = (p: Persona, n: number) => como(p, 'insert into recuerdos (evento_id, ruta) values ($1, $2)', [ganas, ruta(p, n)]);
+  const subirArchivo = (p: Persona, n: number) => como(p, `insert into storage.objects (bucket_id, name) values ('recuerdos', $1)`, [ruta(p, n)]);
+  const terminadasHace = (horas: number) =>
+    db.query(`update eventos set inicia_en = now() - make_interval(hours => $1) - interval '1 hour', duracion_min = 60,
+      cierra_en = now() - make_interval(hours => $1) - interval '25 hours' where id = $2`, [horas, ganas]);
+
+  it('prepara unas ganas donde Beto llegó, Caro solo se apuntó y Dani no', async () => {
+    const [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id)
+      values ('Fotos del ajedrez', 'presencial', $1, $2, 5, $3) returning id`, [enHoras(96), enHoras(47), lugar]);
+    for (const p of ['beto', 'caro'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    await db.query(`update eventos set inicia_en = now() + interval '10 minutes', cierra_en = now() + interval '10 minutes' - interval '24 hours' where id = $1`, [ganas]);
+    await como('beto', 'insert into llegadas (evento_id) values ($1)', [ganas]);
+  });
+
+  it('antes de que terminen, nadie sube', async () => {
+    await expect(subir('beto', 1)).rejects.toThrow(/row-level security/);
+    await expect(subirArchivo('beto', 1)).rejects.toThrow(/row-level security/);
+  });
+
+  it('ya terminadas, quien llegó sube hasta 3; la 4.ª falla', async () => {
+    await terminadasHace(2);
+    await expect(como('beto', 'insert into recuerdos (evento_id, ruta) values ($1, $2)', [ganas, `${ganas}/${PERSONAS.caro}/x.jpg`])).rejects.toThrow(/recuerdos_ruta_propia/);
+    for (const n of [1, 2, 3]) {
+      await subirArchivo('beto', n);
+      await subir('beto', n);
+    }
+    await expect(subir('beto', 4)).rejects.toThrow(/row-level security/);
+    await expect(subirArchivo('beto', 4)).rejects.toThrow(/row-level security/);
+  });
+
+  it('con la primera foto, a quienes se apuntaron y a quien organiza les llega un solo aviso; a quien la subió, no', async () => {
+    const avisos = (p: Persona) => como(p, `select tipo from avisos where evento_id = $1 and tipo = 'primer_recuerdo'`, [ganas]);
+    expect(await avisos('caro')).toEqual([{ tipo: 'primer_recuerdo' }]);
+    expect(await avisos('ana')).toEqual([{ tipo: 'primer_recuerdo' }]);
+    expect(await avisos('beto')).toHaveLength(0);
+    expect(await avisos('dani')).toHaveLength(0);
+  });
+
+  it('quien no llegó no sube, ni en la carpeta de otra persona', async () => {
+    await expect(subir('caro', 1)).rejects.toThrow(/row-level security/);
+    await expect(como('caro', `insert into storage.objects (bucket_id, name) values ('recuerdos', $1)`, [`${ganas}/${PERSONAS.beto}/otra.jpg`])).rejects.toThrow(/row-level security/);
+  });
+
+  it('las ven quienes se apuntaron y quien organiza; nadie más', async () => {
+    const ver = (p: Persona) => como(p, 'select ruta from recuerdos where evento_id = $1', [ganas]);
+    const verArchivos = (p: Persona) => como(p, `select name from storage.objects where bucket_id = 'recuerdos'`);
+    expect(await ver('caro')).toHaveLength(3);
+    expect(await ver('ana')).toHaveLength(3);
+    expect(await verArchivos('caro')).toHaveLength(3);
+    expect(await ver('dani')).toHaveLength(0);
+    expect(await verArchivos('dani')).toHaveLength(0);
+    await expect(sinSesion('select ruta from recuerdos')).rejects.toThrow(/permission denied/);
+  });
+
+  it('después de 7 días ya no se sube', async () => {
+    await como('beto', 'delete from recuerdos where ruta = $1', [ruta('beto', 3)]);
+    await terminadasHace(7 * 24 + 1);
+    await expect(subir('beto', 3)).rejects.toThrow(/row-level security/);
+  });
+
+  it('en ganas de una comunidad de institución, nunca', async () => {
+    const [{ id: colegio }] = await como<{ id: string }>('admin', `select id from comunidades where slug = 'liceo-prueba'`);
+    await db.query('update eventos set comunidad_id = $1 where id = $2', [colegio, ganas]);
+    await terminadasHace(2);
+    await expect(subir('beto', 3)).rejects.toThrow(/row-level security/);
+    await db.query('update eventos set comunidad_id = null where id = $1', [ganas]);
+  });
+
+  it('con 3 personas que lo reportan, se oculta; quien lo subió y el admin lo siguen viendo', async () => {
+    const [{ id }] = await como<{ id: string }>('beto', 'select id from recuerdos where ruta = $1', [ruta('beto', 1)]);
+    const reportar = (p: Persona) => como(p, `insert into reportes (objeto_tipo, objeto_id, motivo) values ('recuerdo', $1, 'No debería estar aquí')`, [id]);
+    await expect(reportar('beto')).rejects.toThrow(/row-level security/);
+    await expect(reportar('dani')).rejects.toThrow(/row-level security/);
+    await reportar('caro');
+    await reportar('ana');
+    const ocultaPara = async (p: Persona) => (await como(p, 'select id from recuerdos where id = $1', [id])).length === 0;
+    expect(await ocultaPara('caro')).toBe(false);
+    await reportar('admin');
+    expect(await ocultaPara('caro')).toBe(true);
+    expect(await ocultaPara('beto')).toBe(false);
+    expect(await ocultaPara('admin')).toBe(false);
   });
 });
 

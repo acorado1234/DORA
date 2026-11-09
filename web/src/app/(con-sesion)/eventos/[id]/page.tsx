@@ -1,7 +1,7 @@
 /**
- * PÁGINA DE UN ENCUENTRO: cuándo y dónde, si ya se hace, quién va, "Voy" / "Ya no voy",
+ * PÁGINA DE UN ENCUENTRO: cuándo y dónde (quien organiza edita el nombre y la descripción), si ya se hace, quién va, "Voy" / "Ya no voy",
  * "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
- * (a quien organiza y a inscritos, cuando llegó al mínimo).
+ * (a quien organiza y a inscritos, cuando llegó al mínimo). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -12,12 +12,16 @@ import { dondeEs, EstadoDelEvento, ProgresoEvento } from '@/componentes/eventos/
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { obtenerComunidadPorId } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
+import { EditarGanas } from '@/componentes/eventos/EditarGanas';
 import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
 import { GanasNoDisponibles, VistaPublicaDeGanas } from '@/componentes/eventos/VistaPublica';
 import { Repetimos } from '@/componentes/eventos/Repetimos';
 import { TodoBien } from '@/componentes/eventos/TodoBien';
 import { MiSena } from '@/componentes/eventos/MiSena';
 import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
+import { Recuerdos } from '@/componentes/eventos/Recuerdos';
+import { recuerdosDe } from '@/datos/recuerdos';
+import { puedeSubirRecuerdo, recuerdosQueQuedan } from '@/dominio/recuerdos';
 import {
   asistentesDe, bienvenidasDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miCodigoDeInvitacion, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
   puntoDeEncuentro, quienInvita, senasDe, type Evento,
@@ -135,6 +139,12 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   // "¿Todo bien?" privado: desde que empiezan hasta 7 días después (lo revisa también la base).
   const respuestaTodoBien = puedeDecirTodoBien(evento, voy || organizo) ? await miTodoBien(evento.id) : undefined;
   const noSeArmo = publicado && voy && estadoEvento(evento) === 'apagado';
+  // Recuerdos: ya terminadas, para quienes se apuntaron y quien organiza; nunca en una institución (sin rostros de menores).
+  const esDeInstitucion = comunidad?.tipo === 'institucion';
+  const conRecuerdos = yaTermino && !evento.cancelado && (voy || organizo) && !esDeInstitucion;
+  const recuerdos = conRecuerdos ? await recuerdosDe(evento.id) : [];
+  const misFotos = recuerdos.filter((r) => r.perfilId === perfil.id).length;
+  const puedoSubirFoto = conRecuerdos && puedeSubirRecuerdo({ ...evento, esDeInstitucion }, llegueYo, misFotos);
   const yaEstan = textoYaEstanAqui(llegadas.filter((l) => l.perfilId !== perfil.id));
 
   return (
@@ -161,6 +171,9 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
 
         {evento.descripcion && <p className={estilos.descripcion}>{evento.descripcion}</p>}
 
+        {organizo && !evento.cancelado && new Date() < terminaEn(evento) && (
+          <EditarGanas eventoId={evento.id} titulo={evento.titulo} descripcion={evento.descripcion} />
+        )}
         {organizo && evento.modalidad === 'presencial' && !evento.cancelado && <EditarPuntoDeEncuentro eventoId={evento.id} actual={punto} />}
         {conSena && <MiSena eventoId={evento.id} actual={miSena} />}
         {conSena && lugar && (
@@ -280,6 +293,10 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
             </ul>
           )}
         </section>
+      )}
+
+      {conRecuerdos && (
+        <Recuerdos eventoId={evento.id} perfilId={perfil.id} recuerdos={recuerdos} puedoSubir={puedoSubirFoto} quedan={recuerdosQueQuedan(misFotos)} />
       )}
 
       {comunidad && (

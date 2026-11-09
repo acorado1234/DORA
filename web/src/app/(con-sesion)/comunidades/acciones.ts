@@ -137,7 +137,7 @@ export type EstadoReportar = { error?: string; enviado?: boolean };
 /** Reporta una publicación del muro. Nadie ve quién reportó, salvo el equipo de DORA. */
 export async function reportarAccion(_previo: EstadoReportar, formulario: FormData): Promise<EstadoReportar> {
   await exigirPerfil();
-  const id = String(formulario.get('publicacionId') ?? '');
+  const id = String(formulario.get('objetoId') ?? '');
   const motivo = motivoDeReporte(formulario.get('motivo'));
   if (!esIdValido(id)) return { error: 'No entendimos qué reportar.' };
   if (!motivo) return { error: 'Elegí por qué.' };
