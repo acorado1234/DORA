@@ -20,6 +20,7 @@
  *  21. Quien organiza edita de qué se tratan sus ganas (su número sale oculto); quien se sumó lo ve, sin "Editar".
  *  22. Tres entra con su correo: le llega "Tu código para entrar a DORA" (con la cara de DORA) y entra.
  *  23. Ya terminadas, Dos (llegó) sube una foto a Recuerdos; Tres (apuntada) recibe el aviso, la ve y la reporta; Uno (no fue) no ve la sección.
+ *  24. Un correo mal escrito, un enlace vencido y una página que no existe: cada aviso dice qué hacer, nunca un "404" pelado.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -1070,6 +1071,28 @@ test('22 · Tres entra con su correo: le llega su código con la cara de DORA y 
   }
   await expect(pagina).toHaveURL(/\/inicio$/);
   await contexto.close();
+});
+
+test('24 · un correo mal escrito, un enlace vencido o una página que no existe: cada aviso dice qué hacer', async ({ browser }) => {
+  const pagina = await (await browser.newContext()).newPage();
+  await pagina.goto('/entrar');
+  await pagina.getByLabel('Tu correo').fill('ana@');
+  await pagina.getByRole('button', { name: /^Mandarme (un código|el enlace)$/ }).click();
+  await expect(pagina.getByRole('alert')).toHaveText('Revisá tu correo: parece incompleto.');
+  await capturar(pagina, 'entrar-correo-incompleto');
+  await sinDesborde(pagina);
+
+  await pagina.goto('/entrar?error=enlace');
+  await expect(pagina.getByRole('alert')).toContainText('Ese enlace no se pudo abrir');
+
+  await pagina.goto('/esto-no-existe');
+  await expect(pagina.getByRole('heading', { name: 'No encontramos esta página' })).toBeVisible();
+  await expect(pagina.getByText(/404|not found/i)).toHaveCount(0);
+  await capturar(pagina, 'pagina-no-encontrada');
+  await sinDesborde(pagina);
+  await pagina.getByRole('link', { name: 'Ir a Inicio' }).click();
+  await expect(pagina).toHaveURL(/\/(inicio|entrar)/);
+  await pagina.context().close();
 });
 
 /** Una foto de prueba de 1600×1200 (PNG), dibujada en el navegador: nada de fotos de personas reales. */
