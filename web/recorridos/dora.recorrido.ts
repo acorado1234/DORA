@@ -1078,12 +1078,13 @@ test('24 · un correo mal escrito, un enlace vencido o una página que no existe
   await pagina.goto('/entrar');
   await pagina.getByLabel('Tu correo').fill('ana@');
   await pagina.getByRole('button', { name: /^Mandarme (un código|el enlace)$/ }).click();
-  await expect(pagina.getByRole('alert')).toHaveText('Revisá tu correo: parece incompleto.');
+  // Por texto: getByRole('alert') también encuentra el anunciador de rutas de Next (vacío).
+  await expect(pagina.getByText('Revisá tu correo: parece incompleto.')).toBeVisible();
   await capturar(pagina, 'entrar-correo-incompleto');
   await sinDesborde(pagina);
 
   await pagina.goto('/entrar?error=enlace');
-  await expect(pagina.getByRole('alert')).toContainText('Ese enlace no se pudo abrir');
+  await expect(pagina.getByText(/^Ese enlace no se pudo abrir/)).toBeVisible();
 
   await pagina.goto('/esto-no-existe');
   await expect(pagina.getByRole('heading', { name: 'No encontramos esta página' })).toBeVisible();
