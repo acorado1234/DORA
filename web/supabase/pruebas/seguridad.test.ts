@@ -443,6 +443,38 @@ describe('avisos dentro de la app', () => {
   });
 });
 
+
+describe('"Yo también" al mismo tiempo', () => {
+  let ganas: string;
+  const seArmoDe = (p: Persona) =>
+    como<{ n: number }>(p, `select count(*)::int as n from avisos where evento_id = $1 and tipo = 'se_armo'`, [ganas]);
+  const inscritos = async () =>
+    (await como<{ inscritos: number }>('ana', 'select inscritos from eventos_resumen where id = $1', [ganas]))[0].inscritos;
+
+  it('la misma persona tocando dos veces queda una sola vez', async () => {
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo)
+      values ('Ajedrez a la vez', 'virtual', $1, $2, 5) returning id`, [enHoras(72), enHoras(70)]);
+    await como('ana', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    await como('beto', 'insert into inscripciones (evento_id, cupos) values ($1, 3)', [ganas]);
+    // El segundo toque choca con la llave (evento, persona); datos/ lo trata como "ya estabas".
+    await expect(como('ana', 'insert into inscripciones (evento_id) values ($1)', [ganas])).rejects.toMatchObject({ code: '23505' });
+    expect(await como('ana', 'select perfil_id from inscripciones where evento_id = $1 and perfil_id = $2', [ganas, PERSONAS.ana])).toHaveLength(1);
+    expect(await inscritos()).toBe(4);
+  });
+
+  it('dos personas que entran juntas cuando van 4: "se armó" sale una vez a cada quien y cuenta 6', async () => {
+    // Las dos filas en la misma instrucción: el disparador de cada una ya ve a la otra (el peor caso).
+    await db.query('insert into inscripciones (evento_id, perfil_id) values ($1, $2), ($1, $3)', [ganas, PERSONAS.dani, PERSONAS.eli]);
+    expect(await inscritos()).toBe(6);
+    for (const p of ['ana', 'beto', 'dani', 'eli'] as const) expect(await seArmoDe(p)).toEqual([{ n: 1 }]);
+  });
+
+  it('quien llega después de que se armó no repite el aviso a nadie', async () => {
+    await como('caro', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    expect(await inscritos()).toBe(7);
+    for (const p of ['ana', 'beto', 'dani', 'eli'] as const) expect(await seArmoDe(p)).toEqual([{ n: 1 }]);
+  });
+});
 describe('"Ya llegué"', () => {
   let ganas: string;
   // Una sola hora de referencia: si se calculan por separado, la decisión puede quedar 1 ms tarde.
