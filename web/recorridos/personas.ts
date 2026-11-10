@@ -21,6 +21,9 @@ export const PERSONAS: Persona[] = [1, 2, 3, 4, 5].map((numero) => ({
   correo: `prueba${numero}@dora.test`,
 }));
 
+/** Alguien que todavía no tiene cuenta: preparar.ts no la crea; entra sola en el recorrido de punta a punta. */
+export const PERSONA_NUEVA: Persona = { numero: 7, nombre: 'Prueba Siete', correo: 'prueba7@dora.test' };
+
 export function sesionDe(p: Persona): string {
   return path.join(CARPETA_SESIONES, `prueba${p.numero}.json`);
 }
