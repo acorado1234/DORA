@@ -12,6 +12,7 @@ import { publicacionesReportadas, type PublicacionReportada } from '@/datos/publ
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { haceCuanto } from '@/dominio/publicaciones';
+import { NoDisponible } from '@/componentes/ui/NoDisponible';
 import ui from '@/componentes/ui/ui.module.css';
 import { resolverReporteAccion } from './acciones';
 import estilos from './reportes.module.css';
@@ -43,7 +44,7 @@ function Fila({ p, ahora }: { p: PublicacionReportada; ahora: Date }) {
 async function Contenido() {
   await exigirPerfil();
   if (!(await soyAdmin())) {
-    return <div className={ui.tarjeta}><p className={ui.titulo}>Esta página no está disponible</p></div>;
+    return <NoDisponible />;
   }
   const reportadas = await publicacionesReportadas();
   const ahora = new Date();

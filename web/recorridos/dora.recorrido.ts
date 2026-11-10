@@ -877,7 +877,11 @@ test('17 · después del encuentro, "¿Todo bien?" privado: solo lo lee el equip
     await dos.getByRole('form', { name: '¿Todo bien?' }).getByRole('button', { name: 'Todo bien' }).click();
     await expect(dos.getByRole('form', { name: '¿Todo bien?' }).getByRole('button', { name: 'Todo bien' })).toHaveAttribute('aria-pressed', 'true');
     await dos.goto('/admin/cuidado');
-    await expect(dos.getByText('Esta página no está disponible')).toBeVisible();
+    await expect(dos.getByRole('heading', { name: 'Esta página no está disponible' })).toBeVisible();
+    await capturar(dos, 'admin-no-disponible');
+    await sinDesborde(dos);
+    await dos.getByRole('link', { name: 'Ir a Inicio' }).click();
+    await expect(dos).toHaveURL(/\/inicio/);
     await dos.context().close();
 
     // El equipo de DORA recibe el aviso y lo lee en Cuidado.
