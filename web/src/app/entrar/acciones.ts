@@ -17,7 +17,7 @@ import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from '@/
 export type EstadoEntrar = { estado: 'inicial' | 'enviado' | 'error'; mensaje?: string; correo?: string };
 export type EstadoCodigo = { mensaje?: string };
 
-const SIN_BASE = 'La base de datos todavía no está conectada.';
+const SIN_BASE = 'DORA no está lista para entrar en este momento. Probá otra vez en unos minutos.';
 
 /** Adonde vuelve la persona después de Google o del enlace del correo. */
 async function urlDeRegreso(): Promise<string> {
