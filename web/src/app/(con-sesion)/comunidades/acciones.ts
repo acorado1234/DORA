@@ -65,7 +65,7 @@ export async function editarComunidadAccion(_previo: EstadoCrear, formulario: Fo
 
 function idDelFormulario(formulario: FormData): string {
   const id = String(formulario.get('comunidadId') ?? '');
-  if (!esIdValido(id)) throw new Error('Comunidad inválida.');
+  if (!esIdValido(id)) throw new Error('No encontramos esa comunidad.');
   return id;
 }
 

@@ -11,17 +11,10 @@ import { eventosPorRevisar } from '@/datos/eventos';
 import { soyAdmin } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
+import { NoDisponible } from '@/componentes/ui/NoDisponible';
 import ui from '@/componentes/ui/ui.module.css';
 
 export const metadata: Metadata = { title: 'Por revisar' };
-
-function NoDisponible() {
-  return (
-    <div className={ui.tarjeta}>
-      <p className={ui.titulo}>Esta página no está disponible</p>
-    </div>
-  );
-}
 
 async function Contenido() {
   await exigirPerfil();

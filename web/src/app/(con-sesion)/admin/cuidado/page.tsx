@@ -14,6 +14,7 @@ import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { fechaCorta } from '@/dominio/eventos';
 import { haceCuanto } from '@/dominio/publicaciones';
+import { NoDisponible } from '@/componentes/ui/NoDisponible';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './cuidado.module.css';
 
@@ -32,7 +33,7 @@ function Fila({ c, ahora }: { c: AlgoNoBien; ahora: Date }) {
 async function Contenido() {
   await exigirPerfil();
   if (!(await soyAdmin())) {
-    return <div className={ui.tarjeta}><p className={ui.titulo}>Esta página no está disponible</p></div>;
+    return <NoDisponible />;
   }
   const casos = await algoNoEstuvoBien();
   const ahora = new Date();

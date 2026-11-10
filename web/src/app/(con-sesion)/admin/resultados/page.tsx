@@ -13,6 +13,7 @@ import { soyAdmin } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { fechaCorta, tasaDeLlegada, textoLlegaron } from '@/dominio/eventos';
+import { NoDisponible } from '@/componentes/ui/NoDisponible';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './resultados.module.css';
 
@@ -40,7 +41,7 @@ function Fila({ r }: { r: ResultadoEncuentro }) {
 async function Contenido() {
   await exigirPerfil();
   if (!(await soyAdmin())) {
-    return <div className={ui.tarjeta}><p className={ui.titulo}>Esta página no está disponible</p></div>;
+    return <NoDisponible />;
   }
   const resultados = await resultadosDeEncuentros();
   return (
