@@ -21,11 +21,13 @@
  *  22. Tres entra con su correo: le llega "Tu código para entrar a DORA" (con la cara de DORA) y entra.
  *  23. Ya terminadas, Dos (llegó) sube una foto a Recuerdos; Tres (apuntada) recibe el aviso, la ve y la reporta; Uno (no fue) no ve la sección.
  *  24. Un correo mal escrito, un enlace vencido y una página que no existe: cada aviso dice qué hacer, nunca un "404" pelado.
+ *  25. De punta a punta: Uno comparte sus ganas por WhatsApp; Siete, sin cuenta, abre el enlace, entra con su correo,
+ *      completa su perfil, dice "Yo también" (es la quinta: se arma), llega, cuenta que todo bien y dice "Repetimos".
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, PERSONAS, sesionDe, ultimoCorreoDe, type Persona } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, PERSONA_NUEVA, PERSONAS, sesionDe, ultimoCorreoDe, type Persona } from './personas';
 import { CORREO_TRAE_CODIGO } from '../src/dominio/acceso';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
@@ -80,9 +82,9 @@ async function hacerAdmin(persona: Persona): Promise<() => Promise<void>> {
   return async () => { await base.from('admins').delete().eq('perfil_id', perfil!.id); };
 }
 
-/** Un día que deje más de 24 h para decidir, en hora de Guatemala (AAAA-MM-DD). */
-function diaEnTresDias(): string {
-  const dia = new Date(Date.now() + 3 * 24 * 3_600_000);
+/** Un día dentro de tantos días, en hora de Guatemala (AAAA-MM-DD). Con 3 o más quedan más de 24 h para decidir. */
+function diaDentroDe(dias: number): string {
+  const dia = new Date(Date.now() + dias * 24 * 3_600_000);
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala' }).format(dia);
 }
 
@@ -223,7 +225,7 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
   await expect(pagina.getByRole('button', { name: 'Cambiar' })).toBeVisible();
   await pagina.getByLabel('Punto de encuentro (opcional)').fill('Mesa del fondo, tablero amarillo');
   await pagina.getByLabel('¿Por qué y para quién es?').fill('Jugar en grupo, para quienes están empezando.');
-  await pagina.getByLabel('Día', { exact: true }).fill(diaEnTresDias());
+  await pagina.getByLabel('Día', { exact: true }).fill(diaDentroDe(3));
   await pagina.getByLabel('Hora', { exact: true }).fill('10:00');
   await capturar(pagina, 'armar-encuentro');
   await sinDesborde(pagina);
@@ -391,7 +393,7 @@ test('6 · arma unas ganas en un lugar del mapa y, al aprobarse, el lugar queda 
   await expect(dos.getByText(/Lugar nuevo en DORA/)).toBeVisible();
   await capturar(dos, 'lugar-del-mapa-elegido');
   await dos.getByLabel('¿Por qué y para quién es?').fill('Jugar ajedrez con café, para quienes quieren practicar.');
-  await dos.getByLabel('Día', { exact: true }).fill(diaEnTresDias());
+  await dos.getByLabel('Día', { exact: true }).fill(diaDentroDe(3));
   await dos.getByLabel('Hora', { exact: true }).fill('11:00');
   await dos.getByRole('button', { name: 'Publicar' }).click();
   await expect(dos).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
@@ -452,7 +454,7 @@ test('7 · un lugar del mapa que no sirve se rechaza junto con sus ganas', async
   await cuatro.getByLabel('Lugar', { exact: true }).fill('Biblioteca del Mapa');
   await cuatro.getByRole('list', { name: 'En el mapa' }).getByRole('button', { name: /Biblioteca del Mapa de prueba/ }).click();
   await cuatro.getByLabel('¿Por qué y para quién es?').fill('Leer juntos un libro al mes, para quienes quieren retomar la lectura.');
-  await cuatro.getByLabel('Día', { exact: true }).fill(diaEnTresDias());
+  await cuatro.getByLabel('Día', { exact: true }).fill(diaDentroDe(3));
   await cuatro.getByLabel('Hora', { exact: true }).fill('16:00');
   await cuatro.getByRole('button', { name: 'Publicar' }).click();
   // En esta comunidad ya hay unas ganas a medio armar ("Café y ajedrez"): DORA ofrece sumarse; Cuatro arma las suyas.
@@ -677,7 +679,7 @@ test('12 · antes de publicar, "Ya hay unas ganas así": armar las mías o sumar
     await tres.getByRole('list', { name: 'En DORA' }).getByRole('button', { name: new RegExp(LUGAR_DE_PRUEBA) }).click();
     const proposito = tres.getByLabel('¿Por qué y para quién es?');
     if (await proposito.count()) await proposito.fill('Jugar ajedrez por la tarde, para quienes salen del trabajo.');
-    await tres.getByLabel('Día', { exact: true }).fill(diaEnTresDias());
+    await tres.getByLabel('Día', { exact: true }).fill(diaDentroDe(3));
     await tres.getByLabel('Hora', { exact: true }).fill('17:00');
     await tres.getByRole('button', { name: 'Publicar' }).click();
   };
@@ -1171,4 +1173,114 @@ test('23 · Recuerdos: Dos (llegó) sube una foto; Tres la ve y la reporta; Uno 
   await expect(uno.getByRole('heading', { name: 'Café y ajedrez' })).toBeVisible();
   await expect(uno.getByRole('region', { name: 'Recuerdos' })).toHaveCount(0);
   await uno.context().close();
+});
+
+test('25 · de punta a punta: Siete llega por WhatsApp sin cuenta y termina diciendo "Repetimos"', async ({ browser }) => {
+  const SIETE = PERSONA_NUEVA;
+  const base = baseLocal();
+
+  // Uno tira unas ganas en su comunidad (lejos en el calendario, para que no se parezcan a otras).
+  const uno = await abrirComo(browser, UNO);
+  await uno.goto(`/comunidades/${slugComunidad}`);
+  await uno.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 3_000 }).catch(() => {});
+  await uno.getByRole('main').getByRole('link', { name: 'Tengo ganas de…' }).click();
+  await uno.getByLabel('Nombre', { exact: true }).fill('Caminata de prueba');
+  await uno.getByLabel('En persona').check();
+  await uno.getByLabel('Lugar', { exact: true }).fill('Biblioteca');
+  await uno.getByRole('list', { name: 'En DORA' }).getByRole('button', { name: new RegExp(LUGAR_DE_PRUEBA) }).click();
+  await uno.getByLabel('¿Por qué y para quién es?').fill('Caminar juntos, para quienes quieren moverse un rato.');
+  await uno.getByLabel('Día', { exact: true }).fill(diaDentroDe(20));
+  await uno.getByLabel('Hora', { exact: true }).fill('09:00');
+  await uno.getByRole('button', { name: 'Publicar' }).click();
+  await expect(uno).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
+  const id = new URL(uno.url()).pathname.split('/').pop()!;
+  // Ya no es su primer presencial: no pasa por revisión y ya va.
+  await expect(uno.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
+  const href = await uno.getByRole('link', { name: 'Compartir por WhatsApp' }).getAttribute('href');
+  const enlace = decodeURIComponent(new URL(href!).searchParams.get('text') ?? '').match(/\/eventos\/[0-9a-f-]{36}\?de=[a-z0-9]{8}/)?.[0];
+  expect(enlace, 'lo que comparte Uno lleva su código').toBeTruthy();
+  await uno.context().close();
+
+  // Dos, Tres y Cuatro se suman: van 4 de 5.
+  for (const persona of PERSONAS.slice(1, 4)) {
+    const p = await abrirComo(browser, persona);
+    await p.goto(`/eventos/${id}`);
+    await p.getByRole('button', { name: 'Yo también' }).click();
+    await expect(p.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
+    await p.context().close();
+  }
+
+  // Siete no tiene cuenta. Toca el enlace en WhatsApp: ve la vista previa.
+  const contexto = await browser.newContext();
+  const siete = await contexto.newPage();
+  await siete.goto(enlace!);
+  await expect(siete.getByText('Te invitó Prueba U. · ya está dentro')).toBeVisible();
+  await expect(siete.getByRole('heading', { name: 'Caminata de prueba' })).toBeVisible();
+  await capturar(siete, 'punta-vista-previa');
+  await sinDesborde(siete);
+
+  // "Yo también" la lleva a entrar con su correo; el enlace del correo la trae de vuelta.
+  await siete.getByRole('button', { name: 'Yo también' }).click();
+  await expect(siete).toHaveURL(/\/entrar\?para=ganas$/);
+  await siete.getByLabel('Tu correo').fill(SIETE.correo);
+  await siete.getByRole('button', { name: /^Mandarme (un código|el enlace)$/ }).click();
+  await expect(siete.getByText('Revisá tu correo')).toBeVisible();
+  const correo = await ultimoCorreoDe(SIETE);
+  const direcciones = [...correo.html.matchAll(/href="([^"]+)"/g)].map(([, url]) => url.replaceAll('&amp;', '&'));
+  if (CORREO_TRAE_CODIGO) {
+    await siete.getByLabel('Código').fill(correo.html.match(/>\s*(\d{6})\s*</)![1]);
+    await siete.getByRole('button', { name: 'Entrar', exact: true }).click();
+  } else {
+    await siete.goto(direcciones.find((url) => url.includes('/auth/confirmar?'))!);
+  }
+
+  // Es nueva: primero su perfil (18+), y de ahí vuelve directo a las ganas.
+  await expect(siete).toHaveURL(/\/bienvenida$/);
+  await siete.getByLabel('Tu nombre').fill(SIETE.nombre);
+  await siete.getByLabel('Deporte').check();
+  await siete.getByLabel(/Tengo 18 años o más/).check();
+  await capturar(siete, 'punta-perfil');
+  await sinDesborde(siete);
+  await siete.getByRole('button', { name: 'Entrar a DORA' }).click();
+  await expect(siete).toHaveURL(new RegExp(`/eventos/${id}`));
+
+  // Es la quinta: "Yo también" y se arma.
+  await siete.getByRole('button', { name: 'Yo también' }).click();
+  await expect(siete.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
+  await expect(siete.getByText('Se armó')).toBeVisible();
+  await capturar(siete, 'punta-se-armo');
+  await sinDesborde(siete);
+
+  // Llega el día: faltan 10 minutos y Siete está en el lugar.
+  const mover = async (inicia: Date) => {
+    const cierra = new Date(inicia.getTime() - 24 * 3_600_000);
+    expect((await base.from('eventos').update({ inicia_en: inicia.toISOString(), cierra_en: cierra.toISOString() }).eq('id', id)).error).toBeNull();
+  };
+  await mover(new Date(Date.now() + 10 * 60_000));
+  await contexto.grantPermissions(['geolocation']);
+  await contexto.setGeolocation({ latitude: 14.6201, longitude: -90.5101 });
+  await siete.reload();
+  await siete.getByRole('button', { name: 'Ya llegué' }).click();
+  await expect(siete.getByText('Ya llegaste')).toBeVisible();
+  await capturar(siete, 'punta-ya-llegue');
+  await sinDesborde(siete);
+
+  // Ya pasó: "¿Repetimos?" en las ganas…
+  await mover(new Date(Date.now() - 3 * 3_600_000));
+  await siete.reload();
+  const repetimos = siete.getByRole('form', { name: '¿Repetimos?' });
+  await repetimos.getByRole('button', { name: 'Repetimos' }).click();
+  await expect(repetimos.getByRole('button', { name: 'Repetimos' })).toHaveAttribute('aria-pressed', 'true');
+  await capturar(siete, 'punta-repetimos');
+  await sinDesborde(siete);
+
+  // …y el "¿Todo bien?" privado en Mi semana, tocando la barra de abajo.
+  await siete.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Mi semana' }).click();
+  const pregunta = siete.getByRole('form', { name: '¿Todo bien?' }).filter({ hasText: '¿Todo bien en Caminata de prueba?' });
+  await expect(pregunta.getByText('Solo lo lee el equipo de DORA. Nadie del grupo lo ve.')).toBeVisible();
+  await capturar(siete, 'punta-todo-bien');
+  await sinDesborde(siete);
+  await pregunta.getByRole('button', { name: 'Todo bien' }).click();
+  await expect(siete.getByText('¿Todo bien en Caminata de prueba?')).toHaveCount(0);
+  await contexto.close();
 });
