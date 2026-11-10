@@ -1188,13 +1188,14 @@ test('25 · de punta a punta: Siete llega por WhatsApp sin cuenta y termina dici
   await uno.getByLabel('En persona').check();
   await uno.getByLabel('Lugar', { exact: true }).fill('Biblioteca');
   await uno.getByRole('list', { name: 'En DORA' }).getByRole('button', { name: new RegExp(LUGAR_DE_PRUEBA) }).click();
-  await uno.getByLabel('¿Por qué y para quién es?').fill('Caminar juntos, para quienes quieren moverse un rato.');
+  // Ya no es su primer presencial: no le pide el porqué ni pasa por revisión.
+  await expect(uno.getByLabel('¿Por qué y para quién es?')).toHaveCount(0);
   await uno.getByLabel('Día', { exact: true }).fill(diaDentroDe(20));
   await uno.getByLabel('Hora', { exact: true }).fill('09:00');
   await uno.getByRole('button', { name: 'Publicar' }).click();
   await expect(uno).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
   const id = new URL(uno.url()).pathname.split('/').pop()!;
-  // Ya no es su primer presencial: no pasa por revisión y ya va.
+  // Quien la armó ya va.
   await expect(uno.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
   const href = await uno.getByRole('link', { name: 'Compartir por WhatsApp' }).getAttribute('href');
   const enlace = decodeURIComponent(new URL(href!).searchParams.get('text') ?? '').match(/\/eventos\/[0-9a-f-]{36}\?de=[a-z0-9]{8}/)?.[0];
