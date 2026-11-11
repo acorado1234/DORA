@@ -53,7 +53,7 @@ jobs:
           echo "SUPABASE_LOCAL_SECRET=$(sed -nE 's/^SERVICE_ROLE_KEY="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
           rm .local.env
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: scripts/instalar-chromium.sh
       - run: npm run build
       - name: Recorridos
         run: npm run recorridos
@@ -91,6 +91,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: web/scripts/instalar-chromium.sh
       - name: Construir y prueba de humo
         run: npm run revisar
