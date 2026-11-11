@@ -18,7 +18,7 @@ export function SeguisYendo({ eventoId, respuesta }: { eventoId: string; respues
   return (
     <form action={accion} className={estilos.repetimos} aria-label="¿Seguís yendo?">
       <input type="hidden" name="eventoId" value={eventoId} />
-      <p className={estilos.repetimosTitulo}>¿Seguís yendo mañana?</p>
+      <p className={estilos.repetimosTitulo}>¿Seguís yendo?</p>
       <div className={ui.dos}>
         <button type="submit" name="respuesta" value="si" disabled={enviando} className={`${ui.boton} ${ui.primario}`}>Sí, voy</button>
         <button type="submit" name="respuesta" value="no" disabled={enviando} className={`${ui.boton} ${ui.suave}`}>No puedo</button>
