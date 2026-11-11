@@ -29,6 +29,7 @@ web/
 │   ├── migrations/   ← el modelo de datos en SQL, con todas las reglas de seguridad (RLS).
 │   └── pruebas/      ← prueban esas reglas como si fueran personas intentando hacer trampa.
 └── scripts/copiar-marca.mjs ← trae los logos desde ../marca (la única fuente de la marca).
+    scripts/instalar-chromium.sh ← instala el navegador de las pruebas en GitHub; si Ubuntu no responde, sigue sin sus paquetes.
 ```
 
 **Regla de capas:** `app/` → `componentes/` → `datos/` → `dominio/`. Una capa solo usa las de su derecha. `dominio/` no importa nada de React ni de Supabase.
