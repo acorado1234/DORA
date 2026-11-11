@@ -1,12 +1,16 @@
 /**
  * PÁGINA AVISOS: lo que pasó con tus ganas (faltan 2, se armó, aprobadas, no publicadas).
+ * "¿Seguís yendo?" se contesta aquí mismo con un toque mientras no empiecen.
  * Cada aviso lleva a sus ganas (o, para el equipo de DORA, a Cuidado). Al abrir la página, los nuevos se marcan como leídos.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
-import { marcarTodosLeidos, misAvisos } from '@/datos/avisos';
+import { marcarTodosLeidos, misAvisos, type Aviso } from '@/datos/avisos';
+import { confirmacionesDe } from '@/datos/eventos';
+import { SeguisYendo } from '@/componentes/eventos/SeguisYendo';
+import { respuestaSeguisYendo, sePuedeContestar, type RespuestaSeguisYendo } from '@/dominio/confirmaciones';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { enlaceDeAviso, textoDeAviso } from '@/dominio/avisos';
@@ -17,8 +21,19 @@ import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 
 export const metadata: Metadata = { title: 'Avisos' };
 
+/** Para cada "¿Seguís yendo?" que todavía se puede contestar: qué dijo (o si falta). */
+async function respuestasPendientes(avisos: Aviso[], perfilId: string, ahora: Date): Promise<Map<string, RespuestaSeguisYendo>> {
+  const porContestar = avisos.filter((a) => a.tipo === 'seguis_yendo' && a.iniciaEn
+    && sePuedeContestar({ modalidad: 'presencial', iniciaEn: a.iniciaEn, cancelado: a.cancelado }, ahora));
+  const respuestas = await Promise.all(porContestar.map(async (a) => {
+    const filas = await confirmacionesDe(a.eventoId);
+    return [a.id, respuestaSeguisYendo(filas.find((f) => f.perfilId === perfilId) ?? null)] as const;
+  }));
+  return new Map(respuestas);
+}
+
 async function Lista() {
-  await exigirPerfil();
+  const { perfil } = await exigirPerfil();
   const avisos = await misAvisos();
   if (avisos.some((a) => !a.leido)) await marcarTodosLeidos();
   if (avisos.length === 0) {
@@ -28,6 +43,7 @@ async function Lista() {
     );
   }
   const ahora = new Date();
+  const respuestas = await respuestasPendientes(avisos, perfil.id, ahora);
   return (
     <ul className={estilos.lista} aria-label="Avisos">
       {avisos.map((a) => (
@@ -36,10 +52,16 @@ async function Lista() {
             <i aria-hidden="true" />
             <span><b>{textoDeAviso(a.tipo, a.titulo, a.quien ?? undefined)}</b><span>{haceCuanto(a.creado, ahora)}</span></span>
           </Link>
+          <PreguntaDelAviso eventoId={a.eventoId} respuesta={respuestas.get(a.id)} />
         </li>
       ))}
     </ul>
   );
+}
+
+function PreguntaDelAviso({ eventoId, respuesta }: { eventoId: string; respuesta: RespuestaSeguisYendo | undefined }) {
+  if (!respuesta || respuesta === 'no_voy') return null;
+  return <div className={estilos.pregunta}><SeguisYendo eventoId={eventoId} respuesta={respuesta} /></div>;
 }
 
 export default function PaginaAvisos() {

@@ -8,7 +8,7 @@ import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { obtenerComunidad } from '@/datos/comunidades';
 import {
-  cancelarInscripcion, crearEvento, darBienvenida, decirTodoBien, editarQueYDeQue, ganasDeLaComunidadSinMi, guardarPuntoDeEncuentro, guardarSena, inscribirme,
+  cancelarInscripcion, confirmarAsistencia, crearEvento, darBienvenida, decirTodoBien, editarQueYDeQue, ganasDeLaComunidadSinMi, guardarPuntoDeEncuentro, guardarSena, inscribirme,
   marcarLlegada, tienePresencialAprobado, votarRepetir,
 } from '@/datos/eventos';
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
@@ -181,6 +181,27 @@ export async function editarGanasAccion(_previo: EstadoEditarGanas, formulario: 
   }
   refresh();
   return { guardado: true };
+}
+
+export type EstadoSeguisYendo = { error?: string };
+
+/**
+ * "¿Seguís yendo?": "Sí, voy" confirma y se queda donde está; "No puedo" libera el lugar
+ * y lleva a las ganas con un gracias (avisar a tiempo es lo bueno, sin castigo).
+ */
+export async function seguisYendoAccion(_previo: EstadoSeguisYendo, formulario: FormData): Promise<EstadoSeguisYendo> {
+  const { perfil } = await exigirPerfil();
+  const id = idDelFormulario(formulario);
+  const respuesta = formulario.get('respuesta');
+  if (respuesta === 'no') {
+    await cancelarInscripcion(id, perfil.id);
+    redirect(`/eventos/${id}?avisaste=1`);
+  }
+  if (respuesta !== 'si') return { error: 'No entendimos tu respuesta.' };
+  const error = await confirmarAsistencia(id);
+  if (error) return { error };
+  refresh();
+  return {};
 }
 
 export type EstadoRepetir = { error?: string };

@@ -9,3 +9,4 @@
 .fila > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .fila > span > b { font-size: 14.5px; line-height: 1.35; }
 .fila > span > span { font-size: 12px; color: var(--tenue); }
+.pregunta { margin-top: 6px; }

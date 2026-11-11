@@ -554,3 +554,22 @@ export async function algoNoEstuvoBien(): Promise<AlgoNoBien[]> {
     titulo: unido(f.eventos)?.titulo ?? 'Unas ganas', iniciaEn: new Date(unido(f.eventos)?.inicia_en ?? f.creado),
   }));
 }
+
+// ===== ¿Seguís yendo? =====
+
+/** "Sí, voy": la base solo deja confirmar la propia inscripción y deja el aviso como resuelto. */
+export async function confirmarAsistencia(eventoId: string): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc('confirmar_asistencia', { p_evento: eventoId });
+  return error ? 'No pudimos guardar tu respuesta. ¿Seguís apuntada o apuntado? Probá otra vez.' : null;
+}
+
+/** Quién confirmó: la base entrega solo mi fila, o todas si organizo. */
+export async function confirmacionesDe(eventoId: string): Promise<{ perfilId: string; confirmadoEn: Date | null }[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('confirmaciones_de', { p_evento: eventoId });
+  if (error) return [];
+  return (data as { perfil_id: string; confirmado_en: string | null }[]).map((f) => ({
+    perfilId: f.perfil_id, confirmadoEn: f.confirmado_en ? new Date(f.confirmado_en) : null,
+  }));
+}

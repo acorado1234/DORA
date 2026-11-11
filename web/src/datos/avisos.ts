@@ -6,7 +6,10 @@ import 'server-only';
 import { nombreConInicial } from '@/dominio/llegadas';
 import { crearClienteServidor } from './supabase/servidor';
 
-export type Aviso = { id: string; tipo: string; eventoId: string; titulo: string; creado: Date; leido: boolean; quien: string | null };
+export type Aviso = {
+  id: string; tipo: string; eventoId: string; titulo: string; creado: Date; leido: boolean; quien: string | null;
+  iniciaEn: Date | null; cancelado: boolean;
+};
 
 function fallo(que: string, error: { message: string }): never {
   throw new Error(`No se pudo ${que}: ${error.message}`);
@@ -23,17 +26,18 @@ export async function contarSinLeer(): Promise<number> {
 export async function misAvisos(limite = 40): Promise<Aviso[]> {
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
-    .from('avisos').select('id, tipo, evento_id, creado, leido_en, eventos(titulo), perfiles!sobre_perfil(nombre)')
+    .from('avisos').select('id, tipo, evento_id, creado, leido_en, eventos(titulo, inicia_en, cancelado), perfiles!sobre_perfil(nombre)')
     .order('creado', { ascending: false }).limit(limite);
   if (error) fallo('leer tus avisos', error);
   type Uno<T> = T | T[] | null;
-  type F = { id: string; tipo: string; evento_id: string; creado: string; leido_en: string | null; eventos: Uno<{ titulo: string }>; perfiles: Uno<{ nombre: string }> };
+  type F = { id: string; tipo: string; evento_id: string; creado: string; leido_en: string | null; eventos: Uno<{ titulo: string; inicia_en: string; cancelado: boolean }>; perfiles: Uno<{ nombre: string }> };
   return (data as F[]).map((f) => {
     const ev = Array.isArray(f.eventos) ? f.eventos[0] : f.eventos;
     const sobre = Array.isArray(f.perfiles) ? f.perfiles[0] : f.perfiles;
     return {
       id: f.id, tipo: f.tipo, eventoId: f.evento_id, titulo: ev?.titulo ?? 'unas ganas', creado: new Date(f.creado), leido: f.leido_en !== null,
       quien: sobre ? nombreConInicial(sobre.nombre) : null,
+      iniciaEn: ev ? new Date(ev.inicia_en) : null, cancelado: ev?.cancelado ?? false,
     };
   });
 }
