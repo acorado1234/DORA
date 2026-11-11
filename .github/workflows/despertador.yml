@@ -1,13 +1,15 @@
 # Despertador (31 oct 2026): el plan gratis de Supabase pausa el proyecto si pasa
 # una semana sin uso, y la app queda sin base (pasó el 31 oct sin que nadie lo notara).
 # Cada día, GitHub hace una consulta de solo lectura a la base y abre la app.
+# Dos veces al día pide el "¿Seguís yendo?" (pedir_confirmaciones(), ventana de 12 h:
+# así ningún presencial se queda sin pregunta). Solo crea avisos, no cambia nada más.
 # Si algo falla, el job sale en rojo y GitHub le manda un correo a Adrián.
 # Secreto: SUPABASE_DB_URL (el mismo de la fusión automática, docs/FUSION.md).
 name: Despertador
 
 on:
   schedule:
-    - cron: '17 12 * * *' # 6:17 a. m. de Guatemala
+    - cron: '17 0,12 * * *' # 6:17 a. m. y 6:17 p. m. de Guatemala
   workflow_dispatch:
 
 permissions:
@@ -25,6 +27,13 @@ jobs:
           command -v psql > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
           COMUNIDADES=$(psql "$SUPABASE_DB_URL" -tA -v ON_ERROR_STOP=1 -c "select count(*) from public.comunidades")
           echo "La base respondió: $COMUNIDADES comunidades."
+
+      - name: Pedir el "¿Seguís yendo?" de los presenciales de mañana
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          PEDIDOS=$(psql "$SUPABASE_DB_URL" -tA -v ON_ERROR_STOP=1 -c "select public.pedir_confirmaciones()")
+          echo "Avisos nuevos de ¿Seguís yendo?: $PEDIDOS."
 
       - name: Abrir la app
         run: |

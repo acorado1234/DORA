@@ -24,6 +24,7 @@ import {
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
 import { dominioDe, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
+import { resumenConfirmaciones, tocaPedirConfirmacion } from './confirmaciones';
 import { codigoInvitacionValido, crearCodigoInvitacion, enlaceConInvitacion, textoTeInvito } from './invitaciones';
 import {
   distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, prepararDetalleTodoBien, puedeDecirTodoBien, textoParaContactoDeConfianza, estaEnVentanaDeLlegada, nombreConInicial, textoPrimeraVez, textoTeRecibe,
@@ -500,6 +501,8 @@ describe('avisos', () => {
     expect(textoDeAviso('rechazada', 'Ajedrez')).toBe('No se publicaron: Ajedrez');
     expect(textoDeAviso('bienvenida', 'Ajedrez')).toBe('Te dieron la bienvenida en Ajedrez. Ya sos parte de la comunidad.');
     expect(textoDeAviso('por_tu_invitacion', 'Ajedrez', 'Mario R.')).toBe('Mario R. se sumó por tu invitación a Ajedrez.');
+    expect(textoDeAviso('seguis_yendo', 'Ajedrez')).toBe('¿Seguís yendo mañana a Ajedrez?');
+    expect(textoDeAviso('quedaron_pocos', 'Ajedrez')).toBe('Quedaron pocos en Ajedrez. Traé a alguien o probemos otro día.');
     expect(textoDeAviso('raro', 'Ajedrez')).toBe('Ajedrez');
   });
   it('la campana muestra hasta 9+ y nada si no hay', () => {
@@ -1012,5 +1015,26 @@ describe('palabras de DORA (VISION.md)', () => {
         .flatMap((texto) => palabrasQueNoVan(texto).map((motivo) => `${ruta}: "${texto.slice(0, 60)}" → ${motivo}`)),
     );
     expect(fallas).toEqual([]);
+  });
+});
+
+describe('¿Seguís yendo? (el día antes)', () => {
+  const ahora = new Date('2026-11-12T12:00:00Z');
+  const presencialEn = (horas: number) => ({ modalidad: 'presencial' as const, iniciaEn: new Date(ahora.getTime() + horas * 3_600_000), cancelado: false });
+
+  it('se pregunta entre 18 y 30 horas antes: a las 17 no, a las 24 sí, a las 31 no', () => {
+    expect(tocaPedirConfirmacion(presencialEn(17), ahora)).toBe(false);
+    expect(tocaPedirConfirmacion(presencialEn(24), ahora)).toBe(true);
+    expect(tocaPedirConfirmacion(presencialEn(31), ahora)).toBe(false);
+  });
+
+  it('en línea o cancelado, no se pregunta', () => {
+    expect(tocaPedirConfirmacion({ ...presencialEn(24), modalidad: 'virtual' }, ahora)).toBe(false);
+    expect(tocaPedirConfirmacion({ ...presencialEn(24), cancelado: true }, ahora)).toBe(false);
+  });
+
+  it('cuenta confirmados y sin responder; nadie se saca', () => {
+    expect(resumenConfirmaciones([{ confirmadoEn: ahora }, { confirmadoEn: null }, { confirmadoEn: null }])).toEqual({ confirmados: 1, sinResponder: 2 });
+    expect(resumenConfirmaciones([])).toEqual({ confirmados: 0, sinResponder: 0 });
   });
 });

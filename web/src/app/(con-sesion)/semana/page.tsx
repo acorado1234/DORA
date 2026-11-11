@@ -11,6 +11,7 @@ import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { TodoBien } from '@/componentes/eventos/TodoBien';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
+import { pedirConfirmaciones } from '@/datos/avisos';
 import { comunidadesPorIds } from '@/datos/comunidades';
 import { ganasParaRepetir, misGanas, pendientesDeTodoBien, vanJuntos, type Evento } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
@@ -84,6 +85,7 @@ async function TodoBienPendientes({ perfilId }: { perfilId: string }) {
 
 async function Contenido() {
   const { perfil } = await exigirPerfil();
+  await pedirConfirmaciones();
   const eventos = await misGanas(perfil.id);
   const paraRepetir = <><TodoBienPendientes perfilId={perfil.id} /><ParaRepetir perfilId={perfil.id} /></>;
   const ahora = new Date();
