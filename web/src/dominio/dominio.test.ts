@@ -24,7 +24,7 @@ import {
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
 import { dominioDe, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
-import { resumenConfirmaciones, tocaPedirConfirmacion } from './confirmaciones';
+import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, tocaPedirConfirmacion } from './confirmaciones';
 import { codigoInvitacionValido, crearCodigoInvitacion, enlaceConInvitacion, textoTeInvito } from './invitaciones';
 import {
   distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, prepararDetalleTodoBien, puedeDecirTodoBien, textoParaContactoDeConfianza, estaEnVentanaDeLlegada, nombreConInicial, textoPrimeraVez, textoTeRecibe,
@@ -1031,6 +1031,28 @@ describe('¿Seguís yendo? (el día antes)', () => {
   it('en línea o cancelado, no se pregunta', () => {
     expect(tocaPedirConfirmacion({ ...presencialEn(24), modalidad: 'virtual' }, ahora)).toBe(false);
     expect(tocaPedirConfirmacion({ ...presencialEn(24), cancelado: true }, ahora)).toBe(false);
+  });
+
+  it('la pregunta se contesta hasta que empiezan, solo en presenciales vigentes', () => {
+    const en = (h: number) => new Date(ahora.getTime() + h * 3_600_000);
+    const presencial = { modalidad: 'presencial' as const, iniciaEn: en(20), cancelado: false };
+    expect(sePuedeContestar(presencial, ahora)).toBe(true);
+    expect(sePuedeContestar({ ...presencial, iniciaEn: en(2) }, ahora)).toBe(true);
+    expect(sePuedeContestar({ ...presencial, iniciaEn: en(-1) }, ahora)).toBe(false);
+    expect(sePuedeContestar({ ...presencial, iniciaEn: en(48) }, ahora)).toBe(false);
+    expect(sePuedeContestar({ ...presencial, cancelado: true }, ahora)).toBe(false);
+    expect(sePuedeContestar({ ...presencial, modalidad: 'virtual' }, ahora)).toBe(false);
+  });
+
+  it('lee la respuesta: sin fila ya no va, con fecha va, sin fecha falta contestar', () => {
+    expect(respuestaSeguisYendo(null)).toBe('no_voy');
+    expect(respuestaSeguisYendo({ confirmadoEn: ahora })).toBe('voy');
+    expect(respuestaSeguisYendo({ confirmadoEn: null })).toBe('pendiente');
+  });
+
+  it('el contador de quien organiza cuenta sin nombres', () => {
+    expect(textoConfirmaciones({ confirmados: 1, sinResponder: 4 })).toBe('1 confirmado · 4 sin responder');
+    expect(textoConfirmaciones({ confirmados: 5, sinResponder: 0 })).toBe('5 confirmados · todos contestaron');
   });
 
   it('cuenta confirmados y sin responder; nadie se saca', () => {

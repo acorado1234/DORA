@@ -23,6 +23,8 @@
  *  24. Un correo mal escrito, un enlace vencido y una página que no existe: cada aviso dice qué hacer, nunca un "404" pelado.
  *  25. De punta a punta: Uno comparte sus ganas por WhatsApp; Siete, sin cuenta, abre el enlace, entra con su correo,
  *      completa su perfil, dice "Yo también" (es la quinta: se arma), llega, cuenta que todo bien y dice "Repetimos".
+ *  26. ¿Seguís yendo?: el día antes, Dos dice "Sí, voy" en la campana; Tres dice "No puedo" y recibe un gracias;
+ *      Uno (organiza) ve "1 confirmado · N sin responder" y Cuatro recibe "Quedaron pocos". Dos no ve el contador.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -1286,11 +1288,11 @@ test('25 · de punta a punta: Siete llega por WhatsApp sin cuenta y termina dici
   await contexto.close();
 });
 
-test('26 · ¿Seguís yendo?: el día antes, Dos ve en la campana la pregunta por el presencial de mañana', async ({ browser }) => {
-  const [UNO_, DOS] = [PERSONAS[0], PERSONAS[1]];
+test('26 · ¿Seguís yendo?: el día antes, Dos dice "Sí, voy" en la campana, Tres "No puedo" y quien organiza ve el contador', async ({ browser }) => {
+  const [UNO_, DOS, TRES, CUATRO] = PERSONAS;
   const base = baseLocal();
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
-  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO_.nombre, DOS.nombre]);
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
   const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
   const { data: ganas, error } = await base.from('eventos').insert({
@@ -1300,18 +1302,49 @@ test('26 · ¿Seguís yendo?: el día antes, Dos ve en la campana la pregunta po
   expect(error).toBeNull();
   // Si quedó en revisión, la aprueba el equipo (al aprobar, Uno queda apuntado solo).
   expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
-  for (const p of [UNO_, DOS]) {
+  for (const p of PERSONAS) {
     const fila = { evento_id: ganas!.id, perfil_id: idDe(p) };
     expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
   }
-  // Ahora empiezan en 24 h (ya cerró la inscripción): toca preguntar.
-  expect((await base.from('eventos').update({ inicia_en: horas(24), cierra_en: horas(0) }).eq('id', ganas!.id)).error).toBeNull();
+  // Ahora empiezan en 20 h (ya cerró la inscripción): toca preguntar, y quien cancele lo hace a menos de 24 h.
+  expect((await base.from('eventos').update({ inicia_en: horas(20), cierra_en: horas(0) }).eq('id', ganas!.id)).error).toBeNull();
 
+  // Dos contesta desde la campana con un toque.
   const dos = await abrirComo(browser, DOS);
   await dos.goto('/semana');
   await dos.goto('/avisos');
   await expect(dos.getByText('¿Seguís yendo mañana a Caminata de prueba de mañana?')).toBeVisible();
   await capturar(dos, 'seguis-yendo-campana');
   await sinDesborde(dos);
-  await dos.context().close();
+  await dos.getByRole('form', { name: '¿Seguís yendo?' }).getByRole('button', { name: 'Sí, voy' }).click();
+  await expect(dos.getByText('✓ Confirmaste que vas')).toBeVisible();
+  await dos.reload();
+  await expect(dos.getByRole('form', { name: '¿Seguís yendo?' })).toHaveCount(0);
+  // Quien no organiza no ve el contador.
+  await dos.goto(`/eventos/${ganas!.id}`);
+  await expect(dos.getByText('✓ Confirmaste que vas')).toBeVisible();
+  await expect(dos.getByText(/sin responder/)).toHaveCount(0);
+
+  // Quien organiza ve cuántos confirmaron, sin nombres.
+  const uno = await abrirComo(browser, UNO_);
+  await uno.goto(`/eventos/${ganas!.id}`);
+  await expect(uno.getByText('1 confirmado · 4 sin responder')).toBeVisible();
+  await capturar(uno, 'seguis-yendo-contador');
+  await sinDesborde(uno);
+
+  // Tres no puede: libera el lugar con un gracias, sin castigo.
+  const tres = await abrirComo(browser, TRES);
+  await tres.goto(`/eventos/${ganas!.id}`);
+  await tres.getByRole('form', { name: '¿Seguís yendo?' }).getByRole('button', { name: 'No puedo' }).click();
+  await expect(tres.getByText('Gracias por avisar a tiempo: así los demás se pueden organizar.')).toBeVisible();
+  await capturar(tres, 'seguis-yendo-no-puedo');
+  await sinDesborde(tres);
+
+  // El contador baja y los que siguen se enteran de que quedaron pocos.
+  await uno.reload();
+  await expect(uno.getByText('1 confirmado · 3 sin responder')).toBeVisible();
+  const cuatro = await abrirComo(browser, CUATRO);
+  await cuatro.goto('/avisos');
+  await expect(cuatro.getByText('Quedaron pocos en Caminata de prueba de mañana. Traé a alguien o probemos otro día.')).toBeVisible();
+  for (const pagina of [dos, uno, tres, cuatro]) await pagina.context().close();
 });

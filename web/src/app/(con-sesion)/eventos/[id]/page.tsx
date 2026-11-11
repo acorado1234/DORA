@@ -1,6 +1,6 @@
 /**
  * PÁGINA DE UN ENCUENTRO: cuándo y dónde (quien organiza edita el nombre y la descripción), si ya se hace, quién va, "Voy" / "Ya no voy",
- * "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
+ * "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
  * (a quien organiza y a inscritos, cuando llegó al mínimo). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron.
  */
 import type { Metadata } from 'next';
@@ -20,10 +20,12 @@ import { TodoBien } from '@/componentes/eventos/TodoBien';
 import { MiSena } from '@/componentes/eventos/MiSena';
 import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
 import { Recuerdos } from '@/componentes/eventos/Recuerdos';
+import { SeguisYendo } from '@/componentes/eventos/SeguisYendo';
+import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, TEXTO_GRACIAS_POR_AVISAR } from '@/dominio/confirmaciones';
 import { recuerdosDe } from '@/datos/recuerdos';
 import { puedeSubirRecuerdo, recuerdosQueQuedan } from '@/dominio/recuerdos';
 import {
-  asistentesDe, bienvenidasDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miCodigoDeInvitacion, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
+  asistentesDe, bienvenidasDe, confirmacionesDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miCodigoDeInvitacion, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
   puntoDeEncuentro, quienInvita, senasDe, type Evento,
 } from '@/datos/eventos';
 import { obtenerLugar, type Lugar } from '@/datos/lugares';
@@ -45,7 +47,7 @@ import { esIdValido } from '@/dominio/ids';
 import { codigoInvitacionValido, enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
 import ui from '@/componentes/ui/ui.module.css';
 
-type Busqueda = Promise<{ de?: string | string[] }>;
+type Busqueda = Promise<{ de?: string | string[]; avisaste?: string | string[] }>;
 
 /**
  * La tarjeta que sale al pegar el enlace en WhatsApp: solo lo de la vista pública
@@ -80,7 +82,7 @@ function IconoLugar() {
 
 async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; busqueda: Busqueda }) {
   const { id } = await params;
-  const { de } = await busqueda;
+  const { de, avisaste } = await busqueda;
   const codigoQueTrae = codigoInvitacionValido(de) ? de : null;
   // Sin cuenta: vista previa (lo justo para decidir) y "Yo también" lleva a entrar y vuelve aquí.
   if (!(await obtenerUsuario())) {
@@ -145,6 +147,11 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const recuerdos = conRecuerdos ? await recuerdosDe(evento.id) : [];
   const misFotos = recuerdos.filter((r) => r.perfilId === perfil.id).length;
   const puedoSubirFoto = conRecuerdos && puedeSubirRecuerdo({ ...evento, esDeInstitucion }, llegueYo, misFotos);
+  // "¿Seguís yendo?": el día antes, quien se apuntó contesta; quien organiza ve cuántos (sin nombres de quién no contestó).
+  const conPregunta = publicado && (voy || organizo) && sePuedeContestar(evento, new Date());
+  const confirmaciones = conPregunta ? await confirmacionesDe(evento.id) : [];
+  const miRespuesta = voy ? respuestaSeguisYendo(confirmaciones.find((c) => c.perfilId === perfil.id) ?? null) : 'no_voy';
+  const textoContador = conPregunta && organizo ? textoConfirmaciones(resumenConfirmaciones(confirmaciones)) : null;
   const yaEstan = textoYaEstanAqui(llegadas.filter((l) => l.perfilId !== perfil.id));
 
   return (
@@ -198,6 +205,10 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         )}
 
         {publicado && <ProgresoEvento evento={evento} />}
+
+        {avisaste === '1' && !voy && <p className={estilos.aviso}>{TEXTO_GRACIAS_POR_AVISAR}</p>}
+        {conPregunta && miRespuesta !== 'no_voy' && <SeguisYendo eventoId={evento.id} respuesta={miRespuesta} />}
+        {textoContador && <p className={estilos.quierenRepetir}>{textoContador}</p>}
 
         {faltanPocas && (
           <div className={estilos.traeAAlguien}>
