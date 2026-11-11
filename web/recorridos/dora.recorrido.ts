@@ -1285,3 +1285,33 @@ test('25 · de punta a punta: Siete llega por WhatsApp sin cuenta y termina dici
   await expect(siete.getByText('¿Todo bien en Caminata de prueba?')).toHaveCount(0);
   await contexto.close();
 });
+
+test('26 · ¿Seguís yendo?: el día antes, Dos ve en la campana la pregunta por el presencial de mañana', async ({ browser }) => {
+  const [UNO_, DOS] = [PERSONAS[0], PERSONAS[1]];
+  const base = baseLocal();
+  const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO_.nombre, DOS.nombre]);
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const { data: ganas, error } = await base.from('eventos').insert({
+    titulo: 'Caminata de prueba de mañana', modalidad: 'presencial', inicia_en: horas(96), cierra_en: horas(47), minimo: 5,
+    lugar_id: lugar!.id, organizador_id: idDe(UNO_),
+  }).select('id').single();
+  expect(error).toBeNull();
+  // Si quedó en revisión, la aprueba el equipo (al aprobar, Uno queda apuntado solo).
+  expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+  for (const p of [UNO_, DOS]) {
+    const fila = { evento_id: ganas!.id, perfil_id: idDe(p) };
+    expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  }
+  // Ahora empiezan en 24 h (ya cerró la inscripción): toca preguntar.
+  expect((await base.from('eventos').update({ inicia_en: horas(24), cierra_en: horas(0) }).eq('id', ganas!.id)).error).toBeNull();
+
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto('/semana');
+  await dos.goto('/avisos');
+  await expect(dos.getByText('¿Seguís yendo mañana a Caminata de prueba de mañana?')).toBeVisible();
+  await capturar(dos, 'seguis-yendo-campana');
+  await sinDesborde(dos);
+  await dos.context().close();
+});

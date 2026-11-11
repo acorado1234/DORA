@@ -110,6 +110,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261103010000_recuerdos.sql` | ⏳ la corre la fusión automática. Tabla `recuerdos` + bucket privado `recuerdos` (1 MB, jpeg/webp): sube quien llegó, de que terminan a 7 días, máx. 3; ven quienes se apuntaron; reporte `recuerdo` (3 → se oculta). No toca datos |
 | `20261104010000_aviso_primer_recuerdo.sql` | ⏳ la corre la fusión automática. Aviso `primer_recuerdo`: con la primera foto de unas ganas, a quienes se apuntaron y a quien organiza (nunca a quien la subió), uno por ganas. No toca datos |
 | `20261110010000_se_armo_a_la_vez.sql` | ⏳ la corre la fusión automática. "Se armó" sale aunque dos personas entren a la vez (antes se perdía si las dos caían juntas). Solo reemplaza la función del disparador. No toca datos |
+| `20261111010000_seguis_yendo.sql` | ⏳ la corre la fusión automática. "¿Seguís yendo?" el día antes de cada presencial y "Quedaron pocos" si alguien cancela a menos de 24 h. Agrega `inscripciones.confirmado_en`, dos tipos de aviso, funciones y un disparador. No toca datos |
 
 ## Cambiar la base de datos
 

@@ -43,3 +43,12 @@ export async function marcarTodosLeidos(): Promise<void> {
   const { error } = await supabase.from('avisos').update({ leido_en: new Date().toISOString() }).is('leido_en', null);
   if (error) fallo('marcar tus avisos', error);
 }
+
+/**
+ * Respaldo del despertador: pide el "¿Seguís yendo?" de los presenciales de mañana.
+ * La base no repite avisos; si falla, Mi semana se muestra igual.
+ */
+export async function pedirConfirmaciones(): Promise<void> {
+  const supabase = await crearClienteServidor();
+  await supabase.rpc('pedir_confirmaciones');
+}

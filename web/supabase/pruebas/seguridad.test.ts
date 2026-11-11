@@ -1127,6 +1127,59 @@ describe('recuerdos del encuentro', () => {
   });
 });
 
+describe('¿Seguís yendo? (el día antes)', () => {
+  let presencial: string;
+  let virtual: string;
+  const avisos = (p: Persona, tipo: string, ev = presencial) =>
+    como<{ n: number }>(p, 'select count(*)::int as n from avisos where evento_id = $1 and tipo = $2', [ev, tipo]).then(([f]) => f.n);
+  const cancelar = (p: Persona) => como(p, 'delete from inscripciones where evento_id = $1 and perfil_id = $2', [presencial, PERSONAS[p]]);
+
+  it('prepara un presencial con 6 apuntados y unas ganas en línea, las dos para mañana', async () => {
+    const [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
+    [{ id: presencial }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id)
+      values ('Ajedrez de mañana', 'presencial', $1, $2, 5, $3) returning id`, [enHoras(96), enHoras(47), lugar]);
+    [{ id: virtual }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo)
+      values ('Repaso en línea de mañana', 'virtual', $1, $2, 5) returning id`, [enHoras(96), enHoras(47)]);
+    for (const p of ['ana', 'beto', 'caro', 'dani', 'eli', 'admin'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [presencial]);
+    for (const p of ['ana', 'beto'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [virtual]);
+    await db.query(`update eventos set inicia_en = now() + interval '24 hours', cierra_en = now(), revision = 'aprobada' where id in ($1, $2)`, [presencial, virtual]);
+  });
+
+  it('pedir confirmaciones dos veces crea un solo aviso por persona; el encuentro en línea no recibe', async () => {
+    await como('beto', 'select pedir_confirmaciones()');
+    await como('caro', 'select pedir_confirmaciones()');
+    for (const p of ['ana', 'beto', 'caro', 'admin'] as const) expect(await avisos(p, 'seguis_yendo')).toBe(1);
+    expect(await avisos('beto', 'seguis_yendo', virtual)).toBe(0);
+    await expect(sinSesion('select pedir_confirmaciones()')).rejects.toThrow(/permission denied/);
+  });
+
+  it('cada quien confirma solo la suya, y el aviso queda resuelto', async () => {
+    await como('beto', 'select confirmar_asistencia($1)', [presencial]);
+    await expect(como('caro', 'select confirmar_asistencia($1)', [virtual])).rejects.toThrow(/No estás apuntada/);
+    await expect(como('beto', 'update inscripciones set confirmado_en = now() where evento_id = $1 and perfil_id = $2', [presencial, PERSONAS.caro]))
+      .rejects.toThrow(/permission denied/);
+    const { rows } = await db.query<{ perfil_id: string }>('select perfil_id from inscripciones where evento_id = $1 and confirmado_en is not null', [presencial]);
+    expect(rows).toEqual([{ perfil_id: PERSONAS.beto }]);
+    expect(await como('beto', `select leido_en is not null as resuelto from avisos where evento_id = $1 and tipo = 'seguis_yendo'`, [presencial]))
+      .toEqual([{ resuelto: true }]);
+  });
+
+  it('quién confirmó lo ve quien organiza; el resto, solo lo suyo', async () => {
+    expect(await como('ana', 'select * from confirmaciones_de($1)', [presencial])).toHaveLength(6);
+    expect(await como('caro', 'select perfil_id from confirmaciones_de($1)', [presencial])).toEqual([{ perfil_id: PERSONAS.caro }]);
+  });
+
+  it('si alguien cancela y quedan 5, no hay aviso; si quedan 4, les llega una sola vez a los 4', async () => {
+    await cancelar('admin');
+    expect(await avisos('ana', 'quedaron_pocos')).toBe(0);
+    await cancelar('eli');
+    for (const p of ['ana', 'beto', 'caro', 'dani'] as const) expect(await avisos(p, 'quedaron_pocos')).toBe(1);
+    expect(await avisos('eli', 'quedaron_pocos')).toBe(0);
+    await cancelar('dani');
+    for (const p of ['ana', 'beto', 'caro'] as const) expect(await avisos(p, 'quedaron_pocos')).toBe(1);
+  });
+});
+
 describe('registro de la fusión automática', () => {
   it('nadie de la app ve ni escribe el registro de migraciones', async () => {
     await expect(sinSesion('select archivo from dora_ci.migraciones')).rejects.toThrow(/permission denied/);
