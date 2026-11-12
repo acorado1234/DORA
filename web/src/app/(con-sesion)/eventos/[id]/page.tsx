@@ -17,6 +17,7 @@ import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
 import { GanasNoDisponibles, VistaPublicaDeGanas } from '@/componentes/eventos/VistaPublica';
 import { Repetimos } from '@/componentes/eventos/Repetimos';
 import { TodoBien } from '@/componentes/eventos/TodoBien';
+import { YaEnCasa } from '@/componentes/eventos/YaEnCasa';
 import { MiSena } from '@/componentes/eventos/MiSena';
 import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
 import { Recuerdos } from '@/componentes/eventos/Recuerdos';
@@ -37,7 +38,7 @@ import {
   aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
-  estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, textoParaContactoDeConfianza, textoPrimeraVez, textoTeRecibe,
+  estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, textoParaContactoDeConfianza, tocaPreguntarSiYaEnCasa, textoPrimeraVez, textoTeRecibe,
   textoYaEstanAqui,
 } from '@/dominio/llegadas';
 import { iniciales } from '@/dominio/perfiles';
@@ -140,6 +141,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const textoRepetir = quierenRepetir !== null ? textoQuierenRepetir(quierenRepetir) : null;
   // "¿Todo bien?" privado: desde que empiezan hasta 7 días después (lo revisa también la base).
   const respuestaTodoBien = puedeDecirTodoBien(evento, voy || organizo) ? await miTodoBien(evento.id) : undefined;
+  const preguntarSiYaEnCasa = respuestaTodoBien !== undefined
+    && tocaPreguntarSiYaEnCasa(evento, new Date(), { llegue: llegueYo, yaContesto: respuestaTodoBien !== null });
   const noSeArmo = publicado && voy && estadoEvento(evento) === 'apagado';
   // Recuerdos: ya terminadas, para quienes se apuntaron y quien organiza; nunca en una institución (sin rostros de menores).
   const esDeInstitucion = comunidad?.tipo === 'institucion';
@@ -220,7 +223,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           </div>
         )}
         {votoRepetir !== undefined && <Repetimos eventoId={evento.id} voto={votoRepetir} />}
-        {respuestaTodoBien !== undefined && <TodoBien eventoId={evento.id} respuesta={respuestaTodoBien} />}
+        {preguntarSiYaEnCasa && <YaEnCasa eventoId={evento.id} titulo={evento.titulo} />}
+        {respuestaTodoBien !== undefined && !preguntarSiYaEnCasa && <TodoBien eventoId={evento.id} respuesta={respuestaTodoBien} />}
         {textoRepetir && <p className={estilos.quierenRepetir}>{textoRepetir}</p>}
         {comunidad && debeProponerRepetir(quierenRepetir) && (
           <div className={estilos.traeAAlguien}>

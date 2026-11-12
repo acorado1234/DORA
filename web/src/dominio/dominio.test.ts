@@ -27,7 +27,7 @@ import { esIdValido } from './ids';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, tocaPedirConfirmacion } from './confirmaciones';
 import { codigoInvitacionValido, crearCodigoInvitacion, enlaceConInvitacion, textoTeInvito } from './invitaciones';
 import {
-  distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, prepararDetalleTodoBien, puedeDecirTodoBien, textoParaContactoDeConfianza, estaEnVentanaDeLlegada, tocaPreguntarSiYaEnCasa, textoYaEnCasa, yaPasaronLas12Horas, contarSinConfirmar, nombreConInicial, textoPrimeraVez, textoTeRecibe,
+  distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, prepararDetalleTodoBien, puedeDecirTodoBien, textoParaContactoDeConfianza, estaEnVentanaDeLlegada, tocaPreguntarSiYaEnCasa, textoYaEnCasa, enlaceYaEnCasa, repartirDespuesDelEncuentro, yaPasaronLas12Horas, contarSinConfirmar, nombreConInicial, textoPrimeraVez, textoTeRecibe,
   textoYaEstanAqui,
 } from './llegadas';
 import {
@@ -1092,5 +1092,28 @@ describe('¿Seguís yendo? (el día antes)', () => {
   it('cuenta confirmados y sin responder; nadie se saca', () => {
     expect(resumenConfirmaciones([{ confirmadoEn: ahora }, { confirmadoEn: null }, { confirmadoEn: null }])).toEqual({ confirmados: 1, sinResponder: 2 });
     expect(resumenConfirmaciones([])).toEqual({ confirmados: 0, sinResponder: 0 });
+  });
+});
+
+describe('¿Ya estás en casa? en Mi semana', () => {
+  const inicio = new Date('2026-11-14T10:00:00-06:00');
+  const en = (id: string, modalidad = 'presencial') => ({ id, iniciaEn: inicio, duracionMin: 120, modalidad });
+  const fin = inicio.getTime() + 120 * 60_000;
+
+  it('pregunta "¿Ya estás en casa?" solo si llegaste y es la hora; lo demás queda en "¿Todo bien?"', () => {
+    const ahora = new Date(fin + 40 * 60_000);
+    const { yaEnCasa, todoBien } = repartirDespuesDelEncuentro([en('a'), en('b'), en('c', 'virtual')], new Set(['a', 'c']), ahora);
+    expect(yaEnCasa.map((e) => e.id)).toEqual(['a']);
+    expect(todoBien.map((e) => e.id)).toEqual(['b', 'c']);
+  });
+
+  it('pasadas las 12 h, vuelve al "¿Todo bien?" de siempre (nunca se pregunta dos veces lo mismo)', () => {
+    const { yaEnCasa, todoBien } = repartirDespuesDelEncuentro([en('a')], new Set(['a']), new Date(fin + 13 * 3_600_000));
+    expect(yaEnCasa).toEqual([]);
+    expect(todoBien.map((e) => e.id)).toEqual(['a']);
+  });
+
+  it('el enlace abre WhatsApp sin número: la persona elige a quién', () => {
+    expect(enlaceYaEnCasa('Caminata  de prueba')).toBe(`https://wa.me/?text=${encodeURIComponent('Ya llegué a casa de «Caminata de prueba», todo bien.')}`);
   });
 });
