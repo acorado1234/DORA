@@ -29,3 +29,8 @@ export function dominioDe(enlace: string): string {
     return enlace;
   }
 }
+
+/** Abre WhatsApp con el mensaje listo: la persona elige a quién mandarlo. DORA no ve ni guarda el chat. */
+export function enlaceWhatsApp(texto: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(texto)}`;
+}

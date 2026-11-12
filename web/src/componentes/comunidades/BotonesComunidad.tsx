@@ -7,6 +7,7 @@ import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { cambiarFormaAccion, salirAccion, unirmeAccion, unirmeConInvitacionAccion, type EstadoForma } from '@/app/(con-sesion)/comunidades/acciones';
 import { FORMAS_DE_ENTRAR } from '@/dominio/comunidades';
+import { enlaceWhatsApp } from '@/dominio/enlaces';
 import ui from '@/componentes/ui/ui.module.css';
 
 function BotonEnvio({ texto, cargando, suave }: { texto: string; cargando: string; suave?: boolean }) {
@@ -41,7 +42,7 @@ export function BotonInvitar({ nombre, url, faltan }: { nombre: string; url: str
     ? `Estoy armando "${nombre}" en DORA y nace cuando llegamos a 5. Faltan ${faltan}, ¿te sumás? ${url}`
     : `Sumate a "${nombre}" en DORA: ${url}`;
   return (
-    <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener noreferrer">
+    <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={enlaceWhatsApp(texto)} target="_blank" rel="noopener noreferrer">
       Invitar por WhatsApp
     </a>
   );

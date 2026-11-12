@@ -34,7 +34,7 @@ import { obtenerLugar, type Lugar } from '@/datos/lugares';
 import { vistaPublicaDeGanas } from '@/datos/publico';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { dominioDe } from '@/dominio/enlaces';
+import { dominioDe, enlaceWhatsApp } from '@/dominio/enlaces';
 import {
   aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoTraeAAlguien,
 } from '@/dominio/eventos';
@@ -204,7 +204,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {conSena && lugar && (
           <div className={estilos.punto}>
             <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
-              href={`https://wa.me/?text=${encodeURIComponent(textoParaContactoDeConfianza({ titulo: evento.titulo, lugar: lugar.nombre, direccion: lugar.direccion, iniciaEn: evento.iniciaEn, duracionMin: evento.duracionMin }))}`}>
+              href={enlaceWhatsApp(textoParaContactoDeConfianza({ titulo: evento.titulo, lugar: lugar.nombre, direccion: lugar.direccion, iniciaEn: evento.iniciaEn, duracionMin: evento.duracionMin }))}>
               Avisar a alguien de confianza
             </a>
             <p className={ui.nota}>Le mandás por WhatsApp adónde vas y a qué hora termina. DORA no guarda nada.</p>
@@ -232,7 +232,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           <div className={estilos.traeAAlguien}>
             <p><b>{faltanPocas === 1 ? 'Falta 1 para armarla.' : `Faltan ${faltanPocas} para armarla.`}</b> Traé a alguien.</p>
             <a className={`${ui.boton} ${ui.primario} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
-              href={`https://wa.me/?text=${encodeURIComponent(textoTraeAAlguien({ titulo: evento.titulo, iniciaEn: evento.iniciaEn, zona: lugar?.zona ?? null, faltan: faltanPocas, url: urlParaCompartir }))}`}>
+              href={enlaceWhatsApp(textoTraeAAlguien({ titulo: evento.titulo, iniciaEn: evento.iniciaEn, zona: lugar?.zona ?? null, faltan: faltanPocas, url: urlParaCompartir }))}>
               Invitar por WhatsApp
             </a>
           </div>
@@ -242,7 +242,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           <div className={estilos.traeAAlguien} role="group" aria-label="Lo que fue">
             <p><b>¿Contás cómo estuvo?</b> Sale cuántos fueron y el enlace al próximo, sin nombres ni fotos.</p>
             <a className={`${ui.boton} ${ui.primario} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
-              href={`https://wa.me/?text=${encodeURIComponent(loQueFue)}`}>
+              href={enlaceWhatsApp(loQueFue)}>
               Compartir lo que fue
             </a>
           </div>
