@@ -78,6 +78,16 @@ async function abrirConUbicacion(browser: Browser, persona: Persona, ubicacion: 
 }
 
 /** Vuelve admin a una persona (directo en la base local, como lo hace Adrián en Supabase). Devuelve cómo deshacerlo. */
+/**
+ * Quien marcó "Ya llegué" ve primero "¿Ya estás en casa?" si es la hora (30 min a 12 h después del fin).
+ * "Todavía no" la cierra y deja el "¿Todo bien?" de siempre; si no salió, no hace nada.
+ */
+async function todaviaNoEstoyEnCasa(pagina: Page, titulo: string) {
+  const enCasa = pagina.getByRole('form', { name: '¿Ya estás en casa?' }).filter({ hasText: titulo });
+  await pagina.waitForLoadState('networkidle');
+  if (await enCasa.isVisible()) await enCasa.getByRole('button', { name: 'Todavía no' }).click();
+}
+
 async function hacerAdmin(persona: Persona): Promise<() => Promise<void>> {
   const base = baseLocal();
   const { data: perfil } = await base.from('perfiles').select('id').eq('nombre', persona.nombre).single();
@@ -864,6 +874,7 @@ test('17 · después del encuentro, "¿Todo bien?" privado: solo lo lee el equip
     // Tres fue: en Mi semana le pregunta en privado. Cuenta que algo no estuvo bien.
     const tres = await abrirComo(browser, TRES);
     await tres.goto('/semana');
+    await todaviaNoEstoyEnCasa(tres, 'Café y ajedrez');
     const pregunta = tres.getByRole('form', { name: '¿Todo bien?' }).filter({ hasText: '¿Todo bien en Café y ajedrez?' });
     await expect(pregunta.getByText('Solo lo lee el equipo de DORA. Nadie del grupo lo ve.')).toBeVisible();
     await pregunta.getByRole('button', { name: 'Algo no estuvo bien' }).click();
@@ -881,6 +892,7 @@ test('17 · después del encuentro, "¿Todo bien?" privado: solo lo lee el equip
     const dos = await abrirComo(browser, DOS);
     await dos.goto(url);
     await expect(dos.getByText('Alguien insistió en pedirme el número.')).toHaveCount(0);
+    await todaviaNoEstoyEnCasa(dos, 'Café y ajedrez');
     await dos.getByRole('form', { name: '¿Todo bien?' }).getByRole('button', { name: 'Todo bien' }).click();
     await expect(dos.getByRole('form', { name: '¿Todo bien?' }).getByRole('button', { name: 'Todo bien' })).toHaveAttribute('aria-pressed', 'true');
     await dos.goto('/admin/cuidado');
@@ -1282,6 +1294,7 @@ test('25 · de punta a punta: Siete llega por WhatsApp sin cuenta y termina dici
 
   // …y el "¿Todo bien?" privado en Mi semana, tocando la barra de abajo.
   await siete.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Mi semana' }).click();
+  await todaviaNoEstoyEnCasa(siete, 'Caminata de prueba');
   const pregunta = siete.getByRole('form', { name: '¿Todo bien?' }).filter({ hasText: '¿Todo bien en Caminata de prueba?' });
   await expect(pregunta.getByText('Solo lo lee el equipo de DORA. Nadie del grupo lo ve.')).toBeVisible();
   await capturar(siete, 'punta-todo-bien');
