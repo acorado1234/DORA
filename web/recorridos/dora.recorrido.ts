@@ -25,6 +25,7 @@
  *      completa su perfil, dice "Yo también" (es la quinta: se arma), llega, cuenta que todo bien y dice "Repetimos".
  *  26. ¿Seguís yendo?: el día antes, Dos dice "Sí, voy" en la campana; Tres dice "No puedo" y recibe un gracias;
  *      Uno (organiza) ve "1 confirmado · N sin responder" y Cuatro recibe "Quedaron pocos". Dos no ve el contador.
+ *  27. Sin confirmar a las 12 h: Dos y Tres llegaron, solo Tres contestó "¿Todo bien?"; la admin ve "1 sin confirmar" y Dos no ve la página.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -1348,4 +1349,47 @@ test('26 · ¿Seguís yendo?: el día antes, Dos dice "Sí, voy" en la campana, 
   await cuatro.goto('/avisos');
   await expect(cuatro.getByText('Quedaron pocos en Caminata de prueba de mañana. Traé a alguien o probemos otro día.')).toBeVisible();
   for (const pagina of [dos, uno, tres, cuatro]) await pagina.context().close();
+});
+
+test('27 · Sin confirmar a las 12 h: la admin ve cuántos llegaron y no contestaron "¿Todo bien?"; nadie más', async ({ browser }) => {
+  const [UNO_, DOS, TRES] = PERSONAS;
+  const base = baseLocal();
+  const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const { data: ganas, error } = await base.from('eventos').insert({
+    titulo: 'Caminata de prueba de anoche', modalidad: 'presencial', inicia_en: horas(96), cierra_en: horas(47), minimo: 5,
+    duracion_min: 120, lugar_id: lugar!.id, organizador_id: idDe(UNO_),
+  }).select('id').single();
+  expect(error).toBeNull();
+  expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+  for (const p of PERSONAS) {
+    const fila = { evento_id: ganas!.id, perfil_id: idDe(p) };
+    expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  }
+  // Empezó hace 16 h y duró 2: terminó hace 14 h. Dos y Tres llegaron; solo Tres contestó.
+  expect((await base.from('eventos').update({ inicia_en: horas(-16), cierra_en: horas(-40) }).eq('id', ganas!.id)).error).toBeNull();
+  for (const p of [DOS, TRES]) expect((await base.from('llegadas').insert({ evento_id: ganas!.id, perfil_id: idDe(p) })).error).toBeNull();
+  expect((await base.from('todo_bien').insert({ evento_id: ganas!.id, perfil_id: idDe(TRES), bien: true })).error).toBeNull();
+
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto('/admin/resultados');
+  await expect(dos.getByText('Esta página no está disponible')).toBeVisible();
+  await expect(dos.getByText('Sin confirmar a las 12 h')).toHaveCount(0);
+  await dos.context().close();
+
+  const quitarAdmin = await hacerAdmin(PERSONAS[4]);
+  try {
+    const admin = await abrirComo(browser, PERSONAS[4]);
+    await admin.goto('/admin/resultados');
+    const fila = admin.getByRole('list', { name: 'Sin confirmar a las 12 h' }).getByRole('listitem').filter({ hasText: 'Caminata de prueba de anoche' });
+    await expect(fila.getByText('1 sin confirmar')).toBeVisible();
+    await expect(fila.getByText(/llegaron 2/)).toBeVisible();
+    await capturar(admin, 'admin-sin-confirmar-12h');
+    await sinDesborde(admin);
+    await admin.context().close();
+  } finally {
+    await quitarAdmin();
+  }
 });

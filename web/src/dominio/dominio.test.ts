@@ -27,7 +27,7 @@ import { esIdValido } from './ids';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, tocaPedirConfirmacion } from './confirmaciones';
 import { codigoInvitacionValido, crearCodigoInvitacion, enlaceConInvitacion, textoTeInvito } from './invitaciones';
 import {
-  distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, prepararDetalleTodoBien, puedeDecirTodoBien, textoParaContactoDeConfianza, estaEnVentanaDeLlegada, nombreConInicial, textoPrimeraVez, textoTeRecibe,
+  distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, prepararDetalleTodoBien, puedeDecirTodoBien, textoParaContactoDeConfianza, estaEnVentanaDeLlegada, tocaPreguntarSiYaEnCasa, textoYaEnCasa, yaPasaronLas12Horas, contarSinConfirmar, nombreConInicial, textoPrimeraVez, textoTeRecibe,
   textoYaEstanAqui,
 } from './llegadas';
 import {
@@ -836,6 +836,40 @@ describe('seña para encontrarse', () => {
     expect(validarSena('ok')).toMatch(/3 letras/);
     expect(validarSena('a'.repeat(81))).toMatch(/80/);
     expect(validarSena('camisa roja, mochila verde')).toBeNull();
+  });
+});
+
+describe('¿Ya estás en casa?', () => {
+  const e = { iniciaEn: new Date('2026-11-14T10:00:00-06:00'), duracionMin: 120, modalidad: 'presencial' };
+  const fin = e.iniciaEn.getTime() + 120 * 60_000;
+  const despuesDelFin = (min: number) => new Date(fin + min * 60_000);
+  const llego = { llegue: true, yaContesto: false };
+
+  it('se pregunta de 30 min a 12 h después del fin', () => {
+    expect(tocaPreguntarSiYaEnCasa(e, despuesDelFin(20), llego)).toBe(false);
+    expect(tocaPreguntarSiYaEnCasa(e, despuesDelFin(30), llego)).toBe(true);
+    expect(tocaPreguntarSiYaEnCasa(e, despuesDelFin(12 * 60 - 1), llego)).toBe(true);
+    expect(tocaPreguntarSiYaEnCasa(e, despuesDelFin(12 * 60 + 1), llego)).toBe(false);
+  });
+
+  it('no se pregunta sin "Ya llegué", si ya contestó ¿Todo bien? ni en línea', () => {
+    expect(tocaPreguntarSiYaEnCasa(e, despuesDelFin(40), { llegue: false, yaContesto: false })).toBe(false);
+    expect(tocaPreguntarSiYaEnCasa(e, despuesDelFin(40), { llegue: true, yaContesto: true })).toBe(false);
+    expect(tocaPreguntarSiYaEnCasa({ ...e, modalidad: 'virtual' }, despuesDelFin(40), llego)).toBe(false);
+  });
+
+  it('el mensaje es corto y no promete rescate', () => {
+    const texto = textoYaEnCasa('  Café   y ajedrez ');
+    expect(texto).toBe('Ya llegué a casa de «Café y ajedrez», todo bien.');
+    expect(texto.toLowerCase()).not.toMatch(/te cuidamos|rescat|emergencia|seguridad/);
+  });
+
+  it('el equipo cuenta "sin confirmar" solo después de 12 h y sin repetir personas', () => {
+    expect(yaPasaronLas12Horas(e, despuesDelFin(12 * 60 - 1))).toBe(false);
+    expect(yaPasaronLas12Horas(e, despuesDelFin(12 * 60))).toBe(true);
+    expect(yaPasaronLas12Horas({ ...e, modalidad: 'virtual' }, despuesDelFin(13 * 60))).toBe(false);
+    expect(contarSinConfirmar(['a', 'b', 'c', 'a'], new Set(['b']))).toBe(2);
+    expect(contarSinConfirmar([], new Set())).toBe(0);
   });
 });
 

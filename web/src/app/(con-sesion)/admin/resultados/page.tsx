@@ -1,14 +1,15 @@
 /**
  * PÁGINA ADMIN · RESULTADOS: de cada encuentro en persona que ya empezó, si se armó, cuántos se
  * sumaron, cuántos llegaron y cuántos con ✓ (verificados por el teléfono). Solo números por
- * encuentro, nada por persona. Es la base de los cálculos tipo Waze. Solo admins.
+ * encuentro, nada por persona. Es la base de los cálculos tipo Waze. Arriba, "Sin confirmar a las 12 h":
+ * quienes llegaron y no contestaron "¿Todo bien?" (solo el número). Solo admins.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { NavegacionAdmin } from '@/componentes/navegacion/NavegacionAdmin';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
-import { resultadosDeEncuentros, type ResultadoEncuentro } from '@/datos/eventos';
+import { resultadosDeEncuentros, sinConfirmarA12h, type ResultadoEncuentro, type SinConfirmar } from '@/datos/eventos';
 import { soyAdmin } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -38,12 +39,39 @@ function Fila({ r }: { r: ResultadoEncuentro }) {
   );
 }
 
+function FilaSinConfirmar({ s }: { s: SinConfirmar }) {
+  return (
+    <li className={estilos.fila}>
+      <div className={estilos.encabezado}>
+        <Link href={`/eventos/${s.eventoId}`}><b>{s.titulo}</b></Link>
+        <span className={estilos.estado} data-armo={s.sinConfirmar === 0}>{s.sinConfirmar} sin confirmar</span>
+      </div>
+      <span className={ui.nota}>{fechaCorta(s.iniciaEn)} · llegaron {s.llegaron}</span>
+    </li>
+  );
+}
+
+/** Quienes llegaron y, 12 h después del fin, no contestaron "¿Todo bien?". Solo números por encuentro. */
+function SinConfirmarA12h({ lista }: { lista: SinConfirmar[] }) {
+  return (
+    <section className={ui.columna} aria-labelledby="sin-confirmar">
+      <div>
+        <h2 id="sin-confirmar" className={estilos.subtitulo}>Sin confirmar a las 12 h</h2>
+        <p className={ui.nota} style={{ marginTop: 4 }}>Llegaron y no contestaron «¿Todo bien?». Últimas 48 h.</p>
+      </div>
+      {lista.length === 0
+        ? <div className={ui.tarjeta}><p className={ui.nota}>Nadie quedó sin confirmar.</p></div>
+        : <ul className={estilos.lista} aria-label="Sin confirmar a las 12 h">{lista.map((s) => <FilaSinConfirmar key={s.eventoId} s={s} />)}</ul>}
+    </section>
+  );
+}
+
 async function Contenido() {
   await exigirPerfil();
   if (!(await soyAdmin())) {
     return <NoDisponible />;
   }
-  const resultados = await resultadosDeEncuentros();
+  const [resultados, sinConfirmar] = await Promise.all([resultadosDeEncuentros(), sinConfirmarA12h()]);
   return (
     <div className={ui.columna}>
       <div>
@@ -54,6 +82,7 @@ async function Contenido() {
         </p>
         <NavegacionAdmin actual="/admin/resultados" />
       </div>
+      <SinConfirmarA12h lista={sinConfirmar} />
       {resultados.length === 0
         ? <div className={ui.tarjeta}><p className={ui.nota}>Todavía no pasó ningún encuentro en persona.</p></div>
         : <ul className={estilos.lista} aria-label="Resultados de encuentros">{resultados.map((r) => <Fila key={r.eventoId} r={r} />)}</ul>}
