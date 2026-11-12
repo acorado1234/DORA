@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { palabrasQueNoVan, textosVisibles } from './palabras';
-import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
+import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { destinoSeguro, entrarPara, esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { AREAS, COLORES_COMUNIDAD, IDEAS_POR_AREA, ideasParaEmpezar, NACE } from './catalogos';
@@ -1115,5 +1115,49 @@ describe('¿Ya estás en casa? en Mi semana', () => {
 
   it('el enlace abre WhatsApp sin número: la persona elige a quién', () => {
     expect(enlaceYaEnCasa('Caminata  de prueba')).toBe(`https://wa.me/?text=${encodeURIComponent('Ya llegué a casa de «Caminata de prueba», todo bien.')}`);
+  });
+});
+
+describe('"Fuimos 6": compartir lo que fue', () => {
+  const sabado = new Date('2026-11-14T22:00:00Z'); // sáb 14 nov, 4 p. m. en Guatemala
+  const url = 'https://dora.gt/comunidades/ajedrez?de=abcd2345';
+
+  it('dice cuántos llegaron, qué, dónde y el día; nunca nombres', () => {
+    expect(textoFuimos({ cantidad: 6, que: '  Café   y ajedrez ', lugar: 'Parque Central', iniciaEn: sabado, url }))
+      .toBe(`Fuimos 6 a «Café y ajedrez» en Parque Central, el sáb 14 nov. ¿Te animás al próximo? ${url}`);
+  });
+
+  it('si solo una persona marcó "Ya llegué", no dice "Fuimos 1"', () => {
+    expect(textoFuimos({ cantidad: 1, que: 'Correr', lugar: null, iniciaEn: sabado, url })).toMatch(/^Fui a «Correr», el sáb 14 nov\./);
+  });
+
+  it('solo quien llegó, ya terminadas, no canceladas y nunca en una institución', () => {
+    const e = { cancelado: false, esDeInstitucion: false };
+    expect(puedeCompartirLoQueFue(e, true, true)).toBe(true);
+    expect(puedeCompartirLoQueFue(e, false, true)).toBe(false);
+    expect(puedeCompartirLoQueFue(e, true, false)).toBe(false);
+    expect(puedeCompartirLoQueFue({ ...e, cancelado: true }, true, true)).toBe(false);
+    expect(puedeCompartirLoQueFue({ ...e, esDeInstitucion: true }, true, true)).toBe(false);
+  });
+
+  describe('adónde lleva el enlace', () => {
+    const ahora = new Date('2026-11-15T00:00:00Z');
+    const pasada = { id: 'e1', comunidadId: 'c1' };
+    const ganas = (id: string, dias: number, extra: Partial<{ comunidadId: string | null; cancelado: boolean; revision: string }> = {}) => ({
+      id, comunidadId: 'c1', cancelado: false, revision: 'no_requiere', iniciaEn: new Date(ahora.getTime() + dias * 86_400_000), ...extra,
+    });
+
+    it('a las próximas ganas de la comunidad a las que ya voy, la más cercana', () => {
+      expect(destinoDeFuimos(pasada, 'ajedrez', [ganas('e3', 9), ganas('e2', 2)], ahora)).toEqual({ tipo: 'ganas', ruta: '/eventos/e2', id: 'e2' });
+    });
+
+    it('si no hay próximas (o son de otra comunidad, canceladas o sin aprobar), cae a la comunidad', () => {
+      const otras = [ganas('e1', 0), ganas('e4', 3, { comunidadId: 'c2' }), ganas('e5', 3, { cancelado: true }), ganas('e6', 3, { revision: 'pendiente' }), ganas('e7', -1)];
+      expect(destinoDeFuimos(pasada, 'ajedrez', otras, ahora)).toEqual({ tipo: 'comunidad', ruta: '/comunidades/ajedrez' });
+    });
+
+    it('sin comunidad, vuelve a las mismas ganas', () => {
+      expect(destinoDeFuimos({ id: 'e1', comunidadId: null }, null, [], ahora)).toEqual({ tipo: 'ganas', ruta: '/eventos/e1', id: 'e1' });
+    });
   });
 });
