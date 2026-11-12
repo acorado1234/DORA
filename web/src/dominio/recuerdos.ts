@@ -5,7 +5,7 @@
  * en una comunidad de institución. Los archivos van al bucket privado "recuerdos".
  */
 
-import { type EventoParaReglas, terminaEn } from './eventos';
+import { diaDeFecha, type EventoParaReglas, terminaEn } from './eventos';
 
 export const DIAS_PARA_SUBIR_RECUERDOS = 7;
 export const RECUERDOS_POR_PERSONA = 3;
@@ -61,4 +61,40 @@ export async function comprimirRecuerdo<T extends { size: number }>(codificar: (
     if (resultado.size <= BYTES_MAXIMOS_RECUERDO) return resultado;
   }
   return null;
+}
+
+// ===== "Fuimos 6": compartir lo que fue por WhatsApp =====
+
+/** Solo quien marcó "Ya llegué", si no se cancelaron y no son de una institución (sin menores en lo que sale de DORA). */
+export function puedeCompartirLoQueFue(e: { cancelado: boolean; esDeInstitucion: boolean }, llegue: boolean, yaTermino: boolean): boolean {
+  return llegue && yaTermino && !e.cancelado && !e.esDeInstitucion;
+}
+
+/**
+ * "Fuimos 6 a «Café y ajedrez» en Parque Central, el sáb 14 nov. ¿Te animás al próximo?"
+ * Solo cuántos llegaron, qué, el lugar del catálogo y el día: nunca nombres ni fotos.
+ */
+export function textoFuimos(v: { cantidad: number; que: string; lugar: string | null; iniciaEn: Date; url: string }): string {
+  const quienes = v.cantidad >= 2 ? `Fuimos ${v.cantidad}` : 'Fui';
+  const donde = v.lugar ? ` en ${v.lugar}` : '';
+  return `${quienes} a «${v.que.replace(/\s+/g, ' ').trim()}»${donde}, el ${diaDeFecha(v.iniciaEn)}. ¿Te animás al próximo? ${v.url}`;
+}
+
+type GanasParaDestino = Pick<EventoParaReglas, 'iniciaEn' | 'cancelado'> & { id: string; comunidadId: string | null; revision: string };
+export type DestinoDeFuimos = { tipo: 'ganas'; ruta: string; id: string } | { tipo: 'comunidad'; ruta: string };
+
+/**
+ * Adónde lleva el enlace: las próximas ganas de esa comunidad a las que ya voy (así lleva mi "Te invitó");
+ * si no hay, la página de la comunidad; si las ganas no tienen comunidad, las mismas ganas.
+ */
+export function destinoDeFuimos(
+  e: { id: string; comunidadId: string | null }, comunidadSlug: string | null, misGanas: GanasParaDestino[], ahora: Date = new Date(),
+): DestinoDeFuimos {
+  const proxima = misGanas
+    .filter((g) => g.id !== e.id && g.comunidadId !== null && g.comunidadId === e.comunidadId && !g.cancelado)
+    .filter((g) => (g.revision === 'no_requiere' || g.revision === 'aprobada') && g.iniciaEn.getTime() > ahora.getTime())
+    .sort((a, b) => a.iniciaEn.getTime() - b.iniciaEn.getTime())[0];
+  if (proxima) return { tipo: 'ganas', ruta: `/eventos/${proxima.id}`, id: proxima.id };
+  if (comunidadSlug) return { tipo: 'comunidad', ruta: `/comunidades/${comunidadSlug}` };
+  return { tipo: 'ganas', ruta: `/eventos/${e.id}`, id: e.id };
 }

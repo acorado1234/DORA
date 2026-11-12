@@ -258,10 +258,19 @@ export function horaCorta(fecha: Date): string {
 }
 
 /** "sáb 25 oct · 10:00" */
+function partesDeFecha(fecha: Date): Record<string, string> {
+  return Object.fromEntries(FORMATO_FECHA.formatToParts(fecha).map((p) => [p.type, p.value.replace('.', '')]));
+}
+
 export function fechaCorta(fecha: Date): string {
-  const partes = Object.fromEntries(FORMATO_FECHA.formatToParts(fecha).map((p) => [p.type, p.value]));
-  const sinPunto = (t: string) => t.replace('.', '');
-  return `${sinPunto(partes.weekday)} ${partes.day} ${sinPunto(partes.month)} · ${partes.hour}:${partes.minute}`;
+  const partes = partesDeFecha(fecha);
+  return `${diaDeFecha(fecha)} · ${partes.hour}:${partes.minute}`;
+}
+
+/** "sáb 14 nov": el día, sin la hora (hora de Guatemala). */
+export function diaDeFecha(fecha: Date): string {
+  const partes = partesDeFecha(fecha);
+  return `${partes.weekday} ${partes.day} ${partes.month}`;
 }
 
 /** Regla de fuego 3: el primer presencial de cada organizador lo revisa una persona, en menos de 24 h. */

@@ -28,6 +28,8 @@
  *  27. Sin confirmar a las 12 h: Dos y Tres llegaron, solo Tres contestó "¿Todo bien?"; la admin ve "1 sin confirmar" y Dos no ve la página.
  *  28. ¿Ya estás en casa?: 40 min después del fin, Dos (llegó) dice "Sí, ya estoy": sale WhatsApp con el mensaje y no se le pregunta más;
  *      Tres (no marcó "Ya llegué") no ve la tarjeta; a las 12 h la admin ve solo a Cuatro sin confirmar.
+ *  29. "Fuimos 6": Dos (llegó a "Café y ajedrez") toca "Compartir lo que fue": sale WhatsApp con cuántos fueron, sin nombres,
+ *      y el enlace con su "Te invitó"; Uno (no fue) no ve el botón.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -1469,4 +1471,36 @@ test('28 · ¿Ya estás en casa?: Dos dice "Sí, ya estoy" y sale WhatsApp; Tres
   } finally {
     await quitarAdmin();
   }
+});
+
+test('29 · "Fuimos 6": Dos comparte lo que fue por WhatsApp, sin nombres y con su enlace; Uno no ve el botón', async ({ browser }) => {
+  const DOS = PERSONAS[1];
+  const base = baseLocal();
+  // Las de los recorridos 8 y 9: ya terminaron, Dos y Tres llegaron, Uno no se apuntó.
+  const { data: ganas } = await base.from('eventos').select('id').eq('titulo', 'Café y ajedrez').lt('inicia_en', new Date().toISOString()).single();
+  const pagina = `/eventos/${ganas!.id}`;
+
+  const dos = await abrirComo(browser, DOS);
+  await dos.context().route('https://wa.me/**', (ruta) => ruta.fulfill({ body: 'WhatsApp de prueba' }));
+  await dos.goto(pagina);
+  const loQueFue = dos.getByRole('group', { name: 'Lo que fue' });
+  await expect(loQueFue).toBeVisible();
+  await loQueFue.scrollIntoViewIfNeeded();
+  await capturar(dos, 'fuimos-compartir');
+  await sinDesborde(dos);
+  const [whatsapp] = await Promise.all([dos.context().waitForEvent('page'), loQueFue.getByRole('link', { name: 'Compartir lo que fue' }).click()]);
+  await whatsapp.waitForLoadState();
+  const texto = decodeURIComponent(new URL(whatsapp.url()).searchParams.get('text') ?? '');
+  expect(texto).toMatch(/^Fuimos \d+ a «Café y ajedrez»/);
+  expect(texto).toContain('¿Te animás al próximo?');
+  expect(texto).toMatch(/\/(eventos|comunidades)\/[^\s?]+\?de=[a-z0-9]{8}$/);
+  for (const p of PERSONAS) expect(texto).not.toContain(p.nombre);
+  await whatsapp.close();
+  await dos.context().close();
+
+  const uno = await abrirComo(browser, UNO);
+  await uno.goto(pagina);
+  await expect(uno.getByRole('heading', { name: 'Café y ajedrez' })).toBeVisible();
+  await expect(uno.getByRole('link', { name: 'Compartir lo que fue' })).toHaveCount(0);
+  await uno.context().close();
 });

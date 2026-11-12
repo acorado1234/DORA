@@ -1,7 +1,8 @@
 /**
  * PÁGINA DE UN ENCUENTRO: cuándo y dónde (quien organiza edita el nombre y la descripción), si ya se hace, quién va, "Voy" / "Ya no voy",
  * "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
- * (a quien organiza y a inscritos, cuando llegó al mínimo). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron.
+ * (a quien organiza y a inscritos, cuando llegó al mínimo). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron,
+ * y "Compartir lo que fue" ("Fuimos 6…") para quien llegó, con el enlace al próximo encuentro.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -10,7 +11,7 @@ import { Suspense } from 'react';
 import { BotonCompartir, BotonVoy, BotonYaLlegue, BotonYaNoVoy } from '@/componentes/eventos/BotonesEvento';
 import { dondeEs, EstadoDelEvento, ProgresoEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
-import { obtenerComunidadPorId } from '@/datos/comunidades';
+import { miCodigoDeComunidad, obtenerComunidadPorId, type Comunidad } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
 import { EditarGanas } from '@/componentes/eventos/EditarGanas';
 import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
@@ -24,9 +25,9 @@ import { Recuerdos } from '@/componentes/eventos/Recuerdos';
 import { SeguisYendo } from '@/componentes/eventos/SeguisYendo';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, TEXTO_GRACIAS_POR_AVISAR } from '@/dominio/confirmaciones';
 import { recuerdosDe } from '@/datos/recuerdos';
-import { puedeSubirRecuerdo, recuerdosQueQuedan } from '@/dominio/recuerdos';
+import { destinoDeFuimos, puedeCompartirLoQueFue, puedeSubirRecuerdo, recuerdosQueQuedan, textoFuimos } from '@/dominio/recuerdos';
 import {
-  asistentesDe, bienvenidasDe, confirmacionesDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miCodigoDeInvitacion, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
+  asistentesDe, bienvenidasDe, confirmacionesDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miCodigoDeInvitacion, misGanas, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
   puntoDeEncuentro, quienInvita, senasDe, type Evento,
 } from '@/datos/eventos';
 import { obtenerLugar, type Lugar } from '@/datos/lugares';
@@ -72,6 +73,18 @@ function textoParaCompartir(e: Evento, lugar: Lugar | null, url: string): string
   const faltan = faltanParaDespegar(e);
   const meta = faltan > 0 ? `Se arma con ${e.minimo}: faltan ${faltan}.` : '¡Se armó!';
   return `${e.titulo} · ${fechaCorta(e.iniciaEn)} · ${dondeEs(e, lugar)}. ${meta} ¿Vas? ${url}`;
+}
+
+/** "Fuimos 6 a…": cuántos llegaron (nunca quiénes) y el enlace, con mi "Te invitó", al próximo encuentro o a la comunidad. */
+async function textoDeLoQueFue(e: Evento, comunidad: Comunidad | null, lugar: Lugar | null, perfilId: string): Promise<string> {
+  const [llegaron, mias] = await Promise.all([llegadasDe(e.id), comunidad ? misGanas(perfilId) : Promise.resolve([])]);
+  const destino = destinoDeFuimos(e, comunidad?.slug ?? null, mias);
+  const [direccion, codigo] = await Promise.all([
+    direccionPublica(destino.ruta),
+    destino.tipo === 'ganas' ? miCodigoDeInvitacion(destino.id) : comunidad ? miCodigoDeComunidad(comunidad.id) : Promise.resolve(null),
+  ]);
+  const url = enlaceConInvitacion(direccion, codigo);
+  return textoFuimos({ cantidad: llegaron.length, que: e.titulo, lugar: lugar?.nombre ?? null, iniciaEn: e.iniciaEn, url });
 }
 
 function IconoReloj() {
@@ -146,6 +159,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const noSeArmo = publicado && voy && estadoEvento(evento) === 'apagado';
   // Recuerdos: ya terminadas, para quienes se apuntaron y quien organiza; nunca en una institución (sin rostros de menores).
   const esDeInstitucion = comunidad?.tipo === 'institucion';
+  const loQueFue = puedeCompartirLoQueFue({ cancelado: evento.cancelado, esDeInstitucion }, llegueYo, yaTermino)
+    ? await textoDeLoQueFue(evento, comunidad, lugar, perfil.id) : null;
   const conRecuerdos = yaTermino && !evento.cancelado && (voy || organizo) && !esDeInstitucion;
   const recuerdos = conRecuerdos ? await recuerdosDe(evento.id) : [];
   const misFotos = recuerdos.filter((r) => r.perfilId === perfil.id).length;
@@ -223,6 +238,15 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           </div>
         )}
         {votoRepetir !== undefined && <Repetimos eventoId={evento.id} voto={votoRepetir} />}
+        {loQueFue && (
+          <div className={estilos.traeAAlguien} role="group" aria-label="Lo que fue">
+            <p><b>¿Contás cómo estuvo?</b> Sale cuántos fueron y el enlace al próximo, sin nombres ni fotos.</p>
+            <a className={`${ui.boton} ${ui.primario} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
+              href={`https://wa.me/?text=${encodeURIComponent(loQueFue)}`}>
+              Compartir lo que fue
+            </a>
+          </div>
+        )}
         {preguntarSiYaEnCasa && <YaEnCasa eventoId={evento.id} titulo={evento.titulo} />}
         {respuestaTodoBien !== undefined && !preguntarSiYaEnCasa && <TodoBien eventoId={evento.id} respuesta={respuestaTodoBien} />}
         {textoRepetir && <p className={estilos.quierenRepetir}>{textoRepetir}</p>}
