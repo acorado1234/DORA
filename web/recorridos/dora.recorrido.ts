@@ -26,6 +26,8 @@
  *  26. ¿Seguís yendo?: el día antes, Dos dice "Sí, voy" en la campana; Tres dice "No puedo" y recibe un gracias;
  *      Uno (organiza) ve "1 confirmado · N sin responder" y Cuatro recibe "Quedaron pocos". Dos no ve el contador.
  *  27. Sin confirmar a las 12 h: Dos y Tres llegaron, solo Tres contestó "¿Todo bien?"; la admin ve "1 sin confirmar" y Dos no ve la página.
+ *  28. ¿Ya estás en casa?: 40 min después del fin, Dos (llegó) dice "Sí, ya estoy": sale WhatsApp con el mensaje y no se le pregunta más;
+ *      Tres (no marcó "Ya llegué") no ve la tarjeta; a las 12 h la admin ve solo a Cuatro sin confirmar.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -76,6 +78,16 @@ async function abrirConUbicacion(browser: Browser, persona: Persona, ubicacion: 
 }
 
 /** Vuelve admin a una persona (directo en la base local, como lo hace Adrián en Supabase). Devuelve cómo deshacerlo. */
+/**
+ * Quien marcó "Ya llegué" ve primero "¿Ya estás en casa?" si es la hora (30 min a 12 h después del fin).
+ * "Todavía no" la cierra y deja el "¿Todo bien?" de siempre; si no salió, no hace nada.
+ */
+async function todaviaNoEstoyEnCasa(pagina: Page, titulo: string) {
+  const enCasa = pagina.getByRole('form', { name: '¿Ya estás en casa?' }).filter({ hasText: titulo });
+  await pagina.waitForLoadState('networkidle');
+  if (await enCasa.isVisible()) await enCasa.getByRole('button', { name: 'Todavía no' }).click();
+}
+
 async function hacerAdmin(persona: Persona): Promise<() => Promise<void>> {
   const base = baseLocal();
   const { data: perfil } = await base.from('perfiles').select('id').eq('nombre', persona.nombre).single();
@@ -862,6 +874,7 @@ test('17 · después del encuentro, "¿Todo bien?" privado: solo lo lee el equip
     // Tres fue: en Mi semana le pregunta en privado. Cuenta que algo no estuvo bien.
     const tres = await abrirComo(browser, TRES);
     await tres.goto('/semana');
+    await todaviaNoEstoyEnCasa(tres, 'Café y ajedrez');
     const pregunta = tres.getByRole('form', { name: '¿Todo bien?' }).filter({ hasText: '¿Todo bien en Café y ajedrez?' });
     await expect(pregunta.getByText('Solo lo lee el equipo de DORA. Nadie del grupo lo ve.')).toBeVisible();
     await pregunta.getByRole('button', { name: 'Algo no estuvo bien' }).click();
@@ -879,6 +892,7 @@ test('17 · después del encuentro, "¿Todo bien?" privado: solo lo lee el equip
     const dos = await abrirComo(browser, DOS);
     await dos.goto(url);
     await expect(dos.getByText('Alguien insistió en pedirme el número.')).toHaveCount(0);
+    await todaviaNoEstoyEnCasa(dos, 'Café y ajedrez');
     await dos.getByRole('form', { name: '¿Todo bien?' }).getByRole('button', { name: 'Todo bien' }).click();
     await expect(dos.getByRole('form', { name: '¿Todo bien?' }).getByRole('button', { name: 'Todo bien' })).toHaveAttribute('aria-pressed', 'true');
     await dos.goto('/admin/cuidado');
@@ -1280,6 +1294,7 @@ test('25 · de punta a punta: Siete llega por WhatsApp sin cuenta y termina dici
 
   // …y el "¿Todo bien?" privado en Mi semana, tocando la barra de abajo.
   await siete.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Mi semana' }).click();
+  await todaviaNoEstoyEnCasa(siete, 'Caminata de prueba');
   const pregunta = siete.getByRole('form', { name: '¿Todo bien?' }).filter({ hasText: '¿Todo bien en Caminata de prueba?' });
   await expect(pregunta.getByText('Solo lo lee el equipo de DORA. Nadie del grupo lo ve.')).toBeVisible();
   await capturar(siete, 'punta-todo-bien');
@@ -1388,6 +1403,68 @@ test('27 · Sin confirmar a las 12 h: la admin ve cuántos llegaron y no contest
     await expect(fila.getByText(/llegaron 2/)).toBeVisible();
     await capturar(admin, 'admin-sin-confirmar-12h');
     await sinDesborde(admin);
+    await admin.context().close();
+  } finally {
+    await quitarAdmin();
+  }
+});
+
+test('28 · ¿Ya estás en casa?: Dos dice "Sí, ya estoy" y sale WhatsApp; Tres no ve la tarjeta; la admin ve que Dos ya contestó', async ({ browser }) => {
+  const [UNO_, DOS, TRES, CUATRO] = PERSONAS;
+  const TITULO = 'Cena de prueba de hoy';
+  const base = baseLocal();
+  const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const { data: ganas, error } = await base.from('eventos').insert({
+    titulo: TITULO, modalidad: 'presencial', inicia_en: horas(96), cierra_en: horas(47), minimo: 5,
+    duracion_min: 120, lugar_id: lugar!.id, organizador_id: idDe(UNO_),
+  }).select('id').single();
+  expect(error).toBeNull();
+  expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+  for (const p of PERSONAS) {
+    const fila = { evento_id: ganas!.id, perfil_id: idDe(p) };
+    expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  }
+  // Empezó hace 2 h 40 min y duró 2 h: terminó hace 40 min. Dos y Cuatro marcaron "Ya llegué"; Tres no.
+  expect((await base.from('eventos').update({ inicia_en: horas(-160 / 60), cierra_en: horas(-30) }).eq('id', ganas!.id)).error).toBeNull();
+  for (const p of [DOS, CUATRO]) expect((await base.from('llegadas').insert({ evento_id: ganas!.id, perfil_id: idDe(p) })).error).toBeNull();
+
+  const dos = await abrirComo(browser, DOS);
+  await dos.context().route('https://wa.me/**', (ruta) => ruta.fulfill({ body: 'WhatsApp de prueba' }));
+  await dos.goto('/semana');
+  const tarjeta = dos.getByRole('form', { name: '¿Ya estás en casa?' }).filter({ hasText: TITULO });
+  await expect(tarjeta).toBeVisible();
+  await expect(dos.getByText(`¿Todo bien en ${TITULO}?`)).toHaveCount(0);
+  await capturar(dos, 'ya-en-casa-pregunta');
+  await sinDesborde(dos);
+  const [whatsapp] = await Promise.all([dos.context().waitForEvent('page'), tarjeta.getByRole('button', { name: 'Sí, ya estoy' }).click()]);
+  await whatsapp.waitForLoadState();
+  expect(whatsapp.url()).toContain('https://wa.me/?text=');
+  expect(decodeURIComponent(whatsapp.url())).toContain(`Ya llegué a casa de «${TITULO}», todo bien.`);
+  await whatsapp.close();
+  await expect(tarjeta).toHaveCount(0);
+  await dos.reload();
+  await expect(dos.getByRole('form', { name: '¿Ya estás en casa?' }).filter({ hasText: TITULO })).toHaveCount(0);
+  await expect(dos.getByText(`¿Todo bien en ${TITULO}?`)).toHaveCount(0);
+  await dos.context().close();
+
+  const tres = await abrirComo(browser, TRES);
+  await tres.goto('/semana');
+  await expect(tres.getByRole('form', { name: '¿Ya estás en casa?' }).filter({ hasText: TITULO })).toHaveCount(0);
+  await expect(tres.getByText(`¿Todo bien en ${TITULO}?`)).toBeVisible();
+  await tres.context().close();
+
+  // Pasan las 12 h: Dos ya contestó con su "Sí"; solo Cuatro queda sin confirmar.
+  expect((await base.from('eventos').update({ inicia_en: horas(-16), cierra_en: horas(-40) }).eq('id', ganas!.id)).error).toBeNull();
+  const quitarAdmin = await hacerAdmin(PERSONAS[4]);
+  try {
+    const admin = await abrirComo(browser, PERSONAS[4]);
+    await admin.goto('/admin/resultados');
+    const fila = admin.getByRole('list', { name: 'Sin confirmar a las 12 h' }).getByRole('listitem').filter({ hasText: TITULO });
+    await expect(fila.getByText('1 sin confirmar')).toBeVisible();
+    await expect(fila.getByText(/llegaron 2/)).toBeVisible();
     await admin.context().close();
   } finally {
     await quitarAdmin();

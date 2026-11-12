@@ -179,3 +179,19 @@ export function contarSinConfirmar(llegaron: string[], contestaron: Set<string>)
 export function textoYaEnCasa(titulo: string): string {
   return `Ya llegué a casa de «${titulo.replace(/\s+/g, ' ').trim()}», todo bien.`;
 }
+
+/** El enlace de WhatsApp con ese mensaje: la persona elige a quién mandarlo. DORA no ve ni guarda el chat. */
+export function enlaceYaEnCasa(titulo: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(textoYaEnCasa(titulo))}`;
+}
+
+/**
+ * Mi semana: de los encuentros sin "¿Todo bien?", cuáles preguntan "¿Ya estás en casa?" (llegaste y es la hora)
+ * y cuáles quedan con el "¿Todo bien?" de siempre. Nunca las dos preguntas por el mismo encuentro.
+ */
+export function repartirDespuesDelEncuentro<T extends EncuentroParaCasa & { id: string }>(
+  sinContestar: T[], llegue: Set<string>, ahora: Date,
+): { yaEnCasa: T[]; todoBien: T[] } {
+  const toca = (e: T) => tocaPreguntarSiYaEnCasa(e, ahora, { llegue: llegue.has(e.id), yaContesto: false });
+  return { yaEnCasa: sinContestar.filter(toca), todoBien: sinContestar.filter((e) => !toca(e)) };
+}
