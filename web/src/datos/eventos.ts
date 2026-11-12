@@ -6,7 +6,7 @@
 import 'server-only';
 import { limpiarEnlace } from '@/dominio/enlaces';
 import { crearCodigoInvitacion } from '@/dominio/invitaciones';
-import { DIAS_PARA_TODO_BIEN, puedeDecirTodoBien } from '@/dominio/llegadas';
+import { contarSinConfirmar, DIAS_PARA_TODO_BIEN, puedeDecirTodoBien, yaPasaronLas12Horas } from '@/dominio/llegadas';
 import { aFechaGuatemala, decisionPara, prepararPuntoEncuentro, type DatosEvento, type Modalidad } from '@/dominio/eventos';
 import { crearClienteServidor } from './supabase/servidor';
 
@@ -553,6 +553,42 @@ export async function algoNoEstuvoBien(): Promise<AlgoNoBien[]> {
     eventoId: f.evento_id, detalle: f.detalle, creado: new Date(f.creado), nombre: unido(f.perfiles)?.nombre ?? 'Alguien',
     titulo: unido(f.eventos)?.titulo ?? 'Unas ganas', iniciaEn: new Date(unido(f.eventos)?.inicia_en ?? f.creado),
   }));
+}
+
+export type SinConfirmar = { eventoId: string; titulo: string; iniciaEn: Date; llegaron: number; sinConfirmar: number };
+
+/**
+ * Para el equipo de DORA: encuentros en persona de las últimas 48 h que terminaron hace 12 h o más,
+ * con cuántas personas marcaron "Ya llegué" y siguen sin contestar "¿Todo bien?". Solo números:
+ * ni nombres, ni ubicación, ni teléfono. La base solo le da todas las filas a admins.
+ */
+export async function sinConfirmarA12h(): Promise<SinConfirmar[]> {
+  const supabase = await crearClienteServidor();
+  const ahora = new Date();
+  const { data, error } = await supabase.from('eventos')
+    .select('id, titulo, inicia_en, duracion_min, modalidad')
+    .eq('modalidad', 'presencial').eq('cancelado', false)
+    .gte('inicia_en', new Date(ahora.getTime() - 48 * 3_600_000).toISOString())
+    .order('inicia_en', { ascending: false }).limit(50);
+  if (error) return [];
+  type F = { id: string; titulo: string; inicia_en: string; duracion_min: number; modalidad: string };
+  const pasados = (data as F[])
+    .map((f) => ({ id: f.id, titulo: f.titulo, iniciaEn: new Date(f.inicia_en), duracionMin: f.duracion_min, modalidad: f.modalidad }))
+    .filter((e) => yaPasaronLas12Horas(e, ahora));
+  if (pasados.length === 0) return [];
+  const ids = pasados.map((e) => e.id);
+  const [{ data: llegadas }, { data: contestadas }] = await Promise.all([
+    supabase.from('llegadas').select('evento_id, perfil_id').in('evento_id', ids),
+    supabase.from('todo_bien').select('evento_id, perfil_id').in('evento_id', ids),
+  ]);
+  type P = { evento_id: string; perfil_id: string };
+  const deEste = (filas: unknown, id: string) => ((filas ?? []) as P[]).filter((f) => f.evento_id === id).map((f) => f.perfil_id);
+  return pasados
+    .map((e) => {
+      const llegaron = deEste(llegadas, e.id);
+      return { eventoId: e.id, titulo: e.titulo, iniciaEn: e.iniciaEn, llegaron: llegaron.length, sinConfirmar: contarSinConfirmar(llegaron, new Set(deEste(contestadas, e.id))) };
+    })
+    .filter((r) => r.llegaron > 0);
 }
 
 // ===== ¿Seguís yendo? =====

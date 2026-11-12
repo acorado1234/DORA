@@ -139,3 +139,43 @@ export function prepararDetalleTodoBien(texto: string): { detalle: string | null
   if (limpio.length > DETALLE_TODO_BIEN_MAX) return { detalle: null, error: `Máximo ${DETALLE_TODO_BIEN_MAX} letras.` };
   return { detalle: limpio || null, error: null };
 }
+
+// ===== ¿Ya estás en casa? (calculado al leer: sin tabla nueva) =====
+
+export const MINUTOS_PARA_YA_EN_CASA = 30;
+export const HORAS_PARA_SIN_CONFIRMAR = 12;
+
+type EncuentroParaCasa = { iniciaEn: Date; duracionMin: number; modalidad: string };
+
+/** ¿Ya pasaron estas horas desde que terminó? */
+function pasaronHorasDelFin(e: EncuentroParaCasa, horas: number, ahora: Date): boolean {
+  return ahora.getTime() >= terminaEn(e).getTime() + horas * 3_600_000;
+}
+
+/**
+ * "¿Ya estás en casa?": solo en persona, si marcaste "Ya llegué" y todavía no contestaste "¿Todo bien?",
+ * desde 30 min después de que termina hasta 12 h después.
+ */
+export function tocaPreguntarSiYaEnCasa(
+  e: EncuentroParaCasa,
+  ahora: Date,
+  persona: { llegue: boolean; yaContesto: boolean },
+): boolean {
+  if (e.modalidad !== 'presencial' || !persona.llegue || persona.yaContesto) return false;
+  return pasaronHorasDelFin(e, MINUTOS_PARA_YA_EN_CASA / 60, ahora) && !pasaronHorasDelFin(e, HORAS_PARA_SIN_CONFIRMAR, ahora);
+}
+
+/** Para el equipo: un encuentro en persona ya cuenta en "Sin confirmar a las 12 h" cuando pasaron 12 h del fin. */
+export function yaPasaronLas12Horas(e: EncuentroParaCasa, ahora: Date): boolean {
+  return e.modalidad === 'presencial' && pasaronHorasDelFin(e, HORAS_PARA_SIN_CONFIRMAR, ahora);
+}
+
+/** Cuántas personas marcaron "Ya llegué" y no contestaron "¿Todo bien?". */
+export function contarSinConfirmar(llegaron: string[], contestaron: Set<string>): number {
+  return new Set(llegaron.filter((id) => !contestaron.has(id))).size;
+}
+
+/** El mensaje que la persona manda a quien quiera. Corto y sin prometer nada que DORA no hace. */
+export function textoYaEnCasa(titulo: string): string {
+  return `Ya llegué a casa de «${titulo.replace(/\s+/g, ' ').trim()}», todo bien.`;
+}
