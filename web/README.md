@@ -113,6 +113,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261110010000_se_armo_a_la_vez.sql` | ⏳ la corre la fusión automática. "Se armó" sale aunque dos personas entren a la vez (antes se perdía si las dos caían juntas). Solo reemplaza la función del disparador. No toca datos |
 | `20261111010000_seguis_yendo.sql` | ⏳ la corre la fusión automática. "¿Seguís yendo?" el día antes de cada presencial y "Quedaron pocos" si alguien cancela a menos de 24 h. Agrega `inscripciones.confirmado_en`, dos tipos de aviso, funciones y un disparador. No toca datos |
 | `20261113010000_zona_de_perfil.sql` | ⏳ la corre la fusión automática. Tabla `zonas_de_perfil`: la zona que cada persona elige (opcional, lista cerrada). Solo la ve y la cambia ella. No toca datos |
+| `20261113200000_cuaderno_beta.sql` | ⏳ la corre la fusión automática. Función `cuaderno_beta()`: 7 cantidades del camino de una persona nueva, solo para admins, sin ids ni nombres. No toca datos |
 
 ## Cambiar la base de datos
 

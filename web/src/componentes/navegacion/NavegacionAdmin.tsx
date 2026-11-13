@@ -1,6 +1,6 @@
 /**
  * NAVEGACIÓN DE ADMIN: los enlaces entre las páginas del equipo de DORA
- * (Por revisar · Lugares · Resultados · Cuidado · Reportes). La actual va sin enlace.
+ * (Por revisar · Lugares · Resultados · Cuaderno · Cuidado · Reportes). La actual va sin enlace.
  */
 import Link from 'next/link';
 import { Fragment } from 'react';
@@ -10,6 +10,7 @@ const PAGINAS = [
   { ruta: '/admin/revisar', nombre: 'Por revisar' },
   { ruta: '/admin/lugares', nombre: 'Lugares' },
   { ruta: '/admin/resultados', nombre: 'Resultados' },
+  { ruta: '/admin/cuaderno', nombre: 'Cuaderno' },
   { ruta: '/admin/cuidado', nombre: 'Cuidado' },
   { ruta: '/admin/reportes', nombre: 'Reportes' },
 ] as const;

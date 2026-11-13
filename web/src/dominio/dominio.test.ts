@@ -35,6 +35,7 @@ import {
   normalizarBusqueda, prepararLugar, validarLugar, type DatosLugar, type LugarDelMapa, type ResultadoPhoton,
 } from './lugares';
 import { esDeTuZona, leerZona, ZONAS } from './zonas';
+import { cifraDelCuaderno, pasosDelCuaderno } from './cuaderno';
 import { haceCuanto, limpiarTexto, mensajeDeTopePorHora, MOTIVOS_REPORTE, motivoDeReporte, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
 
 describe('comunidades', () => {
@@ -1224,5 +1225,31 @@ describe('enlaceWhatsApp', () => {
   it('abre WhatsApp con el mensaje codificado y sin número (la persona elige a quién)', () => {
     expect(enlaceWhatsApp('Fuimos 6 a «Café» ¿vamos? https://x.y/a?b=1&c=2'))
       .toBe('https://wa.me/?text=Fuimos%206%20a%20%C2%ABCaf%C3%A9%C2%BB%20%C2%BFvamos%3F%20https%3A%2F%2Fx.y%2Fa%3Fb%3D1%26c%3D2');
+  });
+});
+
+describe('cuaderno de la beta', () => {
+  const base = { conCuenta: 40, conPerfil: 30, enGanas: 15, enGanasArmadas: 12, llegaron: 9, contestaron: 6, volvieron: 3 };
+
+  it('cada paso dice qué parte del anterior siguió y marca el más bajo', () => {
+    const pasos = pasosDelCuaderno(base);
+    expect(pasos).toHaveLength(7);
+    expect(pasos.map((p) => p.porcentaje)).toEqual([null, 75, 50, 80, 75, 67, 50]);
+    expect(pasos.filter((p) => p.masBajo).map((p) => p.nombre)).toEqual(['Se sumaron a unas ganas o tiraron las suyas']);
+  });
+
+  it('1 y 2 se dicen "pocas" y no llevan porcentaje; 0 se dice 0', () => {
+    expect(cifraDelCuaderno(0)).toBe('0');
+    expect(cifraDelCuaderno(1)).toBe('pocas');
+    expect(cifraDelCuaderno(2)).toBe('pocas');
+    expect(cifraDelCuaderno(3)).toBe('3');
+    const pasos = pasosDelCuaderno({ ...base, contestaron: 2, volvieron: 0 });
+    expect(pasos[5]).toMatchObject({ cifra: 'pocas', porcentaje: null });
+    expect(pasos[6]).toMatchObject({ cifra: '0', porcentaje: null });
+  });
+
+  it('sin nadie todavía, ningún paso se marca', () => {
+    const pasos = pasosDelCuaderno({ conCuenta: 0, conPerfil: 0, enGanas: 0, enGanasArmadas: 0, llegaron: 0, contestaron: 0, volvieron: 0 });
+    expect(pasos.every((p) => p.cifra === '0' && p.porcentaje === null && !p.masBajo)).toBe(true);
   });
 });
