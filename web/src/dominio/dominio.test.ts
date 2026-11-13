@@ -14,7 +14,7 @@ import {
   slugConCola, textoFormaDeEntrar, validarComunidad,
 } from './comunidades';
 import {
-  aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, esperaDeRevision,
+  aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
   descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, textoCuantosVan, type GanasParaCerca,
   copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, type DatosEvento, type EventoParaReglas,
 } from './eventos';
@@ -564,6 +564,37 @@ describe('Cerca: ganas por armarse que te pueden gustar', () => {
     const lista = [ganas('lejos', 'mia', null, 2), ganas('aqui', 'mia', null, 9, 1, { zona: 'zona 10' }), ganas('otra', 'otra', 'baile', 2, 1, { zona: 'Zona 10' })];
     expect(elegirCerca(lista, { ...afinidad, zona: 'Zona 10' }, ahora).map((e) => e.id)).toEqual(['aqui', 'lejos', 'otra']);
     expect(elegirCerca(lista, afinidad, ahora).map((e) => e.id)).toEqual(['lejos', 'aqui', 'otra']);
+  });
+
+  describe('primeras ganas de tu zona (quien llega sin ganas)', () => {
+    const z10 = { zona: 'Zona 10' };
+    it('ordenParaRecienLlegado: tu zona primero, luego las más cerca de 5, luego la fecha', () => {
+      const lista = [
+        ganas('lejos4', 'otra', null, 2, 4, { zona: 'Zona 1' }),
+        ganas('aqui2', 'otra', null, 2, 2, z10),
+        ganas('aqui4tarde', 'otra', null, 6, 4, z10),
+        ganas('aqui4pronto', 'otra', null, 3, 4, z10),
+      ];
+      expect(ordenParaRecienLlegado(lista, 'Zona 10', ahora).map((e) => e.id)).toEqual(['aqui4pronto', 'aqui4tarde', 'aqui2', 'lejos4']);
+    });
+
+    it('las armadas, cerradas o pasadas no entran', () => {
+      const lista = [
+        ganas('viva', 'otra', null, 3, 1, z10),
+        ganas('armada', 'otra', null, 3, 5, z10),
+        ganas('cerrada', 'otra', null, 0.5, 2, { ...z10, cierraEn: enDias(-0.5) }),
+        ganas('pasada', 'otra', null, -2, 1, z10),
+      ];
+      expect(ordenParaRecienLlegado(lista, 'Zona 10', ahora).map((e) => e.id)).toEqual(['viva']);
+    });
+
+    it('el bloque: solo de tu zona y hasta 3; sin zona o sin ganas en tu zona, nada', () => {
+      const lista = [ganas('lejos', 'otra', null, 2, 4, { zona: 'Zona 1' }), ...Array.from({ length: 5 }, (_, i) => ganas(`a${i}`, 'otra', null, 2 + i, 1, z10))];
+      expect(primerasDeTuZona(lista, 'Zona 10', ahora).map((e) => e.id)).toEqual(['a0', 'a1', 'a2']);
+      expect(primerasDeTuZona(lista, 'Zona 10', ahora)).toHaveLength(PRIMERAS_DE_TU_ZONA);
+      expect(primerasDeTuZona(lista, null, ahora)).toEqual([]);
+      expect(primerasDeTuZona(lista, 'Mixco', ahora)).toEqual([]);
+    });
   });
 });
 

@@ -344,13 +344,17 @@ export function puntajeCerca(e: GanasParaCerca, afinidad: AfinidadCerca, ahora: 
   return (tuya ? 100 : 0) + (teInteresa ? 50 : 0) + pronto * 2 + casiSeArma;
 }
 
+/** Las ganas que todavía se pueden armar: por armarse y con inscripciones abiertas. */
+function sePuedenArmar<T extends EventoParaReglas>(ganas: T[], ahora: Date): T[] {
+  return ganas.filter((e) => estadoEvento(e, ahora) === 'despegando' && aceptaInscripciones(e, ahora));
+}
+
 /**
  * Las ganas de Cerca: solo las que todavía se pueden armar, hasta 10, ~8 de lo tuyo y 2 distintas.
  * Si no hay suficientes de un lado, se completa con el otro. Dentro de cada lado, las de tu zona van primero.
  */
 export function elegirCerca<T extends GanasParaCerca>(ganas: T[], afinidad: AfinidadCerca, ahora: Date = new Date()): T[] {
-  const vivas = ganas.filter((e) => estadoEvento(e, ahora) === 'despegando' && aceptaInscripciones(e, ahora));
-  const conPuntaje = vivas
+  const conPuntaje = sePuedenArmar(ganas, ahora)
     .map((e) => ({ e, p: puntajeCerca(e, afinidad, ahora) }))
     .map((x) => ({ ...x, z: esDeTuZona(x.e.zona, afinidad.zona) ? 1 : 0 }))
     .sort((a, b) => b.z - a.z || b.p - a.p || a.e.iniciaEn.getTime() - b.e.iniciaEn.getTime());
@@ -362,6 +366,26 @@ export function elegirCerca<T extends GanasParaCerca>(ganas: T[], afinidad: Afin
   const faltan = CERCA_MAXIMO - elegidas.length;
   if (faltan > 0) elegidas.push(...distintas.slice(cuantasDistintas, cuantasDistintas + faltan));
   return elegidas;
+}
+
+// ===== Primeras ganas de tu zona: para quien todavía no tiene ganas =====
+
+/** Cuántas ganas de tu zona se muestran arriba de Cerca a quien recién llega. */
+export const PRIMERAS_DE_TU_ZONA = 3;
+
+/**
+ * Para quien llega sin ganas: entre las que se pueden armar, primero las de su zona;
+ * dentro de eso, las más cerca de armarse (le faltan menos) y, si empatan, la más próxima.
+ */
+export function ordenParaRecienLlegado<T extends GanasParaCerca>(ganas: T[], zona: string | null | undefined, ahora: Date = new Date()): T[] {
+  const enTuZona = (e: T) => (esDeTuZona(e.zona, zona) ? 0 : 1);
+  return [...sePuedenArmar(ganas, ahora)].sort((a, b) =>
+    enTuZona(a) - enTuZona(b) || faltanParaDespegar(a) - faltanParaDespegar(b) || a.iniciaEn.getTime() - b.iniciaEn.getTime());
+}
+
+/** Las que van en el bloque "ya están esperando gente en tu zona": solo de tu zona, hasta 3. Sin zona, ninguna. */
+export function primerasDeTuZona<T extends GanasParaCerca>(ganas: T[], zona: string | null | undefined, ahora: Date = new Date()): T[] {
+  return ordenParaRecienLlegado(ganas, zona, ahora).filter((e) => esDeTuZona(e.zona, zona)).slice(0, PRIMERAS_DE_TU_ZONA);
 }
 
 // ===== Cuando faltan pocas =====

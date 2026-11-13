@@ -1,4 +1,4 @@
-/** INICIO (estilos): Cerca, saludo con avatar, acceso a editar el perfil y tus comunidades. */
+/** INICIO (estilos): Cerca (y "ya esperan gente en tu zona"), saludo con avatar, acceso a editar el perfil y tus comunidades. */
 .persona { display: flex; align-items: center; gap: 14px; }
 .avatar {
   width: 52px;
@@ -59,3 +59,10 @@
 .cerca { display: flex; flex-direction: column; gap: 12px; }
 .cercaTitulo { margin: 0; font-family: var(--fuente-titulo); font-size: 22px; letter-spacing: 0.04em; }
 .cercaLista { display: flex; flex-direction: column; gap: 10px; }
+.esperando {
+  display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 18px;
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea);
+}
+.esperandoTitulo { margin: 0; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.esperandoLista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.esperandoLista li { display: flex; flex-direction: column; gap: 8px; }

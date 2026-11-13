@@ -30,11 +30,15 @@
  *      Tres (no marcó "Ya llegué") no ve la tarjeta; a las 12 h la admin ve solo a Cuatro sin confirmar.
  *  29. "Fuimos 6": Dos (llegó a "Café y ajedrez") toca "Compartir lo que fue": sale WhatsApp con cuántos fueron, sin nombres,
  *      y el enlace con su "Te invitó"; Uno (no fue) no ve el botón.
+ *  30. Primeras ganas de tu zona: Ocho llega sin ganas y sin zona (Cerca no muestra el bloque); elige "Zona 1" en Editar perfil
+ *      y arriba de Cerca ve "Estas ganas ya están esperando gente en tu zona", la más cerca de armarse primero;
+ *      toca "Yo también", queda sumada en un toque y el bloque ya no sale.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, PERSONA_NUEVA, PERSONAS, sesionDe, ultimoCorreoDe, type Persona } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, PERSONA_NUEVA, PERSONAS, sesionDe, ultimoCorreoDe, type Persona } from './personas';
 import { CORREO_TRAE_CODIGO } from '../src/dominio/acceso';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
@@ -1511,4 +1515,68 @@ test('29 · "Fuimos 6": Dos comparte lo que fue por WhatsApp, sin nombres y con 
   await expect(uno.getByRole('heading', { name: 'Café y ajedrez' })).toBeVisible();
   await expect(uno.getByRole('link', { name: 'Compartir lo que fue' })).toHaveCount(0);
   await uno.context().close();
+});
+
+test('30 · Primeras ganas de tu zona: Ocho, sin ganas, elige su zona y se suma en un toque a las que ya esperan gente', async ({ browser }) => {
+  const OCHO: Persona = { numero: 8, nombre: 'Prueba Ocho', correo: 'prueba8@dora.test' };
+  const BLOQUE = 'Estas ganas ya están esperando gente en tu zona';
+  const base = baseLocal();
+  const { data: cuenta, error: errorCuenta } = await base.auth.admin.createUser({ email: OCHO.correo, password: CONTRASENA, email_confirm: true });
+  expect(errorCuenta).toBeNull();
+  const perfil = { id: cuenta.user!.id, nombre: OCHO.nombre, rol: 'Profesional', intereses: ['tecnologia'], confirmo_mayoria_en: new Date().toISOString() };
+  expect((await base.from('perfiles').insert(perfil)).error).toBeNull();
+  await writeFile(sesionDe(OCHO), JSON.stringify(await iniciarSesion(OCHO)));
+
+  // Dos ganas reales de prueba en el lugar de prueba (Zona 1): a "Casi" le falta 1; a "Recién" le faltan 4.
+  const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const crear = async (titulo: string, inicia: number, sumadas: Persona[]) => {
+    const { data: ganas, error } = await base.from('eventos').insert({
+      titulo, modalidad: 'presencial', inicia_en: horas(inicia), cierra_en: horas(inicia - 49), minimo: 5,
+      duracion_min: 120, lugar_id: lugar!.id, organizador_id: idDe(UNO),
+    }).select('id').single();
+    expect(error).toBeNull();
+    expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+    for (const p of [UNO, ...sumadas]) {
+      const fila = { evento_id: ganas!.id, perfil_id: idDe(p) };
+      expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+    }
+  };
+  await crear('Recién tiradas de prueba', 80, []);
+  await crear('Casi armadas de prueba', 100, OTRAS.slice(0, 3));
+
+  // Sin zona: Cerca sigue como siempre, sin el bloque, y nunca vacía.
+  const ocho = await abrirComo(browser, OCHO);
+  await ocho.goto('/inicio');
+  await expect(ocho.getByRole('heading', { name: 'Cerca' })).toBeVisible();
+  await expect(ocho.getByRole('heading', { name: BLOQUE })).toHaveCount(0);
+  await expect(ocho.getByRole('region', { name: 'Cerca' }).getByRole('link').first()).toBeVisible();
+
+  // Elige su zona en Editar perfil.
+  await ocho.goto('/perfil');
+  await ocho.getByLabel('Tu zona (opcional)').selectOption('Zona 1');
+  await ocho.getByRole('button', { name: 'Guardar cambios' }).click();
+  await ocho.waitForURL(/\/inicio/);
+
+  const bloque = ocho.getByRole('region', { name: 'Ya esperan gente en tu zona' });
+  await expect(bloque.getByRole('heading', { name: BLOQUE })).toBeVisible();
+  const tarjetas = bloque.getByRole('listitem');
+  await expect(tarjetas.first()).toContainText('Casi armadas de prueba');
+  await expect(bloque).toContainText('Recién tiradas de prueba');
+  await capturar(ocho, 'primeras-de-tu-zona');
+  await sinDesborde(ocho);
+
+  // "Yo también" en un toque: queda sumada (es la quinta, se arma) y el bloque ya no sale.
+  await tarjetas.first().getByRole('button', { name: 'Yo también' }).click();
+  await expect(ocho.getByRole('heading', { name: BLOQUE })).toHaveCount(0);
+  const { data: armada } = await base.from('eventos').select('id').eq('titulo', 'Casi armadas de prueba').single();
+  const { count } = await base.from('inscripciones').select('*', { count: 'exact', head: true }).eq('evento_id', armada!.id).eq('perfil_id', cuenta.user!.id);
+  expect(count).toBe(1);
+  await ocho.goto('/inicio');
+  await expect(ocho.getByRole('heading', { name: 'Cerca' })).toBeVisible();
+  await expect(ocho.getByRole('heading', { name: BLOQUE })).toHaveCount(0);
+  await capturar(ocho, 'primeras-de-tu-zona-sumada');
+  await ocho.context().close();
 });
