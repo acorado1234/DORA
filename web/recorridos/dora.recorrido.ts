@@ -82,11 +82,13 @@ async function abrirConUbicacion(browser: Browser, persona: Persona, ubicacion: 
 /** Vuelve admin a una persona (directo en la base local, como lo hace Adrián en Supabase). Devuelve cómo deshacerlo. */
 /**
  * Quien marcó "Ya llegué" ve primero "¿Ya estás en casa?" si es la hora (30 min a 12 h después del fin).
- * "Todavía no" la cierra y deja el "¿Todo bien?" de siempre; si no salió, no hace nada.
+ * Espera a que salga una de las dos tarjetas (no adivina con networkidle). "Todavía no" cierra
+ * la de casa y deja el "¿Todo bien?" de siempre; si salió directo el "¿Todo bien?", no hace nada.
  */
 async function todaviaNoEstoyEnCasa(pagina: Page, titulo: string) {
   const enCasa = pagina.getByRole('form', { name: '¿Ya estás en casa?' }).filter({ hasText: titulo });
-  await pagina.waitForLoadState('networkidle');
+  const todoBien = pagina.getByRole('form', { name: '¿Todo bien?' }).filter({ hasText: titulo });
+  await expect(enCasa.or(todoBien).first()).toBeVisible();
   if (await enCasa.isVisible()) await enCasa.getByRole('button', { name: 'Todavía no' }).click();
 }
 
