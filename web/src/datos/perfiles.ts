@@ -39,11 +39,21 @@ export async function leerMiZona(usuarioId: string): Promise<string | null> {
   return (data as { zona: string } | null)?.zona ?? null;
 }
 
-/** Guarda tu zona; con null, la quita. */
+/**
+ * Guarda tu zona; con null, la quita. Sin upsert: la base solo deja insertar (perfil_id, zona)
+ * y cambiar (zona, actualizado), así que primero intenta cambiarla y, si no había, la agrega.
+ */
 export async function guardarMiZona(usuarioId: string, zona: string | null): Promise<void> {
   const supabase = await crearClienteServidor();
-  const { error } = zona
-    ? await supabase.from('zonas_de_perfil').upsert({ perfil_id: usuarioId, zona, actualizado: new Date().toISOString() })
-    : await supabase.from('zonas_de_perfil').delete().eq('perfil_id', usuarioId);
+  const tabla = () => supabase.from('zonas_de_perfil');
+  if (!zona) {
+    const { error } = await tabla().delete().eq('perfil_id', usuarioId);
+    if (error) throw new Error('No se pudo quitar tu zona: ' + error.message);
+    return;
+  }
+  const { data, error } = await tabla().update({ zona, actualizado: new Date().toISOString() }).eq('perfil_id', usuarioId).select('perfil_id');
   if (error) throw new Error('No se pudo guardar tu zona: ' + error.message);
+  if (data.length > 0) return;
+  const { error: alAgregar } = await tabla().insert({ perfil_id: usuarioId, zona });
+  if (alAgregar) throw new Error('No se pudo guardar tu zona: ' + alAgregar.message);
 }

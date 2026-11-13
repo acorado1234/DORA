@@ -1138,6 +1138,12 @@ describe('tu zona (solo la ves vos)', () => {
     expect(await como('ana', 'select zona from zonas_de_perfil')).toEqual([{ zona: 'Mixco' }]);
   });
 
+  it('al agregarla solo van perfil_id y zona (por eso datos/ no usa upsert con actualizado)', async () => {
+    await expect(como('beto', `insert into zonas_de_perfil (perfil_id, zona, actualizado) values ($1, 'Zona 2', now())`, [PERSONAS.beto]))
+      .rejects.toThrow(/permission denied/);
+    expect(await como('beto', `update zonas_de_perfil set zona = 'Zona 2', actualizado = now() where perfil_id = $1 returning zona`, [PERSONAS.beto])).toEqual([]);
+  });
+
   it('nadie pone ni cambia la zona de otra persona', async () => {
     await expect(como('beto', `insert into zonas_de_perfil (perfil_id, zona) values ($1, 'Zona 1')`, [PERSONAS.ana])).rejects.toThrow(/row-level security/);
     expect(await como('beto', `update zonas_de_perfil set zona = 'Zona 1' where perfil_id = $1 returning perfil_id`, [PERSONAS.ana])).toHaveLength(0);
