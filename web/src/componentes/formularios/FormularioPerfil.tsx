@@ -2,13 +2,14 @@
 /**
  * FORMULARIO PERFIL: nombre, quién sos y lo que te mueve (de 1 a 5).
  * Sirve para la bienvenida (pide la confirmación de 18+) y para editar el perfil
- * (llega precargado con `actual` y la confirmación de 18+ ya no se muestra ni se cambia).
+ * (llega precargado con `actual`, suma "Tu zona (opcional)" y la confirmación de 18+ ya no se muestra ni se cambia).
  */
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { editarPerfil } from '@/app/(con-sesion)/perfil/acciones';
 import { guardarPerfil } from '@/app/bienvenida/acciones';
 import { AREAS, ROLES } from '@/dominio/catalogos';
+import { ZONAS } from '@/dominio/zonas';
 import { INTERESES_MAX, NOMBRE_MAX, type CambiosPerfil, type EstadoFormularioPerfil } from '@/dominio/perfiles';
 import estilos from './formularios.module.css';
 import ui from '@/componentes/ui/ui.module.css';
@@ -18,7 +19,7 @@ function interesesVigentes(intereses: readonly string[] = []): string[] {
   return intereses.filter((id) => AREAS.some((a) => a.id === id));
 }
 
-export function FormularioPerfil({ actual }: { actual?: CambiosPerfil }) {
+export function FormularioPerfil({ actual }: { actual?: CambiosPerfil & { zona?: string | null } }) {
   const editando = actual !== undefined;
   const [{ errores, datos, general }, accion, guardando] = useActionState(
     editando ? editarPerfil : guardarPerfil,
@@ -69,6 +70,17 @@ export function FormularioPerfil({ actual }: { actual?: CambiosPerfil }) {
         </div>
         {errores.intereses && <p className={ui.error}>{errores.intereses}</p>}
       </fieldset>
+
+      {editando && (
+        <div className={ui.campo}>
+          <label className={ui.etiqueta} htmlFor="zona">Tu zona (opcional)</label>
+          <select className={ui.entrada} id="zona" name="zona" defaultValue={datos?.zona ?? ''} aria-describedby="zona-ayuda">
+            <option value="">Prefiero no decir</option>
+            {ZONAS.map((z) => <option key={z}>{z}</option>)}
+          </select>
+          <p id="zona-ayuda" className={ui.nota}>Solo vos la ves. Sirve para que Cerca te muestre primero lo de tu zona.</p>
+        </div>
+      )}
 
       {!editando && (
         <label className={ui.casilla}>

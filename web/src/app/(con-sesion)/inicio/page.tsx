@@ -1,7 +1,7 @@
 /**
  * PÁGINA INICIO · CERCA: lo primero que ves con sesión y perfil.
  * Arriba, "Cerca": hasta 10 ganas que todavía se pueden armar (~8 de tus comunidades e intereses
- * y 2 distintas, regla elegirCerca en dominio/). Abajo, tu saludo, tus comunidades y salir.
+ * y 2 distintas, las de tu zona primero; regla elegirCerca en dominio/). Abajo, tu saludo, tus comunidades y salir.
  * Nunca queda vacía: sin ganas cerca, invita a tirar las primeras; sin comunidades, a explorar o crear.
  */
 import type { Metadata } from 'next';
@@ -13,6 +13,7 @@ import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { idsDeMisComunidades, misComunidades, type Comunidad } from '@/datos/comunidades';
 import { ganasParaCerca } from '@/datos/eventos';
 import { lugaresActivos } from '@/datos/lugares';
+import { leerMiZona } from '@/datos/perfiles';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { buscarArea, ideasParaEmpezar } from '@/dominio/catalogos';
@@ -57,10 +58,11 @@ function TusComunidades({ comunidades }: { comunidades: Comunidad[] }) {
 }
 
 async function Cerca({ perfilId, intereses }: { perfilId: string; intereses: string[] }) {
-  const [ganas, mias, lugares] = await Promise.all([ganasParaCerca(perfilId), idsDeMisComunidades(perfilId), lugaresActivos()]);
+  const [ganas, mias, lugares, zona] = await Promise.all([ganasParaCerca(perfilId), idsDeMisComunidades(perfilId), lugaresActivos(), leerMiZona(perfilId)]);
   const ahora = new Date();
-  const elegidas = elegirCerca(ganas, { misComunidades: mias, intereses }, ahora);
   const lugarDe = (id: string | null) => (id ? lugares.find((l) => l.id === id) ?? null : null);
+  const conZona = ganas.map((e) => ({ ...e, zona: lugarDe(e.lugarId)?.zona ?? null }));
+  const elegidas = elegirCerca(conZona, { misComunidades: mias, intereses, zona }, ahora);
   return (
     <section className={estilos.cerca} aria-label="Cerca">
       <h1 className={estilos.cercaTitulo}>Cerca</h1>

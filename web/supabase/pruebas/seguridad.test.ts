@@ -1127,6 +1127,33 @@ describe('recuerdos del encuentro', () => {
   });
 });
 
+describe('tu zona (solo la ves vos)', () => {
+  const guardar = (p: Persona, zona: string) =>
+    como(p, `insert into zonas_de_perfil (perfil_id, zona) values ($1, $2) on conflict (perfil_id) do update set zona = excluded.zona`, [PERSONAS[p], zona]);
+
+  it('solo zonas de la lista', async () => {
+    await expect(guardar('ana', 'Mi casa, 5a calle')).rejects.toThrow(/zonas_de_perfil_zona_valida/);
+    await guardar('ana', 'Zona 10');
+    await guardar('ana', 'Mixco');
+    expect(await como('ana', 'select zona from zonas_de_perfil')).toEqual([{ zona: 'Mixco' }]);
+  });
+
+  it('nadie pone ni cambia la zona de otra persona', async () => {
+    await expect(como('beto', `insert into zonas_de_perfil (perfil_id, zona) values ($1, 'Zona 1')`, [PERSONAS.ana])).rejects.toThrow(/row-level security/);
+    expect(await como('beto', `update zonas_de_perfil set zona = 'Zona 1' where perfil_id = $1 returning perfil_id`, [PERSONAS.ana])).toHaveLength(0);
+    expect(await como('beto', `delete from zonas_de_perfil where perfil_id = $1 returning perfil_id`, [PERSONAS.ana])).toHaveLength(0);
+  });
+
+  it('la zona de otra persona no se ve, ni sin sesión', async () => {
+    expect(await como('beto', 'select * from zonas_de_perfil')).toEqual([]);
+    await expect(sinSesion('select * from zonas_de_perfil')).rejects.toThrow(/permission denied/);
+  });
+
+  it('quitar la zona es borrar tu fila', async () => {
+    expect(await como('ana', 'delete from zonas_de_perfil where perfil_id = $1 returning zona', [PERSONAS.ana])).toEqual([{ zona: 'Mixco' }]);
+  });
+});
+
 describe('¿Seguís yendo? (el día antes)', () => {
   let presencial: string;
   let virtual: string;

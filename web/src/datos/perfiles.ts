@@ -1,5 +1,5 @@
 /**
- * PERFILES (acceso a datos): crear y editar el perfil propio.
+ * PERFILES (acceso a datos): crear y editar el perfil propio, y tu zona (tabla aparte: solo vos la ves).
  * La base vuelve a revisar todo (RLS + checks): solo podés escribir tu propia fila,
  * y la confirmación de 18+ no se puede cambiar después (no tiene permiso de update).
  */
@@ -29,4 +29,21 @@ export async function actualizarPerfil(usuarioId: string, cambios: CambiosPerfil
     .update({ nombre: cambios.nombre, rol: cambios.rol, intereses: cambios.intereses })
     .eq('id', usuarioId);
   if (error) throw new Error('No se pudo actualizar el perfil: ' + error.message);
+}
+
+/** Tu zona (o null). Solo la tuya: la base no deja leer la de nadie más. */
+export async function leerMiZona(usuarioId: string): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('zonas_de_perfil').select('zona').eq('perfil_id', usuarioId).maybeSingle();
+  if (error) throw new Error('No se pudo leer tu zona: ' + error.message);
+  return (data as { zona: string } | null)?.zona ?? null;
+}
+
+/** Guarda tu zona; con null, la quita. */
+export async function guardarMiZona(usuarioId: string, zona: string | null): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = zona
+    ? await supabase.from('zonas_de_perfil').upsert({ perfil_id: usuarioId, zona, actualizado: new Date().toISOString() })
+    : await supabase.from('zonas_de_perfil').delete().eq('perfil_id', usuarioId);
+  if (error) throw new Error('No se pudo guardar tu zona: ' + error.message);
 }

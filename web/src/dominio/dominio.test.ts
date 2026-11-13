@@ -34,6 +34,7 @@ import {
   enlaceEnMapa, esLugarDelMapaValido, esTipoPublico, leerLugarDelFormulario, leerLugarDelMapa, lugarDesdePhoton, lugaresDesdePhoton, nombreDeTipo, nombreDeTipoOsm,
   normalizarBusqueda, prepararLugar, validarLugar, type DatosLugar, type LugarDelMapa, type ResultadoPhoton,
 } from './lugares';
+import { esDeTuZona, leerZona, ZONAS } from './zonas';
 import { haceCuanto, limpiarTexto, mensajeDeTopePorHora, MOTIVOS_REPORTE, motivoDeReporte, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
 
 describe('comunidades', () => {
@@ -557,6 +558,32 @@ describe('Cerca: ganas por armarse que te pueden gustar', () => {
 
   it('sin ganas, Cerca queda vacía sin errores', () => {
     expect(elegirCerca([], afinidad, ahora)).toEqual([]);
+  });
+
+  it('con tu zona, las ganas de tu zona salen primero; sin zona, el orden de antes', () => {
+    const lista = [ganas('lejos', 'mia', null, 2), ganas('aqui', 'mia', null, 9, 1, { zona: 'zona 10' }), ganas('otra', 'otra', 'baile', 2, 1, { zona: 'Zona 10' })];
+    expect(elegirCerca(lista, { ...afinidad, zona: 'Zona 10' }, ahora).map((e) => e.id)).toEqual(['aqui', 'lejos', 'otra']);
+    expect(elegirCerca(lista, afinidad, ahora).map((e) => e.id)).toEqual(['lejos', 'aqui', 'otra']);
+  });
+});
+
+describe('zonas', () => {
+  it('lista cerrada: 18 zonas de la ciudad y 5 municipios', () => {
+    expect(ZONAS).toHaveLength(23);
+    expect(ZONAS).toContain('Zona 18');
+    expect(ZONAS).toContain('Antigua');
+  });
+  it('del selector solo entra una zona de la lista; lo demás es "sin zona"', () => {
+    expect(leerZona(' Mixco ')).toBe('Mixco');
+    expect(leerZona('')).toBeNull();
+    expect(leerZona('5a calle 1-23')).toBeNull();
+    expect(leerZona(null)).toBeNull();
+  });
+  it('misma zona sin importar mayúsculas ni espacios; sin una de las dos, no', () => {
+    expect(esDeTuZona(' zona  10', 'Zona 10')).toBe(true);
+    expect(esDeTuZona('Zona 1', 'Zona 10')).toBe(false);
+    expect(esDeTuZona(null, 'Zona 10')).toBe(false);
+    expect(esDeTuZona('Zona 10', null)).toBe(false);
   });
 });
 
