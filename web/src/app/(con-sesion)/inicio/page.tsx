@@ -1,7 +1,9 @@
 /**
  * PÁGINA INICIO · CERCA: lo primero que ves con sesión y perfil.
  * Arriba, "Cerca": hasta 10 ganas que todavía se pueden armar (~8 de tus comunidades e intereses
- * y 2 distintas, las de tu zona primero; regla elegirCerca en dominio/). Abajo, tu saludo, tus comunidades y salir.
+ * y 2 distintas, las de tu zona primero; regla elegirCerca en dominio/). Si todavía no tenés ganas (ni tiradas
+ * ni sumadas), arriba van hasta 3 de tu zona que ya esperan gente, con "Yo también" a un toque (primerasDeTuZona).
+ * Abajo, tu saludo, tus comunidades y salir.
  * Nunca queda vacía: sin ganas cerca, invita a tirar las primeras; sin comunidades, a explorar o crear.
  */
 import type { Metadata } from 'next';
@@ -9,16 +11,17 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { EstadoVacio, IdeasParaEmpezar } from '@/componentes/ui/EstadoVacio';
+import { BotonVoy } from '@/componentes/eventos/BotonesEvento';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { idsDeMisComunidades, misComunidades, type Comunidad } from '@/datos/comunidades';
-import { ganasParaCerca } from '@/datos/eventos';
-import { lugaresActivos } from '@/datos/lugares';
+import { ganasParaCerca, misGanas } from '@/datos/eventos';
+import { lugaresActivos, type Lugar } from '@/datos/lugares';
 import { leerMiZona } from '@/datos/perfiles';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { buscarArea, ideasParaEmpezar } from '@/dominio/catalogos';
 import { faltanParaNacer, nacio } from '@/dominio/comunidades';
-import { cuandoEs, elegirCerca } from '@/dominio/eventos';
+import { cuandoEs, elegirCerca, primerasDeTuZona } from '@/dominio/eventos';
 import { iniciales } from '@/dominio/perfiles';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './inicio.module.css';
@@ -57,16 +60,41 @@ function TusComunidades({ comunidades }: { comunidades: Comunidad[] }) {
   );
 }
 
+type GanasDeCerca = Awaited<ReturnType<typeof ganasParaCerca>>[number];
+type LugarDe = (id: string | null) => Lugar | null;
+
+/** Para quien todavía no tiene ganas: las de su zona que ya esperan gente, cada una con "Yo también". */
+function EsperandoEnTuZona({ ganas, lugarDe, ahora }: { ganas: GanasDeCerca[]; lugarDe: LugarDe; ahora: Date }) {
+  return (
+    <section className={estilos.esperando} aria-label="Ya esperan gente en tu zona">
+      <h2 className={estilos.esperandoTitulo}>Estas ganas ya están esperando gente en tu zona</h2>
+      <ul className={estilos.esperandoLista}>
+        {ganas.map((e) => (
+          <li key={e.id}>
+            <TarjetaEvento evento={e} lugar={lugarDe(e.lugarId)} cuando={cuandoEs(e.iniciaEn, ahora)} comunidad={e.comunidad ?? undefined} />
+            <BotonVoy eventoId={e.id} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 async function Cerca({ perfilId, intereses }: { perfilId: string; intereses: string[] }) {
-  const [ganas, mias, lugares, zona] = await Promise.all([ganasParaCerca(perfilId), idsDeMisComunidades(perfilId), lugaresActivos(), leerMiZona(perfilId)]);
+  const [ganas, mias, lugares, zona, propias] = await Promise.all([
+    ganasParaCerca(perfilId), idsDeMisComunidades(perfilId), lugaresActivos(), leerMiZona(perfilId), misGanas(perfilId, 1),
+  ]);
   const ahora = new Date();
-  const lugarDe = (id: string | null) => (id ? lugares.find((l) => l.id === id) ?? null : null);
+  const lugarDe: LugarDe = (id) => (id ? lugares.find((l) => l.id === id) ?? null : null);
   const conZona = ganas.map((e) => ({ ...e, zona: lugarDe(e.lugarId)?.zona ?? null }));
-  const elegidas = elegirCerca(conZona, { misComunidades: mias, intereses, zona }, ahora);
+  const primeras = propias.length === 0 ? primerasDeTuZona(conZona, zona, ahora) : [];
+  const enElBloque = new Set(primeras.map((e) => e.id));
+  const elegidas = elegirCerca(conZona.filter((e) => !enElBloque.has(e.id)), { misComunidades: mias, intereses, zona }, ahora);
   return (
     <section className={estilos.cerca} aria-label="Cerca">
       <h1 className={estilos.cercaTitulo}>Cerca</h1>
-      {elegidas.length === 0 ? (
+      {primeras.length > 0 && <EsperandoEnTuZona ganas={primeras} lugarDe={lugarDe} ahora={ahora} />}
+      {elegidas.length === 0 && primeras.length === 0 ? (
         <EstadoVacio titulo="Nadie ha tirado ganas por aquí todavía" texto="¿Tirás las primeras? Se arman con 5."
           principal={{ texto: 'Tengo ganas de…', href: '/ganas/nueva' }}>
           <IdeasParaEmpezar ideas={ideasParaEmpezar(intereses)} />
