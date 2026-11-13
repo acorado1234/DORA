@@ -1226,3 +1226,19 @@ describe('registro de la fusión automática', () => {
     await expect(como('ana', 'select archivo from dora_ci.migraciones')).rejects.toThrow(/permission denied/);
   });
 });
+
+describe('cuaderno de la beta', () => {
+  it('quien no es admin recibe error; sin sesión, ni siquiera puede llamarla', async () => {
+    await expect(como('ana', 'select * from cuaderno_beta()')).rejects.toThrow(/Solo un admin/);
+    await expect(sinSesion('select * from cuaderno_beta()')).rejects.toThrow(/permission denied/);
+  });
+
+  it('el admin recibe solo las 7 cantidades, sin ids ni nombres', async () => {
+    const filas = await como<Record<string, number>>('admin', 'select * from cuaderno_beta()');
+    expect(filas).toHaveLength(1);
+    expect(Object.keys(filas[0]).sort()).toEqual(['con_cuenta', 'con_perfil', 'contestaron', 'en_ganas', 'en_ganas_armadas', 'llegaron', 'volvieron']);
+    for (const n of Object.values(filas[0])) expect(Number.isInteger(n)).toBe(true);
+    expect(filas[0].con_cuenta).toBeGreaterThanOrEqual(filas[0].con_perfil);
+    expect(filas[0].con_perfil).toBeGreaterThanOrEqual(6);
+  });
+});

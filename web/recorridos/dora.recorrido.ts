@@ -1580,3 +1580,29 @@ test('30 · Primeras ganas de tu zona: Ocho, sin ganas, elige su zona y se suma 
   await capturar(ocho, 'primeras-de-tu-zona-sumada');
   await ocho.context().close();
 });
+
+test('31 · Cuaderno de la beta: la admin ve los 7 pasos con cifras; Dos abre la misma página y no ve nada', async ({ browser }) => {
+  const [, DOS] = PERSONAS;
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto('/admin/cuaderno');
+  await expect(dos.getByText('Esta página no está disponible')).toBeVisible();
+  await expect(dos.getByRole('list', { name: 'Pasos del cuaderno' })).toHaveCount(0);
+  await dos.context().close();
+
+  const quitarAdmin = await hacerAdmin(PERSONAS[4]);
+  try {
+    const admin = await abrirComo(browser, PERSONAS[4]);
+    await admin.goto('/admin/resultados');
+    await admin.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Cuaderno' }).click();
+    await expect(admin.getByRole('heading', { name: 'Cuaderno de la beta' })).toBeVisible();
+    const pasos = admin.getByRole('list', { name: 'Pasos del cuaderno' }).getByRole('listitem');
+    await expect(pasos).toHaveCount(7);
+    await expect(pasos.first()).toContainText('Crearon su cuenta');
+    await expect(pasos.first()).toContainText(/\d+/);
+    await capturar(admin, 'admin-cuaderno-beta');
+    await sinDesborde(admin);
+    await admin.context().close();
+  } finally {
+    await quitarAdmin();
+  }
+});
