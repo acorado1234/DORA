@@ -6,6 +6,7 @@
 import { startTransition, useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { voyAccion, yaLlegueAccion, yaNoVoyAccion, type EstadoLlegada, type EstadoVoy } from '@/app/(con-sesion)/eventos/acciones';
+import { enlaceWhatsApp } from '@/dominio/enlaces';
 import { estaCercaDelLugar } from '@/dominio/llegadas';
 import ui from '@/componentes/ui/ui.module.css';
 
@@ -92,7 +93,7 @@ export function BotonYaNoVoy({ eventoId }: { eventoId: string }) {
 
 export function BotonCompartir({ texto }: { texto: string }) {
   return (
-    <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`https://wa.me/?text=${encodeURIComponent(texto)}`}
+    <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={enlaceWhatsApp(texto)}
       target="_blank" rel="noopener noreferrer">
       Compartir por WhatsApp
     </a>

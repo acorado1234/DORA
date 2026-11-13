@@ -6,6 +6,7 @@
  * Nunca hay coordenadas aquí: si se verifica con el GPS, el cálculo vive en el teléfono.
  */
 
+import { enlaceWhatsApp } from './enlaces';
 import { fechaCorta, horaCorta, terminaEn } from './eventos';
 
 export const MINUTOS_ANTES_DE_LLEGAR = 30;
@@ -182,7 +183,7 @@ export function textoYaEnCasa(titulo: string): string {
 
 /** El enlace de WhatsApp con ese mensaje: la persona elige a quién mandarlo. DORA no ve ni guarda el chat. */
 export function enlaceYaEnCasa(titulo: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(textoYaEnCasa(titulo))}`;
+  return enlaceWhatsApp(textoYaEnCasa(titulo));
 }
 
 /**

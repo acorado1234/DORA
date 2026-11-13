@@ -22,7 +22,7 @@ import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
 } from './perfiles';
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
-import { dominioDe, limpiarEnlace } from './enlaces';
+import { dominioDe, enlaceWhatsApp, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, tocaPedirConfirmacion } from './confirmaciones';
 import { codigoInvitacionValido, crearCodigoInvitacion, enlaceConInvitacion, textoTeInvito } from './invitaciones';
@@ -1159,5 +1159,12 @@ describe('"Fuimos 6": compartir lo que fue', () => {
     it('sin comunidad, vuelve a las mismas ganas', () => {
       expect(destinoDeFuimos({ id: 'e1', comunidadId: null }, null, [], ahora)).toEqual({ tipo: 'ganas', ruta: '/eventos/e1', id: 'e1' });
     });
+  });
+});
+
+describe('enlaceWhatsApp', () => {
+  it('abre WhatsApp con el mensaje codificado y sin número (la persona elige a quién)', () => {
+    expect(enlaceWhatsApp('Fuimos 6 a «Café» ¿vamos? https://x.y/a?b=1&c=2'))
+      .toBe('https://wa.me/?text=Fuimos%206%20a%20%C2%ABCaf%C3%A9%C2%BB%20%C2%BFvamos%3F%20https%3A%2F%2Fx.y%2Fa%3Fb%3D1%26c%3D2');
   });
 });

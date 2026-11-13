@@ -82,12 +82,18 @@ async function abrirConUbicacion(browser: Browser, persona: Persona, ubicacion: 
 /** Vuelve admin a una persona (directo en la base local, como lo hace Adrián en Supabase). Devuelve cómo deshacerlo. */
 /**
  * Quien marcó "Ya llegué" ve primero "¿Ya estás en casa?" si es la hora (30 min a 12 h después del fin).
- * "Todavía no" la cierra y deja el "¿Todo bien?" de siempre; si no salió, no hace nada.
+ * Espera a que salga una de las dos tarjetas (no adivina con networkidle). "Todavía no" cierra
+ * la de casa y deja el "¿Todo bien?" de siempre; si salió directo el "¿Todo bien?", no hace nada.
  */
 async function todaviaNoEstoyEnCasa(pagina: Page, titulo: string) {
   const enCasa = pagina.getByRole('form', { name: '¿Ya estás en casa?' }).filter({ hasText: titulo });
-  await pagina.waitForLoadState('networkidle');
-  if (await enCasa.isVisible()) await enCasa.getByRole('button', { name: 'Todavía no' }).click();
+  const todoBien = pagina.getByRole('form', { name: '¿Todo bien?' }).filter({ hasText: titulo });
+  await expect(enCasa.or(todoBien).first()).toBeVisible();
+  // Un toque antes de que la página despierte (hidratación) se pierde: se repite hasta que la tarjeta se cierra.
+  await expect(async () => {
+    if (await enCasa.isVisible()) await enCasa.getByRole('button', { name: 'Todavía no' }).click();
+    await expect(enCasa).toBeHidden({ timeout: 1000 });
+  }).toPass();
 }
 
 async function hacerAdmin(persona: Persona): Promise<() => Promise<void>> {
@@ -1326,7 +1332,7 @@ test('26 · ¿Seguís yendo?: el día antes, Dos dice "Sí, voy" en la campana, 
   }
   // Ahora empiezan en 20 h (la decisión de un presencial es 24 h antes, así que ya cerró): toca preguntar,
   // y quien cancele lo hace a menos de 24 h.
-  expect((await base.from('eventos').update({ inicia_en: horas(20), cierra_en: horas(-4) }).eq('id', ganas!.id)).error).toBeNull();
+  expect((await base.from('eventos').update({ inicia_en: horas(20), cierra_en: horas(-5) }).eq('id', ganas!.id)).error).toBeNull();
 
   // Dos contesta desde la campana con un toque.
   const dos = await abrirComo(browser, DOS);
@@ -1386,7 +1392,7 @@ test('27 · Sin confirmar a las 12 h: la admin ve cuántos llegaron y no contest
     expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
   }
   // Empezó hace 16 h y duró 2: terminó hace 14 h. Dos y Tres llegaron; solo Tres contestó.
-  expect((await base.from('eventos').update({ inicia_en: horas(-16), cierra_en: horas(-40) }).eq('id', ganas!.id)).error).toBeNull();
+  expect((await base.from('eventos').update({ inicia_en: horas(-16), cierra_en: horas(-41) }).eq('id', ganas!.id)).error).toBeNull();
   for (const p of [DOS, TRES]) expect((await base.from('llegadas').insert({ evento_id: ganas!.id, perfil_id: idDe(p) })).error).toBeNull();
   expect((await base.from('todo_bien').insert({ evento_id: ganas!.id, perfil_id: idDe(TRES), bien: true })).error).toBeNull();
 
@@ -1459,7 +1465,7 @@ test('28 · ¿Ya estás en casa?: Dos dice "Sí, ya estoy" y sale WhatsApp; Tres
   await tres.context().close();
 
   // Pasan las 12 h: Dos ya contestó con su "Sí"; solo Cuatro queda sin confirmar.
-  expect((await base.from('eventos').update({ inicia_en: horas(-16), cierra_en: horas(-40) }).eq('id', ganas!.id)).error).toBeNull();
+  expect((await base.from('eventos').update({ inicia_en: horas(-16), cierra_en: horas(-41) }).eq('id', ganas!.id)).error).toBeNull();
   const quitarAdmin = await hacerAdmin(PERSONAS[4]);
   try {
     const admin = await abrirComo(browser, PERSONAS[4]);
