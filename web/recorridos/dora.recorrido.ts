@@ -1388,7 +1388,7 @@ test('27 · Sin confirmar a las 12 h: la admin ve cuántos llegaron y no contest
     expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
   }
   // Empezó hace 16 h y duró 2: terminó hace 14 h. Dos y Tres llegaron; solo Tres contestó.
-  expect((await base.from('eventos').update({ inicia_en: horas(-16), cierra_en: horas(-40) }).eq('id', ganas!.id)).error).toBeNull();
+  expect((await base.from('eventos').update({ inicia_en: horas(-16), cierra_en: horas(-41) }).eq('id', ganas!.id)).error).toBeNull();
   for (const p of [DOS, TRES]) expect((await base.from('llegadas').insert({ evento_id: ganas!.id, perfil_id: idDe(p) })).error).toBeNull();
   expect((await base.from('todo_bien').insert({ evento_id: ganas!.id, perfil_id: idDe(TRES), bien: true })).error).toBeNull();
 
@@ -1461,7 +1461,7 @@ test('28 · ¿Ya estás en casa?: Dos dice "Sí, ya estoy" y sale WhatsApp; Tres
   await tres.context().close();
 
   // Pasan las 12 h: Dos ya contestó con su "Sí"; solo Cuatro queda sin confirmar.
-  expect((await base.from('eventos').update({ inicia_en: horas(-16), cierra_en: horas(-40) }).eq('id', ganas!.id)).error).toBeNull();
+  expect((await base.from('eventos').update({ inicia_en: horas(-16), cierra_en: horas(-41) }).eq('id', ganas!.id)).error).toBeNull();
   const quitarAdmin = await hacerAdmin(PERSONAS[4]);
   try {
     const admin = await abrirComo(browser, PERSONAS[4]);
