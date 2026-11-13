@@ -89,7 +89,11 @@ async function todaviaNoEstoyEnCasa(pagina: Page, titulo: string) {
   const enCasa = pagina.getByRole('form', { name: '¿Ya estás en casa?' }).filter({ hasText: titulo });
   const todoBien = pagina.getByRole('form', { name: '¿Todo bien?' }).filter({ hasText: titulo });
   await expect(enCasa.or(todoBien).first()).toBeVisible();
-  if (await enCasa.isVisible()) await enCasa.getByRole('button', { name: 'Todavía no' }).click();
+  // Un toque antes de que la página despierte (hidratación) se pierde: se repite hasta que la tarjeta se cierra.
+  await expect(async () => {
+    if (await enCasa.isVisible()) await enCasa.getByRole('button', { name: 'Todavía no' }).click();
+    await expect(enCasa).toBeHidden({ timeout: 1000 });
+  }).toPass();
 }
 
 async function hacerAdmin(persona: Persona): Promise<() => Promise<void>> {
