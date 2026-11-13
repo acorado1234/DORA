@@ -1328,7 +1328,7 @@ test('26 · ¿Seguís yendo?: el día antes, Dos dice "Sí, voy" en la campana, 
   }
   // Ahora empiezan en 20 h (la decisión de un presencial es 24 h antes, así que ya cerró): toca preguntar,
   // y quien cancele lo hace a menos de 24 h.
-  expect((await base.from('eventos').update({ inicia_en: horas(20), cierra_en: horas(-4) }).eq('id', ganas!.id)).error).toBeNull();
+  expect((await base.from('eventos').update({ inicia_en: horas(20), cierra_en: horas(-5) }).eq('id', ganas!.id)).error).toBeNull();
 
   // Dos contesta desde la campana con un toque.
   const dos = await abrirComo(browser, DOS);
