@@ -1302,6 +1302,8 @@ test('25 · de punta a punta: Siete llega por WhatsApp sin cuenta y termina dici
 
   // …y el "¿Todo bien?" privado en Mi semana, tocando la barra de abajo.
   await siete.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Mi semana' }).click();
+  // Las dos tarjetas también salen en la página del encuentro: esperar a estar en Mi semana.
+  await siete.waitForURL(/\/semana/);
   await todaviaNoEstoyEnCasa(siete, 'Caminata de prueba');
   const pregunta = siete.getByRole('form', { name: '¿Todo bien?' }).filter({ hasText: '¿Todo bien en Caminata de prueba?' });
   await expect(pregunta.getByText('Solo lo lee el equipo de DORA. Nadie del grupo lo ve.')).toBeVisible();

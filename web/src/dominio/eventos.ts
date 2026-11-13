@@ -13,6 +13,7 @@
  * migraciones 20261020160000_reglas_de_fuego_eventos.sql y 20261020190000_decision_24h_y_tardios.sql.
  */
 
+import { esDeTuZona } from './zonas';
 import { NACE } from './catalogos';
 import { avisoEnEnlace, avisoEnTexto, ocultarNumeros } from './contacto';
 import { esEnlaceValido, limpiarEnlace } from './enlaces';
@@ -327,8 +328,10 @@ export const CERCA_MAXIMO = 10;
 /** De cada 10, 2 son "algo distinto": ni de tus comunidades ni de tus intereses. */
 export const CERCA_DISTINTAS = 2;
 
-export type GanasParaCerca = EventoParaReglas & { comunidadId: string | null; area: string | null };
-export type AfinidadCerca = { misComunidades: Set<string>; intereses: string[] };
+/** `zona`: la del lugar de las ganas (si se sabe). */
+export type GanasParaCerca = EventoParaReglas & { comunidadId: string | null; area: string | null; zona?: string | null };
+/** `zona`: la que la persona eligió en su perfil (opcional). */
+export type AfinidadCerca = { misComunidades: Set<string>; intereses: string[]; zona?: string | null };
 
 /** Cuánto te puede interesar: tu comunidad pesa más que tu interés, y ambos más que la fecha. */
 export function puntajeCerca(e: GanasParaCerca, afinidad: AfinidadCerca, ahora: Date = new Date()): number {
@@ -343,13 +346,14 @@ export function puntajeCerca(e: GanasParaCerca, afinidad: AfinidadCerca, ahora: 
 
 /**
  * Las ganas de Cerca: solo las que todavía se pueden armar, hasta 10, ~8 de lo tuyo y 2 distintas.
- * Si no hay suficientes de un lado, se completa con el otro.
+ * Si no hay suficientes de un lado, se completa con el otro. Dentro de cada lado, las de tu zona van primero.
  */
 export function elegirCerca<T extends GanasParaCerca>(ganas: T[], afinidad: AfinidadCerca, ahora: Date = new Date()): T[] {
   const vivas = ganas.filter((e) => estadoEvento(e, ahora) === 'despegando' && aceptaInscripciones(e, ahora));
   const conPuntaje = vivas
     .map((e) => ({ e, p: puntajeCerca(e, afinidad, ahora) }))
-    .sort((a, b) => b.p - a.p || a.e.iniciaEn.getTime() - b.e.iniciaEn.getTime());
+    .map((x) => ({ ...x, z: esDeTuZona(x.e.zona, afinidad.zona) ? 1 : 0 }))
+    .sort((a, b) => b.z - a.z || b.p - a.p || a.e.iniciaEn.getTime() - b.e.iniciaEn.getTime());
   const esCercana = (e: T) => (e.comunidadId !== null && afinidad.misComunidades.has(e.comunidadId)) || (e.area !== null && afinidad.intereses.includes(e.area));
   const cercanas = conPuntaje.filter((x) => esCercana(x.e)).map((x) => x.e);
   const distintas = conPuntaje.filter((x) => !esCercana(x.e)).map((x) => x.e);

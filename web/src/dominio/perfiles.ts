@@ -25,7 +25,7 @@ export type CambiosPerfil = Omit<DatosPerfil, 'mayorDeEdad'>;
 /** Lo que el formulario de perfil recibe de vuelta cuando algo no se pudo guardar. */
 export type EstadoFormularioPerfil = {
   errores: ErroresPerfil;
-  datos?: CambiosPerfil & { mayorDeEdad?: boolean };
+  datos?: CambiosPerfil & { mayorDeEdad?: boolean; zona?: string | null };
   general?: string;
 };
 
