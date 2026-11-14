@@ -117,3 +117,19 @@ export function textoFormaDeEntrar(forma: string): string | null {
   if (forma === 'invitacion') return 'Entrás con el enlace de alguien que ya está.';
   return null;
 }
+
+/** "Son 6" / "Son 3 · nace con 5": cuántos son, sin decir quiénes. */
+export function textoCuantosSon(c: { miembros: number; nacio: boolean }): string {
+  const son = c.miembros === 1 ? 'Es 1 persona' : `Son ${c.miembros}`;
+  return c.nacio ? son : `${son} · nace con ${NACE}`;
+}
+
+const LARGO_DESCRIPCION_COMPARTIR = 140;
+
+/** Lo que dice la tarjeta al pegar el enlace en WhatsApp: quién invita, cuántos son y de qué se trata. Nunca quiénes son. */
+export function descripcionDeComunidadParaCompartir(c: { descripcion: string | null; miembros: number; nacio: boolean; invita: string | null }): string {
+  const invita = c.invita ? `Te invitó ${c.invita} · ` : '';
+  const sobre = c.descripcion?.trim() ?? '';
+  const corta = sobre.length > LARGO_DESCRIPCION_COMPARTIR ? `${sobre.slice(0, LARGO_DESCRIPCION_COMPARTIR - 1).trimEnd()}…` : sobre;
+  return `${invita}${textoCuantosSon(c)}${corta ? ` · ${corta}` : ''}`;
+}

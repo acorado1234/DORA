@@ -10,7 +10,8 @@ import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { cambiarFormaDeEntrar, crearComunidad, editarComunidad, obtenerComunidad, salir, unirme, unirmeConInvitacion } from '@/datos/comunidades';
 import { ocultarPublicacion, publicarEnMuro, reportarPublicacion } from '@/datos/publicaciones';
-import { exigirPerfil, exigirUsuario } from '@/datos/sesion';
+import { exigirPerfil, exigirUsuario, guardarDestino } from '@/datos/sesion';
+import { entrarPara, esVistaPreviaDeComunidad } from '@/dominio/acceso';
 import { esFormaDeEntrar, prepararComunidad, validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
 import { codigoInvitacionValido } from '@/dominio/invitaciones';
@@ -155,4 +156,13 @@ export async function ocultarPublicacionAccion(publicacionId: string): Promise<v
   if (!esIdValido(publicacionId)) return;
   await ocultarPublicacion(publicacionId).catch(() => undefined);
   refresh();
+}
+
+/** Sin cuenta, desde la vista previa: guarda adónde volver (con el código de quien invitó) y lleva a entrar. */
+export async function entrarAComunidadSinCuentaAccion(formulario: FormData): Promise<void> {
+  const ruta = `/comunidades/${String(formulario.get('slug') ?? '')}`;
+  const de = formulario.get('de');
+  const destino = `${ruta}${codigoInvitacionValido(de) ? `?de=${de}` : ''}`;
+  if (esVistaPreviaDeComunidad(ruta)) await guardarDestino(destino);
+  redirect(entrarPara(destino));
 }

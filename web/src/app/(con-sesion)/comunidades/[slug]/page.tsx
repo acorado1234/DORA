@@ -5,6 +5,7 @@
  * quien lo abre ve "Te invitó Ana M." y entra con él.
  * Antes de nacer muestra la sala de espera (lo que se abre); al nacer, la celebración
  * (una vez por miembro), lo que viene (las ganas de la comunidad) y el muro, que solo ven y usan sus miembros.
+ * Sin cuenta: la vista previa para compartir (cuántos son, nunca quiénes) y la tarjeta de WhatsApp. Nunca de una institución.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -14,6 +15,7 @@ import { BotonInvitar, BotonMembresia, BotonUnirmeConInvitacion, CambiarFormaDeE
 import { CelebracionNacimiento } from '@/componentes/comunidades/CelebracionNacimiento';
 import { Muro } from '@/componentes/comunidades/Muro';
 import { SalaDeEspera } from '@/componentes/comunidades/SalaDeEspera';
+import { ComunidadNoDisponible, VistaPublicaDeComunidad } from '@/componentes/comunidades/VistaPublica';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvatarComunidad, colorDe, PildoraArea, ProgresoNacer, SelloOficial } from '@/componentes/comunidades/PiezasComunidad';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
@@ -22,18 +24,37 @@ import { direccionPublica } from '@/datos/direccion';
 import { eventosDeComunidad } from '@/datos/eventos';
 import { lugaresActivos } from '@/datos/lugares';
 import { muroDe } from '@/datos/publicaciones';
-import { exigirPerfil } from '@/datos/sesion';
+import { ganasPublicasDeComunidad, vistaPublicaDeComunidad } from '@/datos/publico';
+import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { faltanParaNacer, puedeUnirseDirecto, seEntraConInvitacion, textoFormaDeEntrar } from '@/dominio/comunidades';
+import { descripcionDeComunidadParaCompartir, faltanParaNacer, puedeUnirseDirecto, seEntraConInvitacion, textoFormaDeEntrar } from '@/dominio/comunidades';
 import { codigoInvitacionValido, enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
 import { iniciales } from '@/dominio/perfiles';
 import { muroAbierto } from '@/dominio/publicaciones';
 import estilos from '@/componentes/comunidades/comunidades.module.css';
 import ui from '@/componentes/ui/ui.module.css';
 
-export const metadata: Metadata = { title: 'Comunidad' };
-
 type Busqueda = Promise<{ de?: string | string[] }>;
+
+/** La tarjeta que sale al pegar el enlace en WhatsApp: nombre, cuántos son, de qué se trata y quién invita. Nunca quiénes son. */
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Busqueda }): Promise<Metadata> {
+  const { slug } = await params;
+  const { de } = await searchParams;
+  const vista = await vistaPublicaDeComunidad(slug, codigoInvitacionValido(de) ? de : null);
+  if (!vista) return { title: 'Comunidad' };
+  const description = descripcionDeComunidadParaCompartir(vista);
+  return {
+    title: vista.nombre,
+    description,
+    openGraph: { title: vista.nombre, description, siteName: 'DORA', locale: 'es_GT', type: 'website' },
+  };
+}
+
+/** Sin cuenta: la vista previa, con el código de quien invitó si el enlace lo trae. */
+async function VistaSinCuenta({ slug, codigo }: { slug: string; codigo: string | null }) {
+  const [vista, ganas] = await Promise.all([vistaPublicaDeComunidad(slug, codigo), ganasPublicasDeComunidad(slug)]);
+  return vista ? <VistaPublicaDeComunidad slug={slug} codigo={codigo} vista={vista} ganas={ganas} /> : <ComunidadNoDisponible />;
+}
 
 /** Cómo entra quien todavía no es parte: Unirme, el enlace de un miembro, o el texto de cómo se entra. */
 async function ComoEntrar({ comunidad, codigo }: { comunidad: Comunidad; codigo: string | null }) {
@@ -54,6 +75,7 @@ async function ComoEntrar({ comunidad, codigo }: { comunidad: Comunidad; codigo:
 async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>; busqueda: Busqueda }) {
   const { slug } = await params;
   const { de } = await busqueda;
+  if (!(await obtenerUsuario())) return <VistaSinCuenta slug={slug} codigo={codigoInvitacionValido(de) ? de : null} />;
   const { perfil } = await exigirPerfil();
   const comunidad = await obtenerComunidad(slug);
   if (!comunidad) notFound();

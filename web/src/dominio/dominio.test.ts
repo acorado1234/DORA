@@ -6,12 +6,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { palabrasQueNoVan, textosVisibles } from './palabras';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
-import { destinoSeguro, entrarPara, esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
+import { destinoSeguro, entrarPara, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { AREAS, COLORES_COMUNIDAD, IDEAS_POR_AREA, ideasParaEmpezar, NACE } from './catalogos';
 import {
-  crearSlug, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, puedeUnirseDirecto, seEntraConInvitacion,
-  slugConCola, textoFormaDeEntrar, validarComunidad,
+  crearSlug, descripcionDeComunidadParaCompartir, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, puedeUnirseDirecto, seEntraConInvitacion,
+  slugConCola, textoCuantosSon, textoFormaDeEntrar, validarComunidad,
 } from './comunidades';
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
@@ -1251,5 +1251,31 @@ describe('cuaderno de la beta', () => {
   it('sin nadie todavía, ningún paso se marca', () => {
     const pasos = pasosDelCuaderno({ conCuenta: 0, conPerfil: 0, enGanas: 0, enGanasArmadas: 0, llegaron: 0, contestaron: 0, volvieron: 0 });
     expect(pasos.every((p) => p.cifra === '0' && p.porcentaje === null && !p.masBajo)).toBe(true);
+  });
+});
+
+describe('compartir una comunidad', () => {
+  it('solo la página de una comunidad se abre sin cuenta', () => {
+    expect(esVistaPreviaDeComunidad('/comunidades/baile-gt')).toBe(true);
+    expect(esVistaPreviaDeComunidad('/comunidades/nueva')).toBe(false);
+    expect(esVistaPreviaDeComunidad('/comunidades')).toBe(false);
+    expect(esVistaPreviaDeComunidad('/comunidades/baile-gt/editar')).toBe(false);
+    expect(esVistaPreviaDeComunidad('/comunidades/baile-gt/eventos/nuevo')).toBe(false);
+    expect(esVistaPreviaDeComunidad('/comunidades/../admin')).toBe(false);
+  });
+
+  it('dice cuántos son, nunca quiénes', () => {
+    expect(textoCuantosSon({ miembros: 6, nacio: true })).toBe('Son 6');
+    expect(textoCuantosSon({ miembros: 1, nacio: false })).toBe(`Es 1 persona · nace con ${NACE}`);
+  });
+
+  it('la tarjeta de WhatsApp lleva quién invita y una descripción corta', () => {
+    expect(descripcionDeComunidadParaCompartir({ descripcion: 'Bailamos los sábados.', miembros: 6, nacio: true, invita: 'Ana M.' }))
+      .toBe('Te invitó Ana M. · Son 6 · Bailamos los sábados.');
+    expect(descripcionDeComunidadParaCompartir({ descripcion: null, miembros: 3, nacio: false, invita: null }))
+      .toBe(`Son 3 · nace con ${NACE}`);
+    const larga = descripcionDeComunidadParaCompartir({ descripcion: 'a'.repeat(300), miembros: 6, nacio: true, invita: null });
+    expect(larga.length).toBeLessThan(170);
+    expect(larga.endsWith('…')).toBe(true);
   });
 });

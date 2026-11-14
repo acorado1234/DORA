@@ -44,6 +44,16 @@ export function destinoSeguro(ruta: unknown): string | null {
   return typeof ruta === 'string' && DESTINO_PERMITIDO.test(ruta) ? ruta : null;
 }
 
+/**
+ * ¿Es la página de una comunidad (/comunidades/<slug>, sin nada más)? Esa sí se abre sin cuenta:
+ * muestra la vista previa para compartir. "nueva", "editar" y lo demás siguen pidiendo entrar.
+ */
+const PAGINA_DE_COMUNIDAD = /^\/comunidades\/[a-z0-9]+(-[a-z0-9]+)*$/;
+
+export function esVistaPreviaDeComunidad(ruta: string): boolean {
+  return PAGINA_DE_COMUNIDAD.test(ruta) && ruta !== '/comunidades/nueva';
+}
+
 /** La cookie que guarda adonde volver. Dura una hora. */
 export const COOKIE_DESTINO = 'dora_volver';
 

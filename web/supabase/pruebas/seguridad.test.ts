@@ -1242,3 +1242,33 @@ describe('cuaderno de la beta', () => {
     expect(filas[0].con_perfil).toBeGreaterThanOrEqual(6);
   });
 });
+
+describe('compartir una comunidad: vista previa sin cuenta', () => {
+  let comunidad: string;
+
+  it('sin cuenta ve nombre, de qué se trata, cuántos son y quién invita; nunca quiénes son', async () => {
+    [{ id: comunidad }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo, descripcion, forma_de_entrar)
+      values ('para-compartir', 'Para compartir', 'abierta', 'Caminatas los domingos', 'invitacion') returning id`);
+    for (const p of ['beto', 'caro', 'dani', 'eli'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [comunidad]);
+    await como('beto', `insert into invitaciones_comunidad (codigo, comunidad_id) values ('comp2345', $1)`, [comunidad]);
+    const [vista] = await sinSesion(`select * from vista_publica_comunidad('para-compartir', 'comp2345')`) as Record<string, unknown>[];
+    expect(Object.keys(vista).sort()).toEqual(['area', 'color', 'descripcion', 'forma_de_entrar', 'invita', 'miembros', 'nacio', 'nombre']);
+    expect(vista).toMatchObject({ nombre: 'Para compartir', descripcion: 'Caminatas los domingos', forma_de_entrar: 'invitacion', miembros: 5, nacio: true });
+    expect(vista.invita).toMatch(/^\S+( \S\.)?$/);
+    const [sinCodigo] = await sinSesion(`select invita from vista_publica_comunidad('para-compartir', 'noexiste')`) as Record<string, unknown>[];
+    expect(sinCodigo.invita).toBeNull();
+  });
+
+  it('una comunidad de institución no sale, ni sus ganas', async () => {
+    expect(await sinSesion(`select nombre from vista_publica_comunidad('liceo-prueba', null)`)).toEqual([]);
+    expect(await sinSesion(`select id from ganas_publicas_de_comunidad('liceo-prueba')`)).toEqual([]);
+  });
+
+  it('las próximas ganas salen sin lugar exacto, hora ni quiénes van', async () => {
+    await como('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, comunidad_id)
+      values ('Caminata para compartir', 'virtual', $1, $2, 5, $3)`, [enHoras(72), enHoras(70), comunidad]);
+    const ganas = await sinSesion(`select * from ganas_publicas_de_comunidad('para-compartir')`) as Record<string, unknown>[];
+    expect(ganas.map((g) => g.titulo)).toEqual(['Caminata para compartir']);
+    expect(Object.keys(ganas[0]).sort()).toEqual(['dia', 'id', 'minimo', 'modalidad', 'titulo', 'van', 'zona']);
+  });
+});
