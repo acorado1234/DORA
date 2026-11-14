@@ -33,6 +33,8 @@
  *  30. Primeras ganas de tu zona: Ocho llega sin ganas y sin zona (Cerca no muestra el bloque); elige "Zona 1" en Editar perfil
  *      y arriba de Cerca ve "Estas ganas ya están esperando gente en tu zona", la más cerca de armarse primero;
  *      toca "Yo también", queda sumada en un toque y el bloque ya no sale.
+ *  32. Avisale al lugar: con 4 apuntados Uno (organiza) no ve el botón; con la quinta, sí: abre WhatsApp con cuántos, día, hora y lugar,
+ *      sin nombres, y "Copiar texto" copia lo mismo. Dos (se sumó) no lo ve.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -1614,4 +1616,59 @@ test('31 · Cuaderno de la beta: la admin ve los 7 pasos con cifras; Dos abre la
   } finally {
     await quitarAdmin();
   }
+});
+
+test('32 · Avisale al lugar: Uno, que organiza, le pide una mesa al lugar cuando ya se armó; Dos no ve el botón', async ({ browser }) => {
+  const [UNO_, DOS, TRES, CUATRO, CINCO] = PERSONAS;
+  const base = baseLocal();
+  const { data: lugar } = await base.from('lugares').select('id, nombre').eq('nombre', LUGAR_DE_PRUEBA).single();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const { data: ganas, error } = await base.from('eventos').insert({
+    titulo: 'Café para avisar al lugar', modalidad: 'presencial', inicia_en: horas(72), cierra_en: horas(47), minimo: 5,
+    lugar_id: lugar!.id, organizador_id: idDe(UNO_),
+  }).select('id').single();
+  expect(error).toBeNull();
+  expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+  const apuntar = async (p: Persona) => {
+    const fila = { evento_id: ganas!.id, perfil_id: idDe(p) };
+    expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  };
+  for (const p of [UNO_, DOS, TRES, CUATRO]) await apuntar(p);
+  const pagina = `/eventos/${ganas!.id}`;
+
+  // Con 4 todavía no se armó: no hay botón.
+  const uno = await abrirComo(browser, UNO_);
+  await uno.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await uno.goto(pagina);
+  await expect(uno.getByRole('heading', { name: 'Café para avisar al lugar' })).toBeVisible();
+  await expect(uno.getByRole('group', { name: 'Avisale al lugar' })).toHaveCount(0);
+
+  // Con la quinta se armó: Uno ve el botón y el mensaje no lleva nombres.
+  await apuntar(CINCO);
+  await uno.reload();
+  const aviso = uno.getByRole('group', { name: 'Avisale al lugar' });
+  await expect(aviso).toBeVisible();
+  await aviso.scrollIntoViewIfNeeded();
+  await capturar(uno, 'avisale-al-lugar');
+  await sinDesborde(uno);
+  const href = await aviso.getByRole('link', { name: 'Avisale al lugar' }).getAttribute('href');
+  expect(href).toMatch(/^https:\/\/wa\.me\/\?text=/);
+  const texto = decodeURIComponent(new URL(href!).searchParams.get('text') ?? '');
+  expect(texto).toMatch(/^Hola, somos 5 personas de DORA y nos vamos a juntar el .+ a las \d{2}:\d{2} en /);
+  expect(texto).toContain(lugar!.nombre);
+  expect(texto).toContain('¿Nos pueden guardar una mesa? Gracias.');
+  for (const p of PERSONAS) expect(texto).not.toContain(p.nombre);
+  await aviso.getByRole('button', { name: 'Copiar texto' }).click();
+  await expect(aviso.getByRole('button', { name: 'Texto copiado' })).toBeVisible();
+  expect(await uno.evaluate(() => navigator.clipboard.readText())).toBe(texto);
+  await uno.context().close();
+
+  // Quien solo se sumó no lo ve.
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(pagina);
+  await expect(dos.getByRole('heading', { name: 'Café para avisar al lugar' })).toBeVisible();
+  await expect(dos.getByRole('link', { name: 'Avisale al lugar' })).toHaveCount(0);
+  await dos.context().close();
 });
