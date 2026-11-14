@@ -42,7 +42,9 @@ tar -C "$COPIA" -cf - . | gpg --batch --yes --quiet --pinentry-mode loopback --p
   --symmetric --cipher-algo AES256 --output "$CIFRADO" 3<<<"$RESPALDO_CLAVE"
 
 # Que la copia cifrada se pueda abrir con la frase, antes de darla por buena.
+# awk lee la lista entera: con grep -q el tubo se cerraba en cuanto veía dora.dump,
+# tar fallaba con "stdout: write error" y pipefail tumbaba un respaldo bueno.
 gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --decrypt "$CIFRADO" 3<<<"$RESPALDO_CLAVE" \
-  | tar -tf - | grep -q 'dora.dump'
+  | tar -tf - | awk '/dora\.dump$/ { hay = 1 } END { exit !hay }'
 
 echo "Copia lista: $(basename "$CIFRADO") ($(du -h "$CIFRADO" | cut -f1)), $(wc -l < "$COPIA/conteos-antes.tsv") tablas, $(($(wc -l < "$COPIA/cuentas.csv") - 1)) cuentas."
