@@ -1,6 +1,6 @@
 /**
  * PÁGINA DE UN ENCUENTRO: cuándo y dónde (quien organiza edita el nombre y la descripción), si ya se hace, quién va, "Voy" / "Ya no voy",
- * "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
+ * "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Avisale al lugar" (quien organiza, ya armadas), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
  * (a quien organiza y a inscritos, cuando llegó al mínimo). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron,
  * y "Compartir lo que fue" ("Fuimos 6…") para quien llegó, con el enlace al próximo encuentro.
  */
@@ -23,6 +23,7 @@ import { MiSena } from '@/componentes/eventos/MiSena';
 import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
 import { Recuerdos } from '@/componentes/eventos/Recuerdos';
 import { SeguisYendo } from '@/componentes/eventos/SeguisYendo';
+import { AvisaleAlLugar } from '@/componentes/eventos/AvisaleAlLugar';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, TEXTO_GRACIAS_POR_AVISAR } from '@/dominio/confirmaciones';
 import { recuerdosDe } from '@/datos/recuerdos';
 import { destinoDeFuimos, puedeCompartirLoQueFue, puedeSubirRecuerdo, recuerdosQueQuedan, textoFuimos } from '@/dominio/recuerdos';
@@ -36,7 +37,7 @@ import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe, enlaceWhatsApp } from '@/dominio/enlaces';
 import {
-  aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoTraeAAlguien,
+  aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
   estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, textoParaContactoDeConfianza, tocaPreguntarSiYaEnCasa, textoPrimeraVez, textoTeRecibe,
@@ -170,6 +171,9 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const confirmaciones = conPregunta ? await confirmacionesDe(evento.id) : [];
   const miRespuesta = voy ? respuestaSeguisYendo(confirmaciones.find((c) => c.perfilId === perfil.id) ?? null) : 'no_voy';
   const textoContador = conPregunta && organizo ? textoConfirmaciones(resumenConfirmaciones(confirmaciones)) : null;
+  // "Avisale al lugar": ya armadas, quien organiza le pide al lugar que les guarde una mesa (solo cuántos, día, hora y lugar).
+  const avisoAlLugar = publicado && lugar && puedeAvisarAlLugar(evento, organizo)
+    ? textoAvisoLugar({ cantidad: evento.inscritos, iniciaEn: evento.iniciaEn, lugar: lugar.nombre }) : null;
   const yaEstan = textoYaEstanAqui(llegadas.filter((l) => l.perfilId !== perfil.id));
 
   return (
@@ -227,6 +231,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {avisaste === '1' && !voy && <p className={estilos.aviso}>{TEXTO_GRACIAS_POR_AVISAR}</p>}
         {conPregunta && miRespuesta !== 'no_voy' && <SeguisYendo eventoId={evento.id} respuesta={miRespuesta} />}
         {textoContador && <p className={estilos.quierenRepetir}>{textoContador}</p>}
+        {avisoAlLugar && <AvisaleAlLugar texto={avisoAlLugar} />}
 
         {faltanPocas && (
           <div className={estilos.traeAAlguien}>

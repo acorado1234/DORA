@@ -404,6 +404,23 @@ export function textoTraeAAlguien(datos: { titulo: string; iniciaEn: Date; zona:
   return `${faltan} para armar ${datos.titulo} el ${fechaCorta(datos.iniciaEn)}${donde}. ¿Te sumás? ${datos.url}`;
 }
 
+// ===== Avisale al lugar =====
+
+/** Solo quien organiza, en persona y ya armadas (5 o más, sin cancelar ni terminar): ahí vale guardar una mesa. */
+export function puedeAvisarAlLugar(e: EventoParaReglas, organizo: boolean, ahora: Date = new Date()): boolean {
+  if (!organizo || e.modalidad !== 'presencial') return false;
+  const estado = estadoEvento(e, ahora);
+  return estado === 'confirmado' || estado === 'lleno';
+}
+
+/**
+ * El mensaje al café o parque: cuántos, qué día, a qué hora y dónde. Nunca nombres ni datos de personas,
+ * por eso solo recibe estos cuatro datos. Cuántos = quienes siguen apuntados (quien dijo "No puedo" ya salió).
+ */
+export function textoAvisoLugar(datos: { cantidad: number; iniciaEn: Date; lugar: string }): string {
+  return `Hola, somos ${datos.cantidad} personas de DORA y nos vamos a juntar el ${diaDeFecha(datos.iniciaEn)} a las ${horaCorta(datos.iniciaEn)} en ${datos.lugar.replace(/\s+/g, ' ').trim()}. ¿Nos pueden guardar una mesa? Gracias.`;
+}
+
 // ===== ¿Repetimos? =====
 
 /** Se vota "¿Repetimos?" solo si llegaste ("Ya llegué"), las ganas ya terminaron y no se cancelaron (igual que la base). */

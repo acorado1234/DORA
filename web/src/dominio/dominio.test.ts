@@ -16,7 +16,7 @@ import {
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
   descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, textoCuantosVan, type GanasParaCerca,
-  copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, type DatosEvento, type EventoParaReglas,
+  copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, puedeAvisarAlLugar, textoAvisoLugar, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
@@ -665,6 +665,31 @@ describe('cuando faltan pocas', () => {
     const texto = textoTraeAAlguien({ titulo: 'Ajedrez', iniciaEn: new Date('2026-11-07T10:00:00-06:00'), zona: 'Zona 10', faltan: 2, url: 'https://dora/eventos/1' });
     expect(texto).toBe('Faltan 2 para armar Ajedrez el sáb 7 nov · 10:00 en Zona 10. ¿Te sumás? https://dora/eventos/1');
     expect(textoTraeAAlguien({ titulo: 'Ajedrez', iniciaEn: new Date('2026-11-07T10:00:00-06:00'), zona: null, faltan: 1, url: 'u' })).toMatch(/^Falta 1 para armar Ajedrez el sáb 7 nov · 10:00\. /);
+  });
+});
+
+describe('"Avisale al lugar"', () => {
+  const ahora = new Date('2026-11-14T12:00:00-06:00');
+  const enHoras = (h: number) => new Date(ahora.getTime() + h * 3_600_000);
+  const ganas = (inscritos: number, cambios: Partial<EventoParaReglas> = {}): EventoParaReglas => ({
+    modalidad: 'presencial', iniciaEn: enHoras(48), duracionMin: 120, cierraEn: enHoras(24), minimo: 5, maximo: null, cancelado: false, inscritos, ...cambios,
+  });
+
+  it('solo quien organiza, en persona y ya armadas', () => {
+    expect(puedeAvisarAlLugar(ganas(5), true, ahora)).toBe(true);
+    expect(puedeAvisarAlLugar(ganas(8, { maximo: 8 }), true, ahora)).toBe(true);
+    expect(puedeAvisarAlLugar(ganas(5), false, ahora)).toBe(false);
+    expect(puedeAvisarAlLugar(ganas(4), true, ahora)).toBe(false);
+    expect(puedeAvisarAlLugar(ganas(5, { modalidad: 'virtual' }), true, ahora)).toBe(false);
+    expect(puedeAvisarAlLugar(ganas(5, { cancelado: true }), true, ahora)).toBe(false);
+    expect(puedeAvisarAlLugar(ganas(5, { iniciaEn: enHoras(-5) }), true, ahora)).toBe(false);
+  });
+
+  it('dice cuántos, día, hora y lugar, y ningún nombre aunque se lo pasen', () => {
+    const conNombres = { cantidad: 6, iniciaEn: new Date('2026-11-19T19:00:00-06:00'), lugar: '  Café   Barista Zona 10 ', organizador: 'Ana López', quienesVan: ['Luis Pérez'] };
+    const texto = textoAvisoLugar(conNombres);
+    expect(texto).toBe('Hola, somos 6 personas de DORA y nos vamos a juntar el jue 19 nov a las 19:00 en Café Barista Zona 10. ¿Nos pueden guardar una mesa? Gracias.');
+    expect(texto).not.toMatch(/Ana|López|Luis|Pérez/);
   });
 });
 
