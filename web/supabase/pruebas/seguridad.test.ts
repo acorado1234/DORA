@@ -1272,3 +1272,37 @@ describe('compartir una comunidad: vista previa sin cuenta', () => {
     expect(Object.keys(ganas[0]).sort()).toEqual(['dia', 'id', 'minimo', 'modalidad', 'titulo', 'van', 'zona']);
   });
 });
+
+describe('pasar la batuta: "Ahora no" a organizar', () => {
+  let comunidad: string;
+  const ocultar = (p: Persona) => como<{ hasta: string }>(p, 'select ocultar_invitacion_a_organizar($1) as hasta', [comunidad]);
+
+  beforeAll(async () => {
+    [{ id: comunidad }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo) values ('club-batuta', 'Club batuta', 'abierta') returning id`);
+  });
+
+  it('cada quien oculta la suya por 30 días, y dos veces deja una sola fila', async () => {
+    await ocultar('beto');
+    const [{ hasta }] = await ocultar('beto');
+    const dias = (new Date(hasta).getTime() - Date.now()) / 86_400_000;
+    expect(dias).toBeGreaterThan(29.9);
+    expect(dias).toBeLessThanOrEqual(30);
+    expect(await como('beto', 'select perfil_id from invitaciones_a_organizar_ocultas')).toEqual([{ perfil_id: PERSONAS.beto }]);
+  });
+
+  it('nadie lee ni cambia la de otra persona', async () => {
+    expect(await como('ana', 'select * from invitaciones_a_organizar_ocultas')).toEqual([]);
+    await expect(como('ana', `insert into invitaciones_a_organizar_ocultas (perfil_id, comunidad_id, hasta) values ($1, $2, now())`, [PERSONAS.beto, comunidad]))
+      .rejects.toThrow(/permission denied/);
+    await expect(como('ana', `update invitaciones_a_organizar_ocultas set hasta = now() where perfil_id = $1`, [PERSONAS.beto])).rejects.toThrow(/permission denied/);
+    await expect(como('ana', `delete from invitaciones_a_organizar_ocultas where perfil_id = $1`, [PERSONAS.beto])).rejects.toThrow(/permission denied/);
+    await expect(sinSesion('select * from invitaciones_a_organizar_ocultas')).rejects.toThrow(/permission denied/);
+    await expect(sinSesion(`select ocultar_invitacion_a_organizar('${comunidad}')`)).rejects.toThrow(/permission denied/);
+  });
+
+  it('solo cuentan las llegadas verificadas de esa comunidad (la consulta de datos/)', async () => {
+    const contar = () => como<{ n: number }>('beto', `select count(*)::int as n from llegadas l join eventos e on e.id = l.evento_id
+      where l.perfil_id = $1 and l.verificada and e.comunidad_id = $2`, [PERSONAS.beto, comunidad]);
+    expect(await contar()).toEqual([{ n: 0 }]);
+  });
+});

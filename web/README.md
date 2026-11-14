@@ -115,6 +115,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261113010000_zona_de_perfil.sql` | ⏳ la corre la fusión automática. Tabla `zonas_de_perfil`: la zona que cada persona elige (opcional, lista cerrada). Solo la ve y la cambia ella. No toca datos |
 | `20261113200000_cuaderno_beta.sql` | ⏳ la corre la fusión automática. Función `cuaderno_beta()`: 7 cantidades del camino de una persona nueva, solo para admins, sin ids ni nombres. No toca datos |
 | `20261114090000_vista_publica_comunidad.sql` | ⏳ la corre la fusión automática. `vista_publica_comunidad` y `ganas_publicas_de_comunidad`: la vista previa de una comunidad abierta para quien no tiene cuenta (cuántos son, nunca quiénes; sin hora ni lugar exacto; nunca instituciones). No toca datos |
+| `20261114200000_invitaciones_a_organizar_ocultas.sql` | ⏳ la corre la fusión automática. Tabla `invitaciones_a_organizar_ocultas` y función `ocultar_invitacion_a_organizar()`: el "Ahora no" a "¿Querés armar el próximo vos?" (30 días). Solo la ve su dueña y solo se escribe con la función. No toca datos |
 
 ## Cambiar la base de datos
 
