@@ -3,6 +3,8 @@
 Este documento junta lo que Adrián ha dicho de DORA, con sus palabras y sus porqués. Es el filtro de toda idea: si una propuesta no encaja aquí, no es de DORA aunque sea buena. Lo usan sobre todo los roles Visión y Arquitecto (`docs/RUNBOOK.md`). Las reglas duras están en `docs/SEGURIDAD.md`; el estado, en `docs/CONTEXTO.md`.
 
 ## La esencia (14 nov 2026)
+> **Esto reemplaza** lo que antes decía "marcas y pauta más adelante" y "todo arranca con 5". Desde hoy: creadores y marcas son parte de DORA desde el lanzamiento, y los mínimos van según el riesgo (virtual 2, comunidad nace con 3, presencial con gente que ya coincidió 3, presencial entre desconocidos 5 en lugar público del catálogo).
+
 - **Las comunidades pesan porque son gente que se mueve.** TikTok vende atención; DORA vende **convocatoria verificada**: cuánta gente de verdad llega (con "Ya llegué").
 - **Tres lados desde el lanzamiento:**
   - **Personas:** descubren qué hacer y con quién. Un chico de 15 años también, pero solo por la puerta de su colegio verificado.
