@@ -1,6 +1,8 @@
 /**
  * PÚBLICO (acceso a datos): lo único que ve alguien sin cuenta. Una vista previa de unas ganas
- * (vista_publica_ganas): qué, día, zona, comunidad, cuántos faltan y quién invitó. Nada más.
+ * (vista_publica_ganas): qué, día, zona, comunidad, cuántos faltan y quién invitó. Y la de una comunidad
+ * (vista_publica_comunidad + ganas_publicas_de_comunidad): nombre, de qué se trata, cuántos son, quién invitó
+ * y hasta 3 próximas ganas (qué, día, zona). Nunca quiénes son ni el lugar exacto. Nada más.
  */
 import 'server-only';
 import { crearClienteServidor } from './supabase/servidor';
@@ -15,4 +17,30 @@ export async function vistaPublicaDeGanas(eventoId: string, codigo: string | nul
   const { data, error } = await supabase.rpc('vista_publica_ganas', { p_evento: eventoId, p_codigo: codigo });
   if (error) return null;
   return ((data as VistaPublica[] | null) ?? [])[0] ?? null;
+}
+
+export type VistaPublicaComunidad = {
+  nombre: string; descripcion: string | null; area: string | null; color: string | null;
+  miembros: number; nacio: boolean; formaDeEntrar: string; invita: string | null;
+};
+
+export type GanasPublica = {
+  id: string; titulo: string; dia: string; zona: string | null; modalidad: 'presencial' | 'virtual'; minimo: number; van: number;
+};
+
+type FilaVistaComunidad = Omit<VistaPublicaComunidad, 'formaDeEntrar'> & { forma_de_entrar: string };
+
+export async function vistaPublicaDeComunidad(slug: string, codigo: string | null): Promise<VistaPublicaComunidad | null> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('vista_publica_comunidad', { p_slug: slug, p_codigo: codigo });
+  const fila = error ? null : ((data as FilaVistaComunidad[] | null) ?? [])[0];
+  if (!fila) return null;
+  const { forma_de_entrar, ...resto } = fila;
+  return { ...resto, formaDeEntrar: forma_de_entrar };
+}
+
+export async function ganasPublicasDeComunidad(slug: string): Promise<GanasPublica[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('ganas_publicas_de_comunidad', { p_slug: slug });
+  return error ? [] : (data as GanasPublica[] | null) ?? [];
 }

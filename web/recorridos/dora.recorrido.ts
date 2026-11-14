@@ -830,7 +830,7 @@ test('15 · una admin ve los resultados de cada encuentro; nadie más', async ({
   }
 });
 
-test('16 · una comunidad "Con invitación": se entra con el enlace de un miembro', async ({ browser }) => {
+test('16 · una comunidad "Con invitación": sin cuenta se ve la vista previa y se entra con el enlace de un miembro', async ({ browser }) => {
   const CINCO = PERSONAS[4];
   const base = baseLocal();
   const { data: com } = await base.from('comunidades').select('slug').eq('nombre', 'Lectura de prueba').single();
@@ -850,10 +850,19 @@ test('16 · una comunidad "Con invitación": se entra con el enlace de un miembr
   expect(enlace, 'el enlace de la comunidad lleva ?de=<código>').not.toBeNull();
   await uno.context().close();
 
-  // Sin cuenta: el enlace lleva a entrar y guarda adónde volver.
+  // Sin cuenta: la vista previa (cuántos son y quién invita, nunca quiénes) y "Quiero entrar" guarda adónde volver.
   const contexto = await browser.newContext();
   const visita = await contexto.newPage();
   await visita.goto(enlace![0]);
+  await expect(visita.getByRole('heading', { name: 'Lectura de prueba' })).toBeVisible();
+  await expect(visita.getByText('Te invitó Prueba U. · ya está dentro')).toBeVisible();
+  await expect(visita.getByText(/^Son \d+/)).toBeVisible();
+  await expect(visita.getByRole('heading', { name: 'Quiénes están' })).toHaveCount(0);
+  const tarjeta = await visita.locator('meta[property="og:description"]').getAttribute('content');
+  expect(tarjeta).toMatch(/^Te invitó Prueba U\. · Son \d+/);
+  await capturar(visita, 'comunidad-vista-previa');
+  await sinDesborde(visita);
+  await visita.getByRole('button', { name: 'Quiero entrar' }).click();
   await expect(visita).toHaveURL(/\/entrar\?para=comunidad$/);
   await expect(visita.getByText('Entrá para ver la comunidad a la que te invitaron. Después volvés directo ahí.')).toBeVisible();
   const volver = (await contexto.cookies()).find((c) => c.name === 'dora_volver');
