@@ -19,10 +19,11 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
   - Categorías por área.
   - Directorio de colegios.
 - DORA también vende un programa de IA para colegios: cada capacitación deja DORA instalada en el colegio.
+- **Desde el 14 nov 2026, la esencia de negocio** (detalle en `docs/VISION.md`): DORA vende convocatoria verificada. Tres lados: personas, creadores ("seguidores que pesan", panel con cifras que no se inflan) y marcas (pauta que se ve como contenido, cobro por persona que llegó). "Para vos" nunca se vacía y conecta lugares. Brújula: ¿esto acerca o aleja a la gente de moverse?
 
 ## Reglas
 - Vender primero: la app nunca frena una venta. WhatsApp queda como respaldo.
-- Una comunidad abierta nace cuando llega a 5 miembros. Un evento despega cuando llega a su mínimo.
+- Una comunidad abierta nace cuando llega a 3 miembros. Un evento despega cuando llega a su mínimo, según el riesgo (14 nov 2026): presencial entre desconocidos 5; presencial con gente que ya coincidió 3; virtual 2 (solo adultos).
 - Hoy solo para mayores de 18:
   - Los estudiantes de colegio participan solo a través de su institución verificada.
   - Los eventos para estudiantes solo los publica una institución oficial.
@@ -30,7 +31,7 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
   - Hay un botón de reportar.
 - Decidido el 19 oct 2026: los de 13 a 17 entrarán **solo por la puerta de su colegio verificado** (cuenta de estudiante con protecciones). Registro abierto de 13 a 17, no. Menores de 13, nunca.
 - Seguridad de encuentros: las **3 reglas de fuego** en `docs/SEGURIDAD.md`:
-  1. Todo arranca con 5 y nunca a solas.
+  1. Nunca a solas con desconocidos: presencial entre desconocidos arranca con 5 (mínimos según riesgo).
   2. Presencial solo en lugares públicos del catálogo (aliados, después).
   3. El primer presencial de cada organizador lo revisa una persona.
   Sin verificación con DPI (decisión de Adrián: espanta a la gente).
