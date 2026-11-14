@@ -13,10 +13,16 @@ Lo malo casi siempre pasa cuando se juntan tres cosas: **a solas**, en un **luga
 ## Las 3 reglas de fuego (innegociables)
 
 ### 1. Desconocidos sí, a solas nunca
-- **Todo en DORA arranca con 5:** una comunidad nace con 5; un evento, virtual o presencial, despega solo si llega a 5 inscritos (o a su mínimo, si es mayor).
+- **Mínimos según el riesgo (decisión de Adrián, 14 nov 2026).** Un evento despega solo si llega a su mínimo (o al que ponga quien organiza, si es mayor):
+  - **Presencial entre desconocidos: 5**, en lugar público del catálogo. Esto no se mueve.
+  - **Presencial con gente que ya coincidió:** 3, solo si cada persona apuntada tiene una llegada verificada a un mismo encuentro de DORA con al menos otra de ellas (la base lo comprueba; si no, el mínimo es 5).
+  - **Virtual: 2**, solo entre adultos, con el enlace dentro de las ganas (sin mensajes privados). Con estudiantes o dentro de una institución, el mínimo sigue en 5.
+  - **Comunidad:** nace con 3.
+  - Las reglas viven en un solo lugar (`dominio/` y la base) para poder ajustarlas según lo que pida la gente. La persona solo ve cuántos faltan.
 - Un evento presencial que **24 horas antes** no tiene su mínimo **se cancela solo** (es la hora de la decisión).
-- Si ya llegó a su mínimo, se puede sumar gente tarde, mientras haya cupo: hasta **1 hora antes** en un presencial y hasta que empiece en uno virtual. Nadie llega nunca a un grupo de menos de 5.
-- No hay encuentros uno a uno ni mensajes privados.
+- Si ya llegó a su mínimo, se puede sumar gente tarde, mientras haya cupo: hasta **1 hora antes** en un presencial y hasta que empiece en uno virtual. Nadie llega nunca a un grupo presencial de desconocidos de menos de 5.
+- No hay encuentros presenciales uno a uno ni mensajes privados.
+- **Creadores y marcas:** pasan por las mismas 3 reglas. Una quedada de más de 50 personas la revisa una persona aunque no sea el primer presencial de quien la arma. Con menores: ven contenido de marcas, nunca publicidad dirigida por sus datos, y no entran a quedadas de creador ni de marca fuera de su institución.
 - Los teléfonos y correos nunca se muestran.
 
 ### 2. Presencial = lugar público del catálogo, nunca una dirección suelta
@@ -65,7 +71,7 @@ Antes de que terminen, quien va puede "Avisar a alguien de confianza": un mensaj
 Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no la usen de paso y se vayan (como pasa con Tinder).
 
 - **Nunca un "no" pelado:** cada límite ofrece un camino mejor dentro de DORA.
-- **Pocas reglas, dichas como valores:** *Todo empieza con 5* · *Nos juntamos en lugares públicos* · *Aquí nadie ve tu número*.
+- **Pocas reglas, dichas como valores:** *Con desconocidos, en persona, somos 5* · *Nos juntamos en lugares públicos* · *Aquí nadie ve tu número*.
 - **Aquí nadie ve tu número:** no se publican teléfonos ni enlaces a chats o grupos (WhatsApp, Telegram, Discord). En un grupo de chat, desconocidos ven tu número. Instagram y los enlaces a contenido sí se permiten. El número no rebota: mientras se escribe aparece un aviso suave (*Ese número no se va a ver*) y al publicar sale como `[número oculto]`; los chats y grupos sí frenan.
 - **La comunidad se cuida sola:** quien la crea puede ocultar publicaciones de su muro.
 - **Negocios como anfitriones:** un negocio entra como lugar (y después como aliado) que recibe a las comunidades, no como comunidad para vender.
@@ -108,6 +114,7 @@ Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no 
 | 20 oct 2026 | **La decisión de un presencial pasa de 48 h a 24 h antes, y se aceptan tardíos.** | 48 h mataba eventos que sí iban a llenarse. Si ya hay 5, sumarse tarde a un grupo confirmado en un lugar público no agrega riesgo. |
 | 31 oct 2026 | **La ubicación de las personas nunca sale del teléfono** (ver arriba). | Para verificar "Ya llegué" basta un sí/no. Guardar dónde está alguien sería justo lo que buscaría una persona con malas intenciones. |
 | 31 oct 2026 | **Quien crea una comunidad elige cómo se entra:** Abierta, Al primer encuentro o Con invitación. | Cerrarla más es más seguro, no menos; dejar que cada comunidad elija no frena el inicio. |
+| 14 nov 2026 | **Mínimos según el riesgo:** virtual 2 (solo adultos), comunidad 3, presencial con gente que ya coincidió 3, presencial entre desconocidos 5. | DORA tiene que ser más inmediata. El riesgo está en el encuentro presencial con desconocidos, y ahí no se mueve nada. Guarda del equipo: virtual de 2 solo entre adultos y con el enlace dentro de las ganas. |
 | 20 oct 2026 | **Lugares públicos primero, aliados después.** | Llamar "aliado" a un lugar que no firmó nada le carga un problema y promete algo que no existe. Lo que protege es que sea público, con gente y encargado. |
 
 ---
@@ -118,6 +125,7 @@ Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no 
 |---|---|
 | Solo 18+ (confirmación en el perfil) | ✅ en la base |
 | Comunidades nacen con 5 | ✅ en la base |
+| Mínimos según riesgo (comunidad 3, virtual 2 solo adultos, presencial con gente que ya coincidió 3) | ⏳ decidido el 14 nov; lo construye Producto (s12-1, s12-2). Mientras tanto la base sigue en 5 |
 | Enlace de evento solo para inscritos | ✅ en la base (`puede_ver_enlace`) |
 | Sin mensajes privados | ✅ (no existen) |
 | Mínimo de 5 en eventos; un presencial decide 24 h antes (sin mínimo, se apaga solo) y acepta tardíos hasta 1 h antes si ya llegó | ✅ en la base (`eventos_minimo_nace`, `eventos_presencial_decide_24h`, `validar_inscripcion`) |
