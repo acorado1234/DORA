@@ -11,7 +11,7 @@ import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './
 import { AREAS, COLORES_COMUNIDAD, IDEAS_POR_AREA, ideasParaEmpezar, NACE } from './catalogos';
 import {
   crearSlug, descripcionDeComunidadParaCompartir, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, puedeUnirseDirecto, seEntraConInvitacion,
-  slugConCola, textoCuantosSon, textoFormaDeEntrar, validarComunidad,
+  slugConCola, textoCuantosSon, textoFormaDeEntrar, tocaInvitarAOrganizar, validarComunidad,
 } from './comunidades';
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
@@ -1302,5 +1302,29 @@ describe('compartir una comunidad', () => {
     const larga = descripcionDeComunidadParaCompartir({ descripcion: 'a'.repeat(300), miembros: 6, nacio: true, invita: null });
     expect(larga.length).toBeLessThan(170);
     expect(larga.endsWith('…')).toBe(true);
+  });
+});
+
+describe('pasar la batuta: ¿querés armar el próximo vos?', () => {
+  const ahora = new Date('2026-11-17T12:00:00Z');
+  const base = { llegadasVerificadasEnComunidad: 2, organizoEnComunidad: false, ocultaHasta: null, ahora };
+
+  it('con 1 llegada todavía no', () => {
+    expect(tocaInvitarAOrganizar({ ...base, llegadasVerificadasEnComunidad: 1 })).toBe(false);
+  });
+  it('con 2 llegadas y sin haber organizado, sí', () => {
+    expect(tocaInvitarAOrganizar(base)).toBe(true);
+  });
+  it('si ya organizó en esa comunidad, no', () => {
+    expect(tocaInvitarAOrganizar({ ...base, organizoEnComunidad: true })).toBe(false);
+  });
+  it('si dijo "Ahora no" y vence mañana, no', () => {
+    expect(tocaInvitarAOrganizar({ ...base, ocultaHasta: new Date('2026-11-18T12:00:00Z') })).toBe(false);
+  });
+  it('si su "Ahora no" venció ayer, sí', () => {
+    expect(tocaInvitarAOrganizar({ ...base, ocultaHasta: new Date('2026-11-16T12:00:00Z') })).toBe(true);
+  });
+  it('el umbral se puede subir', () => {
+    expect(tocaInvitarAOrganizar({ ...base, umbral: 3 })).toBe(false);
   });
 });

@@ -133,3 +133,24 @@ export function descripcionDeComunidadParaCompartir(c: { descripcion: string | n
   const corta = sobre.length > LARGO_DESCRIPCION_COMPARTIR ? `${sobre.slice(0, LARGO_DESCRIPCION_COMPARTIR - 1).trimEnd()}…` : sobre;
   return `${invita}${textoCuantosSon(c)}${corta ? ` · ${corta}` : ''}`;
 }
+
+// ===== Pasar la batuta =====
+
+/** Con cuántas llegadas verificadas en una comunidad DORA te invita a armar el próximo encuentro. */
+export const LLEGADAS_PARA_INVITAR_A_ORGANIZAR = 2;
+
+export type DatosInvitarAOrganizar = {
+  llegadasVerificadasEnComunidad: number;
+  organizoEnComunidad: boolean;
+  /** Hasta cuándo dijo "Ahora no" (null = nunca lo dijo). */
+  ocultaHasta: Date | null;
+  ahora: Date;
+  umbral?: number;
+};
+
+/** "¿Querés armar el próximo vos?": a quien ya llegó varias veces, nunca organizó ahí y no dijo "Ahora no" hace poco. */
+export function tocaInvitarAOrganizar(d: DatosInvitarAOrganizar): boolean {
+  const umbral = d.umbral ?? LLEGADAS_PARA_INVITAR_A_ORGANIZAR;
+  if (d.organizoEnComunidad || d.llegadasVerificadasEnComunidad < umbral) return false;
+  return d.ocultaHasta === null || d.ocultaHasta <= d.ahora;
+}

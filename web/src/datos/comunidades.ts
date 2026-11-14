@@ -198,3 +198,31 @@ export async function unirmeConInvitacion(comunidadId: string, codigo: string): 
   const { error } = await supabase.rpc('unirme_con_invitacion', { p_comunidad: comunidadId, p_codigo: codigo });
   if (error) fallo('entrar con la invitación', error);
 }
+
+/** Lo que pide tocaInvitarAOrganizar: llegadas verificadas de la persona en esa comunidad, si organizó ahí y su "Ahora no". */
+export async function datosParaInvitarAOrganizar(perfilId: string, comunidadId: string) {
+  const supabase = await crearClienteServidor();
+  const [ganas, oculta] = await Promise.all([
+    supabase.from('eventos').select('id, organizador_id').eq('comunidad_id', comunidadId),
+    supabase.from('invitaciones_a_organizar_ocultas').select('hasta').eq('comunidad_id', comunidadId).maybeSingle(),
+  ]);
+  if (ganas.error) fallo('leer las ganas de la comunidad', ganas.error);
+  if (oculta.error) fallo('leer tu "Ahora no"', oculta.error);
+  const ids = ganas.data.map((g) => g.id);
+  const llegadas = ids.length === 0
+    ? { count: 0, error: null }
+    : await supabase.from('llegadas').select('evento_id', { count: 'exact', head: true }).eq('perfil_id', perfilId).eq('verificada', true).in('evento_id', ids);
+  if (llegadas.error) fallo('contar tus llegadas', llegadas.error);
+  return {
+    llegadasVerificadasEnComunidad: llegadas.count ?? 0,
+    organizoEnComunidad: ganas.data.some((g) => g.organizador_id === perfilId),
+    ocultaHasta: oculta.data ? new Date(oculta.data.hasta) : null,
+  };
+}
+
+/** "Ahora no": DORA no vuelve a invitar a organizar en esta comunidad por 30 días. */
+export async function ocultarInvitacionAOrganizar(comunidadId: string): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc('ocultar_invitacion_a_organizar', { p_comunidad: comunidadId });
+  if (error) fallo('guardar tu "Ahora no"', error);
+}
