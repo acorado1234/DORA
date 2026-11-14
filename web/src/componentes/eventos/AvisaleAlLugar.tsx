@@ -28,7 +28,7 @@ export function AvisaleAlLugar({ texto }: { texto: string }) {
       <button type="button" className={`${ui.boton} ${ui.suave} ${ui.bloque}`} onClick={copiar}>
         {copiado ? 'Texto copiado' : 'Copiar texto'}
       </button>
-      <p className={ui.nota}>Ya se armó: pediles que les guarden una mesa. Sale cuántos son, el día y la hora; nunca nombres.</p>
+      <p className={ui.nota}>Pediles que les guarden una mesa. Sale cuántos son, el día y la hora; nunca nombres.</p>
     </div>
   );
 }
