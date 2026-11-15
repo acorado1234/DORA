@@ -11,6 +11,7 @@ import { obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './portada.module.css';
+import { NACE } from '@/dominio/catalogos';
 
 async function SiYaEntraste() {
   if (leerConfigSupabase() && (await obtenerUsuario())) redirect('/inicio');
@@ -28,7 +29,7 @@ export default function Portada() {
           <p className={estilos.lema}>Las comunidades que aprenden, enseñan y crean en Guatemala, en un solo lugar.</p>
         </header>
         <ul className={estilos.ideas}>
-          <li><b>Comunidades que nacen con 5</b><span>Cualquiera crea la suya; nace cuando llega a cinco personas.</span></li>
+          <li><b>Comunidades que nacen con {NACE}</b><span>Cualquiera crea la suya; nace cuando llega a {NACE} personas.</span></li>
           <li><b>Ganas que se arman</b><span>Tirás lo que querés hacer y se arma cuando llega a su mínimo. En persona o en línea.</span></li>
           <li><b>Colegios y universidades verificados</b><span>Las instituciones oficiales dan respaldo y confianza.</span></li>
         </ul>

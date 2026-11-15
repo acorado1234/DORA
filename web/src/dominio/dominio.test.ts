@@ -41,20 +41,20 @@ import { haceCuanto, limpiarTexto, mensajeDeTopePorHora, MOTIVOS_REPORTE, motivo
 
 describe('comunidades', () => {
   it('una comunidad abierta nace al llegar a NACE miembros', () => {
-    expect(NACE).toBe(5);
-    expect(nacio({ tipo: 'abierta', miembros: 4 })).toBe(false);
-    expect(nacio({ tipo: 'abierta', miembros: 5 })).toBe(true);
+    expect(NACE).toBe(3);
+    expect(nacio({ tipo: 'abierta', miembros: 2 })).toBe(false);
+    expect(nacio({ tipo: 'abierta', miembros: 3 })).toBe(true);
   });
   it('una institución existe desde el inicio', () => {
     expect(nacio({ tipo: 'institucion', miembros: 0 })).toBe(true);
   });
   it('cuenta cuántos faltan', () => {
-    expect(faltanParaNacer({ tipo: 'abierta', miembros: 3 })).toBe(2);
+    expect(faltanParaNacer({ tipo: 'abierta', miembros: 1 })).toBe(2);
     expect(faltanParaNacer({ tipo: 'abierta', miembros: 9 })).toBe(0);
   });
   it('sabe quién la hace nacer', () => {
-    expect(nacioConEsteMiembro({ tipo: 'abierta', miembros: 4 })).toBe(true);
-    expect(nacioConEsteMiembro({ tipo: 'abierta', miembros: 5 })).toBe(false);
+    expect(nacioConEsteMiembro({ tipo: 'abierta', miembros: 2 })).toBe(true);
+    expect(nacioConEsteMiembro({ tipo: 'abierta', miembros: 3 })).toBe(false);
     expect(nacioConEsteMiembro({ tipo: 'institucion', miembros: 4 })).toBe(false);
   });
 });
@@ -207,8 +207,8 @@ describe('acceso', () => {
 
 describe('publicaciones', () => {
   it('el muro se abre cuando la comunidad nace', () => {
-    expect(muroAbierto({ tipo: 'abierta', miembros: 4 })).toBe(false);
-    expect(muroAbierto({ tipo: 'abierta', miembros: 5 })).toBe(true);
+    expect(muroAbierto({ tipo: 'abierta', miembros: 2 })).toBe(false);
+    expect(muroAbierto({ tipo: 'abierta', miembros: 3 })).toBe(true);
     expect(muroAbierto({ tipo: 'institucion', miembros: 1 })).toBe(true);
   });
   it('pide texto y respeta el máximo', () => {
@@ -772,8 +772,8 @@ describe('cómo se entra a una comunidad', () => {
     expect(puedeUnirseDirecto(c('abierta', 12))).toBe(true);
   });
   it('las demás: Unirme solo mientras no nace (fundadores)', () => {
-    expect(puedeUnirseDirecto(c('primer_encuentro', 4))).toBe(true);
-    expect(puedeUnirseDirecto(c('primer_encuentro', 5))).toBe(false);
+    expect(puedeUnirseDirecto(c('primer_encuentro', 2))).toBe(true);
+    expect(puedeUnirseDirecto(c('primer_encuentro', 3))).toBe(false);
     expect(puedeUnirseDirecto(c('invitacion', 9))).toBe(false);
   });
   it('sin Unirme, siempre se dice el camino', () => {
@@ -784,8 +784,8 @@ describe('cómo se entra a una comunidad', () => {
     expect(esFormaDeEntrar('secreta')).toBe(false);
   });
   it('con el enlace de un miembro, solo en comunidades abiertas ya nacidas "Con invitación"', () => {
-    expect(seEntraConInvitacion(c('invitacion', 5))).toBe(true);
-    expect(seEntraConInvitacion(c('invitacion', 4))).toBe(false);
+    expect(seEntraConInvitacion(c('invitacion', 3))).toBe(true);
+    expect(seEntraConInvitacion(c('invitacion', 2))).toBe(false);
     expect(seEntraConInvitacion(c('primer_encuentro', 9))).toBe(false);
     expect(seEntraConInvitacion({ tipo: 'institucion', miembros: 30, formaDeEntrar: 'invitacion' })).toBe(false);
   });
@@ -1298,8 +1298,8 @@ describe('compartir una comunidad', () => {
   it('la tarjeta de WhatsApp lleva quién invita y una descripción corta', () => {
     expect(descripcionDeComunidadParaCompartir({ descripcion: 'Bailamos los sábados.', miembros: 6, nacio: true, invita: 'Ana M.' }))
       .toBe('Te invitó Ana M. · Son 6 · Bailamos los sábados.');
-    expect(descripcionDeComunidadParaCompartir({ descripcion: null, miembros: 3, nacio: false, invita: null }))
-      .toBe(`Son 3 · nace con ${NACE}`);
+    expect(descripcionDeComunidadParaCompartir({ descripcion: null, miembros: 2, nacio: false, invita: null }))
+      .toBe(`Son 2 · nace con ${NACE}`);
     const larga = descripcionDeComunidadParaCompartir({ descripcion: 'a'.repeat(300), miembros: 6, nacio: true, invita: null });
     expect(larga.length).toBeLessThan(170);
     expect(larga.endsWith('…')).toBe(true);

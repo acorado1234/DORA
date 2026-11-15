@@ -92,7 +92,7 @@ export function FormularioComunidad({ editar }: { editar?: { id: string; inicial
             </label>
           ))}
         </div>
-        <p className={ui.nota}>Hasta que nazca con 5, cualquiera puede sumarse. Se puede cambiar después.</p>
+        <p className={ui.nota}>Hasta que nazca con {NACE}, cualquiera puede sumarse. Se puede cambiar después.</p>
         {errores.formaDeEntrar && <p className={ui.error}>{errores.formaDeEntrar}</p>}
       </fieldset>}
 

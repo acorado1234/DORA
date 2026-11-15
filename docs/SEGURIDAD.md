@@ -124,7 +124,7 @@ Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no 
 | Pieza | Estado |
 |---|---|
 | Solo 18+ (confirmación en el perfil) | ✅ en la base |
-| Comunidades nacen con 5 | ✅ en la base |
+| Comunidades nacen con 3 (mínimos según riesgo; las ganas siguen en 5) | ⏳ en la base con `20261115150000_comunidad_nace_con_3.sql` |
 | Mínimos según riesgo (comunidad 3, virtual 2 solo adultos, presencial con gente que ya coincidió 3) | ⏳ decidido el 14 nov; lo construye Producto (s12-1, s12-2). Mientras tanto la base sigue en 5 |
 | Enlace de evento solo para inscritos | ✅ en la base (`puede_ver_enlace`) |
 | Sin mensajes privados | ✅ (no existen) |
