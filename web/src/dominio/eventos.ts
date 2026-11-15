@@ -14,13 +14,13 @@
  */
 
 import { esDeTuZona } from './zonas';
-import { NACE } from './catalogos';
+import { MINIMO_DESCONOCIDOS } from './minimos';
 import { avisoEnEnlace, avisoEnTexto, ocultarNumeros } from './contacto';
 import { esEnlaceValido, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
 
-/** Todo arranca con 5: ningún evento se crea con un mínimo menor (igual a la base). */
-export const MINIMO_EVENTO = NACE;
+/** Mínimo al crear unas ganas: el de presencial entre desconocidos (dominio/minimos.ts, igual a la base). */
+export const MINIMO_EVENTO = MINIMO_DESCONOCIDOS;
 
 /** Un presencial decide si se hace (llegó o no al mínimo) al menos estas horas antes de empezar. */
 export const HORAS_DECISION_PRESENCIAL = 24;
