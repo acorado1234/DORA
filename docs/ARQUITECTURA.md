@@ -41,7 +41,7 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 |---|---|---|
 | `perfiles` | nombre, rol, intereses (1 a 5), 18+ | con sesión |
 | `admins` | quién administra DORA (hoy, Adrián) | se consulta con `es_admin()` |
-| `comunidades` · `miembros` · `gestores` | comunidad, tema, quién está, quién la gestiona; nace con 5 (`nace()`); `forma_de_entrar`: abierta · primer_encuentro · invitacion (la elige quien la crea) | con sesión |
+| `comunidades` · `miembros` · `gestores` | comunidad, tema, quién está, quién la gestiona; nace con 3 (`nace_comunidad()`, `NACE` en `dominio/catalogos.ts`); `forma_de_entrar`: abierta · primer_encuentro · invitacion (la elige quien la crea) | con sesión |
 | `verificaciones` | pedidos para gestionar una institución | quien pidió y admins |
 | `eventos` | unas ganas: qué, cuándo, dónde (`lugar_id`), mínimo, `revision` (`no_requiere`, `pendiente`, `aprobada`, `rechazada`) | con sesión; en revisión o rechazadas, solo quien organiza y admins |
 | `eventos_enlaces` | enlace de lo virtual | solo quien va (`puede_ver_enlace`) |
@@ -82,7 +82,7 @@ Funciones clave: `vista_publica_ganas` (lo único que ve alguien sin cuenta: la 
 
 | Regla | Dónde se cumple |
 |---|---|
-| Todo arranca con 5, nada a solas, sin mensajes privados | `nace()` en la base, `MINIMO_EVENTO` en `dominio/eventos.ts`; `dominio/contacto.ts` oculta números y enlaces a chats |
+| Mínimos según riesgo (comunidad 3, ganas 5), nada a solas, sin mensajes privados | `nace_comunidad()` y `nace()` en la base, `dominio/minimos.ts`; `dominio/contacto.ts` oculta números y enlaces a chats |
 | Presencial solo en lugares públicos del catálogo | `eventos.lugar_id` obligatorio en presencial; el lugar se busca en el mapa (`BuscadorLugar` + `datos/mapa.ts`) y entra con `proponer_lugar` solo si su tipo es público (`TIPOS_PUBLICOS_OSM` en `dominio/lugares.ts`, igual en la base); unas ganas en un lugar nuevo nacen en revisión. `/admin/lugares` queda como respaldo |
 | El primer presencial de cada organizador lo revisa una persona | trigger `revisar_evento` + `aprobar_evento`; pantalla `/admin/revisar` con `esperaDeRevision` (promesa de 24 h) en `dominio/eventos.ts` |
 

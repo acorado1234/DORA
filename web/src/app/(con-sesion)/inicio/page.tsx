@@ -19,7 +19,7 @@ import { lugaresActivos, type Lugar } from '@/datos/lugares';
 import { leerMiZona } from '@/datos/perfiles';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { buscarArea, ideasParaEmpezar } from '@/dominio/catalogos';
+import { buscarArea, ideasParaEmpezar, NACE } from '@/dominio/catalogos';
 import { faltanParaNacer, nacio } from '@/dominio/comunidades';
 import { cuandoEs, elegirCerca, primerasDeTuZona } from '@/dominio/eventos';
 import { iniciales } from '@/dominio/perfiles';
@@ -38,7 +38,7 @@ function TusComunidades({ comunidades }: { comunidades: Comunidad[] }) {
   if (comunidades.length === 0) {
     return (
       <EstadoVacio titulo="Todavía no estás en ninguna comunidad"
-        texto="Las ganas se arman dentro de una comunidad. Uní a una o creá la tuya: nace con 5."
+        texto={`Las ganas se arman dentro de una comunidad. Uní a una o creá la tuya: nace con ${NACE}.`}
         principal={{ texto: 'Explorar', href: '/comunidades' }} secundaria={{ texto: 'Crear una', href: '/comunidades/nueva' }} />
     );
   }

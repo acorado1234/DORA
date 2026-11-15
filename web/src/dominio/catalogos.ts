@@ -4,8 +4,11 @@
  * Los ids (primer valor) se guardan en la base: nunca se cambian, solo se agregan.
  */
 
-/** Una comunidad abierta nace cuando llega a este número de miembros. */
-export const NACE = 5;
+/**
+ * Una comunidad abierta nace cuando llega a este número de miembros (mínimos
+ * según riesgo, docs/SEGURIDAD.md). Igual a public.nace_comunidad() en la base.
+ */
+export const NACE = 3;
 
 export type Area = { id: string; nombre: string; color: string };
 

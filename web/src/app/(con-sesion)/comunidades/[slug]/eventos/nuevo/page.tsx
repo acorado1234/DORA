@@ -19,6 +19,7 @@ import { nacio } from '@/dominio/comunidades';
 import { copiarGanasParaRepetir } from '@/dominio/eventos';
 import { esIdValido } from '@/dominio/ids';
 import ui from '@/componentes/ui/ui.module.css';
+import { NACE } from '@/dominio/catalogos';
 
 export const metadata: Metadata = { title: 'Tengo ganas de…' };
 
@@ -35,7 +36,7 @@ async function Contenido({ params, busqueda }: { params: Promise<{ slug: string 
     return (
       <div className={ui.tarjeta}>
         <p className={ui.titulo}>Primero tiene que nacer</p>
-        <p className={ui.nota}>Las ganas se abren cuando la comunidad llega a 5. Invitá a quienes faltan.</p>
+        <p className={ui.nota}>Las ganas se abren cuando la comunidad llega a {NACE}. Invitá a quienes faltan.</p>
         <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href={`/comunidades/${slug}`}>Volver a la comunidad</Link>
       </div>
     );

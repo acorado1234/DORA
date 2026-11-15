@@ -118,7 +118,7 @@ export function textoFormaDeEntrar(forma: string): string | null {
   return null;
 }
 
-/** "Son 6" / "Son 3 · nace con 5": cuántos son, sin decir quiénes. */
+/** "Son 6" / "Son 2 · nace con 3": cuántos son, sin decir quiénes. */
 export function textoCuantosSon(c: { miembros: number; nacio: boolean }): string {
   const son = c.miembros === 1 ? 'Es 1 persona' : `Son ${c.miembros}`;
   return c.nacio ? son : `${son} · nace con ${NACE}`;

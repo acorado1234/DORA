@@ -12,6 +12,7 @@ import { leerConfigSupabase } from '@/datos/supabase/config';
 import estilos from '@/componentes/comunidades/comunidades.module.css';
 import ui from '@/componentes/ui/ui.module.css';
 import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
+import { NACE } from '@/dominio/catalogos';
 
 export const metadata: Metadata = { title: 'Comunidades' };
 
@@ -33,7 +34,7 @@ async function Listado() {
 
   if (todas.length === 0) {
     return (
-      <EstadoVacio titulo="Todavía no hay comunidades" texto="Creá la primera. Nace cuando llegan a 5 personas."
+      <EstadoVacio titulo="Todavía no hay comunidades" texto={`Creá la primera. Nace cuando llegan a ${NACE} personas.`}
         principal={{ texto: 'Crear una comunidad', href: '/comunidades/nueva' }} />
     );
   }

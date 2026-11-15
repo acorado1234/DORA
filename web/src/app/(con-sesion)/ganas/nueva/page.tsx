@@ -14,6 +14,7 @@ import { leerConfigSupabase } from '@/datos/supabase/config';
 import { faltanParaNacer, nacio } from '@/dominio/comunidades';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/comunidades/comunidades.module.css';
+import { NACE } from '@/dominio/catalogos';
 
 export const metadata: Metadata = { title: 'Tengo ganas de…' };
 
@@ -50,7 +51,7 @@ async function Contenido() {
       <ul className={estilos.elecciones} aria-label="Tus comunidades">
         {comunidades.map((c) => <Opcion key={c.id} comunidad={c} />)}
       </ul>
-      <p className={ui.nota}>¿Ganas de algo distinto? <Link href="/comunidades/nueva">Creá una comunidad</Link>: nace con 5.</p>
+      <p className={ui.nota}>¿Ganas de algo distinto? <Link href="/comunidades/nueva">Creá una comunidad</Link>: nace con {NACE}.</p>
     </div>
   );
 }

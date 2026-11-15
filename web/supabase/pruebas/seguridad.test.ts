@@ -57,6 +57,15 @@ async function como<T = Record<string, unknown>>(p: Persona, sql: string, params
   }
 }
 
+/**
+ * Suma a beto, caro, dani y eli a una comunidad de Ana y después Ana la cierra.
+ * Con NACE en 3, en una cerrada solo entran directo los 2 primeros.
+ */
+async function sumarFundadores(comunidad: string, forma: 'invitacion' | 'primer_encuentro') {
+  for (const p of ['beto', 'caro', 'dani', 'eli'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [comunidad]);
+  await como('ana', 'update comunidades set forma_de_entrar = $2 where id = $1', [comunidad, forma]);
+}
+
 /** Corre SQL sin sesión (rol anon). */
 async function sinSesion(sql: string) {
   await db.exec('set role anon;');
@@ -132,15 +141,20 @@ describe('comunidades', () => {
     baile = c.id;
   });
 
-  it('nace al llegar a 5 miembros', async () => {
+  it('nace al llegar a 3 miembros (mínimos según riesgo)', async () => {
     const resumen = () => como<{ miembros: number; nacio: boolean }>('ana', 'select miembros, nacio from comunidades_resumen where id = $1', [baile]);
     // Ana la creó: ya es miembro sin hacer nada (lo hace la base).
     expect(await resumen()).toEqual([{ miembros: 1, nacio: false }]);
     await expect(como('ana', 'insert into miembros (comunidad_id) values ($1)', [baile])).rejects.toThrow(/duplicate key/);
-    for (const p of ['beto', 'caro', 'dani'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [baile]);
-    expect(await resumen()).toEqual([{ miembros: 4, nacio: false }]);
-    await como('eli', 'insert into miembros (comunidad_id) values ($1)', [baile]);
-    expect(await resumen()).toEqual([{ miembros: 5, nacio: true }]);
+    await como('beto', 'insert into miembros (comunidad_id) values ($1)', [baile]);
+    expect(await resumen()).toEqual([{ miembros: 2, nacio: false }]);
+    await como('caro', 'insert into miembros (comunidad_id) values ($1)', [baile]);
+    expect(await resumen()).toEqual([{ miembros: 3, nacio: true }]);
+    for (const p of ['dani', 'eli'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [baile]);
+  });
+
+  it('las ganas siguen sin bajar de 5: la comunidad nace con 3, los encuentros no', async () => {
+    expect((await db.query('select public.nace() as ganas, public.nace_comunidad() as comunidad')).rows).toEqual([{ ganas: 5, comunidad: 3 }]);
   });
 
   it('nadie une ni saca a otra persona', async () => {
@@ -607,8 +621,8 @@ describe('cómo se entra a una comunidad', () => {
 
   it('mientras no nace, cualquiera se une: son sus fundadores', async () => {
     [{ id: cerrada }] = await crear('ana', 'lectura-al-encuentro', 'primer_encuentro');
-    for (const p of ['beto', 'caro', 'dani'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [cerrada]);
-    await como('eli', 'insert into miembros (comunidad_id) values ($1)', [cerrada]);
+    await como('beto', 'insert into miembros (comunidad_id) values ($1)', [cerrada]);
+    await como('caro', 'insert into miembros (comunidad_id) values ($1)', [cerrada]);
     expect(await como('ana', 'select nacio, forma_de_entrar from comunidades_resumen where id = $1', [cerrada])).toEqual([{ nacio: true, forma_de_entrar: 'primer_encuentro' }]);
   });
 
@@ -631,8 +645,8 @@ describe('entrar a una comunidad "Con invitación"', () => {
   let club: string;
 
   it('solo quien ya es miembro crea su código', async () => {
-    [{ id: club }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo, forma_de_entrar) values ('club-invitacion', 'Club invitación', 'abierta', 'invitacion') returning id`);
-    for (const p of ['beto', 'caro', 'dani', 'eli'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [club]);
+    [{ id: club }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo, forma_de_entrar) values ('club-invitacion', 'Club invitación', 'abierta', 'abierta') returning id`);
+    await sumarFundadores(club, 'invitacion');
     await como('beto', `insert into invitaciones_comunidad (codigo, comunidad_id) values ('club2345', $1)`, [club]);
     await expect(como('admin', `insert into invitaciones_comunidad (codigo, comunidad_id) values ('adm12345', $1)`, [club])).rejects.toThrow(/row-level security/);
     expect(await como('caro', 'select codigo from invitaciones_comunidad')).toEqual([]);
@@ -671,9 +685,9 @@ describe('dar la bienvenida', () => {
   let ganas: string;
 
   it('prepara una comunidad "Al primer encuentro" y unas ganas donde el admin llegó y Dani no', async () => {
-    [{ id: club }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo, forma_de_entrar) values ('club-bienvenida', 'Club bienvenida', 'abierta', 'primer_encuentro') returning id`);
-    // Nace con sus 5 fundadores; el admin queda afuera.
-    for (const p of ['beto', 'caro', 'dani', 'eli'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [club]);
+    [{ id: club }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo, forma_de_entrar) values ('club-bienvenida', 'Club bienvenida', 'abierta', 'abierta') returning id`);
+    // Nace con 5 fundadores; el admin queda afuera.
+    await sumarFundadores(club, 'primer_encuentro');
     const [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
     [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (comunidad_id, titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id)
       values ($1, 'Primer encuentro del club', 'presencial', $2, $3, 5, $4) returning id`, [club, enHoras(96), enHoras(47), lugar]);
@@ -1248,8 +1262,8 @@ describe('compartir una comunidad: vista previa sin cuenta', () => {
 
   it('sin cuenta ve nombre, de qué se trata, cuántos son y quién invita; nunca quiénes son', async () => {
     [{ id: comunidad }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo, descripcion, forma_de_entrar)
-      values ('para-compartir', 'Para compartir', 'abierta', 'Caminatas los domingos', 'invitacion') returning id`);
-    for (const p of ['beto', 'caro', 'dani', 'eli'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [comunidad]);
+      values ('para-compartir', 'Para compartir', 'abierta', 'Caminatas los domingos', 'abierta') returning id`);
+    await sumarFundadores(comunidad, 'invitacion');
     await como('beto', `insert into invitaciones_comunidad (codigo, comunidad_id) values ('comp2345', $1)`, [comunidad]);
     const [vista] = await sinSesion(`select * from vista_publica_comunidad('para-compartir', 'comp2345')`) as Record<string, unknown>[];
     expect(Object.keys(vista).sort()).toEqual(['area', 'color', 'descripcion', 'forma_de_entrar', 'invita', 'miembros', 'nacio', 'nombre']);

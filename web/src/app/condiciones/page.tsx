@@ -5,6 +5,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Correo, PaginaLegal, Seccion } from '@/componentes/legal/PaginaLegal';
+import { NACE } from '@/dominio/catalogos';
 
 export const metadata: Metadata = { title: 'Condiciones del servicio' };
 
@@ -34,7 +35,7 @@ export default function Condiciones() {
 
       <Seccion titulo="Comunidades, ganas e instituciones">
         <ul>
-          <li>Una comunidad nace cuando llega a 5 personas. Quien la crea es responsable de lo que propone.</li>
+          <li>Una comunidad nace cuando llega a {NACE} personas. Quien la crea es responsable de lo que propone.</li>
           <li>Unas ganas se hacen solo si llegan a su mínimo de personas apuntadas. Quien las organiza es responsable de que el encuentro suceda como lo anunció.</li>
           <li>Solo quien de verdad representa a una institución puede pedir que la verifiquemos.</li>
         </ul>
