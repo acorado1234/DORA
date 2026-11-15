@@ -428,16 +428,16 @@ describe('avisos dentro de la app', () => {
     expect(aprobadas.length).toBeGreaterThan(0);
   });
 
-  it('cuando faltan 2, avisa a quienes van; al llegar a 5, "se armó" a todos', async () => {
+  it('cuando faltan 2, avisa a quienes van; al llegar al mínimo, "se armó" a todos', async () => {
+    // Quien organiza pidió 6 (más que el mínimo según riesgo, que en virtual sería 2).
     [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo)
-      values ('Repaso de álgebra', 'virtual', $1, $2, 5) returning id`, [enHoras(72), enHoras(70)]);
-    for (const p of ['ana', 'beto'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+      values ('Repaso de álgebra', 'virtual', $1, $2, 6) returning id`, [enHoras(72), enHoras(70)]);
+    for (const p of ['ana', 'beto', 'caro'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [ganas]);
     expect(await avisosDe('ana')).toEqual([]);
-    await como('caro', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    await como('dani', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
     expect(await avisosDe('beto')).toEqual([{ tipo: 'faltan_2' }]);
     expect(await avisosDe('caro')).toEqual([{ tipo: 'faltan_2' }]);
-    await como('dani', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
-    await como('eli', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
+    await como('eli', 'insert into inscripciones (evento_id, cupos) values ($1, 2)', [ganas]);
     expect(await avisosDe('ana')).toEqual([{ tipo: 'faltan_2' }, { tipo: 'se_armo' }]);
     expect(await avisosDe('eli')).toEqual([{ tipo: 'se_armo' }]);
   });
@@ -467,7 +467,7 @@ describe('"Yo también" al mismo tiempo', () => {
 
   it('la misma persona tocando dos veces queda una sola vez', async () => {
     [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo)
-      values ('Ajedrez a la vez', 'virtual', $1, $2, 5) returning id`, [enHoras(72), enHoras(70)]);
+      values ('Ajedrez a la vez', 'virtual', $1, $2, 6) returning id`, [enHoras(72), enHoras(70)]);
     await como('ana', 'insert into inscripciones (evento_id) values ($1)', [ganas]);
     await como('beto', 'insert into inscripciones (evento_id, cupos) values ($1, 3)', [ganas]);
     // El segundo toque choca con la llave (evento, persona); datos/ lo trata como "ya estabas".
@@ -1318,5 +1318,81 @@ describe('pasar la batuta: "Ahora no" a organizar', () => {
     const contar = () => como<{ n: number }>('beto', `select count(*)::int as n from llegadas l join eventos e on e.id = l.evento_id
       where l.perfil_id = $1 and l.verificada and e.comunidad_id = $2`, [PERSONAS.beto, comunidad]);
     expect(await contar()).toEqual([{ n: 0 }]);
+  });
+});
+
+describe('mínimos según riesgo: con cuántas se arman las ganas', () => {
+  let comunidad: string;
+  let lugar: string;
+  const minimo = async (evento: string) =>
+    (await db.query<{ m: number }>('select public.minimo_efectivo($1) as m', [evento])).rows[0].m;
+  /** Ganas de Ana en la comunidad, publicadas (la revisión del primer presencial se prueba aparte). */
+  const ganas = async (modalidad: 'presencial' | 'virtual', extra: { minimo?: number; publico?: string } = {}) => {
+    const { rows } = await db.query<{ id: string }>(`insert into eventos (comunidad_id, organizador_id, titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id, revision, publico)
+      values ($1, $2, 'Ganas de prueba', $3, $4, $5, $6, $7, 'no_requiere', $8) returning id`,
+    [comunidad, PERSONAS.ana, modalidad, enHoras(96), enHoras(47), extra.minimo ?? 5, modalidad === 'presencial' ? lugar : null, extra.publico ?? 'todos']);
+    return rows[0].id;
+  };
+  const apuntar = (evento: string, ...quienes: Persona[]) =>
+    Promise.all(quienes.map((p) => db.query('insert into inscripciones (evento_id, perfil_id) values ($1, $2)', [evento, PERSONAS[p]])));
+  const llegaron = (evento: string, ...quienes: Persona[]) =>
+    Promise.all(quienes.map((p) => db.query('insert into llegadas (evento_id, perfil_id, verificada) values ($1, $2, true)', [evento, PERSONAS[p]])));
+
+  beforeAll(async () => {
+    [{ id: comunidad }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo) values ('minimos-riesgo', 'Mínimos según riesgo', 'abierta') returning id`);
+    for (const p of ['beto', 'caro', 'dani'] as const) await como(p, 'insert into miembros (comunidad_id) values ($1)', [comunidad]);
+    [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
+  });
+
+  it('virtual entre adultos: 2, y con el segundo se armó', async () => {
+    const virtual = await ganas('virtual');
+    expect(await minimo(virtual)).toBe(2);
+    await apuntar(virtual, 'ana', 'beto');
+    expect((await db.query('select inscritos, minimo_efectivo from eventos_resumen where id = $1', [virtual])).rows).toEqual([{ inscritos: 2, minimo_efectivo: 2 }]);
+    expect((await db.query(`select tipo from avisos where evento_id = $1 and tipo = 'se_armo'`, [virtual])).rows.length).toBeGreaterThan(0);
+  });
+
+  it('virtual con estudiantes o de una institución: sigue en 5', async () => {
+    const [{ id: liceo }] = (await db.query<{ id: string }>(`select id from comunidades where tipo = 'institucion' limit 1`)).rows;
+    const { rows } = await db.query<{ id: string }>(`insert into eventos (comunidad_id, organizador_id, titulo, modalidad, inicia_en, cierra_en, minimo, revision)
+      values ($1, $2, 'Clase virtual', 'virtual', $3, $4, 5, 'no_requiere') returning id`, [liceo, PERSONAS.ana, enHoras(96), enHoras(47)]);
+    expect(await minimo(rows[0].id)).toBe(5);
+  });
+
+  it('en persona entre desconocidos: 5; con 3 que no coincidieron no se arma', async () => {
+    const presencial = await ganas('presencial');
+    await apuntar(presencial, 'ana', 'beto', 'caro');
+    expect(await minimo(presencial)).toBe(5);
+    expect((await db.query(`select 1 from avisos where evento_id = $1 and tipo = 'se_armo'`, [presencial])).rows).toEqual([]);
+  });
+
+  it('en persona con 3 que ya llegaron juntos (verificados): se arma con 3', async () => {
+    const antes = await ganas('presencial');
+    await apuntar(antes, 'ana', 'beto', 'caro');
+    await llegaron(antes, 'ana', 'beto', 'caro');
+    const otra = await ganas('presencial');
+    await apuntar(otra, 'ana', 'beto', 'caro');
+    expect(await minimo(otra)).toBe(3);
+    expect((await db.query(`select 1 from avisos where evento_id = $1 and tipo = 'se_armo'`, [otra])).rows.length).toBeGreaterThan(0);
+    // Se suma Dani, que no coincidió con nadie: vuelve a 5.
+    await apuntar(otra, 'dani');
+    expect(await minimo(otra)).toBe(5);
+  });
+
+  it('una llegada sin verificar no cuenta, y quien organiza puede pedir más, nunca menos', async () => {
+    const antes = await ganas('presencial');
+    await apuntar(antes, 'ana', 'dani');
+    await db.query('insert into llegadas (evento_id, perfil_id, verificada) values ($1, $2, true), ($1, $3, false)', [antes, PERSONAS.ana, PERSONAS.dani]);
+    const otra = await ganas('presencial');
+    await apuntar(otra, 'ana', 'dani');
+    expect(await minimo(otra)).toBe(5);
+    expect(await minimo(await ganas('virtual', { minimo: 8 }))).toBe(8);
+    await expect(ganas('virtual', { minimo: 2 })).rejects.toThrow(/eventos_minimo_nace/);
+  });
+
+  it('sin sesión nadie lo consulta, y ya_coincidieron no se llama desde afuera', async () => {
+    const virtual = await ganas('virtual');
+    await expect(sinSesion(`select public.minimo_efectivo('${virtual}')`)).rejects.toThrow(/permission denied/);
+    await expect(como('beto', `select public.ya_coincidieron('${virtual}')`)).rejects.toThrow(/permission denied/);
   });
 });
