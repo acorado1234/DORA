@@ -762,6 +762,8 @@ describe('repetir con un toque', () => {
 
   it('si esa semana ya no da tiempo para decidir, propone la siguiente', () => {
     expect(copiarGanasParaRepetir(ganas, new Date('2026-11-13T12:00:00-06:00')).fecha).toBe('2026-11-21');
+    // Unas virtuales que se armaron con 2 se repiten pidiendo lo que acepta el formulario.
+    expect(copiarGanasParaRepetir({ ...ganas, modalidad: 'virtual', minimo: 2 }, new Date('2026-11-08T09:00:00-06:00')).minimo).toBe(String(MINIMO_EVENTO));
   });
 });
 

@@ -36,6 +36,7 @@ export type EventoParaReglas = {
   duracionMin: number;
   /** Hora de la decisión: si a esta hora no llegó al mínimo, se apaga. */
   cierraEn: Date;
+  /** Con cuántas se arma: el mínimo según riesgo que calcula la base (minimo_efectivo), o más si quien organiza lo pidió. */
   minimo: number;
   maximo: number | null;
   cancelado: boolean;
@@ -468,7 +469,8 @@ export function copiarGanasParaRepetir(
     fecha: FECHA_GT.format(nueva),
     hora: HORA_GT.format(nueva),
     duracionMin: String(e.duracionMin),
-    minimo: String(e.minimo),
+    // El formulario pide desde MINIMO_EVENTO; si se armó con menos (según riesgo), se repite pidiendo lo de siempre.
+    minimo: String(Math.max(e.minimo, MINIMO_EVENTO)),
     maximo: e.maximo === null ? '' : String(e.maximo),
     lugarId: e.lugarId ?? '',
   };
