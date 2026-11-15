@@ -4,6 +4,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { minimoDeGanas, MINIMO_DESCONOCIDOS, yaCoincidieron } from './minimos';
 import { palabrasQueNoVan, textosVisibles } from './palabras';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { destinoSeguro, entrarPara, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
@@ -134,7 +135,7 @@ describe('eventos', () => {
     expect(ultimaInscripcion(base)).toEqual(new Date(base.iniciaEn.getTime() - hora));
   });
   it('reglas de fuego: mínimo de 5 y presencial decide 24 h antes', () => {
-    expect(MINIMO_EVENTO).toBe(NACE);
+    expect(MINIMO_EVENTO).toBe(MINIMO_DESCONOCIDOS);
     expect(decisionMasTardePresencial(new Date('2026-11-20T18:00:00-06:00'))).toEqual(new Date('2026-11-19T18:00:00-06:00'));
   });
 });
@@ -1326,5 +1327,32 @@ describe('pasar la batuta: ¿querés armar el próximo vos?', () => {
   });
   it('el umbral se puede subir', () => {
     expect(tocaInvitarAOrganizar({ ...base, umbral: 3 })).toBe(false);
+  });
+});
+
+describe('mínimos según riesgo', () => {
+  const ganas = (modalidad: 'presencial' | 'virtual', conInstitucion = false, todosYaCoincidieron = false) =>
+    minimoDeGanas({ modalidad, conInstitucion, todosYaCoincidieron });
+
+  it('virtual entre adultos se arma con 2', () => expect(ganas('virtual')).toBe(2));
+  it('virtual con una institución sigue en 5', () => expect(ganas('virtual', true)).toBe(5));
+  it('presencial donde todos ya coincidieron se arma con 3', () => expect(ganas('presencial', false, true)).toBe(3));
+  it('presencial entre desconocidos se arma con 5', () => expect(ganas('presencial')).toBe(5));
+  it('presencial con institución sigue en 5 aunque ya coincidieran', () => expect(ganas('presencial', true, true)).toBe(5));
+  it('nunca baja de 2: nadie a solas', () => {
+    for (const m of ['presencial', 'virtual'] as const)
+      for (const i of [true, false]) for (const y of [true, false]) expect(ganas(m, i, y)).toBeGreaterThanOrEqual(2);
+  });
+
+  it('ya coincidieron: cada persona llegó a un mismo encuentro con otra', () => {
+    expect(yaCoincidieron([['a'], ['a', 'b'], ['b']])).toBe(true);
+  });
+  it('no coincidieron si una persona no tiene llegada común', () => {
+    expect(yaCoincidieron([['a'], ['a'], ['c']])).toBe(false);
+    expect(yaCoincidieron([['a'], ['a'], []])).toBe(false);
+  });
+  it('con menos de 2 personas no hay coincidencia', () => {
+    expect(yaCoincidieron([['a']])).toBe(false);
+    expect(yaCoincidieron([])).toBe(false);
   });
 });
