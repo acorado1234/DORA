@@ -1,0 +1,63 @@
+# Ciudad simulada: DORA llena con agentes de prueba, en una Supabase local desechable.
+# Nunca toca la base real. Capturas e informe en el artifact "ciudad". Ver web/recorridos/ciudad/README.md.
+name: Ciudad simulada
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 13 * * 1'  # lunes 7:17 en Guatemala
+  push:
+    paths:
+      - 'web/recorridos/ciudad/**'
+      - '.github/workflows/ciudad.yml'
+
+concurrency:
+  group: ciudad-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ciudad:
+    name: Ciudad simulada (agentes de prueba)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - name: Levantar una Supabase local de prueba (con las migraciones)
+        run: supabase start
+      - name: Claves de la base local (desechable, no son las reales)
+        run: |
+          supabase status -o env > .local.env
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(sed -nE 's/^API_URL="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(sed -nE 's/^ANON_KEY="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
+          echo "SUPABASE_LOCAL_SECRET=$(sed -nE 's/^SERVICE_ROLE_KEY="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
+          rm .local.env
+      - run: npm ci
+      - run: scripts/instalar-chromium.sh
+      - run: npm run build
+      - name: Ciudad simulada
+        run: npm run ciudad
+      - name: Informe en el resumen del run
+        if: always()
+        run: |
+          cat recorridos/ciudad/capturas/informe.md || exit 0
+          cat recorridos/ciudad/capturas/informe.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Subir capturas e informe
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ciudad
+          path: web/recorridos/ciudad/capturas/
+          retention-days: 3
+          if-no-files-found: ignore
