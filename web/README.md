@@ -34,6 +34,12 @@ web/
 
 **Regla de capas:** `app/` → `componentes/` → `datos/` → `dominio/`. Una capa solo usa las de su derecha. `dominio/` no importa nada de React ni de Supabase.
 
+## DORA instalable (ícono en el teléfono)
+- `src/app/manifest.ts` → `/manifest.webmanifest`: nombre, pantalla completa y color de carga. El color sale de `src/estilos/tema.ts` (`COLOR_FONDO`, igual a `--bg` de `tokens.css`; una prueba vigila que no se separen).
+- Íconos: `marca/app/` (los arma `python3 marca/scripts/iconos-app.py` desde el isotipo oficial; `npm run marca` los copia a `public/marca/app/`).
+- `public/sw.js` (lo registra `componentes/instalable/RegistrarServiceWorker.tsx`, solo en producción): guarda **solo** `/_next/static`, la marca y `/sin-internet`. Nunca páginas, respuestas de Supabase, avisos ni fotos. Sin red, una página muestra `/sin-internet`.
+- Si cambiás qué guarda `sw.js`, subí `CACHE` (`dora-v1` → `dora-v2`) para que los teléfonos borren lo viejo. Recorrido 34.
+
 ## Conectar Supabase (una vez)
 
 1. **Crear las tablas:** en Supabase → **SQL Editor** → *New query* → pegá todo `supabase/migrations/20261019190000_inicial.sql` → **Run**.

@@ -35,6 +35,8 @@
  *      toca "Yo también", queda sumada en un toque y el bloque ya no sale.
  *  32. Avisale al lugar: con 4 apuntados Uno (organiza) no ve el botón; con la quinta, sí: abre WhatsApp con cuántos, día, hora y lugar,
  *      sin nombres, y "Copiar texto" copia lo mismo. Dos (se sumó) no lo ve.
+ *  34. DORA instalable: el manifest pide pantalla completa y sus íconos existen; sin red, abrir Cerca muestra "Sin internet"
+ *      y no el error del navegador; con sesión, la caché del teléfono no guarda ninguna página.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -1754,4 +1756,57 @@ test('33 · Mínimos según riesgo: virtual con 2, desconocidos con 5, ya coinci
   await capturar(vuelve, 'minimo-comunidad-nace-con-3');
   await sinDesborde(vuelve);
   await vuelve.context().close();
+});
+
+/** Espera a que el service worker de DORA ya esté a cargo de la página (sin él no hay "Sin internet"). */
+async function conServiceWorker(pagina: Page) {
+  await pagina.evaluate(() => navigator.serviceWorker.ready);
+  await pagina.waitForFunction(() => navigator.serviceWorker.controller !== null);
+}
+
+/** Todo lo que el service worker guardó en el teléfono, como rutas (con su ?url= si es una imagen). */
+async function loGuardadoEnElTelefono(pagina: Page): Promise<string[]> {
+  return pagina.evaluate(async () => {
+    const rutas: string[] = [];
+    for (const nombre of await caches.keys()) {
+      for (const pedido of await (await caches.open(nombre)).keys()) {
+        const url = new URL(pedido.url);
+        rutas.push(url.pathname + url.search);
+      }
+    }
+    return rutas;
+  });
+}
+
+test('34 · DORA instalable: ícono y pantalla completa; sin red se ve "Sin internet"; nunca se guarda una página con sesión', async ({ browser }) => {
+  const pagina = await (await browser.newContext()).newPage();
+  const manifest = await (await pagina.request.get('/manifest.webmanifest')).json();
+  expect(manifest).toMatchObject({ name: 'DORA', display: 'standalone', start_url: '/', lang: 'es-GT' });
+  for (const icono of manifest.icons as { src: string }[]) {
+    expect((await pagina.request.get(icono.src)).status(), icono.src).toBe(200);
+  }
+
+  await pagina.goto('/entrar');
+  await conServiceWorker(pagina);
+  await pagina.context().setOffline(true);
+  await pagina.goto('/inicio');
+  await expect(pagina.getByRole('heading', { name: 'Sin internet' })).toBeVisible();
+  await expect(pagina.getByRole('button', { name: 'Intentar de nuevo' })).toBeVisible();
+  await capturar(pagina, 'sin-internet');
+  await sinDesborde(pagina);
+  await pagina.context().setOffline(false);
+  await pagina.getByRole('button', { name: 'Intentar de nuevo' }).click();
+  await expect(pagina).toHaveURL(/\/(inicio|entrar)/);
+  await pagina.context().close();
+
+  const uno = await abrirComo(browser, UNO);
+  await uno.goto('/semana');
+  await conServiceWorker(uno);
+  await uno.reload();
+  await uno.context().setOffline(true);
+  const guardado = await loGuardadoEnElTelefono(uno);
+  expect(guardado).toContain('/sin-internet');
+  const fueraDeLoFijo = guardado.filter((ruta) => ruta !== '/sin-internet' && !/^\/(_next\/static|marca)\//.test(ruta) && !ruta.startsWith('/_next/image?url=%2Fmarca%2F'));
+  expect(fueraDeLoFijo, 'el service worker guardó algo que puede traer datos de la sesión').toEqual([]);
+  await uno.context().close();
 });
