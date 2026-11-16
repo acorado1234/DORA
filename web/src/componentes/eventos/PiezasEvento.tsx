@@ -37,7 +37,7 @@ export function ProgresoEvento({ evento }: { evento: Evento }) {
         <i style={{ width: `${Math.max(avance * 100, 4)}%` }} />
       </div>
       <div className={estilos.textoProgreso}>
-        <span>{evento.inscritos >= evento.minimo ? 'Se armó' : `Se arma con ${evento.minimo}`}</span>
+        <span>Se arma con {evento.minimo}</span>
         <span>{evento.inscritos} {evento.inscritos === 1 ? 'va' : 'van'}{evento.maximo ? ` · cupo ${evento.maximo}` : ''}</span>
       </div>
     </div>
