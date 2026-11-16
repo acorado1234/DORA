@@ -96,7 +96,8 @@ for (const { agente, porque } of MIRADOS) {
     const primeras = cerca.slice(0, 5);
     const lesTocan = primeras.filter((g) => leToca(agente, g)).length;
     const deSuZona = primeras.filter((g) => g.zona === agente.zona).length;
-    const posibles = poblado.ganas.filter((g) => leToca(agente, g)).length;
+    const posibles = poblado.ganas.filter((g) => leToca(agente, g) && !g.yaEstan.includes(agente.numero)).length;
+    const enSuSemana = poblado.ganas.filter((g) => g.yaEstan.includes(agente.numero)).length;
 
     await mirar(pagina, '/semana');
     const fotoSemana = await capturar(pagina, `${corto}-mi-semana`);
@@ -121,7 +122,7 @@ for (const { agente, porque } of MIRADOS) {
       '',
       `### ${agente.nombre} · ${agente.zona} · le mueve: ${agente.intereses.join(', ')}`,
       `_${porque}_`,
-      `- Cerca le muestra ${cerca.length} ganas. De las primeras ${primeras.length}, ${lesTocan} son de lo suyo y ${deSuZona} de su zona. En la ciudad hay ${posibles} de lo suyo.`,
+      `- Cerca le muestra ${cerca.length} ganas. De las primeras ${primeras.length}, ${lesTocan} son de lo suyo y ${deSuZona} de su zona. Le podrían tocar ${posibles} más de lo suyo (sin contar las ${enSuSemana} que ya tiene en Mi semana).`,
       ...primeras.map((g, i) => `  ${i + 1}. ${g.titulo} (${g.zona ?? 'en línea'})${leToca(agente, g) ? ' ✓ lo suyo' : ''}`),
       cerca.length === 0 ? '- ⚠️ Cerca está vacío para esta persona.' : '',
       posibles > 0 && primeras.length > 0 && lesTocan === 0 ? '- ⚠️ Hay ganas de lo suyo, pero no le salen arriba.' : '',

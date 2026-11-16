@@ -58,8 +58,15 @@ export const LUGARES: LugarDePrueba[] = [
   { nombre: 'Café de prueba Antigua', tipo: 'cafe', direccion: 'Dirección de prueba, Antigua', zona: 'Antigua' },
 ];
 
-/** Unas ganas: cuántos días faltan, si es presencial (y en qué lugar) y cuántos se suman además de quien la tira. */
-export type GanasDePrueba = { titulo: string; dias: number; hora: number; lugar: string | null; minimo: number; seSuman: number };
+/**
+ * Unas ganas: cuántos días faltan, si es presencial (y en qué lugar) y cuántos se suman además de quien la tira.
+ * `minimo` es el que guarda quien organiza (nunca menos de 5); la base calcula el real según el riesgo (virtual: 2).
+ */
+export type GanasDePrueba = {
+  titulo: string; dias: number; hora: number; lugar: string | null; minimo: number; seSuman: number;
+  /** Índice en AGENTES de quien la tira, si no es quien creó la comunidad. */
+  organiza?: number;
+};
 
 export type ComunidadDePrueba = {
   nombre: string; area: string; descripcion: string; color: string;
@@ -76,7 +83,7 @@ export const COMUNIDADES: ComunidadDePrueba[] = [
     miembros: [0, 1, 14, 8, 9],
     ganas: [
       { titulo: 'Partidas de ajedrez en el café (prueba)', dias: 3, hora: 17, lugar: 'Café de prueba Zona 10', minimo: 5, seSuman: 4 },
-      { titulo: 'Ajedrez en línea: problemas de mate (prueba)', dias: 2, hora: 20, lugar: null, minimo: 2, seSuman: 1 },
+      { titulo: 'Ajedrez en línea: problemas de mate (prueba)', dias: 2, hora: 20, lugar: null, minimo: 5, seSuman: 1 },
     ],
     muro: ['¿Quién trae tablero el jueves? (prueba)', 'Dejo un problema de mate en 2 para el finde (prueba)'],
   },
@@ -86,6 +93,7 @@ export const COMUNIDADES: ComunidadDePrueba[] = [
     miembros: [2, 3, 7, 19],
     ganas: [
       { titulo: 'Correr 5 km el sábado (prueba)', dias: 5, hora: 7, lugar: 'Parque de prueba Zona 15', minimo: 5, seSuman: 3 },
+      { titulo: 'Caminata el domingo por la mañana (prueba)', dias: 6, hora: 8, lugar: 'Parque de prueba Zona 15', minimo: 5, seSuman: 0, organiza: 19 },
     ],
     muro: ['La semana pasada fuimos 6, ¡vamos por 8! (prueba)'],
   },
@@ -95,7 +103,8 @@ export const COMUNIDADES: ComunidadDePrueba[] = [
     miembros: [4, 5, 3],
     ganas: [
       { titulo: 'Tocar guitarra en grupo (prueba)', dias: 4, hora: 18, lugar: 'Biblioteca de prueba Zona 1', minimo: 5, seSuman: 2 },
-      { titulo: 'Aprender acordes por videollamada (prueba)', dias: 1, hora: 19, lugar: null, minimo: 2, seSuman: 2 },
+      { titulo: 'Aprender acordes por videollamada (prueba)', dias: 1, hora: 19, lugar: null, minimo: 5, seSuman: 2 },
+      { titulo: 'Canciones fáciles para empezar (prueba)', dias: 5, hora: 17, lugar: 'Biblioteca de prueba Zona 1', minimo: 5, seSuman: 0, organiza: 5 },
     ],
     muro: ['Subí la lista de canciones para el jueves (prueba)'],
   },
@@ -114,7 +123,7 @@ export const COMUNIDADES: ComunidadDePrueba[] = [
     miembros: [8, 9, 15, 1],
     ganas: [
       { titulo: 'Probar herramientas de IA en grupo (prueba)', dias: 2, hora: 18, lugar: 'Coworking de prueba Zona 4', minimo: 5, seSuman: 3 },
-      { titulo: 'Charla en línea: IA para el trabajo (prueba)', dias: 7, hora: 20, lugar: null, minimo: 2, seSuman: 3 },
+      { titulo: 'Charla en línea: IA para el trabajo (prueba)', dias: 7, hora: 20, lugar: null, minimo: 5, seSuman: 3 },
     ],
     muro: ['Les dejo lo que probamos la vez pasada (prueba)', '¿Alguien ya usó IA para hacer presupuestos? (prueba)'],
   },
@@ -124,6 +133,7 @@ export const COMUNIDADES: ComunidadDePrueba[] = [
     miembros: [10, 11, 0, 17],
     ganas: [
       { titulo: 'Club de lectura en Antigua (prueba)', dias: 8, hora: 16, lugar: 'Café de prueba Antigua', minimo: 5, seSuman: 3 },
+      { titulo: 'Taller de escritura en la biblioteca (prueba)', dias: 4, hora: 10, lugar: 'Biblioteca de prueba Zona 1', minimo: 5, seSuman: 0, organiza: 17 },
     ],
     muro: ['El libro de este mes ya está votado (prueba)'],
   },

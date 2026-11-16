@@ -26,7 +26,11 @@ export function sesionDeAgente(a: Agente): string {
 /** Lo que pasó al poblar: cada intento, si salió y por qué no. */
 export type Paso = { quien: string; que: string; ok: boolean; detalle?: string };
 /** Las ganas que quedaron, con lo necesario para juzgar las recomendaciones. */
-export type GanasCreada = { id: string; titulo: string; area: string; zona: string | null; comunidad: string; apuntados: number; minimo: number };
+export type GanasCreada = {
+  id: string; titulo: string; area: string; zona: string | null; comunidad: string; apuntados: number; minimo: number;
+  /** Números de agente de quien organiza y de quienes se sumaron: a ellos Cerca ya no se las muestra (viven en Mi semana). */
+  yaEstan: number[];
+};
 export type Poblado = { pasos: Paso[]; ganas: GanasCreada[]; comunidades: { slug: string; nombre: string; area: string; miembros: number[] }[] };
 
 const PROPOSITO = 'Encuentro de prueba en un lugar público, para conocer gente con el mismo interés.';
@@ -106,7 +110,9 @@ export default async function poblar() {
         .insert({ comunidad_id: comunidadId, texto, alcance: 'comunidad' })).error);
     }
     for (const g of c.ganas) {
-      const creada = await tirarGanas(cliente, creador, comunidadId, c.nombre, c.area, g, c.miembros, lugares, anotar);
+      const organiza = g.organiza === undefined ? creador : AGENTES[g.organiza];
+      const suCliente = organiza === creador ? cliente : await clienteDe(organiza);
+      const creada = await tirarGanas(suCliente, organiza, comunidadId, c.nombre, c.area, g, c.miembros, lugares, anotar);
       if (creada) poblado.ganas.push(creada);
     }
   }
@@ -145,11 +151,13 @@ async function tirarGanas(
     ...miembros.map((i) => AGENTES[i]),
     ...AGENTES.filter((a) => a.intereses.includes(area)),
   ].filter((a, i, lista) => a.numero !== organiza.numero && lista.findIndex((b) => b.numero === a.numero) === i);
+  const yaEstan = [organiza.numero];
   for (const a of candidatos.slice(0, g.seSuman)) {
-    anotar(a.nombre, `sumarse a "${g.titulo}"`, (await (await clienteDe(a)).from('inscripciones').insert({ evento_id: id })).error);
+    const sumado = anotar(a.nombre, `sumarse a "${g.titulo}"`, (await (await clienteDe(a)).from('inscripciones').insert({ evento_id: id })).error);
+    if (sumado) yaEstan.push(a.numero);
   }
 
-  const { data: fila } = await baseLocal().from('eventos').select('inscritos, minimo_efectivo').eq('id', id).single();
+  const { data: fila } = await baseLocal().from('eventos_resumen').select('inscritos, minimo_efectivo').eq('id', id).single();
   const { inscritos, minimo_efectivo } = (fila ?? { inscritos: 0, minimo_efectivo: g.minimo }) as { inscritos: number; minimo_efectivo: number };
-  return { id, titulo: g.titulo, area, zona: lugar?.zona ?? null, comunidad, apuntados: inscritos, minimo: minimo_efectivo };
+  return { id, titulo: g.titulo, area, zona: lugar?.zona ?? null, comunidad, apuntados: inscritos, minimo: minimo_efectivo, yaEstan };
 }
