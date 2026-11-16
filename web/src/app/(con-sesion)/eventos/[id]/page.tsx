@@ -37,7 +37,7 @@ import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe, enlaceWhatsApp } from '@/dominio/enlaces';
 import {
-  aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoTraeAAlguien,
+  aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
   estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, textoParaContactoDeConfianza, tocaPreguntarSiYaEnCasa, textoPrimeraVez, textoTeRecibe,
@@ -71,8 +71,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
 
 /** El texto para WhatsApp: corto, con lo que falta y el enlace que trae de vuelta a DORA. */
 function textoParaCompartir(e: Evento, lugar: Lugar | null, url: string): string {
-  const faltan = faltanParaDespegar(e);
-  const meta = faltan > 0 ? `Se arma con ${e.minimo}: faltan ${faltan}.` : '¡Se armó!';
+  const meta = faltanParaDespegar(e) > 0 ? `Se arma con ${e.minimo}: ${textoFaltanPersonas(e.minimo, e.inscritos).toLowerCase()}.` : '¡Se armó!';
   return `${e.titulo} · ${fechaCorta(e.iniciaEn)} · ${dondeEs(e, lugar)}. ${meta} ¿Vas? ${url}`;
 }
 

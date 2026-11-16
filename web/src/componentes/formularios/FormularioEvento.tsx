@@ -2,7 +2,7 @@
 /**
  * FORMULARIO NUEVO ENCUENTRO: qué, cuándo, dónde y desde cuántos se hace.
  * Las reglas de fuego se explican en el momento, no como prohibiciones:
- * el mínimo arranca en 5, el presencial va en un lugar público (se busca en el mapa) y el primero se revisa.
+ * el mínimo arranca en MINIMO_EVENTO (la base lo baja según riesgo), el presencial va en un lugar público (se busca en el mapa) y el primero se revisa.
  * Para repetir unas ganas, arranca lleno con `inicial`.
  */
 import Link from 'next/link';

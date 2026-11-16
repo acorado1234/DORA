@@ -128,7 +128,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
         <section className={estilos.seccion}>
           <h2 className={estilos.seccionTitulo}>Lo que viene</h2>
           {eventos.length === 0
-            ? <p className={ui.nota}>Todavía nada. {soyMiembro ? 'Las primeras ganas se arman con 5.' : ''}</p>
+            ? <p className={ui.nota}>Todavía nada. {soyMiembro ? '¿Tirás las primeras ganas?' : ''}</p>
             : eventos.map((e) => <TarjetaEvento key={e.id} evento={e} lugar={lugarDe(e.lugarId)} />)}
           {soyMiembro && (
             <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}/eventos/nuevo`}>Tengo ganas de…</Link>

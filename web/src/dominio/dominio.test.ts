@@ -4,7 +4,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { minimoDeGanas, MINIMO_DESCONOCIDOS, yaCoincidieron } from './minimos';
+import { minimoDeGanas, MINIMO_DESCONOCIDOS, TEXTO_SOMOS_EN_PERSONA, yaCoincidieron } from './minimos';
 import { palabrasQueNoVan, textosVisibles } from './palabras';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { destinoSeguro, entrarPara, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
@@ -1013,6 +1013,8 @@ describe('tarjeta para WhatsApp', () => {
   it('virtual o sin zona', () => {
     expect(dondeEnVistaPublica({ modalidad: 'virtual', zona: 'Zona 1' })).toBe('Virtual');
     expect(dondeEnVistaPublica({ modalidad: 'presencial', zona: null })).toBe('Lugar público');
+    expect(textoFaltanPersonas(2, 1)).toBe('Falta 1 persona');
+    expect(textoFaltanPersonas(3, 3)).toBe('Se armó');
     expect(textoFaltanPersonas(5, 4)).toBe('Falta 1 persona');
   });
 });
@@ -1356,5 +1358,11 @@ describe('mínimos según riesgo', () => {
   it('con menos de 2 personas no hay coincidencia', () => {
     expect(yaCoincidieron([['a']])).toBe(false);
     expect(yaCoincidieron([])).toBe(false);
+  });
+});
+
+describe('el número del mínimo se explica en un solo lugar', () => {
+  it('la frase de "somos" sale del mínimo entre desconocidos, no de un 5 escrito a mano', () => {
+    expect(TEXTO_SOMOS_EN_PERSONA).toBe(`Con desconocidos, en persona, somos ${MINIMO_DESCONOCIDOS}.`);
   });
 });

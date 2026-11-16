@@ -1672,3 +1672,86 @@ test('32 · Avisale al lugar: Uno, que organiza, le pide una mesa al lugar cuand
   await expect(dos.getByRole('link', { name: 'Avisale al lugar' })).toHaveCount(0);
   await dos.context().close();
 });
+
+test('33 · Mínimos según riesgo: virtual con 2, desconocidos con 5, ya coincidieron con 3 y la comunidad nace con 3', async ({ browser }) => {
+  const [DOS, TRES] = OTRAS;
+  const base = baseLocal();
+  const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const sumar = async (eventoId: string, personas: Persona[]) => {
+    for (const p of personas) {
+      const fila = { evento_id: eventoId, perfil_id: idDe(p) };
+      expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+    }
+  };
+  /** Unas ganas de prueba de Uno (con Uno ya sumado); el mínimo guardado es el de siempre: la base lo baja según el riesgo. */
+  const crear = async (titulo: string, modalidad: 'presencial' | 'virtual'): Promise<string> => {
+    const { data: ganas, error } = await base.from('eventos').insert({
+      titulo, modalidad, inicia_en: horas(120), cierra_en: horas(70), minimo: 5, duracion_min: 90,
+      lugar_id: modalidad === 'presencial' ? lugar!.id : null, organizador_id: idDe(UNO),
+    }).select('id').single();
+    expect(error).toBeNull();
+    expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+    await sumar(ganas!.id, [UNO]);
+    return ganas!.id;
+  };
+  const uno = await abrirComo(browser, UNO);
+  /** Abre las ganas como Uno y espera lo que se ve: "Falta 1 persona", "Faltan 4 personas" o "Se armó". */
+  const veo = async (eventoId: string, texto: string, captura?: string) => {
+    await uno.goto(`/eventos/${eventoId}`);
+    await expect(uno.getByText(texto, { exact: true }).first()).toBeVisible();
+    if (captura) await capturar(uno, captura);
+    await sinDesborde(uno);
+  };
+
+  // (a) Virtual entre adultos: se arma con 2.
+  const virtual = await crear('Charla virtual de prueba', 'virtual');
+  await veo(virtual, 'Falta 1 persona', 'minimo-virtual-falta-1');
+  await expect(uno.getByText('Se arma con 2', { exact: true })).toBeVisible();
+  await sumar(virtual, [DOS]);
+  await veo(virtual, 'Se armó', 'minimo-virtual-se-armo');
+
+  // (b) En persona entre desconocidos: se arma con 5.
+  const desconocidos = await crear('Caminata entre desconocidos de prueba', 'presencial');
+  await veo(desconocidos, 'Faltan 4 personas', 'minimo-desconocidos-faltan-4');
+  await expect(uno.getByText('Se arma con 5', { exact: true })).toBeVisible();
+
+  // (c) En persona con gente que ya coincidió (llegada verificada juntas): se arma con 3.
+  const antes = await crear('Encuentro anterior de prueba', 'presencial');
+  const llegadas = [UNO, DOS, TRES].map((p) => ({ evento_id: antes, perfil_id: idDe(p), verificada: true }));
+  expect((await base.from('llegadas').insert(llegadas)).error).toBeNull();
+  const otraVez = await crear('Otra vez juntas de prueba', 'presencial');
+  await sumar(otraVez, [DOS]);
+  await veo(otraVez, 'Falta 1 persona', 'minimo-ya-coincidieron-falta-1');
+  await expect(uno.getByText('Se arma con 3', { exact: true })).toBeVisible();
+  await sumar(otraVez, [TRES]);
+  await veo(otraVez, 'Se armó', 'minimo-ya-coincidieron-se-armo');
+  await uno.context().close();
+
+  // (d) Una comunidad abierta nace con 3: Uno la crea, Dos y Tres se unen.
+  const creadora = await abrirComo(browser, UNO);
+  await creadora.goto('/comunidades/nueva');
+  await creadora.getByLabel('Nombre', { exact: true }).fill('Nace con tres de prueba');
+  await creadora.getByLabel('¿De qué se trata?').selectOption({ label: 'Deporte' });
+  await creadora.getByLabel(/Contá en una frase/).fill('Una comunidad de prueba para ver con cuántas nace.');
+  await creadora.getByRole('button', { name: 'Crear comunidad' }).click();
+  await creadora.waitForURL((u) => /^\/comunidades\/[^/]+$/.test(u.pathname) && !u.pathname.endsWith('/nueva'));
+  const slug = new URL(creadora.url()).pathname.split('/').pop()!;
+  await expect(creadora.getByRole('img', { name: '1 de 3 para nacer' })).toBeVisible();
+  await creadora.context().close();
+  for (const persona of [DOS, TRES]) {
+    const pagina = await abrirComo(browser, persona);
+    await pagina.goto(`/comunidades/${slug}`);
+    await pagina.getByRole('button', { name: 'Unirme' }).click();
+    await expect(pagina.getByRole('button', { name: 'Salir' })).toBeVisible();
+    await pagina.context().close();
+  }
+  const vuelve = await abrirComo(browser, UNO);
+  await vuelve.goto(`/comunidades/${slug}`);
+  await expect(vuelve.getByText('Nace con tres de prueba nació')).toBeVisible();
+  await capturar(vuelve, 'minimo-comunidad-nace-con-3');
+  await sinDesborde(vuelve);
+  await vuelve.context().close();
+});

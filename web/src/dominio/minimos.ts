@@ -13,6 +13,9 @@ export const MINIMO_DESCONOCIDOS = 5;
 export const MINIMO_YA_COINCIDIERON = 3;
 export const MINIMO_VIRTUAL_ADULTOS = 2;
 
+/** La única frase que explica el número: solo donde se cuenta cómo funciona, nunca en cada tarjeta. */
+export const TEXTO_SOMOS_EN_PERSONA = `Con desconocidos, en persona, somos ${MINIMO_DESCONOCIDOS}.`;
+
 export type SituacionDeGanas = {
   modalidad: 'presencial' | 'virtual';
   /** Las ganas son de un colegio o institución (puede haber estudiantes). */

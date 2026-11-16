@@ -1,6 +1,6 @@
 /**
  * EVENTOS (acceso a datos): leer, crear, inscribirse y salir. El catálogo de lugares vive en datos/lugares.ts.
- * Las reglas de fuego las hace cumplir la base (mínimo de 5, lugar del catálogo, decisión
+ * Las reglas de fuego las hace cumplir la base (mínimo según riesgo, lugar del catálogo, decisión
  * 24 h antes, revisión del primer presencial, tardíos). Aquí solo se pide y se traduce.
  */
 import 'server-only';
