@@ -49,7 +49,9 @@ jobs:
         run: npm run ciudad
       - name: Informe en el resumen del run
         if: always()
-        run: cat recorridos/ciudad/capturas/informe.md >> "$GITHUB_STEP_SUMMARY" || echo "Sin informe." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          cat recorridos/ciudad/capturas/informe.md || exit 0
+          cat recorridos/ciudad/capturas/informe.md >> "$GITHUB_STEP_SUMMARY"
       - name: Subir capturas e informe
         if: always()
         continue-on-error: true
