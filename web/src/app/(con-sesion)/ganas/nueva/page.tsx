@@ -39,7 +39,7 @@ async function Contenido() {
 
   if (comunidades.length === 0) {
     return (
-      <EstadoVacio titulo="Primero unite a una comunidad" texto="Las ganas se arman dentro de una comunidad, con al menos 5 personas."
+      <EstadoVacio titulo="Primero unite a una comunidad" texto="Las ganas se arman dentro de una comunidad. Uní a una o creá la tuya."
         principal={{ texto: 'Explorar', href: '/comunidades' }} secundaria={{ texto: 'Crear una', href: '/comunidades/nueva' }} />
     );
   }

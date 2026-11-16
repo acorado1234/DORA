@@ -20,6 +20,7 @@ import { leerMiZona } from '@/datos/perfiles';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { buscarArea, ideasParaEmpezar, NACE } from '@/dominio/catalogos';
+import { TEXTO_SOMOS_EN_PERSONA } from '@/dominio/minimos';
 import { faltanParaNacer, nacio } from '@/dominio/comunidades';
 import { cuandoEs, elegirCerca, primerasDeTuZona } from '@/dominio/eventos';
 import { iniciales } from '@/dominio/perfiles';
@@ -95,7 +96,7 @@ async function Cerca({ perfilId, intereses }: { perfilId: string; intereses: str
       <h1 className={estilos.cercaTitulo}>Cerca</h1>
       {primeras.length > 0 && <EsperandoEnTuZona ganas={primeras} lugarDe={lugarDe} ahora={ahora} />}
       {elegidas.length === 0 && primeras.length === 0 ? (
-        <EstadoVacio titulo="Nadie ha tirado ganas por aquí todavía" texto="¿Tirás las primeras? Se arman con 5."
+        <EstadoVacio titulo="Nadie ha tirado ganas por aquí todavía" texto={`¿Tirás las primeras? ${TEXTO_SOMOS_EN_PERSONA}`}
           principal={{ texto: 'Tengo ganas de…', href: '/ganas/nueva' }}>
           <IdeasParaEmpezar ideas={ideasParaEmpezar(intereses)} />
         </EstadoVacio>

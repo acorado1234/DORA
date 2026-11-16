@@ -5,7 +5,7 @@
 import Link from 'next/link';
 import type { Evento } from '@/datos/eventos';
 import type { Lugar } from '@/datos/lugares';
-import { estadoEvento, faltanParaDespegar, horaCorta, type EstadoEvento } from '@/dominio/eventos';
+import { estadoEvento, horaCorta, textoFaltanPersonas, type EstadoEvento } from '@/dominio/eventos';
 import estilos from './eventos.module.css';
 
 type Tono = 'luz' | 'aviso' | 'tenue';
@@ -14,9 +14,8 @@ type Tono = 'luz' | 'aviso' | 'tenue';
 function textoDelEstado(e: Evento, estado: EstadoEvento): { texto: string; tono: Tono } {
   if (e.revision === 'pendiente') return { texto: 'En revisión', tono: 'aviso' };
   if (e.revision === 'rechazada') return { texto: 'No se publicó', tono: 'tenue' };
-  const faltan = faltanParaDespegar(e);
   switch (estado) {
-    case 'despegando': return { texto: faltan === 1 ? 'Falta 1 persona' : `Faltan ${faltan} personas`, tono: 'tenue' };
+    case 'despegando': return { texto: textoFaltanPersonas(e.minimo, e.inscritos), tono: 'tenue' };
     case 'confirmado': return { texto: 'Se armó', tono: 'luz' };
     case 'lleno': return { texto: 'Lleno', tono: 'luz' };
     case 'realizado': return { texto: 'Se hizo', tono: 'tenue' };
@@ -38,7 +37,7 @@ export function ProgresoEvento({ evento }: { evento: Evento }) {
         <i style={{ width: `${Math.max(avance * 100, 4)}%` }} />
       </div>
       <div className={estilos.textoProgreso}>
-        <span>{evento.inscritos >= evento.minimo ? '¡Llegaron al mínimo!' : `Mínimo ${evento.minimo}`}</span>
+        <span>{evento.inscritos >= evento.minimo ? 'Se armó' : `Se arma con ${evento.minimo}`}</span>
         <span>{evento.inscritos} {evento.inscritos === 1 ? 'va' : 'van'}{evento.maximo ? ` · cupo ${evento.maximo}` : ''}</span>
       </div>
     </div>
