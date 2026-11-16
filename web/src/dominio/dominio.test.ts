@@ -4,6 +4,8 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { COLOR_FONDO } from '../estilos/tema';
+import manifest from '../app/manifest';
 import { minimoDeGanas, MINIMO_DESCONOCIDOS, TEXTO_SOMOS_EN_PERSONA, yaCoincidieron } from './minimos';
 import { palabrasQueNoVan, textosVisibles } from './palabras';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
@@ -1364,5 +1366,28 @@ describe('mínimos según riesgo', () => {
 describe('el número del mínimo se explica en un solo lugar', () => {
   it('la frase de "somos" sale del mínimo entre desconocidos, no de un 5 escrito a mano', () => {
     expect(TEXTO_SOMOS_EN_PERSONA).toBe(`Con desconocidos, en persona, somos ${MINIMO_DESCONOCIDOS}.`);
+  });
+});
+
+describe('DORA instalable', () => {
+  const tokens = readFileSync(new URL('../estilos/tokens.css', import.meta.url), 'utf8');
+  const fondoDeTokens = tokens.match(/--bg:\s*(#[0-9a-f]{6})/i)?.[1];
+
+  it('el color del teléfono es el mismo --bg de tokens.css', () => {
+    expect(fondoDeTokens).toBe(COLOR_FONDO);
+    expect(manifest().theme_color).toBe(fondoDeTokens);
+    expect(manifest().background_color).toBe(fondoDeTokens);
+  });
+
+  it('se abre a pantalla completa, en español de Guatemala, con su ícono recortable', () => {
+    const datos = manifest();
+    expect(datos).toMatchObject({ name: 'DORA', short_name: 'DORA', display: 'standalone', start_url: '/', lang: 'es-GT' });
+    expect(datos.icons?.map((icono) => icono.sizes)).toEqual(['192x192', '512x512', '512x512']);
+    expect(datos.icons?.some((icono) => icono.purpose === 'maskable')).toBe(true);
+  });
+
+  it('los íconos salen de marca/app (nunca dibujados aparte)', () => {
+    const copiar = readFileSync(new URL('../../scripts/copiar-marca.mjs', import.meta.url), 'utf8');
+    for (const icono of manifest().icons ?? []) expect(copiar).toContain(`'${icono.src.replace('/marca/', '')}'`);
   });
 });
