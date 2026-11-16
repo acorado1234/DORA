@@ -109,6 +109,17 @@ Funciones clave: `vista_publica_ganas` (lo único que ve alguien sin cuenta: la 
 - `20261020190000_decision_24h_y_tardios.sql`: su código ya está en `main`, pero la tabla de `web/README.md` la marca ⏳. Adrián confirma si ya corrió el SQL y se cambia a ✅.
 - Antes de abrir a estudiantes (13 a 17): perfiles e inscripciones visibles solo dentro de su comunidad, y membresía aprobada por el gestor (ver `docs/SEGURIDAD.md`).
 - Un Supabase de pruebas para las vistas previas (ítem ad02).
+- `layout.tsx` tiene el color del tema escrito a mano (`#05060b`); con s19-1 pasa a leerse del mismo lugar que `tokens.css`.
+
+## Instalable (PWA) y tiendas
+
+**Antes de la beta (s19-1, s19-2):** DORA se instala desde el navegador.
+- `web/src/app/manifest.ts` (convención de Next 16) con nombre "DORA", `display: standalone` y colores que salen de `estilos/tokens.css` (una prueba compara los dos para que no se separen).
+- Íconos generados desde `marca/isotipo-original.png` con un script en `marca/scripts/`; el logo no se redibuja.
+- Service worker propio (`web/public/sw.js`), sin librerías: solo guarda archivos estáticos (`/_next/static`, íconos) y la página `/sin-internet`. **Nunca** guarda páginas con sesión, respuestas de Supabase ni fotos de recuerdos: lo de una persona no se queda en un teléfono prestado.
+- La invitación a instalar es una regla en `dominio/` (`tocaInvitarAInstalar`) y una pieza en `componentes/`; no sale si DORA ya abre instalada.
+
+**Después de la beta (dic 2026 – ene 2027):** App Store y Google Play envolviendo `web/` con Capacitor (la app nativa abre la web real, así cada PR sigue llegando sin pasar por las tiendas). Para que Apple no la rechace por ser "solo una web" suma lo nativo: avisos push, "Ya llegué" con el GPS del teléfono y compartir nativo. Las tiendas exigen además: borrar la cuenta desde la app, reportar contenido (ya existe) y, si se entra con Google, también "Entrar con Apple". Plan y fechas en el Centro (`config/arquitectura` → `tiendas`).
 
 ## Prototipo (`app/`, congelado)
 
