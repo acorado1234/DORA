@@ -50,3 +50,6 @@ next-env.d.ts
 /recorridos/reporte/
 /recorridos/resultados/
 /supabase/.temp/
+/recorridos/ciudad/.sesiones/
+/recorridos/ciudad/capturas/
+/recorridos/ciudad/resultados/

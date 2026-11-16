@@ -13,7 +13,8 @@
     "tipos": "tsc --noEmit",
     "test": "vitest run",
     "revisar": "npm run tipos && npm run lint && npm test && npm run build",
-    "recorridos": "playwright test -c recorridos/playwright.config.ts"
+    "recorridos": "playwright test -c recorridos/playwright.config.ts",
+    "ciudad": "playwright test -c recorridos/ciudad/playwright.config.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
