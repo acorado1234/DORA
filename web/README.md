@@ -38,6 +38,7 @@ web/
 - `src/app/manifest.ts` → `/manifest.webmanifest`: nombre, pantalla completa y color de carga. El color sale de `src/estilos/tema.ts` (`COLOR_FONDO`, igual a `--bg` de `tokens.css`; una prueba vigila que no se separen).
 - Íconos: `marca/app/` (los arma `python3 marca/scripts/iconos-app.py` desde el isotipo oficial; `npm run marca` los copia a `public/marca/app/`).
 - `public/sw.js` (lo registra `componentes/instalable/RegistrarServiceWorker.tsx`, solo en producción): guarda **solo** `/_next/static`, la marca y `/sin-internet`. Nunca páginas, respuestas de Supabase, avisos ni fotos. Sin red, una página muestra `/sin-internet`.
+- Invitación a instalar: tarjeta discreta abajo en Mi semana (`componentes/instalable/InvitarAInstalar.tsx`). Cuándo y de qué forma lo decide `dominio/instalable.ts` (nunca si ya abre instalada, si todavía no hizo nada o si dijo "Ahora no" hace menos de 14 días). Android usa la oferta de Chrome (`ofertaDeInstalar.ts`, se escucha desde el arranque); iPhone, 3 pasos. Recorrido 36.
 - Si cambiás qué guarda `sw.js`, subí `CACHE` (`dora-v1` → `dora-v2`) para que los teléfonos borren lo viejo. Recorrido 34.
 
 ## Conectar Supabase (una vez)

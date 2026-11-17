@@ -1,0 +1,19 @@
+/**
+ * INSTALABLE (estilos): la tarjeta "DORA en tu pantalla de inicio" y sus 3 pasos de iPhone.
+ * Solo tokens: dibujos de línea en --tinta, sin colores propios.
+ */
+.invitacion { gap: 12px; }
+.cabeza { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.cabeza img { flex: none; border-radius: var(--radio-sm); }
+.cabeza div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cabeza b { font-size: 15px; line-height: 1.35; }
+.botones { display: flex; gap: 8px; flex-wrap: wrap; }
+.botones button { flex: 1 1 0; }
+
+.pasos { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.pasos li {
+  display: flex; gap: 12px; align-items: center; min-height: var(--toque);
+  padding: 8px 12px; border-radius: var(--radio); background: var(--surface-2); font-size: 14px;
+}
+.pasos svg, .pasos img { flex: none; width: 40px; height: 40px; border-radius: var(--radio-sm); }
+.pasos svg { fill: none; stroke: var(--tinta); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
