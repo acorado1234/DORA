@@ -1961,7 +1961,11 @@ test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y te
   const { data: comunidad, error: errorComunidad } = await base.from('comunidades')
     .insert({ slug: 'ensayo-beta-de-prueba', nombre: 'Ensayo de prueba', tipo: 'abierta', creada_por: idDe(UNO_) }).select('id, slug').single();
   expect(errorComunidad).toBeNull();
-  for (const p of [UNO_, DOS, TRES]) expect((await base.from('miembros').insert({ comunidad_id: comunidad!.id, perfil_id: idDe(p) })).error).toBeNull();
+  // Quien la crea ya queda adentro (lo hace la base): se suman Dos y Tres.
+  for (const p of [UNO_, DOS, TRES]) {
+    const fila = { comunidad_id: comunidad!.id, perfil_id: idDe(p) };
+    expect((await base.from('miembros').upsert(fila, { onConflict: 'comunidad_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  }
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
   const { data: ganas, error } = await base.from('eventos').insert({
     titulo: TITULO, modalidad: 'presencial', inicia_en: horas(30), cierra_en: horas(5), minimo: 5, duracion_min: 120,
