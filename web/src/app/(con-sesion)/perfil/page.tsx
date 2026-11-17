@@ -1,21 +1,39 @@
 /**
- * PÁGINA EDITAR PERFIL: el mismo formulario de la bienvenida, precargado con lo que ya tenés.
+ * PÁGINA PERFIL: la portada que se arma sola, la tarjeta "Tu perfil" con los 4 logros de arranque
+ * (desaparece al completarlos, con una celebración una sola vez) y el formulario precargado.
  */
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { FormularioPerfil } from '@/componentes/formularios/FormularioPerfil';
+import { CelebracionPerfil } from '@/componentes/perfil/CelebracionPerfil';
+import { PortadaPerfil } from '@/componentes/perfil/PortadaPerfil';
+import { TarjetaTuPerfil } from '@/componentes/perfil/TarjetaTuPerfil';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { idsDeMisComunidades } from '@/datos/comunidades';
+import { contarMisYoTambien } from '@/datos/eventos';
 import { leerMiZona } from '@/datos/perfiles';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
+import { logrosDeArranque, perfilCompleto } from '@/dominio/perfiles';
 import ui from '@/componentes/ui/ui.module.css';
+import estilos from '@/componentes/perfil/perfil.module.css';
 
-export const metadata: Metadata = { title: 'Editar perfil' };
+export const metadata: Metadata = { title: 'Tu perfil' };
 
 async function Contenido() {
-  const { perfil } = await exigirPerfil();
-  const zona = await leerMiZona(perfil.id);
-  return <FormularioPerfil actual={{ nombre: perfil.nombre, rol: perfil.rol, intereses: perfil.intereses, zona }} />;
+  const { usuario, perfil } = await exigirPerfil();
+  const [zona, comunidades, yoTambien] = await Promise.all([
+    leerMiZona(perfil.id), idsDeMisComunidades(perfil.id), contarMisYoTambien(perfil.id),
+  ]);
+  const logros = logrosDeArranque({ tieneFoto: Boolean(usuario.foto), intereses: perfil.intereses, comunidades: comunidades.size, yoTambien });
+  const completo = perfilCompleto(logros);
+  return (
+    <div className={estilos.pila}>
+      <PortadaPerfil nombre={perfil.nombre} foto={usuario.foto} intereses={perfil.intereses} />
+      {completo ? <CelebracionPerfil perfilId={perfil.id} /> : <TarjetaTuPerfil logros={logros} />}
+      <FormularioPerfil actual={{ nombre: perfil.nombre, rol: perfil.rol, intereses: perfil.intereses, zona }} />
+    </div>
+  );
 }
 
 export default function PaginaPerfil() {

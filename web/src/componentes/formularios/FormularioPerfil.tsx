@@ -52,7 +52,7 @@ export function FormularioPerfil({ actual }: { actual?: CambiosPerfil & { zona?:
         {errores.rol && <p className={ui.error}>{errores.rol}</p>}
       </div>
 
-      <fieldset className={estilos.grupo} aria-describedby="intereses-ayuda">
+      <fieldset id="intereses" className={estilos.grupo} aria-describedby="intereses-ayuda">
         <legend className={ui.etiqueta}>Lo que te mueve</legend>
         <p id="intereses-ayuda" className={ui.nota}>Elegí hasta {INTERESES_MAX}. Llevás {elegidos.length}.</p>
         <div className={estilos.chips}>

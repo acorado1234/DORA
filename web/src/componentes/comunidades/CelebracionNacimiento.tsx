@@ -4,48 +4,17 @@
  * los 5 puntos se juntan y se encienden en una estrella. Se ve hasta que la cierra, una vez
  * por comunidad en cada teléfono (se recuerda en este navegador; si se borra, se vuelve a ver).
  */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { NACE } from '@/dominio/catalogos';
+import { useVistaUnaVez } from '@/componentes/ui/vistaUnaVez';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './nacimiento.module.css';
-
-const clave = (comunidadId: string) => `dora-nacio-visto-${comunidadId}`;
-
-function yaLaVio(comunidadId: string): boolean {
-  try {
-    return window.localStorage.getItem(clave(comunidadId)) === '1';
-  } catch {
-    return true; // sin almacenamiento, mejor no repetir la celebración en cada visita
-  }
-}
-
-/** Avisa si otra pestaña marcó la celebración como vista. */
-function escucharAlmacenamiento(avisar: () => void) {
-  window.addEventListener('storage', avisar);
-  return () => window.removeEventListener('storage', avisar);
-}
-
-function marcarVista(comunidadId: string) {
-  try {
-    window.localStorage.setItem(clave(comunidadId), '1');
-  } catch {
-    // sin almacenamiento: no pasa nada
-  }
-}
 
 export function CelebracionNacimiento({ comunidadId, nombre, color, miembros }: {
   comunidadId: string; nombre: string; color: string; miembros: number;
 }) {
-  // En el servidor se asume "ya la vio": la celebración solo aparece en el navegador.
-  const vista = useSyncExternalStore(escucharAlmacenamiento, () => yaLaVio(comunidadId), () => true);
-  const [cerrada, setCerrada] = useState(false);
-  const abierta = !vista && !cerrada;
+  const { mostrar: abierta, marcarVista: cerrar } = useVistaUnaVez(`dora-nacio-visto-${comunidadId}`);
   const boton = useRef<HTMLButtonElement>(null);
-
-  const cerrar = useCallback(() => {
-    marcarVista(comunidadId);
-    setCerrada(true);
-  }, [comunidadId]);
 
   useEffect(() => {
     if (!abierta) return;
