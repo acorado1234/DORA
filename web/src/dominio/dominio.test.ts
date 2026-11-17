@@ -22,7 +22,7 @@ import {
   copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, puedeAvisarAlLugar, textoAvisoLugar, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
-  iniciales, INTERESES_MAX, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, validarCambiosPerfil, validarPerfil,
+  cuantosLogros, iniciales, INTERESES_MAX, interesesDePortada, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, logrosDeArranque, perfilCompleto, validarCambiosPerfil, validarPerfil,
 } from './perfiles';
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
 import { dominioDe, enlaceWhatsApp, limpiarEnlace } from './enlaces';
@@ -181,6 +181,40 @@ describe('perfiles', () => {
     expect(leerPerfilDelFormulario(f)).toEqual({ nombre: 'Ana López', rol: 'Docente', intereses: ['arte', 'baile'], mayorDeEdad: false });
     f.set('mayorDeEdad', 'si');
     expect(leerPerfilDelFormulario(f).mayorDeEdad).toBe(true);
+  });
+});
+
+describe('perfil en 1 minuto: logros de arranque', () => {
+  const nada = { tieneFoto: false, intereses: ['musica'], comunidades: 0, yoTambien: 0 };
+  const todo = { tieneFoto: true, intereses: ['musica', 'lectura', 'deporte'], comunidades: 1, yoTambien: 2 };
+
+  it('sin nada hecho: los 4 pendientes, en orden', () => {
+    const logros = logrosDeArranque(nada);
+    expect(logros.map((l) => l.id)).toEqual(['foto', 'intereses', 'comunidad', 'yo-tambien']);
+    expect(cuantosLogros(logros)).toBe(0);
+    expect(perfilCompleto(logros)).toBe(false);
+  });
+
+  it('con todo: completo', () => {
+    expect(perfilCompleto(logrosDeArranque(todo))).toBe(true);
+  });
+
+  it('intereses: hacen falta 3 que existan y sin repetir', () => {
+    const conRepetidos = logrosDeArranque({ ...nada, intereses: ['musica', 'musica', 'inventado'] });
+    expect(conRepetidos[1].hecho).toBe(false);
+    expect(conRepetidos[1].pista).toContain('Llevás 1');
+    expect(logrosDeArranque({ ...nada, intereses: todo.intereses })[1].hecho).toBe(true);
+  });
+
+  it('cada logro cuenta solo lo suyo', () => {
+    expect(cuantosLogros(logrosDeArranque({ ...nada, tieneFoto: true }))).toBe(1);
+    expect(cuantosLogros(logrosDeArranque({ ...nada, comunidades: 3 }))).toBe(1);
+    expect(cuantosLogros(logrosDeArranque({ ...nada, yoTambien: 1 }))).toBe(1);
+  });
+
+  it('la portada usa solo áreas que existen, en el orden elegido y hasta el máximo', () => {
+    expect(interesesDePortada(['lectura', 'nada', 'musica']).map((a) => a.id)).toEqual(['lectura', 'musica']);
+    expect(interesesDePortada(['musica', 'lectura', 'deporte', 'arte', 'matematica', 'lenguaje']).length).toBeLessThanOrEqual(INTERESES_MAX);
   });
 });
 

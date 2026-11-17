@@ -39,7 +39,7 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 
 | Tabla | Qué guarda | Quién la ve |
 |---|---|---|
-| `perfiles` | nombre, rol, intereses (1 a 5), 18+ | con sesión |
+| `perfiles` | nombre, rol, intereses (1 a 5), 18+ (la foto no se guarda: sale de la cuenta de Google, `avatar_url` de la sesión; los 4 logros de arranque del perfil se calculan con lo que ya existe, `dominio/perfiles.ts`) | con sesión |
 | `admins` | quién administra DORA (hoy, Adrián) | se consulta con `es_admin()` |
 | `comunidades` · `miembros` · `gestores` | comunidad, tema, quién está, quién la gestiona; nace con 3 (`nace_comunidad()`, `NACE` en `dominio/catalogos.ts`); `forma_de_entrar`: abierta · primer_encuentro · invitacion (la elige quien la crea) | con sesión |
 | `verificaciones` | pedidos para gestionar una institución | quien pidió y admins |

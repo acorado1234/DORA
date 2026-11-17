@@ -8,7 +8,8 @@ import { redirect } from 'next/navigation';
 import { COOKIE_DESTINO, destinoSeguro, opcionesCookieDestino } from '@/dominio/acceso';
 import { crearClienteServidor } from './supabase/servidor';
 
-export type Usuario = { id: string; correo: string | null };
+/** `foto`: la de su cuenta de Google, si entró con Google (DORA no guarda fotos de perfil). */
+export type Usuario = { id: string; correo: string | null; foto: string | null };
 
 export type Perfil = {
   id: string;
@@ -24,7 +25,14 @@ export async function obtenerUsuario(): Promise<Usuario | null> {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub) return null;
-  return { id: claims.sub, correo: typeof claims.email === 'string' ? claims.email : null };
+  return { id: claims.sub, correo: typeof claims.email === 'string' ? claims.email : null, foto: fotoDeLaCuenta(claims.user_metadata) };
+}
+
+/** Google deja la foto en `avatar_url` (o `picture`); solo se acepta una dirección https o de la propia app. */
+function fotoDeLaCuenta(metadatos: unknown): string | null {
+  const m = (metadatos ?? {}) as Record<string, unknown>;
+  const foto = m.avatar_url ?? m.picture;
+  return typeof foto === 'string' && /^(https:\/\/|\/)/.test(foto) ? foto : null;
 }
 
 export async function obtenerPerfil(usuarioId: string): Promise<Perfil | null> {

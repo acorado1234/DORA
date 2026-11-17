@@ -3,7 +3,7 @@
  * Regla de seguridad innegociable: solo mayores de 18. Los estudiantes de colegio
  * participan a través de su institución verificada, nunca con perfil propio.
  */
-import { buscarArea, esRolValido } from './catalogos';
+import { buscarArea, esRolValido, type Area } from './catalogos';
 
 export const NOMBRE_MIN = 2;
 export const NOMBRE_MAX = 40;
@@ -75,4 +75,42 @@ export function iniciales(nombre: string): string {
   const primera = partes[0][0];
   const ultima = partes.length > 1 ? partes[partes.length - 1][0] : '';
   return (primera + ultima).toUpperCase();
+}
+
+/** Con cuántos intereses la portada del perfil ya se ve llena. */
+export const INTERESES_PARA_PORTADA = 3;
+
+export type LogroId = 'foto' | 'intereses' | 'comunidad' | 'yo-tambien';
+
+/** Un logro de arranque: algo pequeño y real que deja el perfil más bonito. `enlace` lleva a cumplirlo (null si no depende de DORA). */
+export type Logro = { id: LogroId; titulo: string; pista: string; hecho: boolean; enlace: string | null };
+
+export type AvanceDelPerfil = { tieneFoto: boolean; intereses: readonly string[]; comunidades: number; yoTambien: number };
+
+/** Los 4 logros de arranque, siempre en el mismo orden. Todo sale de datos que ya existen: nada inventado. */
+export function logrosDeArranque(a: AvanceDelPerfil): Logro[] {
+  const intereses = interesesDePortada(a.intereses).length;
+  return [
+    { id: 'foto', titulo: 'Foto', pista: 'Llega sola al entrar con Google.', hecho: a.tieneFoto, enlace: null },
+    {
+      id: 'intereses', titulo: `${INTERESES_PARA_PORTADA} intereses`, enlace: '#intereses',
+      pista: intereses >= INTERESES_PARA_PORTADA ? 'Tu portada ya se armó.' : `Llevás ${intereses}. Con ${INTERESES_PARA_PORTADA} se arma la portada.`,
+      hecho: intereses >= INTERESES_PARA_PORTADA,
+    },
+    { id: 'comunidad', titulo: 'Primera comunidad', pista: 'Unirse a una que te mueva.', hecho: a.comunidades > 0, enlace: '/comunidades' },
+    { id: 'yo-tambien', titulo: 'Primer "Yo también"', pista: 'Sumarse a unas ganas.', hecho: a.yoTambien > 0, enlace: '/inicio' },
+  ];
+}
+
+export function cuantosLogros(logros: readonly Logro[]): number {
+  return logros.filter((l) => l.hecho).length;
+}
+
+export function perfilCompleto(logros: readonly Logro[]): boolean {
+  return cuantosLogros(logros) === logros.length;
+}
+
+/** Las áreas que arman la portada: solo las que existen, sin repetir, en el orden elegido y hasta INTERESES_MAX. */
+export function interesesDePortada(intereses: readonly string[]): Area[] {
+  return limpiarIntereses(intereses).map(buscarArea).filter((a): a is Area => Boolean(a)).slice(0, INTERESES_MAX);
 }

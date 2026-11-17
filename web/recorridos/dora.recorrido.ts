@@ -37,6 +37,8 @@
  *      sin nombres, y "Copiar texto" copia lo mismo. Dos (se sumó) no lo ve.
  *  34. DORA instalable: el manifest pide pantalla completa y sus íconos existen; sin red, abrir Cerca muestra "Sin internet"
  *      y no el error del navegador; con sesión, la caché del teléfono no guarda ninguna página.
+ *  35. Perfil en 1 minuto: Diez (nueva) ve los 4 logros pendientes, elige 3 intereses y su zona y se arma la portada;
+ *      Once (con foto de Google, comunidad y un "Yo también") ve "Perfil listo" una sola vez y la tarjeta ya no sale.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
@@ -1809,4 +1811,73 @@ test('34 · DORA instalable: ícono y pantalla completa; sin red se ve "Sin inte
   const fueraDeLoFijo = guardado.filter((ruta) => ruta !== '/sin-internet' && !/^\/(_next\/static|marca)\//.test(ruta) && !ruta.startsWith('/_next/image?url=%2Fmarca%2F'));
   expect(fueraDeLoFijo, 'el service worker guardó algo que puede traer datos de la sesión').toEqual([]);
   await uno.context().close();
+});
+
+/** Crea una persona de prueba con su perfil (directo en la base local) y guarda su sesión. Devuelve su id. */
+async function personaConPerfil(persona: Persona, intereses: string[], metadatos: Record<string, string> = {}): Promise<string> {
+  const base = baseLocal();
+  const { data, error } = await base.auth.admin.createUser({ email: persona.correo, password: CONTRASENA, email_confirm: true, user_metadata: metadatos });
+  expect(error).toBeNull();
+  const perfil = { id: data.user!.id, nombre: persona.nombre, rol: 'Profesional', intereses, confirmo_mayoria_en: new Date().toISOString() };
+  expect((await base.from('perfiles').insert(perfil)).error).toBeNull();
+  await writeFile(sesionDe(persona), JSON.stringify(await iniciarSesion(persona)));
+  return data.user!.id;
+}
+
+test('35 · Perfil en 1 minuto: logros reales, portada que se arma sola y "Perfil listo" una sola vez', async ({ browser }) => {
+  const DIEZ: Persona = { numero: 10, nombre: 'Prueba Diez', correo: 'prueba10@dora.test' };
+  const ONCE: Persona = { numero: 11, nombre: 'Prueba Once', correo: 'prueba11@dora.test' };
+  await personaConPerfil(DIEZ, ['musica']);
+
+  // Diez, recién llegada: los 4 pendientes y ningún número inventado.
+  const diez = await abrirComo(browser, DIEZ);
+  await diez.goto('/perfil');
+  const tarjeta = diez.locator('[data-logros]');
+  await expect(tarjeta).toHaveAttribute('data-logros', '0');
+  await expect(tarjeta.getByText('0 de 4')).toBeVisible();
+  await expect(tarjeta.locator('[data-hecho="false"]')).toHaveCount(4);
+  await expect(diez.locator('[data-portada]')).toHaveAttribute('data-portada', 'a-medias');
+  await capturar(diez, 'perfil-sin-logros');
+  await sinDesborde(diez);
+
+  // 2 intereses más + zona + guardar = 4 toques.
+  await diez.getByRole('checkbox', { name: 'Lectura y escritura' }).check();
+  await diez.getByRole('checkbox', { name: 'Deporte' }).check();
+  await diez.getByLabel('Tu zona (opcional)').selectOption('Zona 10');
+  await diez.getByRole('button', { name: 'Guardar cambios' }).click();
+  await diez.waitForURL(/\/inicio/);
+  await diez.goto('/perfil');
+  await expect(diez.locator('[data-portada]')).toHaveAttribute('data-portada', 'armada');
+  await expect(diez.locator('[data-logro="intereses"]')).toHaveAttribute('data-hecho', 'true');
+  await expect(diez.getByText('1 de 4')).toBeVisible();
+  await capturar(diez, 'perfil-portada-armada');
+  await diez.context().close();
+
+  // Once ya tiene todo: foto de su cuenta, 3 intereses, una comunidad y un "Yo también".
+  const onceId = await personaConPerfil(ONCE, ['arte', 'baile', 'musica'], { avatar_url: '/marca/app/icono-192.png' });
+  const base = baseLocal();
+  const { data: comunidad } = await base.from('comunidades').select('id').limit(1).single();
+  expect((await base.from('miembros').insert({ comunidad_id: comunidad!.id, perfil_id: onceId })).error).toBeNull();
+  const { data: eventos } = await base.from('eventos').select('id').eq('cancelado', false).order('inicia_en', { ascending: false }).limit(10);
+  let apuntada = false;
+  for (const e of eventos ?? []) {
+    if (!(await base.from('inscripciones').insert({ evento_id: e.id, perfil_id: onceId })).error) { apuntada = true; break; }
+  }
+  expect(apuntada, 'Once no se pudo apuntar a ninguna ganas de prueba').toBe(true);
+
+  const once = await abrirComo(browser, ONCE);
+  await once.goto('/perfil');
+  const celebracion = once.getByRole('dialog', { name: 'Perfil listo' });
+  await expect(celebracion).toBeVisible();
+  await expect(once.locator('[data-logros]')).toHaveCount(0);
+  await once.waitForTimeout(2200);
+  await capturar(once, 'perfil-listo');
+  await sinDesborde(once);
+  await celebracion.getByRole('button', { name: 'Listo' }).click();
+  await once.reload();
+  await expect(once.getByRole('heading', { name: ONCE.nombre })).toBeVisible();
+  await expect(celebracion).toHaveCount(0);
+  await expect(once.locator('[data-logros]')).toHaveCount(0);
+  await expect(once.locator('[data-portada] img')).toBeVisible();
+  await once.context().close();
 });

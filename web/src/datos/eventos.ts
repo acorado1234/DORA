@@ -116,6 +116,14 @@ export async function misGanas(perfilId: string, limite = 40): Promise<Evento[]>
   return (data as Fila[]).map(aEvento);
 }
 
+/** Cuántas veces dijo "Yo también" esta persona (en cualquier momento, terminadas incluidas). */
+export async function contarMisYoTambien(perfilId: string): Promise<number> {
+  const supabase = await crearClienteServidor();
+  const { count, error } = await supabase.from('inscripciones').select('evento_id', { count: 'exact', head: true }).eq('perfil_id', perfilId);
+  if (error) fallo('contar tus "Yo también"', error);
+  return count ?? 0;
+}
+
 /** ¿Ya le aprobaron un presencial? Si no, su próximo presencial pide propósito y espera revisión. */
 export async function tienePresencialAprobado(perfilId: string): Promise<boolean> {
   const supabase = await crearClienteServidor();
