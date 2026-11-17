@@ -2,19 +2,20 @@
  * PÁGINA MI SEMANA: las ganas de la persona desde hoy (las que organiza y a las que dijo
  * "Yo también"), en dos grupos: "Se armó" y "Por armarse". Arriba, "¿Ya estás en casa?" y el
  * "¿Todo bien?" privado de los encuentros recientes y, si varias personas quieren repetir unas ganas suyas, la
- * propuesta de armarlas otra vez. Nunca queda vacía.
+ * propuesta de armarlas otra vez. Abajo, a quien ya hizo algo, la invitación discreta a instalar DORA. Nunca queda vacía.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { TodoBien } from '@/componentes/eventos/TodoBien';
+import { InvitarAInstalar } from '@/componentes/instalable/InvitarAInstalar';
 import { YaEnCasa } from '@/componentes/eventos/YaEnCasa';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 import { pedirConfirmaciones } from '@/datos/avisos';
-import { comunidadesPorIds } from '@/datos/comunidades';
-import { ganasParaRepetir, misGanas, pendientesDespuesDelEncuentro, vanJuntos, type Evento } from '@/datos/eventos';
+import { comunidadesPorIds, idsDeMisComunidades } from '@/datos/comunidades';
+import { contarMisYoTambien, ganasParaRepetir, misGanas, pendientesDespuesDelEncuentro, vanJuntos, type Evento } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -85,10 +86,17 @@ async function TodoBienPendientes({ perfilId }: { perfilId: string }) {
   );
 }
 
+/** Ya hay algo a qué volver: al menos un "Yo también" o una comunidad. */
+async function yaHizoAlgo(perfilId: string): Promise<boolean> {
+  const [yoTambien, comunidades] = await Promise.all([contarMisYoTambien(perfilId), idsDeMisComunidades(perfilId)]);
+  return yoTambien > 0 || comunidades.size > 0;
+}
+
 async function Contenido() {
   const { perfil } = await exigirPerfil();
   await pedirConfirmaciones();
-  const eventos = await misGanas(perfil.id);
+  const [eventos, hizoAlgo] = await Promise.all([misGanas(perfil.id), yaHizoAlgo(perfil.id)]);
+  const instalar = <InvitarAInstalar yaHizoAlgo={hizoAlgo} />;
   const paraRepetir = <><TodoBienPendientes perfilId={perfil.id} /><ParaRepetir perfilId={perfil.id} /></>;
   const ahora = new Date();
   const { seArmo, porArmarse } = agruparMiSemana(eventos, ahora);
@@ -100,6 +108,7 @@ async function Contenido() {
         {paraRepetir}
         <EstadoVacio titulo="Tu semana está libre" texto="Cuando tirés unas ganas o digás «Yo también», aparecen aquí."
           principal={{ texto: 'Tengo ganas de…', href: '/ganas/nueva' }} secundaria={{ texto: 'Ver Cerca', href: '/inicio' }} />
+        {instalar}
       </>
     );
   }
@@ -112,6 +121,7 @@ async function Contenido() {
       {paraRepetir}
       <Grupo titulo="Se armó" eventos={seArmo} lugares={lugares} comunidades={nombres} juntos={juntos} ahora={ahora} />
       <Grupo titulo="Por armarse" eventos={porArmarse} lugares={lugares} comunidades={nombres} juntos={juntos} ahora={ahora} />
+      {instalar}
     </>
   );
 }

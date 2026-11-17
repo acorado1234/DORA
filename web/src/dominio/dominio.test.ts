@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COLOR_FONDO } from '../estilos/tema';
 import manifest from '../app/manifest';
+import { formaDeInstalar, leerFechaOculta, tocaInvitarAInstalar } from './instalable';
 import { minimoDeGanas, MINIMO_DESCONOCIDOS, TEXTO_SOMOS_EN_PERSONA, yaCoincidieron } from './minimos';
 import { palabrasQueNoVan, textosVisibles } from './palabras';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
@@ -1423,5 +1424,43 @@ describe('DORA instalable', () => {
   it('los íconos salen de marca/app (nunca dibujados aparte)', () => {
     const copiar = readFileSync(new URL('../../scripts/copiar-marca.mjs', import.meta.url), 'utf8');
     for (const icono of manifest().icons ?? []) expect(copiar).toContain(`'${icono.src.replace('/marca/', '')}'`);
+  });
+});
+
+describe('invitación a instalar DORA', () => {
+  const ahora = new Date('2026-11-17T15:00:00Z');
+  const haceDias = (n: number) => new Date(ahora.getTime() - n * 24 * 60 * 60 * 1000);
+  const base = { instalada: false, ultimaVezOculta: null, ahora, yaHizoAlgo: true };
+
+  it('a quien ya la abre instalada, nunca', () => {
+    expect(tocaInvitarAInstalar({ ...base, instalada: true })).toBe(false);
+  });
+  it('si dijo "Ahora no" hace 3 días, todavía no; hace 15, sí', () => {
+    expect(tocaInvitarAInstalar({ ...base, ultimaVezOculta: haceDias(3) })).toBe(false);
+    expect(tocaInvitarAInstalar({ ...base, ultimaVezOculta: haceDias(15) })).toBe(true);
+  });
+  it('sin un "Yo también" ni una comunidad, no hay nada a qué volver: no se invita', () => {
+    expect(tocaInvitarAInstalar({ ...base, yaHizoAlgo: false })).toBe(false);
+  });
+  it('quien ya hizo algo y nunca la ocultó, sí', () => {
+    expect(tocaInvitarAInstalar(base)).toBe(true);
+  });
+
+  const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+  const CHROME_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0 Mobile/15E148 Safari/604.1';
+  const INSTAGRAM = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0';
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36';
+
+  it('la forma depende del teléfono y del navegador', () => {
+    expect(formaDeInstalar(ANDROID, true)).toBe('boton');
+    expect(formaDeInstalar(ANDROID, false)).toBeNull();
+    expect(formaDeInstalar(SAFARI, false)).toBe('pasos-iphone');
+    expect(formaDeInstalar(CHROME_IPHONE, false)).toBe('abrir-en-safari');
+    expect(formaDeInstalar(INSTAGRAM, false)).toBe('abrir-en-safari');
+  });
+  it('una fecha guardada rara cuenta como "nunca la ocultó"', () => {
+    expect(leerFechaOculta(null)).toBeNull();
+    expect(leerFechaOculta('cualquier cosa')).toBeNull();
+    expect(leerFechaOculta('2026-11-03T10:00:00.000Z')?.toISOString()).toBe('2026-11-03T10:00:00.000Z');
   });
 });

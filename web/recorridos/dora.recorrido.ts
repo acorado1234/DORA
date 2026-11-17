@@ -41,7 +41,7 @@
  *      Once (con foto de Google, comunidad y un "Yo también") ve "Perfil listo" una sola vez y la tarjeta ya no sale.
  * Los pasos dependen del anterior, por eso van en serie.
  */
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { devices, expect, test, type Browser, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, PERSONA_NUEVA, PERSONAS, sesionDe, ultimoCorreoDe, type Persona } from './personas';
@@ -1880,4 +1880,68 @@ test('35 · Perfil en 1 minuto: logros reales, portada que se arma sola y "Perfi
   await expect(once.locator('[data-logros]')).toHaveCount(0);
   await expect(once.locator('[data-portada] img')).toBeVisible();
   await once.context().close();
+});
+
+test('36 · Invitar a instalar: en iPhone 3 pasos y "Ahora no" la oculta; instalada no sale; en Android, "Instalar"', async ({ browser }) => {
+  const DOCE: Persona = { numero: 12, nombre: 'Prueba Doce', correo: 'prueba12@dora.test' };
+  const TRECE: Persona = { numero: 13, nombre: 'Prueba Trece', correo: 'prueba13@dora.test' };
+  const doceId = await personaConPerfil(DOCE, ['musica']);
+  await personaConPerfil(TRECE, ['arte']);
+  const base = baseLocal();
+  const { data: comunidad } = await base.from('comunidades').select('id').limit(1).single();
+  expect((await base.from('miembros').insert({ comunidad_id: comunidad!.id, perfil_id: doceId })).error).toBeNull();
+  const tarjetaEn = (pagina: Page) => pagina.getByRole('region', { name: 'Instalar DORA' });
+  const semanaLista = async (pagina: Page) => {
+    await pagina.goto('/semana');
+    await expect(pagina.getByRole('heading', { name: 'Mi semana' })).toBeVisible();
+    await pagina.waitForLoadState('networkidle');
+  };
+
+  // Trece todavía no hizo nada: no hay nada a qué volver, no se invita.
+  const trece = await abrirComo(browser, TRECE);
+  await semanaLista(trece);
+  await expect(tarjetaEn(trece)).toHaveCount(0);
+  await trece.context().close();
+
+  // Doce, en Safari de iPhone: "Cómo" abre los 3 pasos; "Ahora no" la oculta y al recargar no vuelve.
+  const iphone = await abrirComo(browser, DOCE);
+  await semanaLista(iphone);
+  const tarjeta = tarjetaEn(iphone);
+  await expect(tarjeta).toHaveAttribute('data-instalar', 'pasos-iphone');
+  await tarjeta.getByRole('button', { name: 'Cómo' }).click();
+  await expect(tarjeta.getByRole('list', { name: 'Cómo instalar DORA en iPhone' }).getByRole('listitem')).toHaveCount(3);
+  await capturar(iphone, 'instalar-iphone');
+  await sinDesborde(iphone);
+  await tarjeta.getByRole('button', { name: 'Ahora no' }).click();
+  await expect(tarjeta).toHaveCount(0);
+  await semanaLista(iphone);
+  await expect(tarjetaEn(iphone)).toHaveCount(0);
+  await iphone.context().close();
+
+  // Doce abriendo DORA desde el ícono (pantalla completa): no se invita.
+  const instalada = await browser.newContext({ storageState: sesionDe(DOCE) });
+  await instalada.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
+  const desdeIcono = await instalada.newPage();
+  await semanaLista(desdeIcono);
+  await expect(tarjetaEn(desdeIcono)).toHaveCount(0);
+  await instalada.close();
+
+  // Doce en Android: cuando Chrome ofrece instalar, sale "Instalar" y abre la ventana del sistema.
+  const android = await (await browser.newContext({ ...devices['Pixel 5'], viewport: { width: 390, height: 844 }, storageState: sesionDe(DOCE) })).newPage();
+  await semanaLista(android);
+  await expect(tarjetaEn(android)).toHaveCount(0);
+  await android.evaluate(() => {
+    const oferta = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: async () => { (window as unknown as { pidioInstalar: boolean }).pidioInstalar = true; },
+      userChoice: Promise.resolve({ outcome: 'accepted' }),
+    });
+    window.dispatchEvent(oferta);
+  });
+  await expect(tarjetaEn(android)).toHaveAttribute('data-instalar', 'boton');
+  await capturar(android, 'instalar-android');
+  await sinDesborde(android);
+  await tarjetaEn(android).getByRole('button', { name: 'Instalar' }).click();
+  expect(await android.evaluate(() => (window as unknown as { pidioInstalar?: boolean }).pidioInstalar)).toBe(true);
+  await expect(tarjetaEn(android)).toHaveCount(0);
+  await android.context().close();
 });
