@@ -39,6 +39,8 @@
  *      y no el error del navegador; con sesión, la caché del teléfono no guarda ninguna página.
  *  35. Perfil en 1 minuto: Diez (nueva) ve los 4 logros pendientes, elige 3 intereses y su zona y se arma la portada;
  *      Once (con foto de Google, comunidad y un "Yo también") ve "Perfil listo" una sola vez y la tarjeta ya no sale.
+ *  37. Ensayo de la beta: Catorce, sin cuenta, abre una comunidad y ve su próxima quedada ("Faltan 4"), entra con su correo,
+ *      arma su portada, dice "Yo también", ve la invitación a instalar, se arma con 5, toca "Ya llegué" y en casa dice "Sí, ya estoy".
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
@@ -1944,4 +1946,122 @@ test('36 · Invitar a instalar: en iPhone 3 pasos y "Ahora no" la oculta; instal
   expect(await android.evaluate(() => (window as unknown as { pidioInstalar?: boolean }).pidioInstalar)).toBe(true);
   await expect(tarjetaEn(android)).toHaveCount(0);
   await android.context().close();
+});
+
+test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y termina en casa, con todo lo de esta semana', async ({ browser }) => {
+  const CATORCE: Persona = { numero: 14, nombre: 'Prueba Catorce', correo: 'prueba14@dora.test' };
+  const [UNO_, DOS, TRES, CUATRO] = PERSONAS;
+  const TITULO = 'Ensayo de la beta de prueba';
+  const base = baseLocal();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+
+  // Una comunidad abierta ya nacida (3), con unas ganas en persona entre desconocidos: se arma con 5 y Uno ya va.
+  const { data: comunidad, error: errorComunidad } = await base.from('comunidades')
+    .insert({ slug: 'ensayo-beta-de-prueba', nombre: 'Ensayo de prueba', tipo: 'abierta', creada_por: idDe(UNO_) }).select('id, slug').single();
+  expect(errorComunidad).toBeNull();
+  for (const p of [UNO_, DOS, TRES]) expect((await base.from('miembros').insert({ comunidad_id: comunidad!.id, perfil_id: idDe(p) })).error).toBeNull();
+  const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
+  const { data: ganas, error } = await base.from('eventos').insert({
+    titulo: TITULO, modalidad: 'presencial', inicia_en: horas(30), cierra_en: horas(5), minimo: 5, duracion_min: 120,
+    lugar_id: lugar!.id, organizador_id: idDe(UNO_), comunidad_id: comunidad!.id,
+  }).select('id').single();
+  expect(error).toBeNull();
+  expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+  const apuntar = async (p: Persona) => expect((await base.from('inscripciones')
+    .upsert({ evento_id: ganas!.id, perfil_id: idDe(p) }, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  await apuntar(UNO_);
+
+  // Catorce no tiene cuenta: abre el enlace de la comunidad y ve su próxima quedada, sin lugar exacto ni hora.
+  const contexto = await browser.newContext();
+  await contexto.route('https://wa.me/**', (ruta) => ruta.fulfill({ body: 'WhatsApp de prueba' }));
+  const catorce = await contexto.newPage();
+  await catorce.goto(`/comunidades/${comunidad!.slug}`);
+  const loQueViene = catorce.getByRole('region', { name: 'Lo que viene' });
+  await expect(loQueViene.getByText(TITULO)).toBeVisible();
+  await expect(loQueViene.getByText(/Faltan 4 personas/)).toBeVisible();
+  await capturar(catorce, 'ensayo-comunidad-sin-cuenta');
+  await sinDesborde(catorce);
+
+  // Toca la quedada y "Yo también": entra con su correo y completa su perfil (18+); vuelve directo a las ganas.
+  await loQueViene.getByRole('link', { name: new RegExp(TITULO) }).click();
+  await expect(catorce.getByRole('heading', { name: TITULO })).toBeVisible();
+  await catorce.getByRole('button', { name: 'Yo también' }).click();
+  await expect(catorce).toHaveURL(/\/entrar\?para=ganas$/);
+  await catorce.getByLabel('Tu correo').fill(CATORCE.correo);
+  await catorce.getByRole('button', { name: /^Mandarme (un código|el enlace)$/ }).click();
+  await expect(catorce.getByText('Revisá tu correo')).toBeVisible();
+  const correo = await ultimoCorreoDe(CATORCE);
+  if (CORREO_TRAE_CODIGO) {
+    await catorce.getByLabel('Código').fill(correo.html.match(/>\s*(\d{6})\s*</)![1]);
+    await catorce.getByRole('button', { name: 'Entrar', exact: true }).click();
+  } else {
+    const direcciones = [...correo.html.matchAll(/href="([^"]+)"/g)].map(([, url]) => url.replaceAll('&amp;', '&'));
+    await catorce.goto(direcciones.find((url) => url.includes('/auth/confirmar?'))!);
+  }
+  await expect(catorce).toHaveURL(/\/bienvenida$/);
+  await catorce.getByLabel('Tu nombre').fill(CATORCE.nombre);
+  await catorce.getByLabel('Deporte').check();
+  await catorce.getByLabel(/Tengo 18 años o más/).check();
+  await catorce.getByRole('button', { name: 'Entrar a DORA' }).click();
+  await expect(catorce).toHaveURL(new RegExp(`/eventos/${ganas!.id}`));
+
+  // Perfil en 1 minuto (s16-1): de 0 de 4, con 2 intereses más la portada se arma.
+  await catorce.goto('/perfil');
+  await expect(catorce.locator('[data-logros]').getByText('0 de 4')).toBeVisible();
+  await catorce.getByRole('checkbox', { name: 'Lectura y escritura' }).check();
+  await catorce.getByRole('checkbox', { name: 'Música' }).check();
+  await catorce.getByRole('button', { name: 'Guardar cambios' }).click();
+  await catorce.waitForURL(/\/inicio/);
+  await catorce.goto('/perfil');
+  await expect(catorce.locator('[data-portada]')).toHaveAttribute('data-portada', 'armada');
+  await capturar(catorce, 'ensayo-perfil');
+  await sinDesborde(catorce);
+
+  // "Yo también": es la segunda de 5.
+  await catorce.goto(`/eventos/${ganas!.id}`);
+  await catorce.getByRole('button', { name: 'Yo también' }).click();
+  await expect(catorce.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
+  await catorce.goto('/perfil');
+  await expect(catorce.locator('[data-logro="yo-tambien"]')).toHaveAttribute('data-hecho', 'true');
+
+  // Ya hizo algo: Mi semana la invita a instalar DORA (s19-2; en iPhone, los 3 pasos).
+  await catorce.goto('/semana');
+  const instalar = catorce.getByRole('region', { name: 'Instalar DORA' });
+  await expect(instalar).toHaveAttribute('data-instalar', 'pasos-iphone');
+  await capturar(catorce, 'ensayo-instalar');
+  await sinDesborde(catorce);
+
+  // Dos, Tres y Cuatro se suman: son 5 y se arma.
+  for (const p of [DOS, TRES, CUATRO]) await apuntar(p);
+  await catorce.goto(`/eventos/${ganas!.id}`);
+  await expect(catorce.getByText('Se armó')).toBeVisible();
+  await capturar(catorce, 'ensayo-se-armo');
+  await sinDesborde(catorce);
+
+  // Llega el día: faltan 10 minutos, está en el lugar y toca "Ya llegué".
+  const mover = async (inicia: Date) => {
+    const cierra = new Date(inicia.getTime() - 24 * 3_600_000);
+    expect((await base.from('eventos').update({ inicia_en: inicia.toISOString(), cierra_en: cierra.toISOString() }).eq('id', ganas!.id)).error).toBeNull();
+  };
+  await mover(new Date(Date.now() + 10 * 60_000));
+  await contexto.grantPermissions(['geolocation']);
+  await contexto.setGeolocation({ latitude: 14.6201, longitude: -90.5101 });
+  await catorce.reload();
+  await catorce.getByRole('button', { name: 'Ya llegué' }).click();
+  await expect(catorce.getByText('Ya llegaste')).toBeVisible();
+
+  // Terminó hace 40 min: en Mi semana, "¿Ya estás en casa?" → "Sí, ya estoy" y sale WhatsApp.
+  await mover(new Date(Date.now() - 160 * 60_000));
+  await catorce.goto('/semana');
+  const enCasa = catorce.getByRole('form', { name: '¿Ya estás en casa?' }).filter({ hasText: TITULO });
+  await expect(enCasa).toBeVisible();
+  await capturar(catorce, 'ensayo-ya-en-casa');
+  await sinDesborde(catorce);
+  const [whatsapp] = await Promise.all([contexto.waitForEvent('page'), enCasa.getByRole('button', { name: 'Sí, ya estoy' }).click()]);
+  await whatsapp.waitForLoadState();
+  expect(decodeURIComponent(whatsapp.url())).toContain(`Ya llegué a casa de «${TITULO}», todo bien.`);
+  await contexto.close();
+  // Se saltó: Comunidad de creador y su panel (s13-1/s13-2) y enlace de bio con QR (s16-2) todavía no entraron.
 });
