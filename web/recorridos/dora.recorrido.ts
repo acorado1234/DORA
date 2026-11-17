@@ -1927,7 +1927,7 @@ test('36 · Invitar a instalar: en iPhone 3 pasos y "Ahora no" la oculta; instal
   await instalada.close();
 
   // Doce en Android: cuando Chrome ofrece instalar, sale "Instalar" y abre la ventana del sistema.
-  const android = await (await browser.newContext({ ...devices['Pixel 5'], storageState: sesionDe(DOCE) })).newPage();
+  const android = await (await browser.newContext({ ...devices['Pixel 5'], viewport: { width: 390, height: 844 }, storageState: sesionDe(DOCE) })).newPage();
   await semanaLista(android);
   await expect(tarjetaEn(android)).toHaveCount(0);
   await android.evaluate(() => {
