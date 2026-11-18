@@ -2,7 +2,8 @@
  * PÁGINA DE UN ENCUENTRO: cuándo y dónde (quien organiza edita el nombre y la descripción), si ya se hace, quién va, "Voy" / "Ya no voy",
  * "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Avisale al lugar" (quien organiza, ya armadas), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
  * (a quien organiza y a inscritos, cuando llegó al mínimo). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron,
- * y "Compartir lo que fue" ("Fuimos 6…") para quien llegó, con el enlace al próximo encuentro.
+ * y "Compartir lo que fue" ("Fuimos 6…") para quien llegó, con el enlace al próximo encuentro; "Armar el próximo" (pasar la batuta)
+ * a quien ya llegó varias veces y nunca organizó en esa comunidad.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -11,12 +12,14 @@ import { Suspense } from 'react';
 import { BotonCompartir, BotonVoy, BotonYaLlegue, BotonYaNoVoy } from '@/componentes/eventos/BotonesEvento';
 import { dondeEs, EstadoDelEvento, ProgresoEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
-import { miCodigoDeComunidad, obtenerComunidadPorId, type Comunidad } from '@/datos/comunidades';
+import { datosParaInvitarAOrganizar, miCodigoDeComunidad, obtenerComunidadPorId, type Comunidad } from '@/datos/comunidades';
+import { tocaInvitarAOrganizar } from '@/dominio/comunidades';
 import { direccionPublica } from '@/datos/direccion';
 import { EditarGanas } from '@/componentes/eventos/EditarGanas';
 import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
 import { GanasNoDisponibles, VistaPublicaDeGanas } from '@/componentes/eventos/VistaPublica';
 import { Repetimos } from '@/componentes/eventos/Repetimos';
+import { ArmarElProximo } from '@/componentes/eventos/ArmarElProximo';
 import { TodoBien } from '@/componentes/eventos/TodoBien';
 import { YaEnCasa } from '@/componentes/eventos/YaEnCasa';
 import { MiSena } from '@/componentes/eventos/MiSena';
@@ -152,6 +155,9 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
     : [false, null];
   const votoRepetir = yaTermino && puedeVotarRepetir(evento, llegueYo) ? await miVotoRepetir(evento.id) : undefined;
   const textoRepetir = quierenRepetir !== null ? textoQuierenRepetir(quierenRepetir) : null;
+  // Pasar la batuta: a quien llegó y nunca organizó en esta comunidad (nunca en una institución).
+  const invitarAOrganizar = yaTermino && llegueYo && !organizo && !evento.cancelado && comunidad !== null && comunidad.tipo !== 'institucion'
+    && tocaInvitarAOrganizar({ ...(await datosParaInvitarAOrganizar(perfil.id, comunidad.id)), ahora: new Date() });
   // "¿Todo bien?" privado: desde que empiezan hasta 7 días después (lo revisa también la base).
   const respuestaTodoBien = puedeDecirTodoBien(evento, voy || organizo) ? await miTodoBien(evento.id) : undefined;
   const preguntarSiYaEnCasa = respuestaTodoBien !== undefined
@@ -242,6 +248,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           </div>
         )}
         {votoRepetir !== undefined && <Repetimos eventoId={evento.id} voto={votoRepetir} />}
+        {invitarAOrganizar && comunidad && <ArmarElProximo eventoId={evento.id} comunidadId={comunidad.id} slug={comunidad.slug} />}
         {loQueFue && (
           <div className={estilos.traeAAlguien} role="group" aria-label="Lo que fue">
             <p><b>¿Contás cómo estuvo?</b> Sale cuántos fueron y el enlace al próximo, sin nombres ni fotos.</p>

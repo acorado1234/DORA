@@ -20,7 +20,7 @@ import {
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
   descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, textoCuantosVan, type GanasParaCerca,
-  copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, puedeAvisarAlLugar, textoAvisoLugar, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, type DatosEvento, type EventoParaReglas,
+  comoLlenarDesde, copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, puedeAvisarAlLugar, textoAvisoLugar, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   cuantosLogros, iniciales, INTERESES_MAX, interesesDePortada, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, logrosDeArranque, perfilCompleto, validarCambiosPerfil, validarPerfil,
@@ -1368,6 +1368,23 @@ describe('pasar la batuta: ¿querés armar el próximo vos?', () => {
   });
   it('el umbral se puede subir', () => {
     expect(tocaInvitarAOrganizar({ ...base, umbral: 3 })).toBe(false);
+  });
+});
+
+describe('pasar la batuta: con qué se llena "Tengo ganas de…"', () => {
+  const anterior = { organizadorId: 'uno', comunidadId: 'cafe' };
+  it('quien las organizó, las repite', () => {
+    expect(comoLlenarDesde(anterior, { perfilId: 'uno', comunidadId: 'cafe', llego: false })).toBe('repetir');
+  });
+  it('quien llegó y no organizó, arma el próximo', () => {
+    expect(comoLlenarDesde(anterior, { perfilId: 'dos', comunidadId: 'cafe', llego: true })).toBe('armar-el-proximo');
+  });
+  it('quien no llegó, empieza en blanco', () => {
+    expect(comoLlenarDesde(anterior, { perfilId: 'dos', comunidadId: 'cafe', llego: false })).toBeNull();
+  });
+  it('ganas de otra comunidad, en blanco', () => {
+    expect(comoLlenarDesde(anterior, { perfilId: 'uno', comunidadId: 'otra', llego: true })).toBeNull();
+    expect(comoLlenarDesde({ ...anterior, comunidadId: null }, { perfilId: 'dos', comunidadId: 'cafe', llego: true })).toBeNull();
   });
 });
 

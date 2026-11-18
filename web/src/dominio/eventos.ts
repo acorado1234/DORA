@@ -476,6 +476,20 @@ export function copiarGanasParaRepetir(
   };
 }
 
+/**
+ * Con qué llenar "Tengo ganas de…" a partir de unas ganas anteriores de la misma comunidad:
+ * "repetir" si las organizaste vos; "armar-el-proximo" si llegaste y no las organizaste (pasar la batuta).
+ * Solo llena el formulario: lo nuevo pasa por todas las reglas de siempre.
+ */
+export function comoLlenarDesde(
+  anterior: { organizadorId: string; comunidadId: string | null },
+  persona: { perfilId: string; comunidadId: string; llego: boolean },
+): 'repetir' | 'armar-el-proximo' | null {
+  if (anterior.comunidadId !== persona.comunidadId) return null;
+  if (anterior.organizadorId === persona.perfilId) return 'repetir';
+  return persona.llego ? 'armar-el-proximo' : null;
+}
+
 // ===== "Ya hay unas ganas así" =====
 
 export const DIAS_PARECIDAS = 7;
