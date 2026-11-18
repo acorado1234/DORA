@@ -6,7 +6,7 @@
  */
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { obtenerComunidad } from '@/datos/comunidades';
+import { obtenerComunidad, ocultarInvitacionAOrganizar } from '@/datos/comunidades';
 import {
   cancelarInscripcion, confirmarAsistencia, crearEvento, darBienvenida, decirTodoBien, editarQueYDeQue, ganasDeLaComunidadSinMi, guardarPuntoDeEncuentro, guardarSena, inscribirme,
   marcarLlegada, tienePresencialAprobado, votarRepetir,
@@ -212,6 +212,22 @@ export async function repetirAccion(_previo: EstadoRepetir, formulario: FormData
   if (quiere !== 'si' && quiere !== 'no') return { error: 'No entendimos tu respuesta.' };
   const error = await votarRepetir(idDelFormulario(formulario), quiere === 'si');
   if (error) return { error };
+  refresh();
+  return {};
+}
+
+export type EstadoAhoraNo = { error?: string };
+
+/** "Ahora no" a armar el próximo: DORA no vuelve a invitar en esa comunidad por 30 días (lo guarda la base). */
+export async function ahoraNoOrganizarAccion(_previo: EstadoAhoraNo, formulario: FormData): Promise<EstadoAhoraNo> {
+  await exigirPerfil();
+  const comunidadId = String(formulario.get('comunidadId') ?? '');
+  if (!esIdValido(comunidadId)) return { error: 'No encontramos la comunidad.' };
+  try {
+    await ocultarInvitacionAOrganizar(comunidadId);
+  } catch {
+    return { error: 'No se pudo guardar. Probá otra vez.' };
+  }
   refresh();
   return {};
 }

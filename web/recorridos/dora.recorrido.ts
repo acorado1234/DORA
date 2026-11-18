@@ -2069,3 +2069,88 @@ test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y te
   await contexto.close();
   // Se saltó: Comunidad de creador y su panel (s13-1/s13-2) y enlace de bio con QR (s16-2) todavía no entraron.
 });
+
+test('38 · Pasar la batuta: quien ya llegó 2 veces arma el próximo; "Ahora no" la esconde; quien organiza no la ve', async ({ browser }) => {
+  const [UNO_, DOS, TRES, CUATRO, CINCO] = PERSONAS;
+  const TITULO = 'Batuta de prueba';
+  const base = baseLocal();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+
+  // Una comunidad abierta de Uno con dos encuentros ya pasados (hace una semana y anoche).
+  const { data: comunidad, error: errorComunidad } = await base.from('comunidades')
+    .insert({ slug: 'batuta-de-prueba', nombre: 'Batuta de prueba', tipo: 'abierta', creada_por: idDe(UNO_) }).select('id, slug').single();
+  expect(errorComunidad).toBeNull();
+  for (const p of [UNO_, DOS, TRES, CUATRO, CINCO]) {
+    const fila = { comunidad_id: comunidad!.id, perfil_id: idDe(p) };
+    expect((await base.from('miembros').upsert(fila, { onConflict: 'comunidad_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  }
+  const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
+  const encuentroPasado = async (haceHoras: number) => {
+    const { data: ganas, error } = await base.from('eventos').insert({
+      titulo: TITULO, modalidad: 'presencial', inicia_en: horas(30), cierra_en: horas(5), minimo: 5, duracion_min: 120,
+      lugar_id: lugar!.id, organizador_id: idDe(UNO_), comunidad_id: comunidad!.id,
+    }).select('id').single();
+    expect(error).toBeNull();
+    expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+    for (const p of [UNO_, DOS, TRES, CUATRO, CINCO]) {
+      const fila = { evento_id: ganas!.id, perfil_id: idDe(p) };
+      expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+    }
+    expect((await base.from('eventos').update({ inicia_en: horas(-haceHoras), cierra_en: horas(-haceHoras - 25) }).eq('id', ganas!.id)).error).toBeNull();
+    return ganas!.id;
+  };
+  const primero = await encuentroPasado(170);
+  const segundo = await encuentroPasado(16);
+  // Dos y Cuatro llegaron a los dos (verificado por el teléfono); Tres, solo al segundo.
+  const llegada = (evento: string, p: Persona) => base.from('llegadas').insert({ evento_id: evento, perfil_id: idDe(p), verificada: true });
+  for (const p of [DOS, CUATRO]) expect((await llegada(primero, p)).error).toBeNull();
+  for (const p of [DOS, TRES, CUATRO]) expect((await llegada(segundo, p)).error).toBeNull();
+
+  // Dos ve la línea debajo de "¿Repetimos?" y toca "Armar el próximo": el formulario arranca lleno y no crea nada solo.
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(`/eventos/${segundo}`);
+  const batuta = dos.getByRole('form', { name: 'Armar el próximo' });
+  await expect(batuta.getByText('Ya conocés esto. ¿Querés armar el próximo vos?')).toBeVisible();
+  await capturar(dos, 'batuta-invitacion');
+  await sinDesborde(dos);
+  await batuta.getByRole('link', { name: 'Armar el próximo' }).click();
+  await expect(dos).toHaveURL(new RegExp(`/comunidades/${comunidad!.slug}/eventos/nuevo\\?armar=${segundo}$`));
+  await expect(dos.getByLabel('Nombre', { exact: true })).toHaveValue(TITULO);
+  await expect(dos.getByText(LUGAR_DE_PRUEBA).first()).toBeVisible();
+  await expect(dos.getByLabel('Día', { exact: true })).not.toHaveValue('');
+  await capturar(dos, 'batuta-formulario-lleno');
+  await sinDesborde(dos);
+  // Las ganas nuevas pasan por lo de siempre: si es su primer presencial, una persona de DORA las revisa.
+  const proposito = dos.getByLabel('¿Por qué y para quién es?');
+  const primerPresencial = await proposito.isVisible();
+  if (primerPresencial) await proposito.fill('Seguir juntándonos, para quienes ya vienen.');
+  await dos.getByRole('button', { name: 'Publicar' }).click();
+  await expect(dos).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
+  expect(dos.url()).not.toContain(segundo);
+  if (primerPresencial) await expect(dos.getByText(/una persona de DORA lo está revisando/)).toBeVisible();
+  await dos.context().close();
+
+  // Cuatro dice "Ahora no" y al recargar ya no la ve.
+  const cuatro = await abrirComo(browser, CUATRO);
+  await cuatro.goto(`/eventos/${segundo}`);
+  const deCuatro = cuatro.getByRole('form', { name: 'Armar el próximo' });
+  await expect(async () => {
+    if (await deCuatro.isVisible()) await deCuatro.getByRole('button', { name: 'Ahora no' }).click();
+    await expect(deCuatro).toBeHidden({ timeout: 1000 });
+  }).toPass();
+  await cuatro.reload();
+  await expect(cuatro.getByRole('form', { name: '¿Repetimos?' })).toBeVisible();
+  await expect(cuatro.getByRole('form', { name: 'Armar el próximo' })).toHaveCount(0);
+  await cuatro.context().close();
+
+  // Tres llegó una sola vez y Uno es quien organiza: ninguno la ve.
+  for (const p of [TRES, UNO_]) {
+    const pagina = await abrirComo(browser, p);
+    await pagina.goto(`/eventos/${segundo}`);
+    await expect(pagina.getByRole('heading', { name: TITULO })).toBeVisible();
+    await expect(pagina.getByRole('form', { name: 'Armar el próximo' })).toHaveCount(0);
+    await pagina.context().close();
+  }
+});
