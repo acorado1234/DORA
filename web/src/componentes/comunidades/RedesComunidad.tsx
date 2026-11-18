@@ -17,7 +17,7 @@ const CAMPOS: { red: Red; etiqueta: string; ejemplo: string }[] = [
 const SIN_CAMBIO: EstadoRedes = {};
 
 export function FormularioRedes({ comunidadId, actuales }: { comunidadId: string; actuales: RedesDeComunidad }) {
-  const [{ errores, error, guardado }, accion, guardando] = useActionState(guardarRedesAccion, SIN_CAMBIO);
+  const [{ errores, error, guardado, datos }, accion, guardando] = useActionState(guardarRedesAccion, SIN_CAMBIO);
   return (
     <form action={accion} className={ui.tarjeta} aria-labelledby="redes-titulo">
       <input type="hidden" name="comunidadId" value={comunidadId} />
@@ -26,7 +26,7 @@ export function FormularioRedes({ comunidadId, actuales }: { comunidadId: string
       {CAMPOS.map(({ red, etiqueta, ejemplo }) => (
         <div key={red} className={ui.campo}>
           <label className={ui.etiqueta} htmlFor={`red-${red}`}>{etiqueta}</label>
-          <input className={ui.entrada} id={`red-${red}`} name={red} defaultValue={actuales[red] ?? ''} placeholder={ejemplo}
+          <input className={ui.entrada} id={`red-${red}`} name={red} defaultValue={datos?.[red] ?? actuales[red] ?? ''} placeholder={ejemplo}
             autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-invalid={Boolean(errores?.[red])} />
           {errores?.[red] && <p className={ui.error} role="alert">{errores[red]}</p>}
         </div>

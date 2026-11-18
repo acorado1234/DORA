@@ -14,7 +14,7 @@ import { exigirPerfil, exigirUsuario, guardarDestino } from '@/datos/sesion';
 import { entrarPara, esVistaPreviaDeComunidad } from '@/dominio/acceso';
 import { esFormaDeEntrar, prepararComunidad, validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
-import { limpiarRedes, type ErroresRedes } from '@/dominio/redes';
+import { limpiarRedes, type ErroresRedes, type Red } from '@/dominio/redes';
 import { codigoInvitacionValido } from '@/dominio/invitaciones';
 import { mensajeDeTopePorHora, motivoDeReporte, muroAbierto, prepararPublicacion, validarPublicacion, type DatosPublicacion, type ErroresPublicacion } from '@/dominio/publicaciones';
 
@@ -134,26 +134,29 @@ export async function cambiarFormaAccion(_previo: EstadoForma, formulario: FormD
   return { guardado: true };
 }
 
-export type EstadoRedes = { errores?: ErroresRedes; error?: string; guardado?: boolean };
+/** `datos` vuelve lo escrito: React limpia el formulario al terminar y así no se pierde nada. */
+export type EstadoRedes = { errores?: ErroresRedes; error?: string; guardado?: boolean; datos?: Record<Red, string> };
 
 /** Quien creó la comunidad pone su Instagram, TikTok y web. Nunca un número ni un chat privado. */
 export async function guardarRedesAccion(_previo: EstadoRedes, formulario: FormData): Promise<EstadoRedes> {
   await exigirPerfil();
   const id = String(formulario.get('comunidadId') ?? '');
   if (!esIdValido(id)) return { error: 'No encontramos esa comunidad.' };
-  const limpias = limpiarRedes({
+  const datos = {
     instagram: String(formulario.get('instagram') ?? ''),
     tiktok: String(formulario.get('tiktok') ?? ''),
     web: String(formulario.get('web') ?? ''),
-  });
-  if ('errores' in limpias) return { errores: limpias.errores };
+  };
+  const limpias = limpiarRedes(datos);
+  if ('errores' in limpias) return { errores: limpias.errores, datos };
   try {
     await guardarRedes(id, limpias.redes);
   } catch {
-    return { error: 'Solo quien creó la comunidad pone sus redes. Si sos vos, probá otra vez en un momento.' };
+    return { error: 'Solo quien creó la comunidad pone sus redes. Si sos vos, probá otra vez en un momento.', datos };
   }
   refresh();
-  return { guardado: true };
+  const { instagram, tiktok, web } = limpias.redes;
+  return { guardado: true, datos: { instagram: instagram ?? '', tiktok: tiktok ?? '', web: web ?? '' } };
 }
 
 export type EstadoReportar = { error?: string; enviado?: boolean };

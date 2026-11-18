@@ -2174,6 +2174,7 @@ test('39 · Redes de la comunidad: quien la creó pone su Instagram (un wa.me no
   await redes.getByLabel('Web').fill('https://wa.me/50255555555');
   await redes.getByRole('button', { name: 'Guardar redes' }).click();
   await expect(redes.getByText('Ese enlace no va aquí: en DORA nadie ve tu número. El Instagram sí.')).toBeVisible();
+  await expect(redes.getByLabel('Instagram')).toHaveValue('@redes.prueba');
   await capturar(uno, 'redes-aviso-whatsapp');
   await sinDesborde(uno);
   await redes.getByLabel('Web').fill('');
