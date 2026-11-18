@@ -2198,3 +2198,67 @@ test('39 · Redes de la comunidad: quien la creó pone su Instagram (un wa.me no
   await sinDesborde(dos);
   await dos.context().close();
 });
+
+test('40 · Panel de la comunidad: quien la creó ve se apuntaron, llegaron y volvieron ("pocas" con 1 o 2); un miembro no lo ve', async ({ browser }) => {
+  const [UNO_, DOS, TRES, CUATRO, CINCO] = PERSONAS;
+  const base = baseLocal();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  // Las cuentas de menos de 7 días no cuentan: las de prueba pasan a tener un mes.
+  const haceUnMes = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  expect((await base.from('perfiles').update({ creado: haceUnMes }).in('id', [DOS, TRES, CUATRO, CINCO].map(idDe))).error).toBeNull();
+
+  const { data: comunidad, error } = await base.from('comunidades')
+    .insert({ slug: 'panel-de-prueba', nombre: 'Panel de prueba', tipo: 'abierta', creada_por: idDe(UNO_) }).select('id, slug').single();
+  expect(error).toBeNull();
+  for (const p of [DOS, TRES, CUATRO, CINCO]) {
+    const fila = { comunidad_id: comunidad!.id, perfil_id: idDe(p) };
+    expect((await base.from('miembros').upsert(fila, { onConflict: 'comunidad_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  }
+  const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
+  /** Ganas de Uno ya pasadas, con quienes se apuntaron y quienes llegaron (verificado por el teléfono). */
+  const encuentroPasado = async (haceHoras: number, apuntados: Persona[], llegaron: Persona[]) => {
+    const { data: ganas, error: errorGanas } = await base.from('eventos').insert({
+      titulo: 'Ganas del panel', modalidad: 'presencial', inicia_en: horas(30), cierra_en: horas(5), minimo: 5, duracion_min: 120,
+      lugar_id: lugar!.id, organizador_id: idDe(UNO_), comunidad_id: comunidad!.id,
+    }).select('id').single();
+    expect(errorGanas).toBeNull();
+    expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+    for (const p of [UNO_, ...apuntados]) expect((await base.from('inscripciones').insert({ evento_id: ganas!.id, perfil_id: idDe(p) })).error).toBeNull();
+    expect((await base.from('eventos').update({ inicia_en: horas(-haceHoras), cierra_en: horas(-haceHoras - 25) }).eq('id', ganas!.id)).error).toBeNull();
+    for (const p of [UNO_, ...llegaron]) expect((await base.from('llegadas').insert({ evento_id: ganas!.id, perfil_id: idDe(p), verificada: true })).error).toBeNull();
+  };
+  // Se apuntaron 4 (Uno organiza y no cuenta); llegaron 3; volvieron Dos y Tres: "pocas".
+  await encuentroPasado(170, [DOS, TRES, CUATRO, CINCO], [DOS, TRES, CUATRO]);
+  await encuentroPasado(16, [DOS, TRES], [DOS, TRES]);
+
+  const uno = await abrirComo(browser, UNO_);
+  await uno.goto(`/comunidades/${comunidad!.slug}`);
+  // Primera visita después del nacimiento: primero la celebración.
+  await uno.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click();
+  await uno.getByRole('link', { name: 'Ver panel' }).click();
+  await expect(uno).toHaveURL(new RegExp(`/comunidades/${comunidad!.slug}/panel$`));
+  await expect(uno.getByRole('heading', { name: 'Panel de la comunidad' })).toBeVisible();
+  const cifras = uno.getByRole('list', { name: 'Cifras de la comunidad' });
+  const cifra = (nombre: string) => cifras.getByRole('listitem').filter({ hasText: nombre }).locator('b');
+  await expect(cifra('Se apuntaron')).toHaveText('4');
+  await expect(cifra('Llegaron')).toHaveText('3');
+  await expect(cifra('Volvieron')).toHaveText('pocas');
+  await expect(uno.getByText('De cada 100 que se apuntaron, llegaron 75.')).toBeVisible();
+  await expect(uno.getByText(/seguidores/i)).toHaveCount(0);
+  await capturar(uno, 'panel-de-comunidad');
+  await sinDesborde(uno);
+  await uno.context().close();
+
+  // Dos, miembro común, no ve el enlace y si entra directo no ve cifras.
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(`/comunidades/${comunidad!.slug}`);
+  await dos.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 5_000 }).catch(() => {});
+  await expect(dos.getByRole('heading', { name: 'Panel de prueba' })).toBeVisible();
+  await expect(dos.getByRole('link', { name: 'Ver panel' })).toHaveCount(0);
+  await dos.goto(`/comunidades/${comunidad!.slug}/panel`);
+  await expect(dos.getByText('Solo quien creó la comunidad ve su panel')).toBeVisible();
+  await expect(dos.getByRole('list', { name: 'Cifras de la comunidad' })).toHaveCount(0);
+  await dos.context().close();
+});

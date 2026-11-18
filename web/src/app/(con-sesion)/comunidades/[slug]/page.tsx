@@ -123,6 +123,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
         </div>
         {soyQuienLaCreo && comunidad.tipo === 'abierta' && <CambiarFormaDeEntrar comunidadId={comunidad.id} actual={comunidad.formaDeEntrar} />}
         {soyQuienLaCreo && <Link className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}/editar`}>Editar comunidad</Link>}
+        {soyQuienLaCreo && comunidad.tipo === 'abierta' && <Link className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}/panel`}>Ver panel</Link>}
         {!abierta && <SalaDeEspera faltan={faltan} />}
       </section>
 
