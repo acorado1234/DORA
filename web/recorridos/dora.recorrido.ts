@@ -2136,10 +2136,10 @@ test('38 · Pasar la batuta: quien ya llegó 2 veces arma el próximo; "Ahora no
   const cuatro = await abrirComo(browser, CUATRO);
   await cuatro.goto(`/eventos/${segundo}`);
   const deCuatro = cuatro.getByRole('form', { name: 'Armar el próximo' });
-  await expect(async () => {
-    if (await deCuatro.isVisible()) await deCuatro.getByRole('button', { name: 'Ahora no' }).click();
-    await expect(deCuatro).toBeHidden({ timeout: 1000 });
-  }).toPass();
+  // Primero esperar a que aparezca (llega por streaming): si no, el "oculto" se cumplía antes de tocar nada.
+  await expect(deCuatro).toBeVisible();
+  await deCuatro.getByRole('button', { name: 'Ahora no' }).click();
+  await expect(deCuatro).toBeHidden();
   await cuatro.reload();
   await expect(cuatro.getByRole('form', { name: '¿Repetimos?' })).toBeVisible();
   await expect(cuatro.getByRole('form', { name: 'Armar el próximo' })).toHaveCount(0);
