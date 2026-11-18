@@ -1,6 +1,6 @@
 /**
  * PÁGINA DE UNA COMUNIDAD: portada con su color, cuánto le falta para nacer,
- * quiénes están, y los botones de unirse e invitar por WhatsApp.
+ * sus redes y la marca "Creador" (la pone DORA), quiénes están, y los botones de unirse e invitar por WhatsApp.
  * En una comunidad "Con invitación", el enlace de cada miembro lleva su código (?de=):
  * quien lo abre ve "Te invitó Ana M." y entra con él.
  * Antes de nacer muestra la sala de espera (lo que se abre); al nacer, la celebración
@@ -17,7 +17,7 @@ import { Muro } from '@/componentes/comunidades/Muro';
 import { SalaDeEspera } from '@/componentes/comunidades/SalaDeEspera';
 import { ComunidadNoDisponible, VistaPublicaDeComunidad } from '@/componentes/comunidades/VistaPublica';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
-import { AvatarComunidad, colorDe, PildoraArea, ProgresoNacer, SelloOficial } from '@/componentes/comunidades/PiezasComunidad';
+import { AvatarComunidad, colorDe, MarcaCreador, PildoraArea, ProgresoNacer, RedesDeLaComunidad, SelloOficial } from '@/componentes/comunidades/PiezasComunidad';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { miCodigoDeComunidad, miembrosDe, obtenerComunidad, quienInvitaAComunidad, type Comunidad } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
@@ -104,8 +104,10 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
         <div className={estilos.fila} style={{ justifyContent: 'flex-start' }}>
           <PildoraArea area={comunidad.area} />
           {comunidad.verificada && <SelloOficial />}
+          {comunidad.deCreador && <MarcaCreador />}
         </div>
         {comunidad.descripcion && <p className={estilos.descripcion}>{comunidad.descripcion}</p>}
+        <RedesDeLaComunidad redes={comunidad.redes} />
       </section>
 
       <section className={ui.tarjeta}>

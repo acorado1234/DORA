@@ -9,6 +9,7 @@ import manifest from '../app/manifest';
 import { formaDeInstalar, leerFechaOculta, tocaInvitarAInstalar } from './instalable';
 import { minimoDeGanas, MINIMO_DESCONOCIDOS, TEXTO_SOMOS_EN_PERSONA, yaCoincidieron } from './minimos';
 import { palabrasQueNoVan, textosVisibles } from './palabras';
+import { AVISO_CHAT_PRIVADO, enlaceDeRed, limpiarRed, limpiarRedes, textoDeRed } from './redes';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { destinoSeguro, entrarPara, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
@@ -1479,5 +1480,41 @@ describe('invitación a instalar DORA', () => {
     expect(leerFechaOculta(null)).toBeNull();
     expect(leerFechaOculta('cualquier cosa')).toBeNull();
     expect(leerFechaOculta('2026-11-03T10:00:00.000Z')?.toISOString()).toBe('2026-11-03T10:00:00.000Z');
+  });
+});
+
+describe('redes de la comunidad', () => {
+  it('acepta @usuario, el enlace de Instagram y una web https', () => {
+    expect(limpiarRed('instagram', '@ana.gt')).toEqual({ valor: 'ana.gt' });
+    expect(limpiarRed('instagram', 'https://www.instagram.com/ana.gt/')).toEqual({ valor: 'ana.gt' });
+    expect(limpiarRed('tiktok', 'tiktok.com/@ana_gt')).toEqual({ valor: 'ana_gt' });
+    expect(limpiarRed('web', 'https://ana.gt')).toEqual({ valor: 'https://ana.gt' });
+    expect(limpiarRed('web', 'ana.gt')).toEqual({ valor: 'https://ana.gt' });
+    expect(limpiarRed('web', '  ')).toEqual({ valor: null });
+  });
+
+  it('rechaza un teléfono y los enlaces a chats privados, ofreciendo el camino', () => {
+    expect(limpiarRed('instagram', '+502 5555-5555')).toEqual({ error: AVISO_CHAT_PRIVADO });
+    expect(limpiarRed('web', 'https://wa.me/50255555555')).toEqual({ error: AVISO_CHAT_PRIVADO });
+    expect(limpiarRed('web', 'discord.gg/abc')).toEqual({ error: AVISO_CHAT_PRIVADO });
+    expect(limpiarRed('web', 't.me/grupo')).toEqual({ error: AVISO_CHAT_PRIVADO });
+    expect(AVISO_CHAT_PRIVADO).toMatch(/Instagram sí/);
+  });
+
+  it('un usuario con espacios o una web sin dominio no van', () => {
+    expect('error' in limpiarRed('instagram', 'ana gt')).toBe(true);
+    expect('error' in limpiarRed('web', 'hola')).toBe(true);
+  });
+
+  it('las tres juntas: limpias o con el aviso de cada campo', () => {
+    expect(limpiarRedes({ instagram: '@ana.gt', tiktok: '', web: 'ana.gt' })).toEqual({ redes: { instagram: 'ana.gt', tiktok: null, web: 'https://ana.gt' } });
+    expect(limpiarRedes({ instagram: '', tiktok: '', web: 'wa.me/1' })).toEqual({ errores: { web: AVISO_CHAT_PRIVADO } });
+  });
+
+  it('cada red lleva a su sitio y se muestra corta', () => {
+    expect(enlaceDeRed('instagram', 'ana.gt')).toBe('https://www.instagram.com/ana.gt');
+    expect(enlaceDeRed('tiktok', 'ana_gt')).toBe('https://www.tiktok.com/@ana_gt');
+    expect(textoDeRed('instagram', 'ana.gt')).toBe('@ana.gt');
+    expect(textoDeRed('web', 'https://www.ana.gt/')).toBe('ana.gt');
   });
 });

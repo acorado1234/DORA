@@ -7,6 +7,7 @@ import type { CSSProperties } from 'react';
 import type { Comunidad } from '@/datos/comunidades';
 import { buscarArea, NACE } from '@/dominio/catalogos';
 import { faltanParaNacer, inicialesComunidad } from '@/dominio/comunidades';
+import { enlaceDeRed, textoDeRed, type RedesDeComunidad } from '@/dominio/redes';
 import estilos from './comunidades.module.css';
 
 const COLOR_POR_DEFECTO = '#9DB8E8';
@@ -31,6 +32,26 @@ export function PildoraArea({ area }: { area: string | null }) {
 
 export function SelloOficial() {
   return <span className={estilos.sello}>✓ Oficial</span>;
+}
+
+/** La marca "Creador": la pone DORA, nunca quien crea la comunidad. */
+export function MarcaCreador() {
+  return <span className={estilos.sello}>Creador</span>;
+}
+
+/** Instagram, TikTok y web de la comunidad, como enlaces. Sin redes, nada. */
+export function RedesDeLaComunidad({ redes }: { redes: RedesDeComunidad }) {
+  const puestas = (['instagram', 'tiktok', 'web'] as const).flatMap((red) => (redes[red] ? [{ red, valor: redes[red] }] : []));
+  if (puestas.length === 0) return null;
+  return (
+    <ul className={estilos.redes} aria-label="Redes de la comunidad">
+      {puestas.map(({ red, valor }) => (
+        <li key={red}>
+          <a href={enlaceDeRed(red, valor)} target="_blank" rel="noopener noreferrer nofollow">{textoDeRed(red, valor)}</a>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** Cinco casillas que se iluminan con cada miembro, hasta que la comunidad nace. */
