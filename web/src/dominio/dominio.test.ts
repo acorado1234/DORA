@@ -41,6 +41,7 @@ import {
 } from './lugares';
 import { esDeTuZona, leerZona, ZONAS } from './zonas';
 import { cifraDelCuaderno, pasosDelCuaderno } from './cuaderno';
+import { cifrasDelPanel, tasaDelPanel, tituloDelPanel } from './panel';
 import { haceCuanto, limpiarTexto, mensajeDeTopePorHora, MOTIVOS_REPORTE, motivoDeReporte, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
 
 describe('comunidades', () => {
@@ -1516,5 +1517,25 @@ describe('redes de la comunidad', () => {
     expect(enlaceDeRed('tiktok', 'ana_gt')).toBe('https://www.tiktok.com/@ana_gt');
     expect(textoDeRed('instagram', 'ana.gt')).toBe('@ana.gt');
     expect(textoDeRed('web', 'https://www.ana.gt/')).toBe('ana.gt');
+  });
+});
+
+describe('panel de la comunidad', () => {
+  it('con 1 y 2 dice "pocas"; con 3 o más, el número; con 0, 0', () => {
+    expect(cifrasDelPanel({ apuntados: 6, llegaron: 2, volvieron: 1 })).toEqual([
+      { nombre: 'Se apuntaron', cifra: '6' }, { nombre: 'Llegaron', cifra: 'pocas' }, { nombre: 'Volvieron', cifra: 'pocas' },
+    ]);
+    expect(cifrasDelPanel({ apuntados: 3, llegaron: 3, volvieron: 0 }).map((c) => c.cifra)).toEqual(['3', '3', '0']);
+  });
+
+  it('la tasa de llegada solo sale si ninguna de las dos cifras es "pocas" ni cero', () => {
+    expect(tasaDelPanel({ apuntados: 6, llegaron: 5, volvieron: 0 })).toBe(83);
+    expect(tasaDelPanel({ apuntados: 6, llegaron: 2, volvieron: 0 })).toBeNull();
+    expect(tasaDelPanel({ apuntados: 0, llegaron: 0, volvieron: 0 })).toBeNull();
+  });
+
+  it('en una comunidad de creador el título es "Tu convocatoria"', () => {
+    expect(tituloDelPanel(true)).toBe('Tu convocatoria');
+    expect(tituloDelPanel(false)).toBe('Panel de la comunidad');
   });
 });

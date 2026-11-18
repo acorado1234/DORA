@@ -1440,3 +1440,45 @@ describe('redes de la comunidad y marca "Creador"', () => {
     await expect(sinSesion(`select public.marcar_creador('${tenis}', false)`)).rejects.toThrow(/permission denied/);
   });
 });
+
+describe('panel de la comunidad: cifras que no se inflan', () => {
+  let ruta: string;
+  const panel = (p: Persona, id: string) => como<{ apuntados: number; llegaron: number; volvieron: number }>(p, 'select * from panel_de_comunidad($1)', [id]);
+  /** Ganas de Ana (organiza) en una comunidad, hace unas horas, con quienes se apuntaron y quienes llegaron (verificado o no). */
+  const ganasPasadas = async (comunidad: string, apuntados: Persona[], llegaron: Persona[], sinVerificar: Persona[] = []) => {
+    const { rows: [{ id }] } = await db.query<{ id: string }>(`insert into eventos (comunidad_id, organizador_id, titulo, modalidad, inicia_en, cierra_en, minimo, revision)
+      values ($1, $2, 'Ganas del panel', 'virtual', $3, $4, 5, 'no_requiere') returning id`, [comunidad, PERSONAS.ana, enHoras(96), enHoras(47)]);
+    for (const p of ['ana', ...apuntados] as Persona[]) await db.query('insert into inscripciones (evento_id, perfil_id) values ($1, $2)', [id, PERSONAS[p]]);
+    await db.query('update eventos set inicia_en = $2, cierra_en = $3 where id = $1', [id, enHoras(-20), enHoras(-30)]);
+    for (const p of ['ana', ...llegaron] as Persona[]) await db.query('insert into llegadas (evento_id, perfil_id, verificada) values ($1, $2, true)', [id, PERSONAS[p]]);
+    for (const p of sinVerificar) await db.query('insert into llegadas (evento_id, perfil_id, verificada) values ($1, $2, false)', [id, PERSONAS[p]]);
+  };
+
+  beforeAll(async () => {
+    // Todas las cuentas tienen un mes, menos la del admin, que es nueva (no cuenta).
+    await db.query(`update perfiles set creado = now() - interval '30 days' where id <> $1`, [PERSONAS.admin]);
+    await db.query(`update perfiles set creado = now() where id = $1`, [PERSONAS.admin]);
+    [{ id: ruta }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo) values ('panel-ruta', 'Panel ruta', 'abierta') returning id`);
+    const [{ id: otra }] = await como<{ id: string }>('beto', `insert into comunidades (slug, nombre, tipo) values ('panel-otra', 'Panel otra', 'abierta') returning id`);
+    await ganasPasadas(ruta, ['beto', 'caro', 'dani', 'eli', 'admin'], ['beto', 'caro', 'admin'], ['eli']);
+    await ganasPasadas(ruta, ['beto', 'caro'], ['beto', 'caro']);
+    await ganasPasadas(otra, ['dani'], ['dani']);
+  });
+
+  it('cuenta solo esa comunidad, sin quien organiza, sin cuentas nuevas ni llegadas sin verificar', async () => {
+    // Apuntados: beto, caro, dani, eli (Ana organiza, el admin es nuevo). Llegaron: beto y caro (dani llegó en otra; eli sin verificar). Volvieron: beto y caro.
+    expect(await panel('ana', ruta)).toEqual([{ apuntados: 4, llegaron: 2, volvieron: 2 }]);
+  });
+
+  it('un miembro que no la creó recibe error; el admin sí la ve; sin sesión, ni siquiera puede llamarla', async () => {
+    await como('beto', 'insert into miembros (comunidad_id) values ($1)', [ruta]);
+    await expect(panel('beto', ruta)).rejects.toThrow(/Solo quien creó/);
+    expect(await panel('admin', ruta)).toHaveLength(1);
+    await expect(sinSesion(`select * from panel_de_comunidad('${ruta}')`)).rejects.toThrow(/permission denied/);
+  });
+
+  it('una comunidad de institución no responde', async () => {
+    const [{ id }] = await como<{ id: string }>('caro', `insert into comunidades (slug, nombre, tipo, subtipo) values ('liceo-panel', 'Liceo Panel', 'institucion', 'Colegio') returning id`);
+    await expect(panel('caro', id)).rejects.toThrow(/institución no lleva panel/);
+  });
+});
