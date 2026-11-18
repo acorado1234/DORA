@@ -2118,7 +2118,7 @@ test('38 · Pasar la batuta: quien ya llegó 2 veces arma el próximo; "Ahora no
   await batuta.getByRole('link', { name: 'Armar el próximo' }).click();
   await expect(dos).toHaveURL(new RegExp(`/comunidades/${comunidad!.slug}/eventos/nuevo\\?armar=${segundo}$`));
   await expect(dos.getByLabel('Nombre', { exact: true })).toHaveValue(TITULO);
-  await expect(dos.getByText(LUGAR_DE_PRUEBA)).toBeVisible();
+  await expect(dos.getByText(LUGAR_DE_PRUEBA).first()).toBeVisible();
   await expect(dos.getByLabel('Día', { exact: true })).not.toHaveValue('');
   await capturar(dos, 'batuta-formulario-lleno');
   await sinDesborde(dos);
