@@ -41,7 +41,7 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 |---|---|---|
 | `perfiles` | nombre, rol, intereses (1 a 5), 18+ (la foto no se guarda: sale de la cuenta de Google, `avatar_url` de la sesión; los 4 logros de arranque del perfil se calculan con lo que ya existe, `dominio/perfiles.ts`) | con sesión |
 | `admins` | quién administra DORA (hoy, Adrián) | se consulta con `es_admin()` |
-| `comunidades` · `miembros` · `gestores` | comunidad, tema, quién está, quién la gestiona; nace con 3 (`nace_comunidad()`, `NACE` en `dominio/catalogos.ts`); `forma_de_entrar`: abierta · primer_encuentro · invitacion (la elige quien la crea) | con sesión |
+| `comunidades` · `miembros` · `gestores` | comunidad, tema, quién está, quién la gestiona; nace con 3 (`nace_comunidad()`, `NACE` en `dominio/catalogos.ts`); `forma_de_entrar`: abierta · primer_encuentro · invitacion (la elige quien la crea); `instagram` · `tiktok` · `web` (solo abiertas, las pone quien la creó con `guardar_redes_de_comunidad()`, reglas en `dominio/redes.ts`) y `de_creador` (marca "Creador", solo un admin con `marcar_creador()`) | con sesión |
 | `verificaciones` | pedidos para gestionar una institución | quien pidió y admins |
 | `eventos` | unas ganas: qué, cuándo, dónde (`lugar_id`), mínimo, `revision` (`no_requiere`, `pendiente`, `aprobada`, `rechazada`) | con sesión; en revisión o rechazadas, solo quien organiza y admins |
 | `eventos_enlaces` | enlace de lo virtual | solo quien va (`puede_ver_enlace`) |

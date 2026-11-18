@@ -1396,3 +1396,47 @@ describe('mínimos según riesgo: con cuántas se arman las ganas', () => {
     await expect(como('beto', `select public.ya_coincidieron('${virtual}')`)).rejects.toThrow(/permission denied/);
   });
 });
+
+describe('redes de la comunidad y marca "Creador"', () => {
+  let tenis: string;
+  const redes = (p: Persona, id: string, ig: string | null, tt: string | null, web: string | null) =>
+    como(p, 'select public.guardar_redes_de_comunidad($1, $2, $3, $4)', [id, ig, tt, web]);
+  const leer = (id: string) => como<{ instagram: string | null; tiktok: string | null; web: string | null; de_creador: boolean }>(
+    'beto', 'select instagram, tiktok, web, de_creador from comunidades_resumen where id = $1', [id]);
+
+  it('quien la creó pone sus redes y se ven en la comunidad', async () => {
+    [{ id: tenis }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo, area) values ('tenis-z10', 'Tenis zona 10', 'abierta', 'deporte') returning id`);
+    await redes('ana', tenis, 'ana.gt', 'ana_gt', 'https://ana.gt');
+    expect(await leer(tenis)).toEqual([{ instagram: 'ana.gt', tiktok: 'ana_gt', web: 'https://ana.gt', de_creador: false }]);
+  });
+
+  it('nadie edita las redes de una comunidad que no creó, ni con un update directo', async () => {
+    await expect(redes('beto', tenis, 'trampa', null, null)).rejects.toThrow(/Solo quien creó/);
+    await expect(como('ana', `update comunidades set instagram = 'otra' where id = $1`, [tenis])).rejects.toThrow(/permission denied/);
+    expect((await leer(tenis))[0].instagram).toBe('ana.gt');
+  });
+
+  it('nunca un número ni WhatsApp, Telegram o Discord', async () => {
+    await expect(redes('ana', tenis, null, null, 'https://wa.me/50255555555')).rejects.toThrow(/check constraint/);
+    await expect(redes('ana', tenis, null, null, 'https://discord.gg/abc')).rejects.toThrow(/check constraint/);
+    await expect(redes('ana', tenis, '+502 5555 5555', null, null)).rejects.toThrow(/check constraint/);
+  });
+
+  it('la marca "Creador" la pone solo DORA', async () => {
+    await expect(como('ana', `update comunidades set de_creador = true where id = $1`, [tenis])).rejects.toThrow(/permission denied/);
+    await expect(como('ana', 'select public.marcar_creador($1, true)', [tenis])).rejects.toThrow(/Solo DORA/);
+    await como('admin', 'select public.marcar_creador($1, true)', [tenis]);
+    expect((await leer(tenis))[0].de_creador).toBe(true);
+  });
+
+  it('una comunidad institucional no lleva redes ni la marca', async () => {
+    const [{ id }] = await como<{ id: string }>('caro', `insert into comunidades (slug, nombre, tipo, subtipo) values ('liceo-redes', 'Liceo Redes', 'institucion', 'Colegio') returning id`);
+    await expect(redes('caro', id, 'liceo', null, null)).rejects.toThrow(/Solo quien creó/);
+    await expect(como('admin', 'select public.marcar_creador($1, true)', [id])).rejects.toThrow(/no lleva/);
+  });
+
+  it('sin sesión no se llama a ninguna de las dos', async () => {
+    await expect(sinSesion(`select public.guardar_redes_de_comunidad('${tenis}', 'x', null, null)`)).rejects.toThrow(/permission denied/);
+    await expect(sinSesion(`select public.marcar_creador('${tenis}', false)`)).rejects.toThrow(/permission denied/);
+  });
+});

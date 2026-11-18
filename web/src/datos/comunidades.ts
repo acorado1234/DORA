@@ -6,6 +6,7 @@
 import 'server-only';
 import { crearSlug, slugConCola, type DatosComunidad, type TipoComunidad } from '@/dominio/comunidades';
 import { crearCodigoInvitacion } from '@/dominio/invitaciones';
+import type { RedesDeComunidad } from '@/dominio/redes';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Comunidad = {
@@ -23,16 +24,20 @@ export type Comunidad = {
   creada: string;
   /** abierta · primer_encuentro · invitacion (decisión del 31 oct). */
   formaDeEntrar: string;
+  /** Instagram, TikTok y web que pone quien la creó (s13-1). Solo abiertas. */
+  redes: RedesDeComunidad;
+  /** Marca "Creador": la pone solo DORA. */
+  deCreador: boolean;
 };
 
 export type Miembro = { perfilId: string; nombre: string; unido: string };
 
-const CAMPOS = 'id, slug, nombre, tipo, area, descripcion, color, verificada, miembros, nacio, creada_por, creada, forma_de_entrar';
+const CAMPOS = 'id, slug, nombre, tipo, area, descripcion, color, verificada, miembros, nacio, creada_por, creada, forma_de_entrar, instagram, tiktok, web, de_creador';
 
 type FilaComunidad = {
   id: string; slug: string; nombre: string; tipo: TipoComunidad; area: string | null; descripcion: string | null;
   color: string | null; verificada: boolean; miembros: number; nacio: boolean; creada_por: string | null; creada: string;
-  forma_de_entrar: string;
+  forma_de_entrar: string; instagram: string | null; tiktok: string | null; web: string | null; de_creador: boolean;
 };
 
 function aComunidad(f: FilaComunidad): Comunidad {
@@ -40,6 +45,7 @@ function aComunidad(f: FilaComunidad): Comunidad {
     id: f.id, slug: f.slug, nombre: f.nombre, tipo: f.tipo, area: f.area, descripcion: f.descripcion,
     color: f.color, verificada: f.verificada, miembros: f.miembros, nacio: f.nacio, creadaPor: f.creada_por, creada: f.creada,
     formaDeEntrar: f.forma_de_entrar,
+    redes: { instagram: f.instagram, tiktok: f.tiktok, web: f.web }, deCreador: f.de_creador,
   };
 }
 
@@ -169,6 +175,15 @@ export async function cambiarFormaDeEntrar(comunidadId: string, forma: string): 
   const { data, error } = await supabase.from('comunidades').update({ forma_de_entrar: forma }).eq('id', comunidadId).select('id');
   if (error) fallo('cambiar cómo se entra', error);
   if ((data as unknown[]).length === 0) throw new Error('Solo quien creó la comunidad cambia cómo se entra.');
+}
+
+/** Quien creó la comunidad pone sus redes. La base revisa quién lo pide y que no sean chats privados. */
+export async function guardarRedes(comunidadId: string, redes: RedesDeComunidad): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc('guardar_redes_de_comunidad', {
+    p_comunidad: comunidadId, p_instagram: redes.instagram, p_tiktok: redes.tiktok, p_web: redes.web,
+  });
+  if (error) fallo('guardar las redes', error);
 }
 
 /** Mi código para invitar a esta comunidad (?de=). Si no lo tengo, lo crea. Solo miembros; si no, null. */

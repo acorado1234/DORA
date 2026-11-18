@@ -2154,3 +2154,46 @@ test('38 · Pasar la batuta: quien ya llegó 2 veces arma el próximo; "Ahora no
     await pagina.context().close();
   }
 });
+
+test('39 · Redes de la comunidad: quien la creó pone su Instagram (un wa.me no va); DORA la marca "Creador"; un miembro la ve sin editar', async ({ browser }) => {
+  const [UNO_, DOS] = PERSONAS;
+  const base = baseLocal();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO_.nombre, DOS.nombre]);
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const { data: comunidad, error } = await base.from('comunidades')
+    .insert({ slug: 'redes-de-prueba', nombre: 'Redes de prueba', tipo: 'abierta', area: 'deporte', creada_por: idDe(UNO_) }).select('id, slug').single();
+  expect(error).toBeNull();
+  const fila = { comunidad_id: comunidad!.id, perfil_id: idDe(DOS) };
+  expect((await base.from('miembros').upsert(fila, { onConflict: 'comunidad_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+
+  // Uno pega un wa.me en Web: el aviso ofrece el camino y no se guarda nada.
+  const uno = await abrirComo(browser, UNO_);
+  await uno.goto(`/comunidades/${comunidad!.slug}/editar`);
+  const redes = uno.getByRole('form', { name: 'Redes de la comunidad' });
+  await redes.getByLabel('Instagram').fill('@redes.prueba');
+  await redes.getByLabel('Web').fill('https://wa.me/50255555555');
+  await redes.getByRole('button', { name: 'Guardar redes' }).click();
+  await expect(redes.getByText('Ese enlace no va aquí: en DORA nadie ve tu número. El Instagram sí.')).toBeVisible();
+  await capturar(uno, 'redes-aviso-whatsapp');
+  await sinDesborde(uno);
+  await redes.getByLabel('Web').fill('');
+  await redes.getByRole('button', { name: 'Guardar redes' }).click();
+  await expect(redes.getByText('Listo, ya se ven en la comunidad.')).toBeVisible();
+  await uno.goto(`/comunidades/${comunidad!.slug}`);
+  await expect(uno.getByRole('link', { name: '@redes.prueba' })).toHaveAttribute('href', 'https://www.instagram.com/redes.prueba');
+  await uno.context().close();
+
+  // DORA la marca "Creador" (en la base; el botón en /admin llega en la parte 2).
+  expect((await base.from('comunidades').update({ de_creador: true }).eq('id', comunidad!.id)).error).toBeNull();
+
+  // Dos, miembro común, ve la marca y el Instagram, pero no edita.
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(`/comunidades/${comunidad!.slug}`);
+  await expect(dos.getByText('Creador', { exact: true })).toBeVisible();
+  await expect(dos.getByRole('link', { name: '@redes.prueba' })).toBeVisible();
+  await expect(dos.getByRole('link', { name: 'Editar comunidad' })).toHaveCount(0);
+  await expect(dos.getByText(/seguidores/i)).toHaveCount(0);
+  await capturar(dos, 'redes-comunidad-creador');
+  await sinDesborde(dos);
+  await dos.context().close();
+});

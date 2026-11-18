@@ -1,10 +1,12 @@
 /**
- * PÁGINA EDITAR COMUNIDAD: quien la creó cambia nombre, de qué se trata, descripción y color.
+ * PÁGINA EDITAR COMUNIDAD: quien la creó cambia nombre, de qué se trata, descripción y color,
+ * y (solo en abiertas) sus redes: Instagram, TikTok y web.
  * La dirección no cambia (los enlaces ya compartidos siguen sirviendo). La base revisa quién edita.
  */
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { FormularioRedes } from '@/componentes/comunidades/RedesComunidad';
 import { FormularioComunidad } from '@/componentes/formularios/FormularioComunidad';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { obtenerComunidad } from '@/datos/comunidades';
@@ -24,13 +26,16 @@ async function Contenido({ params }: { params: Promise<{ slug: string }> }) {
     return <div className={ui.tarjeta}><p className={ui.titulo}>Solo quien creó la comunidad la edita</p></div>;
   }
   return (
-    <FormularioComunidad editar={{
-      id: comunidad.id,
-      inicial: {
-        nombre: comunidad.nombre, area: comunidad.area ?? '', descripcion: comunidad.descripcion ?? '',
-        color: comunidad.color ?? COLORES_COMUNIDAD[0], formaDeEntrar: comunidad.formaDeEntrar,
-      },
-    }} />
+    <>
+      <FormularioComunidad editar={{
+        id: comunidad.id,
+        inicial: {
+          nombre: comunidad.nombre, area: comunidad.area ?? '', descripcion: comunidad.descripcion ?? '',
+          color: comunidad.color ?? COLORES_COMUNIDAD[0], formaDeEntrar: comunidad.formaDeEntrar,
+        },
+      }} />
+      {comunidad.tipo === 'abierta' && <FormularioRedes comunidadId={comunidad.id} actuales={comunidad.redes} />}
+    </>
   );
 }
 

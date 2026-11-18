@@ -8,12 +8,13 @@
  */
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { cambiarFormaDeEntrar, crearComunidad, editarComunidad, obtenerComunidad, salir, unirme, unirmeConInvitacion } from '@/datos/comunidades';
+import { cambiarFormaDeEntrar, crearComunidad, editarComunidad, guardarRedes, obtenerComunidad, salir, unirme, unirmeConInvitacion } from '@/datos/comunidades';
 import { ocultarPublicacion, publicarEnMuro, reportarPublicacion } from '@/datos/publicaciones';
 import { exigirPerfil, exigirUsuario, guardarDestino } from '@/datos/sesion';
 import { entrarPara, esVistaPreviaDeComunidad } from '@/dominio/acceso';
 import { esFormaDeEntrar, prepararComunidad, validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
+import { limpiarRedes, type ErroresRedes } from '@/dominio/redes';
 import { codigoInvitacionValido } from '@/dominio/invitaciones';
 import { mensajeDeTopePorHora, motivoDeReporte, muroAbierto, prepararPublicacion, validarPublicacion, type DatosPublicacion, type ErroresPublicacion } from '@/dominio/publicaciones';
 
@@ -128,6 +129,28 @@ export async function cambiarFormaAccion(_previo: EstadoForma, formulario: FormD
     await cambiarFormaDeEntrar(id, forma);
   } catch {
     return { error: 'Solo quien creó la comunidad cambia cómo se entra.' };
+  }
+  refresh();
+  return { guardado: true };
+}
+
+export type EstadoRedes = { errores?: ErroresRedes; error?: string; guardado?: boolean };
+
+/** Quien creó la comunidad pone su Instagram, TikTok y web. Nunca un número ni un chat privado. */
+export async function guardarRedesAccion(_previo: EstadoRedes, formulario: FormData): Promise<EstadoRedes> {
+  await exigirPerfil();
+  const id = String(formulario.get('comunidadId') ?? '');
+  if (!esIdValido(id)) return { error: 'No encontramos esa comunidad.' };
+  const limpias = limpiarRedes({
+    instagram: String(formulario.get('instagram') ?? ''),
+    tiktok: String(formulario.get('tiktok') ?? ''),
+    web: String(formulario.get('web') ?? ''),
+  });
+  if ('errores' in limpias) return { errores: limpias.errores };
+  try {
+    await guardarRedes(id, limpias.redes);
+  } catch {
+    return { error: 'Solo quien creó la comunidad pone sus redes. Si sos vos, probá otra vez en un momento.' };
   }
   refresh();
   return { guardado: true };
