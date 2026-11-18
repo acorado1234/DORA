@@ -2235,6 +2235,8 @@ test('40 · Panel de la comunidad: quien la creó ve se apuntaron, llegaron y vo
 
   const uno = await abrirComo(browser, UNO_);
   await uno.goto(`/comunidades/${comunidad!.slug}`);
+  // Primera visita después del nacimiento: primero la celebración.
+  await uno.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click();
   await uno.getByRole('link', { name: 'Ver panel' }).click();
   await expect(uno).toHaveURL(new RegExp(`/comunidades/${comunidad!.slug}/panel$`));
   await expect(uno.getByRole('heading', { name: 'Panel de la comunidad' })).toBeVisible();
@@ -2252,6 +2254,7 @@ test('40 · Panel de la comunidad: quien la creó ve se apuntaron, llegaron y vo
   // Dos, miembro común, no ve el enlace y si entra directo no ve cifras.
   const dos = await abrirComo(browser, DOS);
   await dos.goto(`/comunidades/${comunidad!.slug}`);
+  await dos.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 5_000 }).catch(() => {});
   await expect(dos.getByRole('heading', { name: 'Panel de prueba' })).toBeVisible();
   await expect(dos.getByRole('link', { name: 'Ver panel' })).toHaveCount(0);
   await dos.goto(`/comunidades/${comunidad!.slug}/panel`);
