@@ -117,6 +117,16 @@ export function puedeLlevarEnlaceABio(c: { tipo: TipoComunidad; creadaPor: strin
   return c.tipo === 'abierta' && c.creadaPor === perfilId;
 }
 
+/** El botón de /admin/creadores: lo que hará al tocarlo, según tenga o no la marca. */
+export function textoBotonCreador(deCreador: boolean): string {
+  return deCreador ? 'Quitar Creador' : 'Marcar Creador';
+}
+
+/** Las comunidades abiertas que creó esta persona (las que enlaza su perfil). Nunca instituciones. */
+export function abiertasQueCreo<T extends { tipo: TipoComunidad; creadaPor: string | null }>(comunidades: T[], perfilId: string): T[] {
+  return comunidades.filter((c) => puedeLlevarEnlaceABio(c, perfilId));
+}
+
 /** Nombre del archivo del QR: "dora-club-de-ajedrez-qr.png". */
 export function nombreArchivoQr(slug: string): string {
   return `dora-${slug}-qr.png`;

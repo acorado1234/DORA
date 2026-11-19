@@ -2155,7 +2155,7 @@ test('38 · Pasar la batuta: quien ya llegó 2 veces arma el próximo; "Ahora no
   }
 });
 
-test('39 · Redes de la comunidad: quien la creó pone su Instagram (un wa.me no va); DORA la marca "Creador"; un miembro la ve sin editar', async ({ browser }) => {
+test('39 · Redes de la comunidad: quien la creó pone su Instagram (un wa.me no va); una admin la marca "Creador" en /admin; su perfil la enlaza; un miembro la ve sin editar', async ({ browser }) => {
   const [UNO_, DOS] = PERSONAS;
   const base = baseLocal();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO_.nombre, DOS.nombre]);
@@ -2184,8 +2184,39 @@ test('39 · Redes de la comunidad: quien la creó pone su Instagram (un wa.me no
   await expect(uno.getByRole('link', { name: '@redes.prueba' })).toHaveAttribute('href', 'https://www.instagram.com/redes.prueba');
   await uno.context().close();
 
-  // DORA la marca "Creador" (en la base; el botón en /admin llega en la parte 2).
-  expect((await base.from('comunidades').update({ de_creador: true }).eq('id', comunidad!.id)).error).toBeNull();
+  // Dos no es admin: /admin/creadores no le muestra ningún botón.
+  const curioso = await abrirComo(browser, DOS);
+  await curioso.goto('/admin/creadores');
+  await expect(curioso.getByRole('button', { name: /Marcar Creador/ })).toHaveCount(0);
+  await curioso.context().close();
+
+  // Una admin la marca "Creador" desde /admin/creadores.
+  const deshacerAdmin = await hacerAdmin(PERSONAS[4]);
+  try {
+    const admin = await abrirComo(browser, PERSONAS[4]);
+    await admin.goto('/admin/creadores');
+    const lista = admin.getByRole('list', { name: 'Comunidades abiertas' });
+    await expect(async () => {
+      await lista.getByRole('button', { name: 'Marcar Creador · Redes de prueba' }).click({ timeout: 1000 });
+      await expect(lista.getByRole('button', { name: 'Quitar Creador · Redes de prueba' })).toBeVisible({ timeout: 2000 });
+    }).toPass();
+    await capturar(admin, 'admin-creadores');
+    await sinDesborde(admin);
+    await admin.context().close();
+  } finally {
+    await deshacerAdmin();
+  }
+
+  // El perfil de Uno enlaza su comunidad con la marca, sin contar seguidores.
+  const perfilUno = await abrirComo(browser, UNO_);
+  await perfilUno.goto('/perfil');
+  const creadas = perfilUno.getByRole('region', { name: 'Comunidades que creaste' });
+  await expect(creadas.getByRole('link', { name: /Redes de prueba/ })).toHaveAttribute('href', `/comunidades/${comunidad!.slug}`);
+  await expect(creadas.getByText('Creador', { exact: true })).toBeVisible();
+  await expect(perfilUno.getByText(/seguidores/i)).toHaveCount(0);
+  await capturar(perfilUno, 'perfil-comunidad-creada');
+  await sinDesborde(perfilUno);
+  await perfilUno.context().close();
 
   // Dos, miembro común, ve la marca y el Instagram, pero no edita.
   const dos = await abrirComo(browser, DOS);
@@ -2197,6 +2228,23 @@ test('39 · Redes de la comunidad: quien la creó pone su Instagram (un wa.me no
   await capturar(dos, 'redes-comunidad-creador');
   await sinDesborde(dos);
   await dos.context().close();
+
+  // La admin quita la marca y deja de verse en la comunidad.
+  const deshacer = await hacerAdmin(PERSONAS[4]);
+  try {
+    const admin = await abrirComo(browser, PERSONAS[4]);
+    await admin.goto('/admin/creadores');
+    const lista = admin.getByRole('list', { name: 'Comunidades abiertas' });
+    await expect(async () => {
+      await lista.getByRole('button', { name: 'Quitar Creador · Redes de prueba' }).click({ timeout: 1000 });
+      await expect(lista.getByRole('button', { name: 'Marcar Creador · Redes de prueba' })).toBeVisible({ timeout: 2000 });
+    }).toPass();
+    await admin.goto(`/comunidades/${comunidad!.slug}`);
+    await expect(admin.getByText('Creador', { exact: true })).toHaveCount(0);
+    await admin.context().close();
+  } finally {
+    await deshacer();
+  }
 });
 
 test('40 · Panel de la comunidad: quien la creó ve se apuntaron, llegaron y volvieron ("pocas" con 1 o 2); un miembro no lo ve', async ({ browser }) => {

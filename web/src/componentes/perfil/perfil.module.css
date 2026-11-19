@@ -57,3 +57,11 @@ a.logro:active { transform: scale(0.99); }
 .hecho b { color: var(--tenue); }
 .ir { margin-left: auto; color: var(--apagado); font-size: 18px; }
 .pila { display: flex; flex-direction: column; gap: 14px; }
+
+/* ===== comunidades que creaste ===== */
+.creadas { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.creada {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 44px; padding: 10px 14px; border-radius: var(--radio-lg);
+  background: var(--surface-2); color: var(--tinta); font-weight: 700; text-decoration: none; overflow-wrap: anywhere;
+}
