@@ -15,8 +15,8 @@ import { destinoSeguro, entrarPara, esCodigoValido, esVistaPreviaDeComunidad, es
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { AREAS, COLORES_COMUNIDAD, IDEAS_POR_AREA, ideasParaEmpezar, NACE } from './catalogos';
 import {
-  crearSlug, descripcionDeComunidadParaCompartir, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, prepararComunidad, puedeUnirseDirecto, seEntraConInvitacion,
-  slugConCola, textoCuantosSon, textoFormaDeEntrar, tocaInvitarAOrganizar, validarComunidad,
+  crearSlug, descripcionDeComunidadParaCompartir, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, nombreArchivoQr, prepararComunidad,
+  puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, slugConCola, textoCuantosSon, textoFormaDeEntrar, tocaInvitarAOrganizar, validarComunidad,
 } from './comunidades';
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
@@ -61,6 +61,19 @@ describe('comunidades', () => {
     expect(nacioConEsteMiembro({ tipo: 'abierta', miembros: 2 })).toBe(true);
     expect(nacioConEsteMiembro({ tipo: 'abierta', miembros: 3 })).toBe(false);
     expect(nacioConEsteMiembro({ tipo: 'institucion', miembros: 4 })).toBe(false);
+  });
+});
+
+describe('enlace para la bio y QR', () => {
+  it('solo quien creó una comunidad abierta lo ve', () => {
+    expect(puedeLlevarEnlaceABio({ tipo: 'abierta', creadaPor: 'uno' }, 'uno')).toBe(true);
+    expect(puedeLlevarEnlaceABio({ tipo: 'abierta', creadaPor: 'uno' }, 'dos')).toBe(false);
+  });
+  it('nunca en una institución', () => {
+    expect(puedeLlevarEnlaceABio({ tipo: 'institucion', creadaPor: 'uno' }, 'uno')).toBe(false);
+  });
+  it('el QR baja con el nombre de la comunidad', () => {
+    expect(nombreArchivoQr('club-de-ajedrez')).toBe('dora-club-de-ajedrez-qr.png');
   });
 });
 

@@ -137,3 +137,5 @@
 .forma:has(input:checked) { box-shadow: inset 0 0 0 2px var(--acento); }
 .forma:has(input:focus-visible) { outline: 2px solid var(--acento); outline-offset: 3px; }
 .camino { margin: 0; padding: 12px 14px; border-radius: var(--radio); font-size: 14px; font-weight: 700; text-align: center; box-shadow: inset 0 0 0 1px var(--acento); }
+.enlaceBio { margin: 0; padding: 12px 14px; border-radius: var(--radio); background: var(--bg); font-size: 14px; overflow-wrap: anywhere; box-shadow: inset 0 0 0 1px var(--linea); }
+.qr { display: block; margin: 4px auto; border-radius: var(--radio); box-shadow: inset 0 0 0 1px var(--linea); }
