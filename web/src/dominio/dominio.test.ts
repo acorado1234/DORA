@@ -16,7 +16,7 @@ import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './
 import { AREAS, COLORES_COMUNIDAD, IDEAS_POR_AREA, ideasParaEmpezar, NACE } from './catalogos';
 import {
   crearSlug, descripcionDeComunidadParaCompartir, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, nombreArchivoQr, prepararComunidad,
-  puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, slugConCola, textoCuantosSon, textoFormaDeEntrar, tocaInvitarAOrganizar, validarComunidad,
+  abiertasQueCreo, puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, slugConCola, textoBotonCreador, textoCuantosSon, textoFormaDeEntrar, tocaInvitarAOrganizar, validarComunidad,
 } from './comunidades';
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
@@ -68,6 +68,21 @@ describe('enlace para la bio y QR', () => {
   it('solo quien creó una comunidad abierta lo ve', () => {
     expect(puedeLlevarEnlaceABio({ tipo: 'abierta', creadaPor: 'uno' }, 'uno')).toBe(true);
     expect(puedeLlevarEnlaceABio({ tipo: 'abierta', creadaPor: 'uno' }, 'dos')).toBe(false);
+  });
+
+  it('el botón de /admin dice lo que hará: marcar o quitar la marca Creador', () => {
+    expect(textoBotonCreador(false)).toBe('Marcar Creador');
+    expect(textoBotonCreador(true)).toBe('Quitar Creador');
+  });
+
+  it('el perfil enlaza solo las abiertas que creó esa persona, nunca una institución', () => {
+    const lista = [
+      { id: 'a', tipo: 'abierta' as const, creadaPor: 'uno' },
+      { id: 'b', tipo: 'institucion' as const, creadaPor: 'uno' },
+      { id: 'c', tipo: 'abierta' as const, creadaPor: 'dos' },
+    ];
+    expect(abiertasQueCreo(lista, 'uno').map((c) => c.id)).toEqual(['a']);
+    expect(abiertasQueCreo(lista, 'tres')).toEqual([]);
   });
   it('nunca en una institución', () => {
     expect(puedeLlevarEnlaceABio({ tipo: 'institucion', creadaPor: 'uno' }, 'uno')).toBe(false);

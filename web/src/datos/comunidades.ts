@@ -186,6 +186,29 @@ export async function guardarRedes(comunidadId: string, redes: RedesDeComunidad)
   if (error) fallo('guardar las redes', error);
 }
 
+/** Las comunidades abiertas, las más nuevas primero (para /admin/creadores). */
+export async function comunidadesAbiertas(limite = 60): Promise<Comunidad[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('comunidades_resumen').select(CAMPOS).eq('tipo', 'abierta').order('creada', { ascending: false }).limit(limite);
+  if (error) fallo('leer las comunidades abiertas', error);
+  return (data as FilaComunidad[]).map(aComunidad);
+}
+
+/** Las comunidades que creó esta persona (para su perfil). */
+export async function comunidadesCreadasPor(perfilId: string, limite = 12): Promise<Comunidad[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('comunidades_resumen').select(CAMPOS).eq('creada_por', perfilId).order('creada', { ascending: false }).limit(limite);
+  if (error) fallo('leer tus comunidades', error);
+  return (data as FilaComunidad[]).map(aComunidad);
+}
+
+/** DORA pone o quita la marca "Creador". La base revisa que sea admin y que la comunidad sea abierta. */
+export async function marcarCreador(comunidadId: string, valor: boolean): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc('marcar_creador', { p_comunidad: comunidadId, p_valor: valor });
+  if (error) fallo('cambiar la marca Creador', error);
+}
+
 /** Mi código para invitar a esta comunidad (?de=). Si no lo tengo, lo crea. Solo miembros; si no, null. */
 export async function miCodigoDeComunidad(comunidadId: string): Promise<string | null> {
   const supabase = await crearClienteServidor();
