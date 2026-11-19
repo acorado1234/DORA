@@ -21,7 +21,7 @@ export function EnlaceParaBio({ enlace, qr, archivo }: { enlace: string; qr: str
 
   return (
     <section className={ui.tarjeta} aria-labelledby="enlace-para-bio">
-      <h2 id="enlace-para-bio" className={estilos.seccionTitulo}>Enlace para tu bio</h2>
+      <h2 id="enlace-para-bio" className={estilos.seccionTitulo}>Enlace para la bio</h2>
       <p className={ui.nota}>Ponelo en Instagram o TikTok: quien lo toca ve la comunidad y lo que viene, aunque no tenga cuenta.</p>
       <p className={estilos.enlaceBio}>{enlace}</p>
       <button type="button" className={`${ui.boton} ${ui.suave} ${ui.bloque}`} onClick={copiar}>

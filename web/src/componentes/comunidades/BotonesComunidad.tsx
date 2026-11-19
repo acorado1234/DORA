@@ -7,6 +7,7 @@ import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { cambiarFormaAccion, salirAccion, unirmeAccion, unirmeConInvitacionAccion, type EstadoForma } from '@/app/(con-sesion)/comunidades/acciones';
 import { FORMAS_DE_ENTRAR } from '@/dominio/comunidades';
+import { NACE } from '@/dominio/catalogos';
 import { enlaceWhatsApp } from '@/dominio/enlaces';
 import ui from '@/componentes/ui/ui.module.css';
 
@@ -39,7 +40,7 @@ export function BotonUnirmeConInvitacion({ comunidadId, codigo }: { comunidadId:
 
 export function BotonInvitar({ nombre, url, faltan }: { nombre: string; url: string; faltan: number }) {
   const texto = faltan > 0
-    ? `Estoy armando "${nombre}" en DORA y nace cuando llegamos a 5. Faltan ${faltan}, ¿te sumás? ${url}`
+    ? `Estoy armando "${nombre}" en DORA y nace cuando llegamos a ${NACE}. Faltan ${faltan}, ¿te sumás? ${url}`
     : `Sumate a "${nombre}" en DORA: ${url}`;
   return (
     <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={enlaceWhatsApp(texto)} target="_blank" rel="noopener noreferrer">

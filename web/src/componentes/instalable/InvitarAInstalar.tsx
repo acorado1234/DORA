@@ -93,7 +93,7 @@ export function InvitarAInstalar({ yaHizoAlgo }: { yaHizoAlgo: boolean }) {
         {/* eslint-disable-next-line @next/next/no-img-element -- ícono fijo de marca/app */}
         <img src="/marca/app/icono-192.png" alt="" width={44} height={44} />
         <div>
-          <b>DORA en tu pantalla de inicio, como una app.</b>
+          <b>DORA en la pantalla de inicio, como una app.</b>
           <span className={ui.nota}>Se abre de un toque y a pantalla completa.</span>
         </div>
       </div>

@@ -2112,7 +2112,7 @@ test('38 · Pasar la batuta: quien ya llegó 2 veces arma el próximo; "Ahora no
   const dos = await abrirComo(browser, DOS);
   await dos.goto(`/eventos/${segundo}`);
   const batuta = dos.getByRole('form', { name: 'Armar el próximo' });
-  await expect(batuta.getByText('Ya conocés esto. ¿Querés armar el próximo vos?')).toBeVisible();
+  await expect(batuta.getByText('Ya conocés esto. ¿Armás el próximo?')).toBeVisible();
   await capturar(dos, 'batuta-invitacion');
   await sinDesborde(dos);
   await batuta.getByRole('link', { name: 'Armar el próximo' }).click();
@@ -2289,7 +2289,7 @@ test('41 · Enlace para la bio: quien la creó copia el enlace y baja el QR; sin
   await uno.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await uno.goto(`/comunidades/${comunidad!.slug}`);
   await uno.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 5_000 }).catch(() => {});
-  const bio = uno.getByRole('region', { name: 'Enlace para tu bio' });
+  const bio = uno.getByRole('region', { name: 'Enlace para la bio' });
   await expect(bio.getByText(new RegExp(`/comunidades/${comunidad!.slug}$`))).toBeVisible();
   await bio.getByRole('button', { name: 'Copiar enlace' }).click();
   await expect(bio.getByRole('button', { name: 'Enlace copiado' })).toBeVisible();
@@ -2306,7 +2306,7 @@ test('41 · Enlace para la bio: quien la creó copia el enlace y baja el QR; sin
   await dos.goto(`/comunidades/${comunidad!.slug}`);
   await dos.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 5_000 }).catch(() => {});
   await expect(dos.getByRole('heading', { name: 'Bio de prueba' })).toBeVisible();
-  await expect(dos.getByRole('region', { name: 'Enlace para tu bio' })).toHaveCount(0);
+  await expect(dos.getByRole('region', { name: 'Enlace para la bio' })).toHaveCount(0);
   await dos.context().close();
 
   // Alguien sin cuenta toca el enlace desde Instagram: ve la comunidad y su próxima quedada.

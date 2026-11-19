@@ -1,6 +1,6 @@
 /**
  * PALABRAS: cómo habla DORA (docs/VISION.md y CLAUDE.md). Sin lema, de vos y nunca de usted ni de tú,
- * y lo que se arma son "ganas" o un "encuentro", no un "evento".
+ * lo que se arma son "ganas" o un "encuentro", no un "evento", y nadie tiene "seguidores".
  * La prueba de textos recorre web/src/ con estas reglas y falla si algo se cuela en lo que ve la persona.
  */
 export type PalabraQueNoVa = { patron: RegExp; motivo: string };
@@ -17,6 +17,8 @@ export const PALABRAS_QUE_NO_VAN: PalabraQueNoVa[] = [
   { patron: palabra('usted'), motivo: 'En DORA se habla de vos.' },
   { patron: palabra('tú|puedes|tienes|quieres|eres|sabes|necesitas'), motivo: 'Va con voseo: vos, podés, tenés, querés.' },
   { patron: palabra('eventos?'), motivo: 'Lo que se arma son "ganas" o un "encuentro".' },
+  { patron: palabra('seguidor(?:es|as?)?|followers?'), motivo: 'Los perfiles no tienen seguidores: se cuentan los que llegan.' },
+  { patron: /\b(?:empieza|nace)\b[^.]{0,30}?\b(?:con|a)\s+\d/iu, motivo: 'Cuántos hacen falta sale de NACE o de los mínimos, nunca de un número escrito a mano.' },
 ];
 
 /** Qué reglas rompe un texto (vacío si está bien). */

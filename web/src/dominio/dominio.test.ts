@@ -1171,6 +1171,18 @@ describe('palabras de DORA (VISION.md)', () => {
     expect(palabrasQueNoVan('Eventos que despegan')).toHaveLength(1);
   });
 
+  it('ve los "seguidores" y el número escrito a mano de cuántos hacen falta', () => {
+    expect(palabrasQueNoVan('Tenés 40 seguidores')).toHaveLength(1);
+    expect(palabrasQueNoVan('Ganá followers')).toHaveLength(1);
+    expect(palabrasQueNoVan('Todo empieza con 5')).toHaveLength(1);
+    expect(palabrasQueNoVan('Son 2 · nace con 5')).toHaveLength(1);
+    expect(palabrasQueNoVan('Nace cuando llegamos a 5.')).toHaveLength(1);
+  });
+
+  it('deja pasar el número cuando sale de NACE (valor incrustado)', () => {
+    expect(textosVisibles('const t = `Son ${n} · nace con ${NACE}`;').flatMap(palabrasQueNoVan)).toEqual([]);
+  });
+
   it('deja pasar el voseo, "ustedes", "tu" y los nombres de código', () => {
     expect(palabrasQueNoVan('Vos podés armarlo con ustedes en tu zona')).toEqual([]);
     expect(palabrasQueNoVan('select evento_id, eventos(titulo) from /eventos/x')).toEqual([]);

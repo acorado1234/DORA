@@ -17,7 +17,7 @@ export function ArmarElProximo({ eventoId, comunidadId, slug }: { eventoId: stri
   return (
     <form action={accion} className={estilos.repetimos} aria-label="Armar el próximo">
       <input type="hidden" name="comunidadId" value={comunidadId} />
-      <p className={ui.nota}><b>Ya conocés esto. ¿Querés armar el próximo vos?</b> DORA te acompaña.</p>
+      <p className={ui.nota}><b>Ya conocés esto. ¿Armás el próximo?</b> DORA te acompaña.</p>
       <div className={ui.dos}>
         <Link className={`${ui.boton} ${ui.primario}`} href={`/comunidades/${slug}/eventos/nuevo?armar=${eventoId}`}>Armar el próximo</Link>
         <button type="submit" disabled={enviando} className={`${ui.boton} ${ui.suave}`}>Ahora no</button>
