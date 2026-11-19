@@ -5,6 +5,7 @@
  * quien lo abre ve "Te invitó Ana M." y entra con él.
  * Antes de nacer muestra la sala de espera (lo que se abre); al nacer, la celebración
  * (una vez por miembro), lo que viene (las ganas de la comunidad) y el muro, que solo ven y usan sus miembros.
+ * Quien creó una comunidad abierta tiene su "Enlace para tu bio" (copiar y QR descargable).
  * Sin cuenta: la vista previa para compartir (cuántos son, nunca quiénes) y la tarjeta de WhatsApp. Nunca de una institución.
  */
 import type { Metadata } from 'next';
@@ -12,6 +13,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type CSSProperties } from 'react';
 import { BotonInvitar, BotonMembresia, BotonUnirmeConInvitacion, CambiarFormaDeEntrar } from '@/componentes/comunidades/BotonesComunidad';
+import { EnlaceParaBio } from '@/componentes/comunidades/EnlaceParaBio';
 import { CelebracionNacimiento } from '@/componentes/comunidades/CelebracionNacimiento';
 import { Muro } from '@/componentes/comunidades/Muro';
 import { SalaDeEspera } from '@/componentes/comunidades/SalaDeEspera';
@@ -25,9 +27,10 @@ import { eventosDeComunidad } from '@/datos/eventos';
 import { lugaresActivos } from '@/datos/lugares';
 import { muroDe } from '@/datos/publicaciones';
 import { ganasPublicasDeComunidad, vistaPublicaDeComunidad } from '@/datos/publico';
+import { qrDeEnlace } from '@/datos/qr';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { descripcionDeComunidadParaCompartir, faltanParaNacer, puedeUnirseDirecto, seEntraConInvitacion, textoFormaDeEntrar } from '@/dominio/comunidades';
+import { descripcionDeComunidadParaCompartir, faltanParaNacer, nombreArchivoQr, puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, textoFormaDeEntrar } from '@/dominio/comunidades';
 import { codigoInvitacionValido, enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
 import { iniciales } from '@/dominio/perfiles';
 import { muroAbierto } from '@/dominio/publicaciones';
@@ -92,6 +95,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
     ? await Promise.all([soyMiembro ? muroDe(comunidad.id) : Promise.resolve([]), eventosDeComunidad(comunidad.id), lugaresActivos()])
     : [[], [], []];
   const lugarDe = (id: string | null) => lugares.find((l) => l.id === id) ?? null;
+  const qr = puedeLlevarEnlaceABio(comunidad, perfil.id) ? await qrDeEnlace(url) : null;
 
   return (
     <>
@@ -126,6 +130,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
         {soyQuienLaCreo && comunidad.tipo === 'abierta' && <Link className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}/panel`}>Ver panel</Link>}
         {!abierta && <SalaDeEspera faltan={faltan} />}
       </section>
+
+      {qr && <EnlaceParaBio enlace={url} qr={qr} archivo={nombreArchivoQr(comunidad.slug)} />}
 
       {abierta && (
         <section className={estilos.seccion}>

@@ -2262,3 +2262,60 @@ test('40 · Panel de la comunidad: quien la creó ve se apuntaron, llegaron y vo
   await expect(dos.getByRole('list', { name: 'Cifras de la comunidad' })).toHaveCount(0);
   await dos.context().close();
 });
+
+test('41 · Enlace para la bio: quien la creó copia el enlace y baja el QR; sin cuenta el enlace muestra la comunidad y lo que viene; un miembro no lo ve', async ({ browser }) => {
+  const [UNO_, DOS, TRES] = PERSONAS;
+  const base = baseLocal();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO_.nombre, DOS.nombre, TRES.nombre]);
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const { data: comunidad, error } = await base.from('comunidades')
+    .insert({ slug: 'bio-de-prueba', nombre: 'Bio de prueba', tipo: 'abierta', area: 'deporte', creada_por: idDe(UNO_) }).select('id, slug').single();
+  expect(error).toBeNull();
+  for (const p of [DOS, TRES]) {
+    const fila = { comunidad_id: comunidad!.id, perfil_id: idDe(p) };
+    expect((await base.from('miembros').upsert(fila, { onConflict: 'comunidad_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  }
+  const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
+  const { data: ganas, error: errorGanas } = await base.from('eventos').insert({
+    titulo: 'Fútbol de la bio', modalidad: 'presencial', inicia_en: horas(30), cierra_en: horas(5), minimo: 5, duracion_min: 120,
+    lugar_id: lugar!.id, organizador_id: idDe(UNO_), comunidad_id: comunidad!.id,
+  }).select('id').single();
+  expect(errorGanas).toBeNull();
+  expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+
+  // Uno, quien la creó: ve el enlace, lo copia y baja el QR como imagen.
+  const uno = await abrirComo(browser, UNO_);
+  await uno.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await uno.goto(`/comunidades/${comunidad!.slug}`);
+  await uno.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 5_000 }).catch(() => {});
+  const bio = uno.getByRole('region', { name: 'Enlace para tu bio' });
+  await expect(bio.getByText(new RegExp(`/comunidades/${comunidad!.slug}$`))).toBeVisible();
+  await bio.getByRole('button', { name: 'Copiar enlace' }).click();
+  await expect(bio.getByRole('button', { name: 'Enlace copiado' })).toBeVisible();
+  await expect(bio.getByRole('img', { name: 'QR de la comunidad' })).toBeVisible();
+  const [descarga] = await Promise.all([uno.waitForEvent('download'), bio.getByRole('link', { name: 'Descargar QR' }).click()]);
+  expect(descarga.suggestedFilename()).toBe(`dora-${comunidad!.slug}-qr.png`);
+  await bio.scrollIntoViewIfNeeded();
+  await capturar(uno, 'enlace-para-bio');
+  await sinDesborde(uno);
+  await uno.context().close();
+
+  // Dos, miembro común, no lo ve.
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(`/comunidades/${comunidad!.slug}`);
+  await dos.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 5_000 }).catch(() => {});
+  await expect(dos.getByRole('heading', { name: 'Bio de prueba' })).toBeVisible();
+  await expect(dos.getByRole('region', { name: 'Enlace para tu bio' })).toHaveCount(0);
+  await dos.context().close();
+
+  // Alguien sin cuenta toca el enlace desde Instagram: ve la comunidad y su próxima quedada.
+  const contexto = await browser.newContext();
+  const nadie = await contexto.newPage();
+  await nadie.goto(`/comunidades/${comunidad!.slug}`);
+  await expect(nadie.getByRole('heading', { name: 'Bio de prueba' })).toBeVisible();
+  await expect(nadie.getByText('Fútbol de la bio')).toBeVisible();
+  await capturar(nadie, 'enlace-para-bio-sin-cuenta');
+  await sinDesborde(nadie);
+  await contexto.close();
+});

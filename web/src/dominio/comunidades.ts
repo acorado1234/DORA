@@ -112,6 +112,16 @@ export function seEntraConInvitacion(c: { tipo: TipoComunidad; miembros: number;
   return c.tipo === 'abierta' && c.formaDeEntrar === 'invitacion' && nacio(c);
 }
 
+/** ¿Ve "Enlace para tu bio" (enlace + QR)? Solo quien creó una comunidad abierta; nunca en una institución. */
+export function puedeLlevarEnlaceABio(c: { tipo: TipoComunidad; creadaPor: string | null }, perfilId: string): boolean {
+  return c.tipo === 'abierta' && c.creadaPor === perfilId;
+}
+
+/** Nombre del archivo del QR: "dora-club-de-ajedrez-qr.png". */
+export function nombreArchivoQr(slug: string): string {
+  return `dora-${slug}-qr.png`;
+}
+
 export function textoFormaDeEntrar(forma: string): string | null {
   if (forma === 'primer_encuentro') return 'Vení a unas ganas para entrar: ahí te reciben.';
   if (forma === 'invitacion') return 'Entrás con el enlace de alguien que ya está.';
