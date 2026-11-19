@@ -112,7 +112,7 @@ export function seEntraConInvitacion(c: { tipo: TipoComunidad; miembros: number;
   return c.tipo === 'abierta' && c.formaDeEntrar === 'invitacion' && nacio(c);
 }
 
-/** ¿Ve "Enlace para tu bio" (enlace + QR)? Solo quien creó una comunidad abierta; nunca en una institución. */
+/** ¿Ve "Enlace para la bio" (enlace + QR)? Solo quien creó una comunidad abierta; nunca en una institución. */
 export function puedeLlevarEnlaceABio(c: { tipo: TipoComunidad; creadaPor: string | null }, perfilId: string): boolean {
   return c.tipo === 'abierta' && c.creadaPor === perfilId;
 }
@@ -158,7 +158,7 @@ export type DatosInvitarAOrganizar = {
   umbral?: number;
 };
 
-/** "¿Querés armar el próximo vos?": a quien ya llegó varias veces, nunca organizó ahí y no dijo "Ahora no" hace poco. */
+/** "¿Armás el próximo?": a quien ya llegó varias veces, nunca organizó ahí y no dijo "Ahora no" hace poco. */
 export function tocaInvitarAOrganizar(d: DatosInvitarAOrganizar): boolean {
   const umbral = d.umbral ?? LLEGADAS_PARA_INVITAR_A_ORGANIZAR;
   if (d.organizoEnComunidad || d.llegadasVerificadasEnComunidad < umbral) return false;

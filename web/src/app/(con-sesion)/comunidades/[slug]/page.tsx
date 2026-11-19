@@ -5,7 +5,7 @@
  * quien lo abre ve "Te invitó Ana M." y entra con él.
  * Antes de nacer muestra la sala de espera (lo que se abre); al nacer, la celebración
  * (una vez por miembro), lo que viene (las ganas de la comunidad) y el muro, que solo ven y usan sus miembros.
- * Quien creó una comunidad abierta tiene su "Enlace para tu bio" (copiar y QR descargable).
+ * Quien creó una comunidad abierta tiene su "Enlace para la bio" (copiar y QR descargable).
  * Sin cuenta: la vista previa para compartir (cuántos son, nunca quiénes) y la tarjeta de WhatsApp. Nunca de una institución.
  */
 import type { Metadata } from 'next';
