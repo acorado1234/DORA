@@ -41,6 +41,8 @@
  *      Once (con foto de Google, comunidad y un "Yo también") ve "Perfil listo" una sola vez y la tarjeta ya no sale.
  *  37. Ensayo de la beta: Catorce, sin cuenta, abre una comunidad y ve su próxima quedada ("Faltan 4"), entra con su correo,
  *      arma su portada, dice "Yo también", ve la invitación a instalar, se arma con 5, toca "Ya llegué" y en casa dice "Sí, ya estoy".
+ *  42. Guardar en mi calendario: Dos (apuntada, ya armadas) baja el .ics con aviso 2 h antes y sin nombres; Cinco, en unas
+ *      ganas a las que les falta gente, no ve el botón; pedir el calendario de ganas ajenas da 404.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
@@ -2366,4 +2368,62 @@ test('41 · Enlace para la bio: quien la creó copia el enlace y baja el QR; sin
   await capturar(nadie, 'enlace-para-bio-sin-cuenta');
   await sinDesborde(nadie);
   await contexto.close();
+});
+
+test('42 · Guardar en mi calendario: Dos (apuntada, ya armadas) baja el .ics; Cinco con "Falta 1" no ve el botón; ganas ajenas dan 404', async ({ browser }) => {
+  const [UNO_, DOS, TRES, CUATRO, CINCO] = PERSONAS;
+  const base = baseLocal();
+  const { data: lugar } = await base.from('lugares').select('id, nombre').eq('nombre', LUGAR_DE_PRUEBA).single();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const crearGanas = async (titulo: string) => {
+    const { data, error } = await base.from('eventos').insert({
+      titulo, modalidad: 'presencial', inicia_en: horas(72), cierra_en: horas(47), minimo: 5, lugar_id: lugar!.id, organizador_id: idDe(UNO_),
+    }).select('id').single();
+    expect(error).toBeNull();
+    expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', data!.id).neq('revision', 'no_requiere')).error).toBeNull();
+    return data!.id as string;
+  };
+  const apuntar = async (eventoId: string, p: Persona) => {
+    const fila = { evento_id: eventoId, perfil_id: idDe(p) };
+    expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  };
+  const armada = await crearGanas('Café para el calendario');
+  for (const p of [UNO_, DOS, TRES, CUATRO, CINCO]) await apuntar(armada, p);
+  const porArmarse = await crearGanas('Caminata que espera gente');
+  for (const p of [UNO_, DOS, TRES, CINCO]) await apuntar(porArmarse, p);
+
+  // Dos está apuntada y ya se armó: ve el botón y baja un .ics sin nombres ni seña.
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(`/eventos/${armada}`);
+  const boton = dos.getByRole('link', { name: 'Guardar en mi calendario' });
+  await expect(boton).toBeVisible();
+  await boton.scrollIntoViewIfNeeded();
+  await capturar(dos, 'guardar-en-calendario');
+  await sinDesborde(dos);
+  const [descarga] = await Promise.all([dos.waitForEvent('download'), boton.click()]);
+  expect(descarga.suggestedFilename()).toMatch(/^dora-[0-9a-f]{8}\.ics$/);
+  const respuesta = await dos.request.get(`/eventos/${armada}/calendario`);
+  expect(respuesta.status()).toBe(200);
+  expect(respuesta.headers()['content-type']).toContain('text/calendar');
+  const ics = (await respuesta.text()).replace(/\r\n /g, '');
+  expect(ics).toContain('SUMMARY:Café para el calendario');
+  expect(ics).toContain('TRIGGER:-PT2H');
+  expect(ics).toContain(lugar!.nombre);
+  for (const p of PERSONAS) expect(ics).not.toContain(p.nombre);
+  await dos.context().close();
+
+  // Cinco está en unas ganas a las que les falta gente: sin botón y la ruta da 404.
+  const cinco = await abrirComo(browser, CINCO);
+  await cinco.goto(`/eventos/${porArmarse}`);
+  await expect(cinco.getByRole('heading', { name: 'Caminata que espera gente' })).toBeVisible();
+  await expect(cinco.getByRole('link', { name: 'Guardar en mi calendario' })).toHaveCount(0);
+  expect((await cinco.request.get(`/eventos/${porArmarse}/calendario`)).status()).toBe(404);
+  await cinco.context().close();
+
+  // Cuatro no está apuntado a la caminata: pedir su calendario da 404.
+  const cuatro = await abrirComo(browser, CUATRO);
+  expect((await cuatro.request.get(`/eventos/${porArmarse}/calendario`)).status()).toBe(404);
+  await cuatro.context().close();
 });

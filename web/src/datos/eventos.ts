@@ -377,6 +377,13 @@ export async function llegue(eventoId: string, perfilId: string): Promise<boolea
   return data !== null;
 }
 
+/** ¿Dije "Yo también" en estas ganas? (Lo mío siempre lo puedo leer.) */
+export async function estoyApuntada(eventoId: string, perfilId: string): Promise<boolean> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('inscripciones').select('perfil_id').eq('evento_id', eventoId).eq('perfil_id', perfilId).maybeSingle();
+  return data !== null;
+}
+
 /** Ganas en persona que organicé, terminadas en las últimas 2 semanas, con suficientes "Repetimos" para proponerlas otra vez. */
 export async function ganasParaRepetir(perfilId: string): Promise<(Evento & { quierenRepetir: number })[]> {
   const supabase = await crearClienteServidor();

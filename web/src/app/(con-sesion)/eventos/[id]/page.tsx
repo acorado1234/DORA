@@ -29,6 +29,7 @@ import { SeguisYendo } from '@/componentes/eventos/SeguisYendo';
 import { AvisaleAlLugar } from '@/componentes/eventos/AvisaleAlLugar';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, TEXTO_GRACIAS_POR_AVISAR } from '@/dominio/confirmaciones';
 import { recuerdosDe } from '@/datos/recuerdos';
+import { NOTA_CALENDARIO, puedeGuardarEnCalendario, TEXTO_BOTON_CALENDARIO } from '@/dominio/calendario';
 import { destinoDeFuimos, puedeCompartirLoQueFue, puedeSubirRecuerdo, recuerdosQueQuedan, textoFuimos } from '@/dominio/recuerdos';
 import {
   asistentesDe, bienvenidasDe, confirmacionesDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miCodigoDeInvitacion, misGanas, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
@@ -179,6 +180,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   // "Avisale al lugar": ya armadas, quien organiza le pide al lugar que les guarde una mesa (solo cuántos, día, hora y lugar).
   const avisoAlLugar = publicado && lugar && puedeAvisarAlLugar(evento, organizo)
     ? textoAvisoLugar({ cantidad: evento.inscritos, iniciaEn: evento.iniciaEn, lugar: lugar.nombre }) : null;
+  // "Guardar en mi calendario": ya armadas, para quien va u organiza (el .ics nunca lleva seña ni nombres).
+  const conCalendario = publicado && puedeGuardarEnCalendario(evento, voy || organizo);
   const yaEstan = textoYaEstanAqui(llegadas.filter((l) => l.perfilId !== perfil.id));
 
   return (
@@ -210,6 +213,12 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         )}
         {organizo && evento.modalidad === 'presencial' && !evento.cancelado && <EditarPuntoDeEncuentro eventoId={evento.id} actual={punto} />}
         {conSena && <MiSena eventoId={evento.id} actual={miSena} />}
+        {conCalendario && (
+          <div className={estilos.punto}>
+            <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`/eventos/${evento.id}/calendario`} download>{TEXTO_BOTON_CALENDARIO}</a>
+            <p className={ui.nota}>{NOTA_CALENDARIO}</p>
+          </div>
+        )}
         {conSena && lugar && (
           <div className={estilos.punto}>
             <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
