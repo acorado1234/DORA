@@ -27,11 +27,12 @@ import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
 import { Recuerdos } from '@/componentes/eventos/Recuerdos';
 import { SeguisYendo } from '@/componentes/eventos/SeguisYendo';
 import { AvisaleAlLugar } from '@/componentes/eventos/AvisaleAlLugar';
+import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { ComoLlegar } from '@/componentes/eventos/ComoLlegar';
 import { puedeVerComoLlegar } from '@/dominio/como-llegar';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, TEXTO_GRACIAS_POR_AVISAR } from '@/dominio/confirmaciones';
 import { recuerdosDe } from '@/datos/recuerdos';
-import { NOTA_CALENDARIO, puedeGuardarEnCalendario, TEXTO_BOTON_CALENDARIO } from '@/dominio/calendario';
+import { puedeGuardarEnCalendario } from '@/dominio/calendario';
 import { destinoDeFuimos, puedeCompartirLoQueFue, puedeSubirRecuerdo, recuerdosQueQuedan, textoFuimos } from '@/dominio/recuerdos';
 import {
   asistentesDe, bienvenidasDe, confirmacionesDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miCodigoDeInvitacion, misGanas, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
@@ -43,7 +44,7 @@ import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe, enlaceWhatsApp } from '@/dominio/enlaces';
 import {
-  aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, duracionLegible, estadoEvento, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
+  aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, duracionLegible, estadoEvento, estaPublicada, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
   estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, textoParaContactoDeConfianza, tocaPreguntarSiYaEnCasa, textoPrimeraVez, textoTeRecibe,
@@ -124,7 +125,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   ]);
   const voy = asistentes.some((a) => a.perfilId === perfil.id);
   const organizo = evento.organizadorId === perfil.id;
-  const publicado = evento.revision === 'no_requiere' || evento.revision === 'aprobada';
+  const publicado = estaPublicada(evento.revision);
   const puedeApuntarse = publicado && !voy && aceptaInscripciones(evento);
   // "Te invitó Ana": quien llega por un enlace con código ve quién ya está dentro.
   const teInvito = codigoQueTrae && !voy && publicado ? await quienInvita(codigoQueTrae, evento.id) : null;
@@ -218,12 +219,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {organizo && evento.modalidad === 'presencial' && !evento.cancelado && <EditarPuntoDeEncuentro eventoId={evento.id} actual={punto} />}
         {conComoLlegar && lugar && <ComoLlegar lugar={lugar} />}
         {conSena && <MiSena eventoId={evento.id} actual={miSena} />}
-        {conCalendario && (
-          <div className={estilos.punto}>
-            <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`/eventos/${evento.id}/calendario`} download>{TEXTO_BOTON_CALENDARIO}</a>
-            <p className={ui.nota}>{NOTA_CALENDARIO}</p>
-          </div>
-        )}
+        {conCalendario && <BotonCalendario eventoId={evento.id} />}
         {conSena && lugar && (
           <div className={estilos.punto}>
             <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"

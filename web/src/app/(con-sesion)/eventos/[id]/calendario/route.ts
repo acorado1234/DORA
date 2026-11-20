@@ -10,6 +10,7 @@ import { obtenerLugar } from '@/datos/lugares';
 import { obtenerPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { armarIcs, nombreArchivoIcs, puedeGuardarEnCalendario } from '@/dominio/calendario';
+import { estaPublicada } from '@/dominio/eventos';
 import { esIdValido } from '@/dominio/ids';
 
 function noEncontrado() {
@@ -24,9 +25,8 @@ export async function GET(_pedido: Request, { params }: { params: Promise<{ id: 
   if (!perfil) return noEncontrado();
   const evento = await obtenerEvento(id);
   if (!evento) return noEncontrado();
-  const publicado = evento.revision === 'no_requiere' || evento.revision === 'aprobada';
   const apuntada = evento.organizadorId === perfil.id || (await estoyApuntada(evento.id, perfil.id));
-  if (!publicado || !puedeGuardarEnCalendario(evento, apuntada)) return noEncontrado();
+  if (!estaPublicada(evento.revision) || !puedeGuardarEnCalendario(evento, apuntada)) return noEncontrado();
 
   const [lugar, enlace] = await Promise.all([
     evento.lugarId ? obtenerLugar(evento.lugarId) : Promise.resolve(null),

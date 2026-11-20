@@ -1,12 +1,13 @@
 /**
  * PÁGINA MI SEMANA: las ganas de la persona desde hoy (las que organiza y a las que dijo
- * "Yo también"), en dos grupos: "Se armó" y "Por armarse". Arriba, "¿Ya estás en casa?" y el
+ * "Yo también"), en dos grupos: "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba, "¿Ya estás en casa?" y el
  * "¿Todo bien?" privado de los encuentros recientes y, si varias personas quieren repetir unas ganas suyas, la
  * propuesta de armarlas otra vez. Abajo, a quien ya hizo algo, la invitación discreta a instalar DORA. Nunca queda vacía.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { TodoBien } from '@/componentes/eventos/TodoBien';
 import { InvitarAInstalar } from '@/componentes/instalable/InvitarAInstalar';
@@ -20,7 +21,8 @@ import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { textoVanJuntos } from '@/dominio/avisos';
-import { agruparMiSemana, cuandoEs, debeProponerRepetir, textoPropuestaRepetir } from '@/dominio/eventos';
+import { puedeGuardarEnCalendario } from '@/dominio/calendario';
+import { agruparMiSemana, cuandoEs, debeProponerRepetir, estaPublicada, textoPropuestaRepetir } from '@/dominio/eventos';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
 
@@ -35,6 +37,11 @@ async function lugaresDe(eventos: Evento[]): Promise<Map<string, Lugar>> {
   return catalogo;
 }
 
+/** "Guardar en mi calendario" en Mi semana: todas son suyas (apuntada u organiza); falta que ya se hayan armado y estén publicadas. */
+function conCalendario(e: Evento, ahora: Date): boolean {
+  return estaPublicada(e.revision) && puedeGuardarEnCalendario(e, true, ahora);
+}
+
 function Grupo({ titulo, eventos, lugares, comunidades, juntos, ahora }: {
   titulo: string; eventos: Evento[]; lugares: Map<string, Lugar>; comunidades: Map<string, string>; juntos: Map<string, string[]>; ahora: Date;
 }) {
@@ -44,9 +51,12 @@ function Grupo({ titulo, eventos, lugares, comunidades, juntos, ahora }: {
       <h2 className={ui.titulo}>{titulo}</h2>
       <div className={estilos.lista}>
         {eventos.map((e) => (
-          <TarjetaEvento key={e.id} evento={e} lugar={e.lugarId ? lugares.get(e.lugarId) ?? null : null}
-            cuando={cuandoEs(e.iniciaEn, ahora)} comunidad={e.comunidadId ? comunidades.get(e.comunidadId) : undefined}
-            extra={textoVanJuntos(juntos.get(e.id) ?? []) ?? undefined} />
+          <div key={e.id} className={estilos.punto}>
+            <TarjetaEvento evento={e} lugar={e.lugarId ? lugares.get(e.lugarId) ?? null : null}
+              cuando={cuandoEs(e.iniciaEn, ahora)} comunidad={e.comunidadId ? comunidades.get(e.comunidadId) : undefined}
+              extra={textoVanJuntos(juntos.get(e.id) ?? []) ?? undefined} />
+            {conCalendario(e, ahora) && <BotonCalendario eventoId={e.id} conNota={false} />}
+          </div>
         ))}
       </div>
     </section>

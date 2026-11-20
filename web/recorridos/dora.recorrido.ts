@@ -45,6 +45,8 @@
  *      ganas a las que les falta gente, no ve el botón; pedir el calendario de ganas ajenas da 404.
  *  43. Cómo llegar: Dos (apuntada) ve 'Abrir en Maps' y 'Abrir en Waze' con las coordenadas del lugar y 'Salí con tiempo';
  *      Cuatro, que no está apuntado, no ve los botones.
+ *  44. Calendario en Mi semana: Dos ve 'Guardar en mi calendario' bajo el café que se armó (paso 42) y baja su .ics;
+ *      la caminata que espera gente, en 'Por armarse', no lo tiene.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
@@ -2473,4 +2475,29 @@ test('43 · Cómo llegar: Dos (apuntada) abre el lugar en Maps o Waze; Cuatro, s
   await expect(cuatro.getByRole('link', { name: 'Abrir en Maps' })).toHaveCount(0);
   await expect(cuatro.getByRole('link', { name: 'Abrir en Waze' })).toHaveCount(0);
   await cuatro.context().close();
+});
+
+test('44 · Calendario en Mi semana: Dos guarda el café que se armó; lo que está por armarse no tiene botón', async ({ browser }) => {
+  const DOS = PERSONAS[1];
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto('/semana');
+
+  // "Se armó": el café del paso 42 trae su botón, que baja el .ics de ese encuentro.
+  const seArmo = dos.getByRole('region', { name: 'Se armó' });
+  const cafe = seArmo.locator('div').filter({ has: dos.getByRole('link', { name: /Café para el calendario/ }) }).last();
+  const boton = cafe.getByRole('link', { name: 'Guardar en mi calendario' });
+  await expect(boton).toBeVisible();
+  await boton.scrollIntoViewIfNeeded();
+  await capturar(dos, 'calendario-en-mi-semana');
+  await sinDesborde(dos);
+  const href = await boton.getAttribute('href');
+  expect(href).toMatch(/^\/eventos\/[0-9a-f-]{36}\/calendario$/);
+  const ics = (await (await dos.request.get(href!)).text()).replace(/\r\n /g, '');
+  expect(ics).toContain('SUMMARY:Café para el calendario');
+
+  // "Por armarse": la caminata está, pero sin botón (todavía no se armó).
+  const porArmarse = dos.getByRole('region', { name: 'Por armarse' });
+  await expect(porArmarse.getByRole('link', { name: /Caminata que espera gente/ })).toBeVisible();
+  await expect(porArmarse.getByRole('link', { name: 'Guardar en mi calendario' })).toHaveCount(0);
+  await dos.context().close();
 });
