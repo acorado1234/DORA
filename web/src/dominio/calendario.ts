@@ -1,0 +1,119 @@
+/**
+ * GUARDAR EN MI CALENDARIO (reglas): quién puede bajar el encuentro y cómo se arma el archivo .ics.
+ * Solo quien está apuntada (o organiza) y solo cuando ya se armó. El archivo lleva lo justo:
+ * qué, cuándo, el lugar público del catálogo, con cuántas se arma y el enlace a DORA.
+ * Nunca la seña, el punto de encuentro, nombres de otras personas ni el contacto de confianza.
+ */
+import { estadoEvento, terminaEn, type EventoParaReglas } from './eventos';
+
+/** Guatemala no cambia de hora: siempre UTC−6. */
+const DESFASE_GUATEMALA_MS = -6 * 3_600_000;
+const ZONA = 'America/Guatemala';
+const LARGO_MAXIMO_LINEA = 75;
+
+export const TEXTO_BOTON_CALENDARIO = 'Guardar en mi calendario';
+export const NOTA_CALENDARIO = 'Con recordatorio 2 horas antes. Si algo cambia, lo vigente está en DORA.';
+
+/** true solo si la persona está apuntada (u organiza) y las ganas ya se armaron y no han terminado. */
+export function puedeGuardarEnCalendario(e: EventoParaReglas, apuntada: boolean, ahora: Date = new Date()): boolean {
+  if (!apuntada) return false;
+  const estado = estadoEvento(e, ahora);
+  return estado === 'confirmado' || estado === 'lleno';
+}
+
+export type EventoParaCalendario = Pick<EventoParaReglas, 'modalidad' | 'iniciaEn' | 'duracionMin' | 'minimo'> & {
+  id: string;
+  titulo: string;
+};
+export type LugarParaCalendario = { nombre: string; direccion: string } | null;
+
+/** Escapa texto para iCalendar (RFC 5545, 3.3.11): barra, punto y coma, coma y saltos de línea. */
+export function escaparTextoIcs(texto: string): string {
+  return texto.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+}
+
+const codificador = new TextEncoder();
+
+/** Corta una línea larga en pedazos de 75 bytes (las tildes pesan más); los que siguen empiezan con un espacio. */
+export function doblarLinea(linea: string): string {
+  const pedazos: string[] = [];
+  let actual = '';
+  let bytes = 0;
+  for (const letra of linea) {
+    const peso = codificador.encode(letra).length;
+    const tope = pedazos.length === 0 ? LARGO_MAXIMO_LINEA : LARGO_MAXIMO_LINEA - 1;
+    if (bytes + peso > tope) {
+      pedazos.push(actual);
+      actual = '';
+      bytes = 0;
+    }
+    actual += letra;
+    bytes += peso;
+  }
+  pedazos.push(actual);
+  return pedazos.join('\r\n ');
+}
+
+function dosDigitos(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+/** 20261121T183000: la hora local de Guatemala, para usar con TZID. */
+export function horaLocalIcs(fecha: Date): string {
+  const d = new Date(fecha.getTime() + DESFASE_GUATEMALA_MS);
+  return `${d.getUTCFullYear()}${dosDigitos(d.getUTCMonth() + 1)}${dosDigitos(d.getUTCDate())}`
+    + `T${dosDigitos(d.getUTCHours())}${dosDigitos(d.getUTCMinutes())}00`;
+}
+
+/** 20261121T003000Z: la hora en UTC, para DTSTAMP. */
+function horaUtcIcs(fecha: Date): string {
+  return fecha.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function dondeParaCalendario(e: EventoParaCalendario, lugar: LugarParaCalendario): string {
+  if (e.modalidad === 'virtual') return 'Virtual';
+  return lugar ? `${lugar.nombre}, ${lugar.direccion}` : '';
+}
+
+/** El archivo .ics del encuentro (RFC 5545), con aviso 2 horas antes. */
+export function armarIcs(e: EventoParaCalendario, lugar: LugarParaCalendario, enlace: string, ahora: Date = new Date()): string {
+  const descripcion = `Se arma con ${e.minimo} · Puede cambiar: mirá la fecha vigente en DORA: ${enlace}`;
+  const lineas = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//DORA//Encuentros//ES',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VTIMEZONE',
+    `TZID:${ZONA}`,
+    'BEGIN:STANDARD',
+    'DTSTART:19700101T000000',
+    'TZOFFSETFROM:-0600',
+    'TZOFFSETTO:-0600',
+    'TZNAME:CST',
+    'END:STANDARD',
+    'END:VTIMEZONE',
+    'BEGIN:VEVENT',
+    `UID:${e.id}@dora`,
+    `DTSTAMP:${horaUtcIcs(ahora)}`,
+    `DTSTART;TZID=${ZONA}:${horaLocalIcs(e.iniciaEn)}`,
+    `DTEND;TZID=${ZONA}:${horaLocalIcs(terminaEn(e))}`,
+    `SUMMARY:${escaparTextoIcs(e.titulo)}`,
+    `LOCATION:${escaparTextoIcs(dondeParaCalendario(e, lugar))}`,
+    `DESCRIPTION:${escaparTextoIcs(descripcion)}`,
+    `URL:${enlace}`,
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escaparTextoIcs(e.titulo)}`,
+    'TRIGGER:-PT2H',
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+  return lineas.map(doblarLinea).join('\r\n') + '\r\n';
+}
+
+/** Nombre del archivo: dora-<id corto>.ics. */
+export function nombreArchivoIcs(eventoId: string): string {
+  return `dora-${eventoId.slice(0, 8)}.ics`;
+}
