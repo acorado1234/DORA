@@ -19,7 +19,7 @@ import {
   abiertasQueCreo, puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, slugConCola, textoBotonCreador, textoCuantosSon, textoFormaDeEntrar, tocaInvitarAOrganizar, validarComunidad,
 } from './comunidades';
 import {
-  aceptaInscripciones, aFechaGuatemala, agruparMiSemana, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
+  aceptaInscripciones, aFechaGuatemala, agruparMiSemana, estaPublicada, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
   descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, textoCuantosVan, type GanasParaCerca,
   comoLlenarDesde, copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, puedeAvisarAlLugar, textoAvisoLugar, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, type DatosEvento, type EventoParaReglas,
 } from './eventos';
@@ -558,6 +558,13 @@ describe('mi semana', () => {
 
   it('una semana sin ganas queda vacía, sin errores', () => {
     expect(agruparMiSemana([], ahora)).toEqual({ seArmo: [], porArmarse: [] });
+  });
+
+  it('solo están publicadas las que no necesitaban revisión o ya la aprobaron', () => {
+    expect(estaPublicada('no_requiere')).toBe(true);
+    expect(estaPublicada('aprobada')).toBe(true);
+    expect(estaPublicada('pendiente')).toBe(false);
+    expect(estaPublicada('rechazada')).toBe(false);
   });
 });
 

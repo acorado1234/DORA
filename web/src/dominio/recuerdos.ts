@@ -5,7 +5,7 @@
  * en una comunidad de institución. Los archivos van al bucket privado "recuerdos".
  */
 
-import { diaDeFecha, type EventoParaReglas, terminaEn } from './eventos';
+import { diaDeFecha, estaPublicada, type EventoParaReglas, terminaEn } from './eventos';
 
 export const DIAS_PARA_SUBIR_RECUERDOS = 7;
 export const RECUERDOS_POR_PERSONA = 3;
@@ -92,7 +92,7 @@ export function destinoDeFuimos(
 ): DestinoDeFuimos {
   const proxima = misGanas
     .filter((g) => g.id !== e.id && g.comunidadId !== null && g.comunidadId === e.comunidadId && !g.cancelado)
-    .filter((g) => (g.revision === 'no_requiere' || g.revision === 'aprobada') && g.iniciaEn.getTime() > ahora.getTime())
+    .filter((g) => estaPublicada(g.revision) && g.iniciaEn.getTime() > ahora.getTime())
     .sort((a, b) => a.iniciaEn.getTime() - b.iniciaEn.getTime())[0];
   if (proxima) return { tipo: 'ganas', ruta: `/eventos/${proxima.id}`, id: proxima.id };
   if (comunidadSlug) return { tipo: 'comunidad', ruta: `/comunidades/${comunidadSlug}` };

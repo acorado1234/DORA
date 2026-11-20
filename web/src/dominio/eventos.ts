@@ -305,6 +305,11 @@ export function cuandoEs(iniciaEn: Date, ahora: Date = new Date()): string {
   return fechaCorta(iniciaEn);
 }
 
+/** Unas ganas se ven (y se pueden guardar o compartir) si no necesitaban revisión o ya la aprobaron. */
+export function estaPublicada(revision: string): boolean {
+  return revision === 'no_requiere' || revision === 'aprobada';
+}
+
 export type MiSemana<T> = { seArmo: T[]; porArmarse: T[] };
 
 /**
