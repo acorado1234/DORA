@@ -43,6 +43,8 @@
  *      arma su portada, dice "Yo también", ve la invitación a instalar, se arma con 5, toca "Ya llegué" y en casa dice "Sí, ya estoy".
  *  42. Guardar en mi calendario: Dos (apuntada, ya armadas) baja el .ics con aviso 2 h antes y sin nombres; Cinco, en unas
  *      ganas a las que les falta gente, no ve el botón; pedir el calendario de ganas ajenas da 404.
+ *  43. Cómo llegar: Dos (apuntada) ve 'Abrir en Maps' y 'Abrir en Waze' con las coordenadas del lugar y 'Salí con tiempo';
+ *      Cuatro, que no está apuntado, no ve los botones.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
@@ -2425,5 +2427,50 @@ test('42 · Guardar en mi calendario: Dos (apuntada, ya armadas) baja el .ics; C
   // Cuatro no está apuntado a la caminata: pedir su calendario da 404.
   const cuatro = await abrirComo(browser, CUATRO);
   expect((await cuatro.request.get(`/eventos/${porArmarse}/calendario`)).status()).toBe(404);
+  await cuatro.context().close();
+});
+
+test('43 · Cómo llegar: Dos (apuntada) abre el lugar en Maps o Waze; Cuatro, sin apuntarse, no ve los botones', async ({ browser }) => {
+  const [UNO_, DOS, , CUATRO] = PERSONAS;
+  const base = baseLocal();
+  const { data: lugar, error: errorLugar } = await base.from('lugares').insert({
+    nombre: 'Café para llegar de prueba', tipo: 'biblioteca', direccion: 'Avenida de prueba 7-89, Zona 4', zona: 'Zona 4',
+    latitud: 14.6201, longitud: -90.5101,
+  }).select('id').single();
+  expect(errorLugar).toBeNull();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO_.nombre, DOS.nombre]);
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const { data: ganas, error } = await base.from('eventos').insert({
+    titulo: 'Café para saber cómo llegar', modalidad: 'presencial', inicia_en: horas(72), cierra_en: horas(47), minimo: 5,
+    lugar_id: lugar!.id, organizador_id: idDe(UNO_),
+  }).select('id').single();
+  expect(error).toBeNull();
+  expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+  for (const p of [UNO_, DOS]) {
+    const fila = { evento_id: ganas!.id, perfil_id: idDe(p) };
+    expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  }
+
+  // Dos va: ve los dos botones con las coordenadas del lugar y la nota de salir con tiempo.
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(`/eventos/${ganas!.id}`);
+  const maps = dos.getByRole('link', { name: 'Abrir en Maps' });
+  await expect(maps).toBeVisible();
+  await expect(maps).toHaveAttribute('href', /query=14\.6201%2C-90\.5101/);
+  await expect(maps).toHaveAttribute('target', '_blank');
+  await expect(dos.getByRole('link', { name: 'Abrir en Waze' })).toHaveAttribute('href', /ll=14\.6201%2C-90\.5101&navigate=yes/);
+  await expect(dos.getByText('Salí con tiempo: en Guatemala el tráfico cambia.')).toBeVisible();
+  await maps.scrollIntoViewIfNeeded();
+  await capturar(dos, 'como-llegar');
+  await sinDesborde(dos);
+  await dos.context().close();
+
+  // Cuatro no está apuntado: ve las ganas, pero no los botones.
+  const cuatro = await abrirComo(browser, CUATRO);
+  await cuatro.goto(`/eventos/${ganas!.id}`);
+  await expect(cuatro.getByRole('heading', { name: 'Café para saber cómo llegar' })).toBeVisible();
+  await expect(cuatro.getByRole('link', { name: 'Abrir en Maps' })).toHaveCount(0);
+  await expect(cuatro.getByRole('link', { name: 'Abrir en Waze' })).toHaveCount(0);
   await cuatro.context().close();
 });

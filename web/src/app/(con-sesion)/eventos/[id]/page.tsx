@@ -1,6 +1,6 @@
 /**
  * PÁGINA DE UN ENCUENTRO: cuándo y dónde (quien organiza edita el nombre y la descripción), si ya se hace, quién va, "Voy" / "Ya no voy",
- * "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Avisale al lugar" (quien organiza, ya armadas), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
+ * "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Avisale al lugar" (quien organiza, ya armadas), "Cómo llegar" (Maps o Waze, para quien va), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
  * (a quien organiza y a inscritos, cuando llegó al mínimo). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron,
  * y "Compartir lo que fue" ("Fuimos 6…") para quien llegó, con el enlace al próximo encuentro; "Armar el próximo" (pasar la batuta)
  * a quien ya llegó varias veces y nunca organizó en esa comunidad.
@@ -27,6 +27,8 @@ import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
 import { Recuerdos } from '@/componentes/eventos/Recuerdos';
 import { SeguisYendo } from '@/componentes/eventos/SeguisYendo';
 import { AvisaleAlLugar } from '@/componentes/eventos/AvisaleAlLugar';
+import { ComoLlegar } from '@/componentes/eventos/ComoLlegar';
+import { puedeVerComoLlegar } from '@/dominio/como-llegar';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, TEXTO_GRACIAS_POR_AVISAR } from '@/dominio/confirmaciones';
 import { recuerdosDe } from '@/datos/recuerdos';
 import { NOTA_CALENDARIO, puedeGuardarEnCalendario, TEXTO_BOTON_CALENDARIO } from '@/dominio/calendario';
@@ -182,6 +184,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
     ? textoAvisoLugar({ cantidad: evento.inscritos, iniciaEn: evento.iniciaEn, lugar: lugar.nombre }) : null;
   // "Guardar en mi calendario": ya armadas, para quien va u organiza (el .ics nunca lleva seña ni nombres).
   const conCalendario = publicado && puedeGuardarEnCalendario(evento, voy || organizo);
+  // "Cómo llegar": quien va abre el lugar del catálogo en Maps o Waze (solo el lugar público, nunca la seña ni el punto).
+  const conComoLlegar = publicado && puedeVerComoLlegar(evento, lugar, voy || organizo);
   const yaEstan = textoYaEstanAqui(llegadas.filter((l) => l.perfilId !== perfil.id));
 
   return (
@@ -212,6 +216,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           <EditarGanas eventoId={evento.id} titulo={evento.titulo} descripcion={evento.descripcion} />
         )}
         {organizo && evento.modalidad === 'presencial' && !evento.cancelado && <EditarPuntoDeEncuentro eventoId={evento.id} actual={punto} />}
+        {conComoLlegar && lugar && <ComoLlegar lugar={lugar} />}
         {conSena && <MiSena eventoId={evento.id} actual={miSena} />}
         {conCalendario && (
           <div className={estilos.punto}>
