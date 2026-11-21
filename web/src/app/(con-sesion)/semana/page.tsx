@@ -2,7 +2,7 @@
  * PÁGINA MI SEMANA: las ganas de la persona desde hoy (las que organiza y a las que dijo
  * "Yo también"), en dos grupos: "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba, "¿Ya estás en casa?" y el
  * "¿Todo bien?" privado de los encuentros recientes, si varias personas quieren repetir unas ganas suyas, la
- * propuesta de armarlas otra vez y, en las comunidades donde ya llegó varias veces y nunca organizó, "¿Armás el próximo?". Abajo, a quien ya hizo algo, la invitación discreta a instalar DORA. Nunca queda vacía.
+ * propuesta de armarlas otra vez y, en las comunidades donde ya llegó varias veces y nunca organizó, "¿Armás el próximo?". Al final, "Tus sellos" (uno por cada "Ya llegué") y, a quien ya hizo algo, la invitación discreta a instalar DORA. Nunca queda vacía.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -11,6 +11,7 @@ import { ArmarElProximo } from '@/componentes/eventos/ArmarElProximo';
 import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { TodoBien } from '@/componentes/eventos/TodoBien';
+import { TusSellos } from '@/componentes/eventos/TusSellos';
 import { InvitarAInstalar } from '@/componentes/instalable/InvitarAInstalar';
 import { YaEnCasa } from '@/componentes/eventos/YaEnCasa';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
@@ -19,6 +20,7 @@ import { pedirConfirmaciones } from '@/datos/avisos';
 import { candidatasParaArmarElProximo, comunidadesPorIds, idsDeMisComunidades, type Comunidad } from '@/datos/comunidades';
 import { contarMisYoTambien, ganasParaRepetir, misGanas, pendientesDespuesDelEncuentro, vanJuntos, type Evento } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
+import { misSellos } from '@/datos/sellos';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { textoVanJuntos } from '@/dominio/avisos';
@@ -136,8 +138,8 @@ async function yaHizoAlgo(perfilId: string): Promise<boolean> {
 async function Contenido() {
   const { perfil } = await exigirPerfil();
   await pedirConfirmaciones();
-  const [eventos, hizoAlgo] = await Promise.all([misGanas(perfil.id), yaHizoAlgo(perfil.id)]);
-  const instalar = <InvitarAInstalar yaHizoAlgo={hizoAlgo} />;
+  const [eventos, hizoAlgo, sellos] = await Promise.all([misGanas(perfil.id), yaHizoAlgo(perfil.id), misSellos(perfil.id)]);
+  const instalar = <><TusSellos sellos={sellos} /><InvitarAInstalar yaHizoAlgo={hizoAlgo} /></>;
   const paraRepetir = <><TodoBienPendientes perfilId={perfil.id} /><Propuestas perfilId={perfil.id} /></>;
   const ahora = new Date();
   const { seArmo, porArmarse } = agruparMiSemana(eventos, ahora);

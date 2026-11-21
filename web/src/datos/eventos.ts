@@ -55,9 +55,9 @@ function fallo(que: string, error: { message: string }): never {
 }
 
 /** Lo que trae Supabase al unir otra tabla: a veces uno, a veces una lista de uno. */
-type Unido<T> = T | T[] | null;
+export type Unido<T> = T | T[] | null;
 
-function unido<T>(v: Unido<T>): T | null {
+export function unido<T>(v: Unido<T>): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : v;
 }
 

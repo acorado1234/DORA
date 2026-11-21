@@ -9,6 +9,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { misSellos } from '@/datos/sellos';
+import { numeroDeSello, textoLlegaste } from '@/dominio/sellos';
 import { BotonCompartir, BotonVoy, BotonYaLlegue, BotonYaNoVoy } from '@/componentes/eventos/BotonesEvento';
 import { dondeEs, EstadoDelEvento, ProgresoEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
@@ -136,6 +138,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const horaDeLlegar = publicado && voy && evento.modalidad === 'presencial' && !evento.cancelado && estaEnVentanaDeLlegada(evento.iniciaEn);
   const llegadas = horaDeLlegar ? await llegadasDe(evento.id) : [];
   const yaLlegue = llegadas.some((l) => l.perfilId === perfil.id);
+  // "Tu sello": quien ya llegó ve "Llegaste. Sello n.º N" en vez del botón.
+  const selloDeHoy = yaLlegue ? numeroDeSello(await misSellos(perfil.id), evento.id) : null;
   const faltanPocas = publicado ? tarjetaFaltanPocas(evento, voy) : null;
   // "Te recibe Luis": cerca de la hora, en ganas en persona.
   const cercaDeLaHora = publicado && evento.modalidad === 'presencial' && !evento.cancelado && (voy || organizo)
@@ -324,7 +328,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
 
         {horaDeLlegar && (
           <div className={estilos.llegada} aria-label="Llegada">
-            {yaLlegue ? <p className={estilos.yaLlegaste}>Ya llegaste</p> : <BotonYaLlegue eventoId={evento.id} lugar={lugar ? { latitud: lugar.latitud, longitud: lugar.longitud } : null} />}
+            {yaLlegue ? <p className={estilos.yaLlegaste}>{textoLlegaste(selloDeHoy)}</p> : <BotonYaLlegue eventoId={evento.id} lugar={lugar ? { latitud: lugar.latitud, longitud: lugar.longitud } : null} />}
             {yaEstan && <p className={ui.nota}>{yaEstan}</p>}
           </div>
         )}
