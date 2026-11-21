@@ -19,7 +19,7 @@ export function ArmarElProximo({ eventoId, comunidadId, slug, comunidad }: { eve
     <form action={accion} className={estilos.repetimos} aria-label={comunidad ? `Armar el próximo en ${comunidad}` : 'Armar el próximo'}>
       <input type="hidden" name="comunidadId" value={comunidadId} />
       {comunidad && <p className={ui.nota}>En <b>{comunidad}</b></p>}
-      <p className={ui.nota}><b>Ya conocés esto. ¿Armás el próximo?</b> DORA te acompaña.</p>
+      <p className={ui.nota}><b>¿Armás el próximo?</b> Ya sabés cómo es; te lo dejamos casi listo.</p>
       <div className={ui.dos}>
         <Link className={`${ui.boton} ${ui.primario}`} href={`/comunidades/${slug}/eventos/nuevo?armar=${eventoId}`}>Armar el próximo</Link>
         <button type="submit" disabled={enviando} className={`${ui.boton} ${ui.suave}`}>Ahora no</button>

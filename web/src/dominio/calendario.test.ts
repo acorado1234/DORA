@@ -55,7 +55,7 @@ describe('Guardar en mi calendario', () => {
     expect(plano).toContain('DTEND;TZID=America/Guatemala:20261121T203000');
     expect(plano).toContain('LOCATION:Lugar de prueba\\, 6a avenida\\, zona 1');
     expect(plano).toContain('TRIGGER:-PT2H');
-    expect(plano).toContain('Se arma con 5');
+    expect(plano).toContain('DESCRIPTION:Encuentro armado en DORA');
     expect(plano).toContain('https://dora.test/eventos/0b5f0a1e-1111-4222-8333-444455556666');
     expect(ics.endsWith('\r\n')).toBe(true);
     expect(plano).not.toMatch(/Punto de encuentro|seña|Prueba Uno/i);
