@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { COLOR_FONDO } from '../estilos/tema';
 import manifest from '../app/manifest';
 import { formaDeInstalar, leerFechaOculta, tocaInvitarAInstalar } from './instalable';
+import { FRASES_QUE_CUIDAN, PASOS_DE_UN_ENCUENTRO, RUTA_FAMILIAS } from './familias';
 import { minimoDeGanas, MINIMO_DESCONOCIDOS, TEXTO_SOMOS_EN_PERSONA, yaCoincidieron } from './minimos';
 import { palabrasQueNoVan, textosVisibles } from './palabras';
 import { AVISO_CHAT_PRIVADO, enlaceDeRed, limpiarRed, limpiarRedes, textoDeRed } from './redes';
@@ -1073,6 +1074,31 @@ describe('avisar a alguien de confianza', () => {
   it('sin dirección, solo el lugar', () => {
     const texto = textoParaContactoDeConfianza({ titulo: 'Lectura', lugar: 'Biblioteca', direccion: null, iniciaEn: new Date('2026-11-14T15:00:00-06:00'), duracionMin: 60 });
     expect(texto).toContain('en Biblioteca. Termina');
+  });
+  it('al pie, el enlace a cómo cuida DORA', () => {
+    const texto = textoParaContactoDeConfianza({
+      titulo: 'Lectura', lugar: 'Biblioteca', direccion: null, iniciaEn: new Date('2026-11-14T15:00:00-06:00'), duracionMin: 60, enlaceFamilias: 'https://dora.gt/familias',
+    });
+    expect(texto.endsWith('llamame. Así cuida DORA: https://dora.gt/familias')).toBe(true);
+  });
+});
+
+describe('cómo cuida DORA (/familias)', () => {
+  it('5 frases cortas, cada una apoyada en una regla que ya está hecha', () => {
+    expect(FRASES_QUE_CUIDAN).toHaveLength(5);
+    for (const f of FRASES_QUE_CUIDAN) {
+      expect(f.titulo.length).toBeLessThanOrEqual(60);
+      expect(f.regla.length).toBeGreaterThan(0);
+    }
+  });
+  it('el mínimo con desconocidos sale de la regla, no escrito a mano', () => {
+    expect(FRASES_QUE_CUIDAN.some((f) => f.titulo.includes(`${MINIMO_DESCONOCIDOS}`))).toBe(true);
+  });
+  it('un encuentro en 3 pasos, y nada de lema', () => {
+    expect(PASOS_DE_UN_ENCUENTRO.map((p) => p.titulo)).toEqual(['Ya llegué', '¿Ya estás en casa?', '¿Todo bien?']);
+    const todo = JSON.stringify([FRASES_QUE_CUIDAN, PASOS_DE_UN_ENCUENTRO]);
+    expect(todo).not.toMatch(/libera tu potencial/i);
+    expect(RUTA_FAMILIAS).toBe('/familias');
   });
 });
 
