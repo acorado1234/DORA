@@ -4,13 +4,16 @@
  * y 2 distintas, las de tu zona primero; regla elegirCerca en dominio/). Si todavía no tenés ganas (ni tiradas
  * ni sumadas), arriba van hasta 3 de tu zona que ya esperan gente, con "Yo también" a un toque (primerasDeTuZona).
  * Abajo, tu saludo, tus comunidades y salir.
+ * "Ideas para esta semana" (sugerencias marcadas "Idea", dominio/ideas.ts): arriba si hay pocas ganas reales
+ * (menos de POCAS_GANAS), debajo de lo real si hay más.
  * Nunca queda vacía: sin ganas cerca, invita a tirar las primeras; sin comunidades, a explorar o crear.
  */
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
-import { EstadoVacio, IdeasParaEmpezar } from '@/componentes/ui/EstadoVacio';
+import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
+import { IdeasParaEstaSemana } from '@/componentes/eventos/IdeasParaEstaSemana';
 import { BotonVoy } from '@/componentes/eventos/BotonesEvento';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { idsDeMisComunidades, misComunidades, type Comunidad } from '@/datos/comunidades';
@@ -19,7 +22,8 @@ import { lugaresActivos, type Lugar } from '@/datos/lugares';
 import { leerMiZona } from '@/datos/perfiles';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { buscarArea, ideasParaEmpezar, NACE } from '@/dominio/catalogos';
+import { buscarArea, NACE } from '@/dominio/catalogos';
+import { ideasParaPersona } from '@/dominio/ideas';
 import { TEXTO_SOMOS_EN_PERSONA } from '@/dominio/minimos';
 import { faltanParaNacer, nacio } from '@/dominio/comunidades';
 import { cuandoEs, elegirCerca, primerasDeTuZona } from '@/dominio/eventos';
@@ -61,6 +65,9 @@ function TusComunidades({ comunidades }: { comunidades: Comunidad[] }) {
   );
 }
 
+/** Con menos ganas reales que esto, las ideas van arriba. */
+const POCAS_GANAS = 3;
+
 type GanasDeCerca = Awaited<ReturnType<typeof ganasParaCerca>>[number];
 type LugarDe = (id: string | null) => Lugar | null;
 
@@ -91,15 +98,16 @@ async function Cerca({ perfilId, intereses }: { perfilId: string; intereses: str
   const primeras = propias.length === 0 ? primerasDeTuZona(conZona, zona, ahora) : [];
   const enElBloque = new Set(primeras.map((e) => e.id));
   const elegidas = elegirCerca(conZona.filter((e) => !enElBloque.has(e.id)), { misComunidades: mias, intereses, zona }, ahora);
+  const ideas = <IdeasParaEstaSemana ideas={ideasParaPersona(intereses, ahora)} />;
+  const pocas = primeras.length + elegidas.length < POCAS_GANAS;
   return (
     <section className={estilos.cerca} aria-label="Cerca">
       <h1 className={estilos.cercaTitulo}>Cerca</h1>
+      {pocas && ideas}
       {primeras.length > 0 && <EsperandoEnTuZona ganas={primeras} lugarDe={lugarDe} ahora={ahora} />}
       {elegidas.length === 0 && primeras.length === 0 ? (
         <EstadoVacio titulo="Nadie ha tirado ganas por aquí todavía" texto={`¿Tirás las primeras? ${TEXTO_SOMOS_EN_PERSONA}`}
-          principal={{ texto: 'Tengo ganas de…', href: '/ganas/nueva' }}>
-          <IdeasParaEmpezar ideas={ideasParaEmpezar(intereses)} />
-        </EstadoVacio>
+          principal={{ texto: 'Tengo ganas de…', href: '/ganas/nueva' }} />
       ) : (
         <div className={estilos.cercaLista}>
           {elegidas.map((e) => (
@@ -107,6 +115,7 @@ async function Cerca({ perfilId, intereses }: { perfilId: string; intereses: str
           ))}
         </div>
       )}
+      {!pocas && ideas}
     </section>
   );
 }

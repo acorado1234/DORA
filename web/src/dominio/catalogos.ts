@@ -31,38 +31,6 @@ export const AREAS: readonly Area[] = [
   { id: 'comunidad', nombre: 'Comunidad y voluntariado', color: '#A9C7FF' },
 ];
 
-/**
- * Ideas cortas para quien abre DORA y todavía no ve ganas cerca: una por área.
- * Son solo sugerencias de texto (no crean nada); el lugar siempre se elige del catálogo.
- */
-export const IDEAS_POR_AREA: Readonly<Record<string, string>> = {
-  matematica: 'Resolver acertijos en un café',
-  lenguaje: 'Taller de escritura en una biblioteca',
-  sociales: 'Caminata por el Centro Histórico',
-  naturales: 'Observar aves en un parque',
-  fisica: 'Charla sobre el universo en un café',
-  quimica: 'Catar café y entender por qué sabe así',
-  biologia: 'Recorrer un jardín botánico',
-  ingles: 'Practicar inglés tomando un café',
-  tecnologia: 'Probar herramientas de IA en grupo',
-  arte: 'Dibujar juntos en un parque',
-  musica: 'Tocar guitarra en grupo',
-  baile: 'Clase de salsa para principiantes',
-  lectura: 'Club de lectura en un café',
-  deporte: 'Correr 5 km el sábado',
-  emprende: 'Contar ideas de negocio con un café',
-  comunidad: 'Voluntariado de un sábado',
-};
-
-/** Ideas de siempre, para completar cuando los intereses no alcanzan. */
-const IDEAS_DE_SIEMPRE = ['Jugar ajedrez en un café', 'Caminata el sábado por la mañana', 'Club de lectura en un café'];
-
-/** Hasta `cuantas` ideas: primero las de tus intereses (en tu orden), después las de siempre, sin repetir. */
-export function ideasParaEmpezar(intereses: readonly string[], cuantas = 3): string[] {
-  const deTusIntereses = intereses.map((id) => IDEAS_POR_AREA[id]).filter((idea): idea is string => !!idea);
-  return [...new Set([...deTusIntereses, ...IDEAS_DE_SIEMPRE])].slice(0, cuantas);
-}
-
 export const ROLES = [
   'Docente',
   'Estudiante universitario',

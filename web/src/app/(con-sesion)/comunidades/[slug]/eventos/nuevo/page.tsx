@@ -5,6 +5,7 @@
  * y al publicarlas les avisa a quienes dijeron "Yo también" en las anteriores.
  * Con ?armar=<id> (unas ganas de esta comunidad a las que llegaste), arranca lleno para armar el próximo vos
  * (pasar la batuta): mismas ganas, lugar y hora, +7 días. Lo nuevo pasa por las mismas reglas (y revisión si es tu primer presencial).
+ * Con ?idea=<id> ("Ideas para esta semana"), arranca con el título, día y hora de la idea; el lugar lo elegís vos.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -20,18 +21,19 @@ import { leerConfigSupabase } from '@/datos/supabase/config';
 import { nacio } from '@/dominio/comunidades';
 import { comoLlenarDesde, copiarGanasParaRepetir } from '@/dominio/eventos';
 import { esIdValido } from '@/dominio/ids';
+import { buscarIdea, llenarDesdeIdea } from '@/dominio/ideas';
 import ui from '@/componentes/ui/ui.module.css';
 import { NACE } from '@/dominio/catalogos';
 
 export const metadata: Metadata = { title: 'Tengo ganas de…' };
 
-type Busqueda = Promise<{ repetir?: string | string[]; armar?: string | string[] }>;
+type Busqueda = Promise<{ repetir?: string | string[]; armar?: string | string[]; idea?: string | string[] }>;
 
 const idDeLaBusqueda = (valor: string | string[] | undefined) => (typeof valor === 'string' && esIdValido(valor) ? valor : null);
 
 async function Contenido({ params, busqueda }: { params: Promise<{ slug: string }>; busqueda: Busqueda }) {
   const { slug } = await params;
-  const { repetir, armar } = await busqueda;
+  const { repetir, armar, idea: pedida } = await busqueda;
   const { perfil } = await exigirPerfil();
   const comunidad = await obtenerComunidad(slug);
   if (!comunidad) notFound();
@@ -53,7 +55,8 @@ async function Contenido({ params, busqueda }: { params: Promise<{ slug: string 
     idAnterior ? llegue(idAnterior, perfil.id) : Promise.resolve(false),
   ]);
   const como = anterior ? comoLlenarDesde(anterior, { perfilId: perfil.id, comunidadId: comunidad.id, llego }) : null;
-  const inicial = anterior && como ? copiarGanasParaRepetir(anterior) : undefined;
+  const idea = typeof pedida === 'string' ? buscarIdea(pedida) : undefined;
+  const inicial = anterior && como ? copiarGanasParaRepetir(anterior) : idea ? llenarDesdeIdea(idea) : undefined;
   return <FormularioEvento slug={slug} comunidad={comunidad.nombre} lugares={lugares} pideProposito={!aprobado} inicial={inicial} vieneDe={anterior && como === 'repetir' ? anterior.id : undefined} />;
 }
 

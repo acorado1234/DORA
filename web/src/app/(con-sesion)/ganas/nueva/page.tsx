@@ -2,6 +2,7 @@
  * PÁGINA "+" · TENGO GANAS DE…: la entrada principal para tirar unas ganas desde cualquier lado.
  * Primero se elige con qué comunidad (las ganas viven dentro de una) y después sigue el
  * formulario de siempre (comunidades/[slug]/eventos/nuevo). Sin comunidades, dice cómo empezar.
+ * Con ?idea=<id> (desde "Ideas para esta semana"), la idea viaja al formulario para que arranque lleno.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -15,17 +16,18 @@ import { faltanParaNacer, nacio } from '@/dominio/comunidades';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/comunidades/comunidades.module.css';
 import { NACE } from '@/dominio/catalogos';
+import { buscarIdea } from '@/dominio/ideas';
 
 export const metadata: Metadata = { title: 'Tengo ganas de…' };
 
-function Opcion({ comunidad }: { comunidad: Comunidad }) {
+function Opcion({ comunidad, idea }: { comunidad: Comunidad; idea: string | null }) {
   const lista = nacio(comunidad);
   const faltan = faltanParaNacer(comunidad);
   const detalle = lista ? `${comunidad.miembros} miembros` : faltan === 1 ? 'Falta 1 persona para que nazca' : `Faltan ${faltan} personas para que nazca`;
   return (
     <li>
       <Link className={estilos.eleccion} data-lista={lista}
-        href={lista ? `/comunidades/${comunidad.slug}/eventos/nuevo` : `/comunidades/${comunidad.slug}`}>
+        href={lista ? `/comunidades/${comunidad.slug}/eventos/nuevo${idea ? `?idea=${idea}` : ''}` : `/comunidades/${comunidad.slug}`}>
         <i aria-hidden="true" style={{ background: comunidad.color ?? undefined }} />
         <span><b>{comunidad.nombre}</b><span>{detalle}</span></span>
       </Link>
@@ -33,7 +35,11 @@ function Opcion({ comunidad }: { comunidad: Comunidad }) {
   );
 }
 
-async function Contenido() {
+type Busqueda = Promise<{ idea?: string | string[] }>;
+
+async function Contenido({ busqueda }: { busqueda: Busqueda }) {
+  const { idea: pedida } = await busqueda;
+  const idea = typeof pedida === 'string' ? buscarIdea(pedida) ?? null : null;
   const { perfil } = await exigirPerfil();
   const comunidades = await misComunidades(perfil.id, 30);
 
@@ -48,19 +54,20 @@ async function Contenido() {
     <div className={ui.tarjeta}>
       <p className={ui.eyebrow}>Tengo ganas de…</p>
       <p className={ui.titulo}>¿Con qué comunidad?</p>
+      {idea && <p className={ui.nota}>Idea: <b>{idea.titulo}</b></p>}
       <ul className={estilos.elecciones} aria-label="Tus comunidades">
-        {comunidades.map((c) => <Opcion key={c.id} comunidad={c} />)}
+        {comunidades.map((c) => <Opcion key={c.id} comunidad={c} idea={idea?.id ?? null} />)}
       </ul>
       <p className={ui.nota}>¿Ganas de algo distinto? <Link href="/comunidades/nueva">Creá una comunidad</Link>: nace con {NACE}.</p>
     </div>
   );
 }
 
-export default function PaginaTengoGanas() {
+export default function PaginaTengoGanas({ searchParams }: { searchParams: Busqueda }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
     <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 320 }} />}>
-      <Contenido />
+      <Contenido busqueda={searchParams} />
     </Suspense>
   );
 }
