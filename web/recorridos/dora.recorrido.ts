@@ -548,7 +548,7 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   const dos = await abrirConUbicacion(browser, DOS, { latitude: 14.6201, longitude: -90.5101 });
   await dos.goto(`/eventos/${ganas!.id}`);
   await dos.getByRole('button', { name: 'Ya llegué' }).click();
-  await expect(dos.getByText('Ya llegaste')).toBeVisible();
+  await expect(dos.getByText(/^Llegaste\. Sello n\.º \d+$/)).toBeVisible();
   await capturar(dos, 'ya-llegue');
   await sinDesborde(dos);
   await dos.context().close();
@@ -570,7 +570,7 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   await capturar(pagina, 'ya-estan-aqui');
   await sinDesborde(pagina);
   await pagina.getByRole('button', { name: 'Ya llegué' }).click();
-  await expect(pagina.getByText('Ya llegaste')).toBeVisible();
+  await expect(pagina.getByText(/^Llegaste\. Sello n\.º \d+$/)).toBeVisible();
   await pagina.context().close();
 
   const otraVez = await abrirComo(browser, DOS);
@@ -655,7 +655,7 @@ test('10 · con 3 "Repetimos", quien organiza las arma otra vez con un toque', a
 
   // El formulario arranca lleno: mismo nombre y lugar; fecha una semana después.
   await expect(dos.getByLabel('Nombre', { exact: true })).toHaveValue('Café y ajedrez');
-  await expect(dos.getByText('Café del Mapa de prueba')).toBeVisible();
+  await expect(dos.getByText('Café del Mapa de prueba', { exact: true })).toBeVisible();
   await expect(dos.getByLabel('Día', { exact: true })).not.toHaveValue('');
   await capturar(dos, 'repetir-formulario-lleno');
   await sinDesborde(dos);
@@ -1324,7 +1324,7 @@ test('25 · de punta a punta: Siete llega por WhatsApp sin cuenta y termina dici
   await contexto.setGeolocation({ latitude: 14.6201, longitude: -90.5101 });
   await siete.reload();
   await siete.getByRole('button', { name: 'Ya llegué' }).click();
-  await expect(siete.getByText('Ya llegaste')).toBeVisible();
+  await expect(siete.getByText(/^Llegaste\. Sello n\.º \d+$/)).toBeVisible();
   await capturar(siete, 'punta-ya-llegue');
   await sinDesborde(siete);
 
@@ -2093,8 +2093,15 @@ test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y te
   await contexto.grantPermissions(['geolocation']);
   await contexto.setGeolocation({ latitude: 14.6201, longitude: -90.5101 });
   await catorce.goto(`/eventos/${ganas!.id}`);
+  // "Tu sello" (s28-1): antes de llegar, "Tus sellos" está vacío y lleva a Cerca; al tocar "Ya llegué", el n.º 1.
+  await catorce.goto('/semana');
+  const sinSellos = catorce.getByRole('region', { name: 'Tus sellos' });
+  await expect(sinSellos.getByText('Tu primer sello te espera en tu primer encuentro.')).toBeVisible();
+  await expect(sinSellos.getByRole('link', { name: 'Ver Cerca' })).toHaveAttribute('href', '/inicio');
+  await catorce.goto(`/eventos/${ganas!.id}`);
   await catorce.getByRole('button', { name: 'Ya llegué' }).click();
-  await expect(catorce.getByText('Ya llegaste')).toBeVisible();
+  await expect(catorce.getByText('Llegaste. Sello n.º 1', { exact: true })).toBeVisible();
+  await capturar(catorce, 'ensayo-sello');
 
   // Terminó hace 40 min: en Mi semana, "¿Ya estás en casa?" → "Sí, ya estoy" y sale WhatsApp.
   await mover(new Date(Date.now() - 160 * 60_000));
@@ -2132,7 +2139,26 @@ test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y te
   await batuta.scrollIntoViewIfNeeded();
   await capturar(catorce, 'ensayo-para-armar');
   await sinDesborde(catorce);
+
+  // "Tus sellos" al fondo: 3 sellos, el de hoy (n.º 3, sin verificar: el lugar de prueba no tiene coordenadas) primero.
+  const sellos = catorce.getByRole('region', { name: 'Tus sellos' });
+  await expect(sellos.getByRole('listitem')).toHaveCount(3);
+  await expect(sellos.getByRole('listitem').first()).toContainText('Sello n.º 3');
+  await expect(sellos.getByRole('listitem').first()).toContainText(TITULO);
+  await expect(sellos.getByRole('listitem').first()).toContainText('sin verificar');
+  await expect(sellos.getByRole('listitem').last()).toContainText('Sello n.º 1');
+  await expect(sellos.getByRole('listitem').last()).not.toContainText('sin verificar');
+  await sellos.scrollIntoViewIfNeeded();
+  await capturar(catorce, 'ensayo-tus-sellos');
+  await sinDesborde(catorce);
   await contexto.close();
+
+  // Otra persona no ve los sellos de Catorce: Dos se apuntó a las anteriores, pero no llegó.
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto('/semana');
+  await expect(dos.getByRole('region', { name: 'Tus sellos' })).toBeVisible();
+  await expect(dos.getByRole('region', { name: 'Tus sellos' }).getByText('Ensayo anterior de prueba')).toHaveCount(0);
+  await dos.context().close();
 });
 
 test('38 · Pasar la batuta: quien ya llegó 2 veces arma el próximo; "Ahora no" la esconde; quien organiza no la ve', async ({ browser }) => {
