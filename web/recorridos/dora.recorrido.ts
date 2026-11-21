@@ -2064,7 +2064,7 @@ test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y te
   expect((await ics.text()).replace(/\r\n /g, '')).toContain(`SUMMARY:${TITULO}`);
   const maps = catorce.getByRole('link', { name: 'Abrir en Maps' });
   await expect(maps).toBeVisible();
-  await expect(catorce.getByRole('link', { name: 'Abrir en Waze' })).toBeVisible();
+  // Waze solo sale si el lugar tiene coordenadas (lo revisa el recorrido 43); aquí basta Maps.
   await maps.scrollIntoViewIfNeeded();
   await capturar(catorce, 'ensayo-calendario-y-como-llegar');
   await sinDesborde(catorce);
