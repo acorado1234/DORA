@@ -655,7 +655,7 @@ test('10 · con 3 "Repetimos", quien organiza las arma otra vez con un toque', a
 
   // El formulario arranca lleno: mismo nombre y lugar; fecha una semana después.
   await expect(dos.getByLabel('Nombre', { exact: true })).toHaveValue('Café y ajedrez');
-  await expect(dos.getByText('Café del Mapa de prueba')).toBeVisible();
+  await expect(dos.getByText('Café del Mapa de prueba', { exact: true })).toBeVisible();
   await expect(dos.getByLabel('Día', { exact: true })).not.toHaveValue('');
   await capturar(dos, 'repetir-formulario-lleno');
   await sinDesborde(dos);
