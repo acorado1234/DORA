@@ -2598,7 +2598,7 @@ test('46 · Ideas para esta semana: Dos toca "Armarlas" en una idea, elige comun
   // "+" recuerda la idea y la pasa a la comunidad que elija.
   await armarlas.click();
   await expect(dos).toHaveURL(/\/ganas\/nueva\?idea=ajedrez$/);
-  await expect(dos.getByText(IDEA)).toBeVisible();
+  await expect(dos.getByText(IDEA, { exact: true })).toBeVisible();
   const comunidades = dos.getByRole('list', { name: 'Tus comunidades' });
   const lista = comunidades.locator('a[href*="/eventos/nuevo?idea=ajedrez"]').first();
   await expect(lista).toBeVisible();
