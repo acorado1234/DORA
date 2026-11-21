@@ -42,7 +42,7 @@
  *  37. Ensayo de la beta: Catorce, sin cuenta, abre una comunidad y ve su próxima quedada ("Faltan 4"), entra con su correo,
  *      arma su portada, dice "Yo también", ve la invitación a instalar, se arma con 5, guarda en su calendario y ve cómo llegar
  *      (también en "Se armó" de Mi semana; Cinco, sin apuntarse, recibe 404), toca "Ya llegué", en casa dice "Sí, ya estoy"
- *      y, con otra llegada en esa comunidad, ve una sola "¿Armás el próximo?" en "Para armar".
+ *      y, con dos llegadas antes en esa comunidad, ve una sola "¿Armás el próximo?" en "Para armar".
  *  42. Guardar en mi calendario: Dos (apuntada, ya armadas) baja el .ics con aviso 2 h antes y sin nombres; Cinco, en unas
  *      ganas a las que les falta gente, no ve el botón; pedir el calendario de ganas ajenas da 404.
  *  43. Cómo llegar: Dos (apuntada) ve 'Abrir en Maps' y 'Abrir en Waze' con las coordenadas del lugar y 'Salí con tiempo';
@@ -2104,20 +2104,23 @@ test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y te
   await whatsapp.waitForLoadState();
   expect(decodeURIComponent(whatsapp.url())).toContain(`Ya llegué a casa de «${TITULO}», todo bien.`);
 
-  // Otra llegada verificada en la misma comunidad (s22-2): "Para armar" la invita una sola vez, con el nombre de la comunidad.
+  // Dos llegadas verificadas antes en esa comunidad (s22-2; la de hoy no cuenta: el lugar de prueba no tiene coordenadas):
+  // "Para armar" la invita una sola vez, con el nombre de la comunidad.
   const { data: suPerfil } = await base.from('perfiles').select('id').eq('nombre', CATORCE.nombre).single();
-  const { data: anterior, error: errorAnterior } = await base.from('eventos').insert({
-    titulo: 'Ensayo anterior de prueba', modalidad: 'presencial', inicia_en: horas(30), cierra_en: horas(5), minimo: 5, duracion_min: 120,
-    lugar_id: lugar!.id, organizador_id: idDe(UNO_), comunidad_id: comunidad!.id,
-  }).select('id').single();
-  expect(errorAnterior).toBeNull();
-  expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', anterior!.id).neq('revision', 'no_requiere')).error).toBeNull();
-  for (const id of [idDe(UNO_), idDe(DOS), idDe(TRES), idDe(CUATRO), suPerfil!.id]) {
-    const fila = { evento_id: anterior!.id, perfil_id: id };
-    expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  for (const haceHoras of [170, 340]) {
+    const { data: anterior, error: errorAnterior } = await base.from('eventos').insert({
+      titulo: 'Ensayo anterior de prueba', modalidad: 'presencial', inicia_en: horas(30), cierra_en: horas(5), minimo: 5, duracion_min: 120,
+      lugar_id: lugar!.id, organizador_id: idDe(UNO_), comunidad_id: comunidad!.id,
+    }).select('id').single();
+    expect(errorAnterior).toBeNull();
+    expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', anterior!.id).neq('revision', 'no_requiere')).error).toBeNull();
+    for (const id of [idDe(UNO_), idDe(DOS), idDe(TRES), idDe(CUATRO), suPerfil!.id]) {
+      const fila = { evento_id: anterior!.id, perfil_id: id };
+      expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+    }
+    expect((await base.from('eventos').update({ inicia_en: horas(-haceHoras), cierra_en: horas(-haceHoras - 25) }).eq('id', anterior!.id)).error).toBeNull();
+    expect((await base.from('llegadas').insert({ evento_id: anterior!.id, perfil_id: suPerfil!.id, verificada: true })).error).toBeNull();
   }
-  expect((await base.from('eventos').update({ inicia_en: horas(-170), cierra_en: horas(-195) }).eq('id', anterior!.id)).error).toBeNull();
-  expect((await base.from('llegadas').insert({ evento_id: anterior!.id, perfil_id: suPerfil!.id, verificada: true })).error).toBeNull();
   await catorce.goto('/semana');
   const paraArmar = catorce.getByRole('region', { name: 'Para armar' });
   const batuta = paraArmar.getByRole('form', { name: 'Armar el próximo en Ensayo de prueba' });
