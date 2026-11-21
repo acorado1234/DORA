@@ -13,7 +13,7 @@ import { AVISO_CHAT_PRIVADO, enlaceDeRed, limpiarRed, limpiarRedes, textoDeRed }
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { destinoSeguro, entrarPara, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
-import { AREAS, COLORES_COMUNIDAD, IDEAS_POR_AREA, ideasParaEmpezar, NACE } from './catalogos';
+import { AREAS, COLORES_COMUNIDAD, NACE } from './catalogos';
 import {
   crearSlug, descripcionDeComunidadParaCompartir, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, nombreArchivoQr, prepararComunidad,
   abiertasQueCreo, puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, slugConCola, textoBotonCreador, textoCuantosSon, textoFormaDeEntrar, tocaInvitarAOrganizar, validarComunidad, elegirParaArmarElProximo, MAXIMO_ARMAR_EN_SEMANA,
@@ -1166,21 +1166,6 @@ describe('recuerdos del encuentro', () => {
 
   it('si ninguna versión cabe en 1 MB, no se sube', async () => {
     expect(await comprimirRecuerdo(async () => ({ size: BYTES_MAXIMOS_RECUERDO + 1 }))).toBeNull();
-  });
-});
-
-describe('ideas para empezar (pantalla vacía de Cerca)', () => {
-  it('cada área tiene su idea', () => {
-    for (const area of AREAS) expect(IDEAS_POR_AREA[area.id], area.id).toBeTruthy();
-  });
-  it('pone primero las de tus intereses, en tu orden', () => {
-    expect(ideasParaEmpezar(['musica', 'deporte'])).toEqual([IDEAS_POR_AREA.musica, IDEAS_POR_AREA.deporte, 'Jugar ajedrez en un café']);
-  });
-  it('siempre da 3, sin repetir, aunque no haya intereses o sean desconocidos', () => {
-    expect(ideasParaEmpezar([])).toHaveLength(3);
-    expect(ideasParaEmpezar(['magia'])).toHaveLength(3);
-    const muchas = ideasParaEmpezar(['arte', 'arte', 'lectura', 'baile', 'deporte']);
-    expect(muchas).toEqual([IDEAS_POR_AREA.arte, IDEAS_POR_AREA.lectura, IDEAS_POR_AREA.baile]);
   });
 });
 

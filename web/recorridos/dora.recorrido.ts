@@ -158,11 +158,16 @@ test('1 · una persona nueva completa su perfil y llega a Inicio', async ({ brow
   // Cerca nunca está vacío: invita a tirar las primeras ganas.
   const cerca = pagina.getByRole('region', { name: 'Cerca' });
   await expect(cerca.getByText('Nadie ha tirado ganas por aquí todavía')).toBeVisible();
-  // Con ideas para empezar según sus intereses (Tecnología e IA y Deporte), y siempre 3.
-  const ideas = cerca.getByRole('list', { name: 'Ideas para empezar' });
-  await expect(ideas.getByRole('listitem')).toHaveCount(3);
-  await expect(ideas.getByText('Probar herramientas de IA en grupo')).toBeVisible();
-  await expect(ideas.getByText('Correr 5 km el sábado')).toBeVisible();
+  // Arriba, "Ideas para esta semana": primero sus intereses (Tecnología e IA y Deporte), cada una marcada "Idea",
+  // sin personas ni "Faltan N" ni "Yo también" (no son ganas de nadie todavía).
+  const ideas = cerca.getByRole('region', { name: 'Ideas para esta semana' });
+  await expect(ideas.getByRole('listitem')).toHaveCount(5);
+  await expect(ideas.getByText('Idea', { exact: true })).toHaveCount(5);
+  await expect(ideas.getByRole('listitem').first()).toContainText('¿Probar herramientas de IA en grupo?');
+  await expect(ideas.getByText('¿Correr 5 km?')).toBeVisible();
+  await expect(ideas.getByText(/Faltan|Yo también/)).toHaveCount(0);
+  await expect(ideas.getByRole('button', { name: 'Yo también' })).toHaveCount(0);
+  await sinDesborde(pagina);
   await expect(cerca.getByRole('link', { name: 'Tengo ganas de…' })).toHaveAttribute('href', '/ganas/nueva');
   const barra = pagina.getByRole('navigation', { name: 'Principal' });
   await expect(barra.getByRole('link', { name: 'Cerca' })).toHaveAttribute('aria-current', 'page');
@@ -2575,4 +2580,42 @@ test('45 · Para armar en Mi semana: Dos (llegó 2 veces) arma el próximo desde
   await uno.waitForLoadState('networkidle');
   await expect(uno.getByRole('form', { name: FORMULARIO })).toHaveCount(0);
   await uno.context().close();
+});
+
+test('46 · Ideas para esta semana: Dos toca "Armarlas" en una idea, elige comunidad y llega a "Tengo ganas de…" lleno; nada se crea hasta enviar', async ({ browser }) => {
+  const DOS = PERSONAS[1];
+  const IDEA = 'Jugar ajedrez en un café';
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto('/inicio');
+  const ideas = dos.getByRole('region', { name: 'Ideas para esta semana' });
+  await expect(ideas.getByRole('listitem')).toHaveCount(5);
+  await expect(ideas.getByText(/Faltan|Yo también/)).toHaveCount(0);
+  const armarlas = ideas.getByRole('link', { name: `Armarlas: ${IDEA}` });
+  await armarlas.scrollIntoViewIfNeeded();
+  await capturar(dos, 'ideas-para-esta-semana');
+  await sinDesborde(dos);
+
+  // "+" recuerda la idea y la pasa a la comunidad que elija.
+  await armarlas.click();
+  await expect(dos).toHaveURL(/\/ganas\/nueva\?idea=ajedrez$/);
+  await expect(dos.getByText(IDEA, { exact: true })).toBeVisible();
+  const comunidades = dos.getByRole('list', { name: 'Tus comunidades' });
+  const lista = comunidades.locator('a[href*="/eventos/nuevo?idea=ajedrez"]').first();
+  await expect(lista).toBeVisible();
+  await sinDesborde(dos);
+  await lista.click();
+
+  // El formulario arranca lleno: título, presencial y un sábado; el lugar lo elige Dos.
+  await expect(dos).toHaveURL(/\/eventos\/nuevo\?idea=ajedrez$/);
+  await expect(dos.getByLabel('Nombre')).toHaveValue(IDEA);
+  const fecha = await dos.locator('#fecha').inputValue();
+  expect(new Date(`${fecha}T12:00:00Z`).getUTCDay()).toBe(6);
+  await expect(dos.locator('#hora')).toHaveValue('16:00');
+  await capturar(dos, 'ideas-formulario-lleno');
+  await sinDesborde(dos);
+
+  // Sin enviar, no existe ninguna ganas con ese nombre.
+  const { count } = await baseLocal().from('eventos').select('id', { count: 'exact', head: true }).eq('titulo', IDEA);
+  expect(count).toBe(0);
+  await dos.context().close();
 });
