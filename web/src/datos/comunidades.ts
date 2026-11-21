@@ -4,7 +4,7 @@
  * de los nombres de la base (snake_case) a los de la app.
  */
 import 'server-only';
-import { crearSlug, slugConCola, type DatosComunidad, type TipoComunidad } from '@/dominio/comunidades';
+import { crearSlug, slugConCola, type CandidataArmarElProximo, type DatosComunidad, type TipoComunidad } from '@/dominio/comunidades';
 import { crearCodigoInvitacion } from '@/dominio/invitaciones';
 import type { RedesDeComunidad } from '@/dominio/redes';
 import { crearClienteServidor } from './supabase/servidor';
@@ -256,6 +256,35 @@ export async function datosParaInvitarAOrganizar(perfilId: string, comunidadId: 
     organizoEnComunidad: ganas.data.some((g) => g.organizador_id === perfilId),
     ocultaHasta: oculta.data ? new Date(oculta.data.hasta) : null,
   };
+}
+
+/** Cuántas comunidades revisa Mi semana para "Para armar" (las de las llegadas más recientes). */
+const COMUNIDADES_PARA_ARMAR = 5;
+
+/**
+ * Para "Para armar" en Mi semana: las comunidades donde la persona llegó (verificado), de la llegada más reciente a la más vieja,
+ * cada una con las últimas ganas a las que llegó ahí y lo que pide tocaInvitarAOrganizar. Quien elige es el dominio.
+ */
+export async function candidatasParaArmarElProximo(perfilId: string): Promise<CandidataArmarElProximo[]> {
+  const supabase = await crearClienteServidor();
+  const llegadas = await supabase.from('llegadas').select('evento_id').eq('perfil_id', perfilId).eq('verificada', true).limit(100);
+  if (llegadas.error || llegadas.data.length === 0) return [];
+  const ganas = await supabase.from('eventos').select('id, comunidad_id').in('id', llegadas.data.map((l) => l.evento_id))
+    .eq('cancelado', false).not('comunidad_id', 'is', null).order('inicia_en', { ascending: false });
+  if (ganas.error) return [];
+  const ultimaPorComunidad = new Map<string, string>();
+  for (const g of ganas.data as { id: string; comunidad_id: string }[]) {
+    if (!ultimaPorComunidad.has(g.comunidad_id)) ultimaPorComunidad.set(g.comunidad_id, g.id);
+  }
+  const elegidas = [...ultimaPorComunidad].slice(0, COMUNIDADES_PARA_ARMAR);
+  const [datos, comunidades] = await Promise.all([
+    Promise.all(elegidas.map(([comunidadId]) => datosParaInvitarAOrganizar(perfilId, comunidadId))),
+    comunidadesPorIds(elegidas.map(([comunidadId]) => comunidadId)),
+  ]);
+  const tipoDe = new Map(comunidades.map((c) => [c.id, c.tipo]));
+  return elegidas.flatMap(([comunidadId, eventoId], i) => (tipoDe.has(comunidadId)
+    ? [{ ...datos[i], comunidadId, eventoId, esInstitucion: tipoDe.get(comunidadId) === 'institucion' }]
+    : []));
 }
 
 /** "Ahora no": DORA no vuelve a invitar a organizar en esta comunidad por 30 días. */
