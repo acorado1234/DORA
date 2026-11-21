@@ -826,7 +826,7 @@ test('14 · sin cuenta, el enlace muestra la vista previa y "Yo también" lleva 
 
   await visita.getByRole('button', { name: 'Yo también' }).click();
   await expect(visita).toHaveURL(/\/entrar\?para=ganas$/);
-  await expect(visita.getByText('Entrá para sumarte. Después volvés directo a esas ganas.')).toBeVisible();
+  await expect(visita.getByText('Al entrar, se vuelve directo a esas ganas.')).toBeVisible();
   const volver = (await contexto.cookies()).find((c) => c.name === 'dora_volver');
   expect(decodeURIComponent(volver?.value ?? '')).toBe(destino);
   await capturar(visita, 'entrar-para-sumarte');
@@ -888,7 +888,7 @@ test('16 · una comunidad "Con invitación": sin cuenta se ve la vista previa y 
   await sinDesborde(visita);
   await visita.getByRole('button', { name: 'Quiero entrar' }).click();
   await expect(visita).toHaveURL(/\/entrar\?para=comunidad$/);
-  await expect(visita.getByText('Entrá para ver la comunidad a la que te invitaron. Después volvés directo ahí.')).toBeVisible();
+  await expect(visita.getByText('Al entrar, se vuelve directo a la comunidad de la invitación.')).toBeVisible();
   const volver = (await contexto.cookies()).find((c) => c.name === 'dora_volver');
   expect(decodeURIComponent(volver?.value ?? '')).toBe(enlace![0]);
   await contexto.close();

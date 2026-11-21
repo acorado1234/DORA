@@ -40,6 +40,8 @@ function BotonGoogle() {
   const { pending } = useFormStatus();
   return (
     <button className={`${ui.boton} ${ui.primario} ${ui.bloque}`} type="submit" disabled={pending}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- ícono fijo de 18 px, sin optimizar */}
+      <img src="/marca/google.svg" alt="" width={18} height={18} aria-hidden="true" />
       {pending ? 'Abriendo Google…' : 'Continuar con Google'}
     </button>
   );
@@ -56,8 +58,8 @@ export function FormularioEntrar() {
   return (
     <div className={ui.tarjeta}>
       <div>
-        <p className={ui.titulo}>Entrá a DORA</p>
-        <p className={ui.nota} style={{ marginTop: 4 }}>Con tu cuenta de Google o con tu correo. Sin contraseñas.</p>
+        <p className={ui.titulo}>Entrar a DORA</p>
+        <p className={ui.nota} style={{ marginTop: 4 }}>Con Google o con un correo. Sin contraseñas.</p>
       </div>
       {aviso && <p className={ui.error} role="alert">{aviso}</p>}
 
