@@ -15,8 +15,8 @@ export const metadata: Metadata = { title: 'Entrar' };
 type Busqueda = Promise<{ para?: string | string[] }>;
 
 const AVISOS: Record<string, string> = {
-  ganas: 'Entrá para sumarte. Después volvés directo a esas ganas.',
-  comunidad: 'Entrá para ver la comunidad a la que te invitaron. Después volvés directo ahí.',
+  ganas: 'Al entrar, se vuelve directo a esas ganas.',
+  comunidad: 'Al entrar, se vuelve directo a la comunidad de la invitación.',
 };
 
 /** Si viene de unas ganas o de una comunidad abiertas sin cuenta, se le dice que vuelve directo ahí. */
