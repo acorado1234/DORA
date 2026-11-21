@@ -2125,7 +2125,7 @@ test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y te
   const paraArmar = catorce.getByRole('region', { name: 'Para armar' });
   const batuta = paraArmar.getByRole('form', { name: 'Armar el próximo en Ensayo de prueba' });
   await expect(batuta).toHaveCount(1);
-  await expect(batuta.getByText('Ya conocés esto. ¿Armás el próximo?')).toBeVisible();
+  await expect(batuta.getByText('¿Armás el próximo?', { exact: true })).toBeVisible();
   await batuta.scrollIntoViewIfNeeded();
   await capturar(catorce, 'ensayo-para-armar');
   await sinDesborde(catorce);
@@ -2174,7 +2174,7 @@ test('38 · Pasar la batuta: quien ya llegó 2 veces arma el próximo; "Ahora no
   const dos = await abrirComo(browser, DOS);
   await dos.goto(`/eventos/${segundo}`);
   const batuta = dos.getByRole('form', { name: 'Armar el próximo' });
-  await expect(batuta.getByText('Ya conocés esto. ¿Armás el próximo?')).toBeVisible();
+  await expect(batuta.getByText('¿Armás el próximo?', { exact: true })).toBeVisible();
   await capturar(dos, 'batuta-invitacion');
   await sinDesborde(dos);
   await batuta.getByRole('link', { name: 'Armar el próximo' }).click();
@@ -2602,7 +2602,7 @@ test('45 · Para armar en Mi semana: Dos (llegó 2 veces) arma el próximo desde
   await dos.goto('/semana');
   const paraArmar = dos.getByRole('region', { name: 'Para armar' });
   const batuta = paraArmar.getByRole('form', { name: FORMULARIO });
-  await expect(batuta.getByText('Ya conocés esto. ¿Armás el próximo?')).toBeVisible();
+  await expect(batuta.getByText('¿Armás el próximo?', { exact: true })).toBeVisible();
   await batuta.scrollIntoViewIfNeeded();
   await capturar(dos, 'para-armar-en-mi-semana');
   await sinDesborde(dos);

@@ -12,7 +12,7 @@ const ZONA = 'America/Guatemala';
 const LARGO_MAXIMO_LINEA = 75;
 
 export const TEXTO_BOTON_CALENDARIO = 'Guardar en mi calendario';
-export const NOTA_CALENDARIO = 'Con recordatorio 2 horas antes. Si algo cambia, lo vigente está en DORA.';
+export const NOTA_CALENDARIO = 'Tu teléfono te avisa 2 horas antes. Si algo cambia, lo vigente está en DORA.';
 
 /** true solo si la persona está apuntada (u organiza) y las ganas ya se armaron y no han terminado. */
 export function puedeGuardarEnCalendario(e: EventoParaReglas, apuntada: boolean, ahora: Date = new Date()): boolean {
@@ -77,7 +77,7 @@ function dondeParaCalendario(e: EventoParaCalendario, lugar: LugarParaCalendario
 
 /** El archivo .ics del encuentro (RFC 5545), con aviso 2 horas antes. */
 export function armarIcs(e: EventoParaCalendario, lugar: LugarParaCalendario, enlace: string, ahora: Date = new Date()): string {
-  const descripcion = `Se arma con ${e.minimo} · Puede cambiar: mirá la fecha vigente en DORA: ${enlace}`;
+  const descripcion = `Encuentro armado en DORA · Si algo cambia, lo vigente está aquí: ${enlace}`;
   const lineas = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
