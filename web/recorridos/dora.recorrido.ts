@@ -2089,7 +2089,7 @@ test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y te
   await mover(new Date(Date.now() + 10 * 60_000));
   await contexto.grantPermissions(['geolocation']);
   await contexto.setGeolocation({ latitude: 14.6201, longitude: -90.5101 });
-  await catorce.reload();
+  await catorce.goto(`/eventos/${ganas!.id}`);
   await catorce.getByRole('button', { name: 'Ya llegué' }).click();
   await expect(catorce.getByText('Ya llegaste')).toBeVisible();
 
