@@ -40,7 +40,9 @@
  *  35. Perfil en 1 minuto: Diez (nueva) ve los 4 logros pendientes, elige 3 intereses y su zona y se arma la portada;
  *      Once (con foto de Google, comunidad y un "Yo también") ve "Perfil listo" una sola vez y la tarjeta ya no sale.
  *  37. Ensayo de la beta: Catorce, sin cuenta, abre una comunidad y ve su próxima quedada ("Faltan 4"), entra con su correo,
- *      arma su portada, dice "Yo también", ve la invitación a instalar, se arma con 5, toca "Ya llegué" y en casa dice "Sí, ya estoy".
+ *      arma su portada, dice "Yo también", ve la invitación a instalar, se arma con 5, guarda en su calendario y ve cómo llegar
+ *      (también en "Se armó" de Mi semana; Cinco, sin apuntarse, recibe 404), toca "Ya llegué", en casa dice "Sí, ya estoy"
+ *      y, con dos llegadas antes en esa comunidad, ve una sola "¿Armás el próximo?" en "Para armar".
  *  42. Guardar en mi calendario: Dos (apuntada, ya armadas) baja el .ics con aviso 2 h antes y sin nombres; Cinco, en unas
  *      ganas a las que les falta gente, no ve el botón; pedir el calendario de ganas ajenas da 404.
  *  43. Cómo llegar: Dos (apuntada) ve 'Abrir en Maps' y 'Abrir en Waze' con las coordenadas del lugar y 'Salí con tiempo';
@@ -1961,7 +1963,7 @@ test('36 · Invitar a instalar: en iPhone 3 pasos y "Ahora no" la oculta; instal
 
 test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y termina en casa, con todo lo de esta semana', async ({ browser }) => {
   const CATORCE: Persona = { numero: 14, nombre: 'Prueba Catorce', correo: 'prueba14@dora.test' };
-  const [UNO_, DOS, TRES, CUATRO] = PERSONAS;
+  const [UNO_, DOS, TRES, CUATRO, CINCO] = PERSONAS;
   const TITULO = 'Ensayo de la beta de prueba';
   const base = baseLocal();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
@@ -2055,6 +2057,30 @@ test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y te
   await capturar(catorce, 'ensayo-se-armo');
   await sinDesborde(catorce);
 
+  // Ya armada (s20-1, s21-1): guarda en su calendario y ve cómo llegar al lugar del catálogo.
+  await expect(catorce.getByRole('link', { name: 'Guardar en mi calendario' })).toBeVisible();
+  const ics = await catorce.request.get(`/eventos/${ganas!.id}/calendario`);
+  expect(ics.status()).toBe(200);
+  expect((await ics.text()).replace(/\r\n /g, '')).toContain(`SUMMARY:${TITULO}`);
+  const maps = catorce.getByRole('link', { name: 'Abrir en Maps' });
+  await expect(maps).toBeVisible();
+  // Waze solo sale si el lugar tiene coordenadas (lo revisa el recorrido 43); aquí basta Maps.
+  await maps.scrollIntoViewIfNeeded();
+  await capturar(catorce, 'ensayo-calendario-y-como-llegar');
+  await sinDesborde(catorce);
+  // Cinco no se apuntó: el calendario de estas ganas no existe para ella.
+  const cinco = await abrirComo(browser, CINCO);
+  expect((await cinco.request.get(`/eventos/${ganas!.id}/calendario`)).status()).toBe(404);
+  await cinco.context().close();
+
+  // Mi semana (s22-1): en "Se armó", con su botón de calendario.
+  await catorce.goto('/semana');
+  const seArmo = catorce.getByRole('region', { name: 'Se armó' });
+  await expect(seArmo.getByRole('link', { name: new RegExp(TITULO) })).toBeVisible();
+  await expect(seArmo.getByRole('link', { name: 'Guardar en mi calendario' })).toBeVisible();
+  await capturar(catorce, 'ensayo-se-armo-en-mi-semana');
+  await sinDesborde(catorce);
+
   // Llega el día: faltan 10 minutos, está en el lugar y toca "Ya llegué".
   const mover = async (inicia: Date) => {
     const cierra = new Date(inicia.getTime() - 24 * 3_600_000);
@@ -2063,7 +2089,7 @@ test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y te
   await mover(new Date(Date.now() + 10 * 60_000));
   await contexto.grantPermissions(['geolocation']);
   await contexto.setGeolocation({ latitude: 14.6201, longitude: -90.5101 });
-  await catorce.reload();
+  await catorce.goto(`/eventos/${ganas!.id}`);
   await catorce.getByRole('button', { name: 'Ya llegué' }).click();
   await expect(catorce.getByText('Ya llegaste')).toBeVisible();
 
@@ -2077,8 +2103,33 @@ test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y te
   const [whatsapp] = await Promise.all([contexto.waitForEvent('page'), enCasa.getByRole('button', { name: 'Sí, ya estoy' }).click()]);
   await whatsapp.waitForLoadState();
   expect(decodeURIComponent(whatsapp.url())).toContain(`Ya llegué a casa de «${TITULO}», todo bien.`);
+
+  // Dos llegadas verificadas antes en esa comunidad (s22-2; la de hoy no cuenta: el lugar de prueba no tiene coordenadas):
+  // "Para armar" la invita una sola vez, con el nombre de la comunidad.
+  const { data: suPerfil } = await base.from('perfiles').select('id').eq('nombre', CATORCE.nombre).single();
+  for (const haceHoras of [170, 340]) {
+    const { data: anterior, error: errorAnterior } = await base.from('eventos').insert({
+      titulo: 'Ensayo anterior de prueba', modalidad: 'presencial', inicia_en: horas(30), cierra_en: horas(5), minimo: 5, duracion_min: 120,
+      lugar_id: lugar!.id, organizador_id: idDe(UNO_), comunidad_id: comunidad!.id,
+    }).select('id').single();
+    expect(errorAnterior).toBeNull();
+    expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', anterior!.id).neq('revision', 'no_requiere')).error).toBeNull();
+    for (const id of [idDe(UNO_), idDe(DOS), idDe(TRES), idDe(CUATRO), suPerfil!.id]) {
+      const fila = { evento_id: anterior!.id, perfil_id: id };
+      expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+    }
+    expect((await base.from('eventos').update({ inicia_en: horas(-haceHoras), cierra_en: horas(-haceHoras - 25) }).eq('id', anterior!.id)).error).toBeNull();
+    expect((await base.from('llegadas').insert({ evento_id: anterior!.id, perfil_id: suPerfil!.id, verificada: true })).error).toBeNull();
+  }
+  await catorce.goto('/semana');
+  const paraArmar = catorce.getByRole('region', { name: 'Para armar' });
+  const batuta = paraArmar.getByRole('form', { name: 'Armar el próximo en Ensayo de prueba' });
+  await expect(batuta).toHaveCount(1);
+  await expect(batuta.getByText('Ya conocés esto. ¿Armás el próximo?')).toBeVisible();
+  await batuta.scrollIntoViewIfNeeded();
+  await capturar(catorce, 'ensayo-para-armar');
+  await sinDesborde(catorce);
   await contexto.close();
-  // Se saltó: Comunidad de creador y su panel (s13-1/s13-2) y enlace de bio con QR (s16-2) todavía no entraron.
 });
 
 test('38 · Pasar la batuta: quien ya llegó 2 veces arma el próximo; "Ahora no" la esconde; quien organiza no la ve', async ({ browser }) => {
