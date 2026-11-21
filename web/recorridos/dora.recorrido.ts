@@ -2501,3 +2501,78 @@ test('44 · Calendario en Mi semana: Dos guarda el café que se armó; lo que es
   await expect(porArmarse.getByRole('link', { name: 'Guardar en mi calendario' })).toHaveCount(0);
   await dos.context().close();
 });
+
+test('45 · Para armar en Mi semana: Dos (llegó 2 veces) arma el próximo desde ahí; "Ahora no" la esconde también en el encuentro; Uno no la ve', async ({ browser }) => {
+  const [UNO_, DOS, TRES, CUATRO, CINCO] = PERSONAS;
+  const TITULO = 'Ronda para armar';
+  const NOMBRE = 'Armar desde mi semana';
+  const FORMULARIO = `Armar el próximo en ${NOMBRE}`;
+  const base = baseLocal();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+
+  // Una comunidad abierta de Uno con dos encuentros ya pasados; Dos llegó a los dos (verificado).
+  const { data: comunidad, error: errorComunidad } = await base.from('comunidades')
+    .insert({ slug: 'armar-desde-mi-semana', nombre: NOMBRE, tipo: 'abierta', creada_por: idDe(UNO_) }).select('id, slug').single();
+  expect(errorComunidad).toBeNull();
+  for (const p of [UNO_, DOS, TRES, CUATRO, CINCO]) {
+    const fila = { comunidad_id: comunidad!.id, perfil_id: idDe(p) };
+    expect((await base.from('miembros').upsert(fila, { onConflict: 'comunidad_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  }
+  const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
+  const encuentroPasado = async (haceHoras: number) => {
+    const { data: ganas, error } = await base.from('eventos').insert({
+      titulo: TITULO, modalidad: 'presencial', inicia_en: horas(30), cierra_en: horas(5), minimo: 5, duracion_min: 120,
+      lugar_id: lugar!.id, organizador_id: idDe(UNO_), comunidad_id: comunidad!.id,
+    }).select('id').single();
+    expect(error).toBeNull();
+    expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+    for (const p of [UNO_, DOS, TRES, CUATRO, CINCO]) {
+      const fila = { evento_id: ganas!.id, perfil_id: idDe(p) };
+      expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+    }
+    expect((await base.from('eventos').update({ inicia_en: horas(-haceHoras), cierra_en: horas(-haceHoras - 25) }).eq('id', ganas!.id)).error).toBeNull();
+    return ganas!.id;
+  };
+  const primero = await encuentroPasado(150);
+  const segundo = await encuentroPasado(12);
+  for (const evento of [primero, segundo]) {
+    expect((await base.from('llegadas').insert({ evento_id: evento, perfil_id: idDe(DOS), verificada: true })).error).toBeNull();
+  }
+
+  // Dos la ve en "Para armar", con el nombre de la comunidad; "Armar el próximo" abre el formulario lleno desde el último encuentro.
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto('/semana');
+  const paraArmar = dos.getByRole('region', { name: 'Para armar' });
+  const batuta = paraArmar.getByRole('form', { name: FORMULARIO });
+  await expect(batuta.getByText('Ya conocés esto. ¿Armás el próximo?')).toBeVisible();
+  await batuta.scrollIntoViewIfNeeded();
+  await capturar(dos, 'para-armar-en-mi-semana');
+  await sinDesborde(dos);
+  expect(await paraArmar.getByRole('form').count()).toBeLessThanOrEqual(2);
+  await batuta.getByRole('link', { name: 'Armar el próximo' }).click();
+  await expect(dos).toHaveURL(new RegExp(`/comunidades/${comunidad!.slug}/eventos/nuevo\\?armar=${segundo}$`));
+  await expect(dos.getByLabel('Nombre', { exact: true })).toHaveValue(TITULO);
+
+  // "Ahora no" en Mi semana: al recargar ya no sale ni ahí ni en la página del encuentro.
+  await dos.goto('/semana');
+  const otraVez = dos.getByRole('form', { name: FORMULARIO });
+  await expect(otraVez).toBeVisible();
+  await otraVez.getByRole('button', { name: 'Ahora no' }).click();
+  await expect(otraVez).toBeHidden();
+  await dos.reload();
+  await dos.waitForLoadState('networkidle');
+  await expect(dos.getByRole('form', { name: FORMULARIO })).toHaveCount(0);
+  await dos.goto(`/eventos/${segundo}`);
+  await expect(dos.getByRole('form', { name: '¿Repetimos?' })).toBeVisible();
+  await expect(dos.getByRole('form', { name: 'Armar el próximo' })).toHaveCount(0);
+  await dos.context().close();
+
+  // Uno organiza ahí: en su Mi semana no aparece esta comunidad.
+  const uno = await abrirComo(browser, UNO_);
+  await uno.goto('/semana');
+  await uno.waitForLoadState('networkidle');
+  await expect(uno.getByRole('form', { name: FORMULARIO })).toHaveCount(0);
+  await uno.context().close();
+});

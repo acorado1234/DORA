@@ -16,7 +16,7 @@ import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './
 import { AREAS, COLORES_COMUNIDAD, IDEAS_POR_AREA, ideasParaEmpezar, NACE } from './catalogos';
 import {
   crearSlug, descripcionDeComunidadParaCompartir, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, nombreArchivoQr, prepararComunidad,
-  abiertasQueCreo, puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, slugConCola, textoBotonCreador, textoCuantosSon, textoFormaDeEntrar, tocaInvitarAOrganizar, validarComunidad,
+  abiertasQueCreo, puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, slugConCola, textoBotonCreador, textoCuantosSon, textoFormaDeEntrar, tocaInvitarAOrganizar, validarComunidad, elegirParaArmarElProximo, MAXIMO_ARMAR_EN_SEMANA,
 } from './comunidades';
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, estaPublicada, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
@@ -1417,6 +1417,36 @@ describe('pasar la batuta: ¿querés armar el próximo vos?', () => {
   });
   it('el umbral se puede subir', () => {
     expect(tocaInvitarAOrganizar({ ...base, umbral: 3 })).toBe(false);
+  });
+});
+
+describe('"Para armar" en Mi semana', () => {
+  const ahora = new Date('2026-11-21T12:00:00Z');
+  const candidata = (comunidadId: string, cambios: Partial<{ esInstitucion: boolean; organizoEnComunidad: boolean; ocultaHasta: Date | null }> = {}) => ({
+    comunidadId, eventoId: `e-${comunidadId}`, esInstitucion: false, llegadasVerificadasEnComunidad: 2, organizoEnComunidad: false, ocultaHasta: null, ...cambios,
+  });
+  const ninguna = new Set<string>();
+
+  it('con 3 comunidades donde toca, propone solo 2', () => {
+    const elegidas = elegirParaArmarElProximo([candidata('a'), candidata('b'), candidata('c')], ninguna, ahora);
+    expect(MAXIMO_ARMAR_EN_SEMANA).toBe(2);
+    expect(elegidas.map((c) => c.comunidadId)).toEqual(['a', 'b']);
+  });
+  it('una vez por comunidad', () => {
+    expect(elegirParaArmarElProximo([candidata('a'), candidata('a'), candidata('b')], ninguna, ahora).map((c) => c.comunidadId)).toEqual(['a', 'b']);
+  });
+  it('si esa comunidad ya tiene "Para repetir", no la repite', () => {
+    expect(elegirParaArmarElProximo([candidata('a'), candidata('b')], new Set(['a']), ahora).map((c) => c.comunidadId)).toEqual(['b']);
+  });
+  it('en una institución, nunca', () => {
+    expect(elegirParaArmarElProximo([candidata('a', { esInstitucion: true })], ninguna, ahora)).toEqual([]);
+  });
+  it('respeta la regla de siempre: si organizó ahí o dijo "Ahora no", no; las que no tocan no gastan lugar', () => {
+    const manana = new Date('2026-11-22T12:00:00Z');
+    const elegidas = elegirParaArmarElProximo(
+      [candidata('a', { organizoEnComunidad: true }), candidata('b', { ocultaHasta: manana }), candidata('c'), candidata('d')], ninguna, ahora,
+    );
+    expect(elegidas.map((c) => c.comunidadId)).toEqual(['c', 'd']);
   });
 });
 

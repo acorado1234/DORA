@@ -174,3 +174,31 @@ export function tocaInvitarAOrganizar(d: DatosInvitarAOrganizar): boolean {
   if (d.organizoEnComunidad || d.llegadasVerificadasEnComunidad < umbral) return false;
   return d.ocultaHasta === null || d.ocultaHasta <= d.ahora;
 }
+
+/** Cuántas "¿Armás el próximo?" caben en Mi semana, para no llenar la pantalla. */
+export const MAXIMO_ARMAR_EN_SEMANA = 2;
+
+/** Una comunidad donde la persona llegó, con las últimas ganas a las que llegó ahí (de esas arranca el formulario). */
+export type CandidataArmarElProximo = Omit<DatosInvitarAOrganizar, 'ahora' | 'umbral'> & {
+  comunidadId: string;
+  eventoId: string;
+  esInstitucion: boolean;
+};
+
+/**
+ * "Para armar" en Mi semana: las comunidades donde toca invitar a organizar, una vez cada una y como mucho 2.
+ * Nunca en una institución, y si esa comunidad ya tiene "Para repetir", gana esa propuesta.
+ */
+export function elegirParaArmarElProximo<T extends CandidataArmarElProximo>(
+  candidatas: T[], conParaRepetir: ReadonlySet<string>, ahora: Date, maximo = MAXIMO_ARMAR_EN_SEMANA,
+): T[] {
+  const vistas = new Set<string>();
+  const elegidas: T[] = [];
+  for (const c of candidatas) {
+    if (elegidas.length >= maximo) break;
+    if (vistas.has(c.comunidadId) || c.esInstitucion || conParaRepetir.has(c.comunidadId)) continue;
+    vistas.add(c.comunidadId);
+    if (tocaInvitarAOrganizar({ ...c, ahora })) elegidas.push(c);
+  }
+  return elegidas;
+}
