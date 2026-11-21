@@ -102,17 +102,19 @@ export function validarSena(texto: string): string | null {
 export const MINUTOS_DE_MARGEN_PARA_CONTACTO = 30;
 
 /**
- * El mensaje para alguien de confianza: qué, dónde (el lugar público) y a qué hora termina.
+ * El mensaje para alguien de confianza: qué, dónde (el lugar público), a qué hora termina
+ * y, al pie, el enlace a /familias (cómo cuida DORA) para quien lo recibe.
  * Lo manda la persona por WhatsApp a quien quiera; DORA no guarda ni el contacto ni el mensaje.
  */
 export function textoParaContactoDeConfianza(datos: {
-  titulo: string; lugar: string; direccion: string | null; iniciaEn: Date; duracionMin: number;
+  titulo: string; lugar: string; direccion: string | null; iniciaEn: Date; duracionMin: number; enlaceFamilias?: string;
 }): string {
   const termina = terminaEn(datos);
   const margen = new Date(termina.getTime() + MINUTOS_DE_MARGEN_PARA_CONTACTO * 60_000);
   const donde = datos.direccion ? `${datos.lugar}, ${datos.direccion}` : datos.lugar;
   return `Voy a ${datos.titulo} (DORA) el ${fechaCorta(datos.iniciaEn)} en ${donde}. Termina a las ${horaCorta(termina)}. `
-    + `Si no te escribo para las ${horaCorta(margen)}, llamame.`;
+    + `Si no te escribo para las ${horaCorta(margen)}, llamame.`
+    + (datos.enlaceFamilias ? ` Así cuida DORA: ${datos.enlaceFamilias}` : '');
 }
 
 // ===== ¿Todo bien? =====

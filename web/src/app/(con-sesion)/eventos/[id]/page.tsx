@@ -30,6 +30,7 @@ import { AvisaleAlLugar } from '@/componentes/eventos/AvisaleAlLugar';
 import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { ComoLlegar } from '@/componentes/eventos/ComoLlegar';
 import { puedeVerComoLlegar } from '@/dominio/como-llegar';
+import { RUTA_FAMILIAS } from '@/dominio/familias';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, TEXTO_GRACIAS_POR_AVISAR } from '@/dominio/confirmaciones';
 import { recuerdosDe } from '@/datos/recuerdos';
 import { puedeGuardarEnCalendario } from '@/dominio/calendario';
@@ -223,10 +224,10 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {conSena && lugar && (
           <div className={estilos.punto}>
             <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
-              href={enlaceWhatsApp(textoParaContactoDeConfianza({ titulo: evento.titulo, lugar: lugar.nombre, direccion: lugar.direccion, iniciaEn: evento.iniciaEn, duracionMin: evento.duracionMin }))}>
+              href={enlaceWhatsApp(textoParaContactoDeConfianza({ titulo: evento.titulo, lugar: lugar.nombre, direccion: lugar.direccion, iniciaEn: evento.iniciaEn, duracionMin: evento.duracionMin, enlaceFamilias: new URL(RUTA_FAMILIAS, url).toString() }))}>
               Avisar a alguien de confianza
             </a>
-            <p className={ui.nota}>Le mandás por WhatsApp adónde vas y a qué hora termina. DORA no guarda nada.</p>
+            <p className={ui.nota}>Le mandás por WhatsApp adónde vas, a qué hora termina y cómo cuida DORA. DORA no guarda nada.</p>
           </div>
         )}
 

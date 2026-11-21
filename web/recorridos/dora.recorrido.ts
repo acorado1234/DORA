@@ -49,6 +49,8 @@
  *      Cuatro, que no está apuntado, no ve los botones.
  *  44. Calendario en Mi semana: Dos ve 'Guardar en mi calendario' bajo el café que se armó (paso 42) y baja su .ics;
  *      la caminata que espera gente, en 'Por armarse', no lo tiene.
+ *  47. Cómo cuida DORA: alguien sin cuenta (la mamá que recibió "Avisar a alguien de confianza") abre /familias,
+ *      lee las 5 frases y los 3 pasos de un encuentro, y nadie la manda a entrar.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
@@ -57,6 +59,7 @@ import path from 'node:path';
 import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, PERSONA_NUEVA, PERSONAS, sesionDe, ultimoCorreoDe, type Persona } from './personas';
 import { CORREO_TRAE_CODIGO } from '../src/dominio/acceso';
 import { LUGAR_DE_PRUEBA } from './preparar';
+import { FRASES_QUE_CUIDAN, PASOS_DE_UN_ENCUENTRO } from '../src/dominio/familias';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -559,7 +562,7 @@ test('8 · a la hora de las ganas, "Ya llegué" y quiénes ya están', async ({ 
   await expect(pagina.getByText('Listo.')).toBeVisible();
   // Puede avisarle a alguien de confianza por WhatsApp adónde va (DORA no guarda nada).
   const confianza = await pagina.getByRole('link', { name: 'Avisar a alguien de confianza' }).getAttribute('href');
-  expect(decodeURIComponent(new URL(confianza!).searchParams.get('text') ?? '')).toMatch(/^Voy a Café y ajedrez \(DORA\) .* Si no te escribo para las \d{1,2}:\d{2}, llamame\.$/);
+  expect(decodeURIComponent(new URL(confianza!).searchParams.get('text') ?? '')).toMatch(/^Voy a Café y ajedrez \(DORA\) .* Si no te escribo para las \d{1,2}:\d{2}, llamame\. Así cuida DORA: https?:\/\/[^ ]+\/familias$/);
   await expect(pagina.getByText('Ya está aquí: Prueba D. ✓')).toBeVisible();
   // Tres viene por primera vez a esta comunidad: sabe quién lo recibe.
   await expect(pagina.getByText('Te recibe Prueba D.')).toBeVisible();
@@ -2669,4 +2672,18 @@ test('46 · Ideas para esta semana: Dos toca "Armarlas" en una idea, elige comun
   const { count } = await baseLocal().from('eventos').select('id', { count: 'exact', head: true }).eq('titulo', IDEA);
   expect(count).toBe(0);
   await dos.context().close();
+});
+
+test('47 · Cómo cuida DORA: sin cuenta, /familias muestra las 5 frases y los 3 pasos, sin mandar a entrar', async ({ browser }) => {
+  const pagina = await (await browser.newContext()).newPage();
+  await pagina.goto('/familias');
+  await expect(pagina).toHaveURL(/\/familias$/);
+  await expect(pagina.getByRole('heading', { name: 'Cómo cuida DORA' })).toBeVisible();
+  for (const f of FRASES_QUE_CUIDAN) await expect(pagina.getByText(f.titulo, { exact: true })).toBeVisible();
+  for (const p of PASOS_DE_UN_ENCUENTRO) await expect(pagina.getByText(p.titulo, { exact: true })).toBeVisible();
+  await expect(pagina.getByRole('link', { name: 'Escribinos' })).toHaveAttribute('href', /^mailto:/);
+  await expect(pagina.getByText(/libera tu potencial/i)).toHaveCount(0);
+  await capturar(pagina, 'familias');
+  await sinDesborde(pagina);
+  await pagina.context().close();
 });
