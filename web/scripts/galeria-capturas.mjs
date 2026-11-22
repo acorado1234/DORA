@@ -25,10 +25,15 @@ export function fechaEnGuatemala(fecha) {
   return `${parte('day')} ${parte('month').replace('.', '')} ${parte('year')}, ${parte('hour')}:${parte('minute')}`;
 }
 
+/** Por el número de orden, no como texto: la 99 va antes que la 100. */
+export function enOrdenDeCaptura(a, b) {
+  return a.localeCompare(b, 'es', { numeric: true });
+}
+
 /** El README: título, de cuándo y de qué versión es, y las pantallas en orden. */
 export function armarGaleria({ archivos, commit, repo, fecha }) {
   const corto = commit.slice(0, 7);
-  const pantallas = [...archivos].filter((a) => a.endsWith('.png')).sort()
+  const pantallas = [...archivos].filter((a) => a.endsWith('.png')).sort(enOrdenDeCaptura)
     .map((a, i) => `### ${i + 1}. ${nombreDePantalla(a)}\n\n<img src="pantallas/${a}" width="390" alt="${nombreDePantalla(a)}">`);
   return [
     '# DORA · así se ve la beta hoy',
