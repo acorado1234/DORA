@@ -13,6 +13,13 @@ En cada PR, GitHub (job **Recorridos** de `.github/workflows/revisar.yml`):
 
 Nada de esto toca la base real: `personas.ts` se niega a correr si la base no es `127.0.0.1`. La clave de admin que usa es la de la base local desechable (la imprime `supabase status`), nunca la de producción.
 
+## Galería para Adrián (la beta vista desde el teléfono)
+Las capturas de cada PR viven un día. Para que Adrián vea siempre la última versión, `.github/workflows/capturas.yml` corre el ensayo de la beta (recorrido **37**) después de cada fusión a `main` (y una vez al día, de respaldo) y guarda sus pantallas en la rama aparte `capturas`, con la fecha y el commit:
+
+**https://github.com/acorado1234/DORA/blob/capturas/README.md**
+
+Si esa versión de `main` ya está capturada, no hace nada. Usa solo GITHUB_TOKEN y la Supabase local desechable: ningún secreto ni la base real. El README lo arma `web/scripts/galeria-capturas.mjs`. Para ver otra pantalla ahí, agregá un `capturar(...)` dentro del recorrido 37.
+
 ## Agregar un recorrido
 - Cada pantalla nueva o cambiada lleva su recorrido (RUNBOOK 2c). Agregá un `test(...)` al archivo que corresponda o un archivo nuevo `algo.recorrido.ts`.
 - Buscá los elementos como los ve una persona: `getByLabel('Nombre')`, `getByRole('button', { name: 'Voy' })`. Si no se puede, falta una etiqueta: arreglá la pantalla.
