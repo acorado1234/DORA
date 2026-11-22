@@ -7,6 +7,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { marcarTodosLeidos, misAvisos, type Aviso } from '@/datos/avisos';
 import { confirmacionesDe } from '@/datos/eventos';
 import { SeguisYendo } from '@/componentes/eventos/SeguisYendo';
@@ -69,7 +70,7 @@ export default function PaginaAvisos() {
   return (
     <div className={ui.columna}>
       <h1 className={ui.titulo} style={{ fontSize: 22 }}>Avisos</h1>
-      <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 200 }} />}>
+      <Suspense fallback={<Esqueleto alto={200} />}>
         <Lista />
       </Suspense>
     </div>

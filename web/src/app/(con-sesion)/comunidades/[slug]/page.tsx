@@ -21,6 +21,7 @@ import { ComunidadNoDisponible, VistaPublicaDeComunidad } from '@/componentes/co
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvatarComunidad, colorDe, MarcaCreador, PildoraArea, ProgresoNacer, RedesDeLaComunidad, SelloOficial } from '@/componentes/comunidades/PiezasComunidad';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { miCodigoDeComunidad, miembrosDe, obtenerComunidad, quienInvitaAComunidad, type Comunidad } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
 import { eventosDeComunidad } from '@/datos/eventos';
@@ -166,7 +167,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
 export default function PaginaComunidad({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Busqueda }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
-    <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 320 }} />}>
+    <Suspense fallback={<Esqueleto alto={320} />}>
       <Detalle params={params} busqueda={searchParams} />
     </Suspense>
   );

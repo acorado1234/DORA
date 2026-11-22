@@ -2713,3 +2713,24 @@ test('47 · Cómo cuida DORA: sin cuenta, /familias muestra las 5 frases y los 3
   await sinDesborde(pagina);
   await pagina.context().close();
 });
+
+test('48 · Esqueletos de carga: mientras Mi semana, Cerca y Perfil cargan se ve la forma de lo que viene, nunca una tarjeta en blanco', async ({ browser }) => {
+  const DOS = PERSONAS[1];
+  const dos = await abrirComo(browser, DOS);
+  for (const ruta of ['/semana', '/inicio', '/perfil']) {
+    // El HTML que llega primero (antes de que carguen los datos) ya trae el esqueleto en vez del hueco.
+    const html = await (await dos.request.get(ruta)).text();
+    expect(html, ruta).toContain('data-esqueleto');
+  }
+
+  // Se congela Mi semana en ese primer instante (sin el JavaScript que pone el contenido) para verlo.
+  const primerInstante = (await (await dos.request.get('/semana')).text()).replace(/<script[\s\S]*?<\/script>/g, '');
+  await dos.route('**/semana', (ruta) => ruta.fulfill({ body: primerInstante, contentType: 'text/html' }));
+  await dos.goto('/semana');
+  const esqueleto = dos.getByRole('status', { name: 'Cargando' }).first();
+  await expect(esqueleto).toBeVisible();
+  expect((await esqueleto.boundingBox())!.height).toBeGreaterThanOrEqual(200);
+  await capturar(dos, 'esqueleto-mi-semana');
+  await sinDesborde(dos);
+  await dos.context().close();
+});

@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { NavegacionAdmin } from '@/componentes/navegacion/NavegacionAdmin';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { resultadosDeEncuentros, sinConfirmarA12h, type ResultadoEncuentro, type SinConfirmar } from '@/datos/eventos';
 import { soyAdmin } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
@@ -93,7 +94,7 @@ async function Contenido() {
 export default function PaginaResultados() {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
-    <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 360 }} />}>
+    <Suspense fallback={<Esqueleto alto={360} />}>
       <Contenido />
     </Suspense>
   );

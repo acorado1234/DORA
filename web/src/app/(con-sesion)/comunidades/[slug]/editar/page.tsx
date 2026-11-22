@@ -9,6 +9,7 @@ import { Suspense } from 'react';
 import { FormularioRedes } from '@/componentes/comunidades/RedesComunidad';
 import { FormularioComunidad } from '@/componentes/formularios/FormularioComunidad';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { obtenerComunidad } from '@/datos/comunidades';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -42,7 +43,7 @@ async function Contenido({ params }: { params: Promise<{ slug: string }> }) {
 export default function PaginaEditarComunidad({ params }: { params: Promise<{ slug: string }> }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
-    <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 480 }} />}>
+    <Suspense fallback={<Esqueleto alto={480} />}>
       <Contenido params={params} />
     </Suspense>
   );

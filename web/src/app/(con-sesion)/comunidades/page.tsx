@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { TarjetaComunidad } from '@/componentes/comunidades/PiezasComunidad';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { idsDeMisComunidades, listarComunidades, type Comunidad } from '@/datos/comunidades';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -61,7 +62,7 @@ export default function PaginaComunidades() {
         <Link className={`${ui.boton} ${ui.suave}`} href="/comunidades/nueva" style={{ minHeight: 40, fontSize: 14 }}>+ Crear</Link>
       </div>
       {leerConfigSupabase() ? (
-        <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 240 }} />}>
+        <Suspense fallback={<Esqueleto alto={240} />}>
           <Listado />
         </Suspense>
       ) : (

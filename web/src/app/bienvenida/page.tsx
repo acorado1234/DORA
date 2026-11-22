@@ -8,6 +8,7 @@ import { Suspense } from 'react';
 import { Marca } from '@/componentes/marca/Marca';
 import { FormularioPerfil } from '@/componentes/formularios/FormularioPerfil';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { exigirUsuario, obtenerPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import ui from '@/componentes/ui/ui.module.css';
@@ -26,7 +27,7 @@ export default function PaginaBienvenida() {
       <div className={ui.columna}>
         <div style={{ alignSelf: 'center' }}><Marca tamano="chica" /></div>
         {leerConfigSupabase() ? (
-          <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 360 }} />}>
+          <Suspense fallback={<Esqueleto alto={360} />}>
             <Contenido />
           </Suspense>
         ) : (

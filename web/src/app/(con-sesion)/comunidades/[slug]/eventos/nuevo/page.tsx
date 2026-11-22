@@ -13,6 +13,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { FormularioEvento } from '@/componentes/formularios/FormularioEvento';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { obtenerComunidad } from '@/datos/comunidades';
 import { llegue, obtenerEvento, tienePresencialAprobado } from '@/datos/eventos';
 import { lugaresActivos } from '@/datos/lugares';
@@ -63,7 +64,7 @@ async function Contenido({ params, busqueda }: { params: Promise<{ slug: string 
 export default function PaginaNuevoEncuentro({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Busqueda }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
-    <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 480 }} />}>
+    <Suspense fallback={<Esqueleto alto={480} />}>
       <Contenido params={params} busqueda={searchParams} />
     </Suspense>
   );
