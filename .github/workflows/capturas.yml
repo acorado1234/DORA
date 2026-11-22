@@ -1,7 +1,8 @@
 # Galería de capturas (pedido de Adrián, 21 nov 2026): después de cada fusión a
-# main, GitHub corre el ensayo de la beta (recorrido 37, y antes el 1, que llena el
-# perfil de Prueba Uno que el 37 necesita) en un teléfono de 390 px
-# y guarda sus pantallas en la rama aparte `capturas`. Adrián las ve aquí:
+# main, GitHub corre los recorridos en un teléfono de 390 px y guarda las pantallas
+# del ensayo de la beta (recorrido 37, las "ensayo-*") en la rama aparte `capturas`.
+# Corren todos porque el 37 usa lo que dejan los anteriores (el perfil de Prueba Uno,
+# su primer presencial ya revisado). Adrián las ve aquí:
 #   https://github.com/acorado1234/DORA/blob/capturas/README.md
 #
 # · Lo que fusiona la fusión automática no dispara `on: push` (usa GITHUB_TOKEN),
@@ -30,7 +31,7 @@ jobs:
   galeria:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: web
@@ -76,9 +77,9 @@ jobs:
           npm ci
           scripts/instalar-chromium.sh
           npm run build
-      - name: Ensayo de la beta (recorridos 1 y 37)
+      - name: Recorridos (el 37 necesita lo que dejan los anteriores)
         if: steps.ya.outputs.capturada == 'no'
-        run: npm run recorridos -- --grep " (1|37) · "
+        run: npm run recorridos
       - name: Guardar las pantallas en la rama capturas
         if: steps.ya.outputs.capturada == 'no'
         env:
@@ -91,7 +92,7 @@ jobs:
             git worktree add --orphan -b capturas "$GALERIA"
           fi
           rm -rf "$GALERIA/pantallas" && mkdir -p "$GALERIA/pantallas"
-          ls recorridos/capturas/*.png | head -40 | xargs -I{} cp {} "$GALERIA/pantallas/"
+          ls recorridos/capturas/*-ensayo-*.png | head -40 | xargs -I{} cp {} "$GALERIA/pantallas/"
           node scripts/galeria-capturas.mjs "$GALERIA" "$SHA" "$GITHUB_REPOSITORY"
           cd "$GALERIA"
           git add -A

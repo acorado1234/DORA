@@ -1,7 +1,7 @@
 /**
  * GALERÍA DE CAPTURAS: arma el README.md de la rama `capturas`, la página que
- * Adrián abre en el teléfono para ver la última versión de la beta (recorridos 1
- * y 37, a 390 px). La corre `.github/workflows/capturas.yml` después de cada fusión.
+ * Adrián abre en el teléfono para ver la última versión de la beta (recorrido 37,
+ * a 390 px). La corre `.github/workflows/capturas.yml` después de cada fusión.
  *
  * Uso: node scripts/galeria-capturas.mjs <carpeta> <commit> [repo]
  *   Lee los .png de <carpeta>/pantallas y escribe <carpeta>/README.md.
@@ -34,7 +34,7 @@ export function armarGaleria({ archivos, commit, repo, fecha }) {
     '# DORA · así se ve la beta hoy',
     '',
     `Versión de \`main\` [${corto}](https://github.com/${repo}/commit/${commit}), capturada el ${fecha} (hora de Guatemala).`,
-    'Es una persona nueva completando su perfil y el ensayo de la beta (recorridos 1 y 37) en un teléfono de 390 px, con personas de prueba. Se actualiza sola después de cada fusión.',
+    'Es el ensayo de la beta (recorrido 37) en un teléfono de 390 px, con personas de prueba. Se actualiza sola después de cada fusión.',
     '',
     ...pantallas.flatMap((p) => [p, '']),
     `<!-- commit:${commit} -->`,
