@@ -20,6 +20,9 @@ Las capturas de cada PR viven un día. Para que Adrián vea siempre la última v
 
 Si esa versión de `main` ya está capturada, no hace nada. Usa solo GITHUB_TOKEN y la Supabase local desechable: ningún secreto ni la base real. El README lo arma `web/scripts/galeria-capturas.mjs`. Para ver otra pantalla ahí, agregá un `capturar(pagina, 'ensayo-…')` dentro del recorrido 37.
 
+## Velocidad (`velocidad.recorrido.ts`)
+Corre después del principal. Con red 4G simulada (~9 Mbps, 170 ms) y CPU 4 veces más lenta, Dos (con sesión) abre una página de ganas, Mi semana y Cerca, y toca "Yo también". La tabla de tiempos sale en el **resumen del run** (GitHub → Actions → el run → Summary). Falla si el contenido tarda más de 2.5 s o el toque más de 300 ms (la meta real es 1.5 s y 100 ms). Para probar que falla: `DORA_PRESUPUESTO_CONTENIDO_MS=1 npm run recorridos -- velocidad`.
+
 ## Agregar un recorrido
 - Cada pantalla nueva o cambiada lleva su recorrido (RUNBOOK 2c). Agregá un `test(...)` al archivo que corresponda o un archivo nuevo `algo.recorrido.ts`.
 - Buscá los elementos como los ve una persona: `getByLabel('Nombre')`, `getByRole('button', { name: 'Voy' })`. Si no se puede, falta una etiqueta: arreglá la pantalla.
