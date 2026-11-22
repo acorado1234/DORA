@@ -45,7 +45,7 @@ function TusComunidades({ comunidades }: { comunidades: Comunidad[] }) {
     return (
       <EstadoVacio titulo="Todavía no estás en ninguna comunidad"
         texto={`Las ganas se arman dentro de una comunidad. Uní a una o creá la tuya: nace con ${NACE}.`}
-        principal={{ texto: 'Explorar', href: '/comunidades' }} secundaria={{ texto: 'Crear una', href: '/comunidades/nueva' }} />
+        accion={{ texto: 'Explorar comunidades', href: '/comunidades' }} />
     );
   }
   return (
@@ -108,7 +108,7 @@ async function Cerca({ perfilId, intereses }: { perfilId: string; intereses: str
       {primeras.length > 0 && <EsperandoEnTuZona ganas={primeras} lugarDe={lugarDe} ahora={ahora} />}
       {elegidas.length === 0 && primeras.length === 0 ? (
         <EstadoVacio titulo="Nadie ha tirado ganas por aquí todavía" texto={`¿Tirás las primeras? ${TEXTO_SOMOS_EN_PERSONA}`}
-          principal={{ texto: 'Tengo ganas de…', href: '/ganas/nueva' }} />
+          accion={{ texto: 'Tengo ganas de…', href: '/ganas/nueva' }} />
       ) : (
         <div className={estilos.cercaLista}>
           {elegidas.map((e) => (

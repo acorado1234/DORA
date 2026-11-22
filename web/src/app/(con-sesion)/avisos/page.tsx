@@ -40,7 +40,7 @@ async function Lista() {
   if (avisos.length === 0) {
     return (
       <EstadoVacio titulo="Nada nuevo por ahora" texto="Cuando a tus ganas les falten 2 o se armen, aparece aquí."
-        principal={{ texto: 'Ver lo que hay cerca', href: '/inicio' }} />
+        accion={{ texto: 'Ver lo que hay cerca', href: '/inicio' }} />
     );
   }
   const ahora = new Date();

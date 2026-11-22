@@ -2790,3 +2790,35 @@ test('49 · Toque inmediato: "Yo también" cambia antes de que responda el servi
   expect((await base.from('inscripciones').select('perfil_id').eq('evento_id', cerradas)).data).toHaveLength(1);
   await tres.context().close();
 });
+
+test('50 · Estados vacíos: Quince, recién llegada y sin nada, ve en cada pantalla la monja blanca, una frase y un solo botón al paso siguiente', async ({ browser }) => {
+  const QUINCE: Persona = { numero: 15, nombre: 'Prueba Quince', correo: 'prueba15@dora.test' };
+  await personaConPerfil(QUINCE, ['musica']);
+  const quince = await abrirComo(browser, QUINCE);
+  const pantallas: [string, string, string][] = [
+    ['/semana', 'Tu semana está libre', '/ganas/nueva'],
+    ['/semana', 'Tus sellos', '/inicio'],
+    ['/comunidades', 'Todavía no estás en ninguna', '/comunidades/nueva'],
+    ['/ganas/nueva', 'Primero unite a una comunidad', '/comunidades'],
+    ['/avisos', 'Nada nuevo por ahora', '/inicio'],
+  ];
+  for (const [ruta, titulo, destino] of pantallas) {
+    await quince.goto(ruta);
+    const vacio = quince.getByRole('region', { name: titulo });
+    await expect(vacio, ruta).toHaveAttribute('data-vacio', '');
+    await expect(vacio.getByRole('heading', { name: titulo })).toBeVisible();
+    await expect(vacio.locator('img')).toBeVisible();
+    await expect(vacio.getByRole('link')).toHaveCount(1);
+    await expect(vacio.getByRole('link')).toHaveAttribute('href', destino);
+    await sinDesborde(quince);
+  }
+  // Ningún título pelado: sin comunidades propias no sale "Tus comunidades" sin nada debajo.
+  await quince.goto('/comunidades');
+  await expect(quince.getByRole('heading', { name: 'Tus comunidades' })).toHaveCount(0);
+  await quince.goto('/semana');
+  await capturar(quince, 'estados-vacios-mi-semana');
+  // El botón lleva al paso correcto.
+  await quince.getByRole('region', { name: 'Tu semana está libre' }).getByRole('link').click();
+  await quince.waitForURL(/\/ganas\/nueva/);
+  await quince.context().close();
+});
