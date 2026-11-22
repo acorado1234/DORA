@@ -8,6 +8,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 import { misComunidades, type Comunidad } from '@/datos/comunidades';
 import { exigirPerfil } from '@/datos/sesion';
@@ -66,7 +67,7 @@ async function Contenido({ busqueda }: { busqueda: Busqueda }) {
 export default function PaginaTengoGanas({ searchParams }: { searchParams: Busqueda }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
-    <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 320 }} />}>
+    <Suspense fallback={<Esqueleto alto={320} />}>
       <Contenido busqueda={searchParams} />
     </Suspense>
   );

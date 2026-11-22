@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { obtenerComunidad } from '@/datos/comunidades';
 import { conteosDelPanel } from '@/datos/panel';
 import { exigirPerfil } from '@/datos/sesion';
@@ -62,7 +63,7 @@ async function Contenido({ params }: { params: Promise<{ slug: string }> }) {
 export default function PaginaPanelDeComunidad({ params }: { params: Promise<{ slug: string }> }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
-    <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 360 }} />}>
+    <Suspense fallback={<Esqueleto alto={360} />}>
       <Contenido params={params} />
     </Suspense>
   );

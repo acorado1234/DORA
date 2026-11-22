@@ -15,6 +15,7 @@ import { TusSellos } from '@/componentes/eventos/TusSellos';
 import { InvitarAInstalar } from '@/componentes/instalable/InvitarAInstalar';
 import { YaEnCasa } from '@/componentes/eventos/YaEnCasa';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 import { pedirConfirmaciones } from '@/datos/avisos';
 import { candidatasParaArmarElProximo, comunidadesPorIds, idsDeMisComunidades, type Comunidad } from '@/datos/comunidades';
@@ -174,7 +175,7 @@ export default function PaginaMiSemana() {
   return (
     <div className={ui.columna}>
       <h1 className={ui.titulo} style={{ fontSize: 22 }}>Mi semana</h1>
-      <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 240 }} />}>
+      <Suspense fallback={<Esqueleto alto={240} />}>
         <Contenido />
       </Suspense>
     </div>

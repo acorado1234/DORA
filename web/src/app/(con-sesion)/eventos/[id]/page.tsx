@@ -9,6 +9,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { misSellos } from '@/datos/sellos';
 import { numeroDeSello, textoLlegaste } from '@/dominio/sellos';
 import { BotonCompartir, BotonVoy, BotonYaLlegue, BotonYaNoVoy } from '@/componentes/eventos/BotonesEvento';
@@ -374,7 +375,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
 export default function PaginaEncuentro({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Busqueda }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
-    <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 420 }} />}>
+    <Suspense fallback={<Esqueleto alto={420} />}>
       <Detalle params={params} busqueda={searchParams} />
     </Suspense>
   );

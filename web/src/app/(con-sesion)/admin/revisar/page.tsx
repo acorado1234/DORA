@@ -7,6 +7,7 @@ import { Suspense } from 'react';
 import { ListaPorRevisar } from '@/componentes/eventos/ListaPorRevisar';
 import { NavegacionAdmin } from '@/componentes/navegacion/NavegacionAdmin';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { eventosPorRevisar } from '@/datos/eventos';
 import { soyAdmin } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
@@ -38,7 +39,7 @@ async function Contenido() {
 export default function PaginaRevisar() {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
-    <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 360 }} />}>
+    <Suspense fallback={<Esqueleto alto={360} />}>
       <Contenido />
     </Suspense>
   );

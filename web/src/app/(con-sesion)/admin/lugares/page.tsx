@@ -8,6 +8,7 @@ import { FormularioLugar } from '@/componentes/formularios/FormularioLugar';
 import { ListaLugares } from '@/componentes/lugares/ListaLugares';
 import { NavegacionAdmin } from '@/componentes/navegacion/NavegacionAdmin';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { soyAdmin, todosLosLugares } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -37,7 +38,7 @@ async function Contenido() {
 export default function PaginaLugares() {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
-    <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 360 }} />}>
+    <Suspense fallback={<Esqueleto alto={360} />}>
       <Contenido />
     </Suspense>
   );

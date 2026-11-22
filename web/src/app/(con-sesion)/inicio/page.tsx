@@ -12,6 +12,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 import { IdeasParaEstaSemana } from '@/componentes/eventos/IdeasParaEstaSemana';
 import { BotonVoy } from '@/componentes/eventos/BotonesEvento';
@@ -160,7 +161,7 @@ async function Saludo({ busqueda }: { busqueda: Busqueda }) {
 export default function PaginaInicio({ searchParams }: { searchParams: Busqueda }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
-    <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 320 }} />}>
+    <Suspense fallback={<Esqueleto alto={320} />}>
       <Saludo busqueda={searchParams} />
     </Suspense>
   );

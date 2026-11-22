@@ -11,6 +11,7 @@ import { CelebracionPerfil } from '@/componentes/perfil/CelebracionPerfil';
 import { PortadaPerfil } from '@/componentes/perfil/PortadaPerfil';
 import { TarjetaTuPerfil } from '@/componentes/perfil/TarjetaTuPerfil';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { comunidadesCreadasPor, idsDeMisComunidades } from '@/datos/comunidades';
 import { contarMisYoTambien } from '@/datos/eventos';
 import { leerMiZona } from '@/datos/perfiles';
@@ -43,7 +44,7 @@ async function Contenido() {
 export default function PaginaPerfil() {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
-    <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 360 }} />}>
+    <Suspense fallback={<Esqueleto alto={360} />}>
       <Contenido />
     </Suspense>
   );

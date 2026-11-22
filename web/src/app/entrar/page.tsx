@@ -9,6 +9,7 @@ import { PieLegal } from '@/componentes/legal/PieLegal';
 import { Marca } from '@/componentes/marca/Marca';
 import { FormularioEntrar } from '@/componentes/formularios/FormularioEntrar';
 import ui from '@/componentes/ui/ui.module.css';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
 
 export const metadata: Metadata = { title: 'Entrar' };
 
@@ -37,7 +38,7 @@ export default function PaginaEntrar({ searchParams }: { searchParams: Busqueda 
         <Suspense fallback={null}>
           <AvisoAlVolver busqueda={searchParams} />
         </Suspense>
-        <Suspense fallback={<div className={ui.tarjeta} aria-busy="true" style={{ minHeight: 320 }} />}>
+        <Suspense fallback={<Esqueleto alto={320} />}>
           <FormularioEntrar />
         </Suspense>
         <p className={ui.nota} style={{ textAlign: 'center' }}>
