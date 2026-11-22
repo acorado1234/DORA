@@ -11,6 +11,12 @@ describe('galería de capturas', () => {
     expect(fechaEnGuatemala(new Date('2026-11-22T02:59:00Z'))).toMatch(/^21 nov.? 2026, 20:59$/);
   });
 
+  test('el orden es por número, aunque pasen de 99', () => {
+    const readme = armarGaleria({ archivos: ['100-ensayo-instalar.png', '98-ensayo-comunidad-sin-cuenta.png', '99-ensayo-perfil.png'], commit: 'abc1234', repo: 'r/r', fecha: 'hoy' });
+    expect(readme).toContain('### 1. Comunidad sin cuenta');
+    expect(readme).toContain('### 3. Instalar');
+  });
+
   test('las pantallas salen en orden, a 390 px, con el commit marcado para no repetir', () => {
     const readme = armarGaleria({
       archivos: ['02-ensayo-perfil.png', 'notas.txt', '01-ensayo-comunidad-sin-cuenta.png'],
