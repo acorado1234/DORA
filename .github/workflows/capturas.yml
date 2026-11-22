@@ -1,0 +1,101 @@
+# Galería de capturas (pedido de Adrián, 21 nov 2026): después de cada fusión a
+# main, GitHub corre el ensayo de la beta (recorrido 37) en un teléfono de 390 px
+# y guarda sus pantallas en la rama aparte `capturas`. Adrián las ve aquí:
+#   https://github.com/acorado1234/DORA/blob/capturas/README.md
+#
+# · Lo que fusiona la fusión automática no dispara `on: push` (usa GITHUB_TOKEN),
+#   por eso arranca cuando termina "Fusión automática", más un respaldo diario y a mano.
+# · Si esa versión de main ya está capturada, no hace nada (no repite commits).
+# · Corre contra una Supabase local desechable, como los recorridos: nunca toca la base real.
+# · Sin secretos nuevos: solo GITHUB_TOKEN, para escribir en la rama `capturas`.
+name: Galería de capturas
+
+on:
+  workflow_run:
+    workflows: [Fusión automática]
+    types: [completed]
+  schedule:
+    - cron: '41 12 * * *' # 6:41 a. m. de Guatemala
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: galeria-capturas
+  cancel-in-progress: false
+
+jobs:
+  galeria:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: ¿Esta versión de main ya está capturada?
+        id: ya
+        run: |
+          SHA=$(git rev-parse HEAD)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          if git fetch --depth 1 origin capturas:refs/remotes/origin/capturas 2>/dev/null \
+            && git show origin/capturas:README.md | grep -q "commit:$SHA"; then
+            echo "Ya está capturada $SHA: no hay nada que hacer."; echo "capturada=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "capturada=no" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.ya.outputs.capturada == 'no'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: supabase/setup-cli@v1
+        if: steps.ya.outputs.capturada == 'no'
+        with:
+          version: 2.122.1
+      - name: Levantar una Supabase local de prueba (con las migraciones)
+        if: steps.ya.outputs.capturada == 'no'
+        run: supabase start
+      - name: Claves de la base local (desechable, no son las reales)
+        if: steps.ya.outputs.capturada == 'no'
+        run: |
+          supabase status -o env > .local.env
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(sed -nE 's/^API_URL="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(sed -nE 's/^ANON_KEY="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
+          echo "SUPABASE_LOCAL_SECRET=$(sed -nE 's/^SERVICE_ROLE_KEY="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
+          rm .local.env
+      - name: Preparar y construir
+        if: steps.ya.outputs.capturada == 'no'
+        run: |
+          npm ci
+          scripts/instalar-chromium.sh
+          npm run build
+      - name: Ensayo de la beta (recorrido 37)
+        if: steps.ya.outputs.capturada == 'no'
+        run: npm run recorridos -- --grep "37 · Ensayo de la beta"
+      - name: Guardar las pantallas en la rama capturas
+        if: steps.ya.outputs.capturada == 'no'
+        env:
+          SHA: ${{ steps.ya.outputs.sha }}
+        run: |
+          GALERIA="$RUNNER_TEMP/galeria"
+          if git rev-parse -q --verify origin/capturas > /dev/null; then
+            git worktree add -B capturas "$GALERIA" origin/capturas
+          else
+            git worktree add --orphan -b capturas "$GALERIA"
+          fi
+          rm -rf "$GALERIA/pantallas" && mkdir -p "$GALERIA/pantallas"
+          ls recorridos/capturas/*.png | head -40 | xargs -I{} cp {} "$GALERIA/pantallas/"
+          node scripts/galeria-capturas.mjs "$GALERIA" "$SHA" "$GITHUB_REPOSITORY"
+          cd "$GALERIA"
+          git add -A
+          if git diff --cached --quiet; then echo "Nada cambió."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Capturas de main ${SHA:0:7}"
+          git push origin capturas
+          echo "Galería: https://github.com/$GITHUB_REPOSITORY/blob/capturas/README.md" >> "$GITHUB_STEP_SUMMARY"
