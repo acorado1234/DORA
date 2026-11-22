@@ -121,7 +121,7 @@ function idDelFormulario(formulario: FormData): string {
 
 export type EstadoVoy = { error?: string };
 
-export async function voyAccion(_previo: EstadoVoy, formulario: FormData): Promise<EstadoVoy> {
+export async function voyAccion(formulario: FormData): Promise<EstadoVoy> {
   await exigirPerfil();
   const de = formulario.get('de');
   const error = await inscribirme(idDelFormulario(formulario), codigoInvitacionValido(de) ? de : null);

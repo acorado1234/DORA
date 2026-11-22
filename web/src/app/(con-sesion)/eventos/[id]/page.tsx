@@ -335,7 +335,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         )}
 
         <div className={estilos.acciones}>
-          {puedeApuntarse && <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} />}
+          {puedeApuntarse && <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} contador={{ minimo: evento.minimo, van: evento.inscritos }} />}
           {voy && !horaDeLlegar && <BotonYaNoVoy eventoId={evento.id} />}
           {publicado && <BotonCompartir texto={textoParaCompartir(evento, lugar, urlParaCompartir)} />}
         </div>

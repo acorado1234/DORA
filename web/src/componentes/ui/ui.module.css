@@ -43,8 +43,10 @@
   white-space: nowrap;
   transition: transform 0.12s ease, opacity 0.12s ease;
 }
-.boton:active { transform: scale(0.98); }
+.boton:active { transform: var(--presionado); }
 .boton[disabled] { opacity: 0.5; pointer-events: none; }
+/* Ya hecho (toque inmediato): no se puede volver a tocar, pero se lee entero. */
+.boton[data-hecho] { opacity: 1; }
 .primario {
   background: var(--boton-luz);
   color: var(--sobre-acento);
