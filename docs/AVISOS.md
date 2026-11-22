@@ -20,7 +20,7 @@ Sin los secretos no se manda nada. **Las claves las pega Adrián directo en GitH
 ## Camino 2 · WhatsApp oficial de Meta (gratis con el número de prueba)
 1. Entrá a https://developers.facebook.com con tu cuenta de Facebook → **My Apps → Create app** → tipo **Business** → nombre "DORA avisos".
 2. En la app, agregá el producto **WhatsApp** → **API Setup**. Meta te da un **número de prueba** y su **Phone number ID**: copialo.
-3. En **To**, agregá tu número (+502 3703 6054) y verificalo con el código que te llega por WhatsApp.
+3. En **To**, agregá tu número de WhatsApp (con +502) y verificalo con el código que te llega por WhatsApp.
 4. **Plantilla:** en WhatsApp Manager → **Message templates → Create template**:
    - Categoría: **Utility**. Nombre: **aviso_merge**. Idioma: **Spanish (es)**.
    - Cuerpo: `DORA: {{1}} está listo para Merge. {{2}}`
@@ -30,14 +30,14 @@ Sin los secretos no se manda nada. **Las claves las pega Adrián directo en GitH
 6. En GitHub: https://github.com/acorado1234/DORA/settings/secrets/actions → **New repository secret**, tres veces:
    - `META_WA_TOKEN` = el token permanente.
    - `META_WA_PHONE_ID` = el Phone number ID del paso 2.
-   - `WHATSAPP_ADRIAN` = `50237036054` (sin + ni espacios).
+   - `WHATSAPP_ADRIAN` = tu número con 502 adelante (sin + ni espacios).
    - Opcional: `META_API_VERSION` (por ejemplo `v24.0`) si Meta pide una versión más nueva de la Graph API.
 7. Listo: el próximo PR en verde te llega al WhatsApp. Si no llega, el log del job "Aviso por WhatsApp" (GitHub → Actions) muestra la respuesta de Meta.
 
 ## Camino 3 · CallMeBot (WhatsApp gratis, cuando tiene cupo)
 1. En https://www.callmebot.com/blog/free-api-whatsapp-messages/ copiá el número del bot (si dice que está lleno, esperá unos días).
 2. Guardalo en tus contactos y mandale: `I allow callmebot to send me messages`. Te responde con tu APIKEY.
-3. En los secretos de GitHub: `CALLMEBOT_TELEFONO` = `+50237036054` y `CALLMEBOT_APIKEY` = la clave.
+3. En los secretos de GitHub: `CALLMEBOT_TELEFONO` = tu número con +502 y `CALLMEBOT_APIKEY` = la clave.
 
 Si hay varios configurados, el aviso de Merge usa el primero: Telegram, después Meta, después CallMeBot.
 
