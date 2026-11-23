@@ -8,7 +8,7 @@
 /** Guatemala no cambia de hora: siempre UTC−6. */
 const DESFASE_GUATEMALA_MS = -6 * 3_600_000;
 
-export const AVISO_ANTES_DE_SUBIR_SALIDAS = 'Subí fotos tuyas o de tu grupo. Si sale la cara de alguien menor de edad, mejor no.';
+export const AVISO_ANTES_DE_SUBIR_SALIDAS = 'Subí fotos tuyas o de tu grupo. Nunca subás fotos donde se vea la cara de alguien menor de edad.';
 
 export type FotoConFecha = { fecha: Date | null };
 
