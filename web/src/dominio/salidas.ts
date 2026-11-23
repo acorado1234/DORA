@@ -1,0 +1,127 @@
+/**
+ * SALIDAS (reglas): lo que una persona ya hizo, con DORA o sin DORA, contado con sus fotos.
+ * Aquí vive lo que no necesita la base: leer la fecha de una foto y agrupar las fotos en
+ * salidas (una por día de Guatemala). La tabla y el bucket llegan con s26-1; la pantalla, con s26-2.
+ * La ubicación nunca sale del teléfono: solo se lee la fecha; la foto se vuelve a dibujar antes de subir.
+ */
+
+/** Guatemala no cambia de hora: siempre UTC−6. */
+const DESFASE_GUATEMALA_MS = -6 * 3_600_000;
+
+export const AVISO_ANTES_DE_SUBIR_SALIDAS = 'Subí fotos tuyas o de tu grupo. Si sale la cara de alguien menor de edad, mejor no.';
+
+export type FotoConFecha = { fecha: Date | null };
+
+/** Una salida propuesta: las fotos de un mismo día. `dia` es AAAA-MM-DD en Guatemala, o null si no tienen fecha. */
+export type SalidaPropuesta<F extends FotoConFecha> = { dia: string | null; fotos: F[] };
+
+/** AAAA-MM-DD del día en Guatemala (a medianoche de Guatemala cambia el día, no a medianoche UTC). */
+export function diaEnGuatemala(fecha: Date): string {
+  return new Date(fecha.getTime() + DESFASE_GUATEMALA_MS).toISOString().slice(0, 10);
+}
+
+/** Una salida por día, de la más reciente a la más vieja; las fotos sin fecha van juntas al final. Dentro, en orden de hora. */
+export function agruparFotosEnSalidas<F extends FotoConFecha>(fotos: F[]): SalidaPropuesta<F>[] {
+  const porDia = new Map<string, F[]>();
+  const sinFecha: F[] = [];
+  for (const foto of fotos) {
+    if (!foto.fecha) { sinFecha.push(foto); continue; }
+    const dia = diaEnGuatemala(foto.fecha);
+    porDia.set(dia, [...(porDia.get(dia) ?? []), foto]);
+  }
+  const conFecha = [...porDia.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([dia, delDia]) => ({ dia, fotos: ordenarPorHora(delDia) }));
+  return sinFecha.length ? [...conFecha, { dia: null, fotos: sinFecha }] : conFecha;
+}
+
+function ordenarPorHora<F extends FotoConFecha>(fotos: F[]): F[] {
+  return [...fotos].sort((a, b) => (a.fecha?.getTime() ?? 0) - (b.fecha?.getTime() ?? 0));
+}
+
+/** "Encontramos 1 salida" / "Encontramos 3 salidas". */
+export function textoSalidasEncontradas(cuantas: number): string {
+  if (cuantas === 0) return 'No encontramos fotos para subir';
+  return `Encontramos ${cuantas} ${cuantas === 1 ? 'salida' : 'salidas'}`;
+}
+
+// --- Fecha de la foto (EXIF de un JPEG). Solo se lee la fecha: nada de GPS. ---
+
+const ETIQUETA_FECHA_ORIGINAL = 0x9003;
+const ETIQUETA_FECHA = 0x0132;
+const ETIQUETA_BLOQUE_EXIF = 0x8769;
+
+/**
+ * La fecha en que se tomó la foto (DateTimeOriginal; si falta, DateTime), o null.
+ * El EXIF guarda la hora del teléfono sin zona: se toma como hora de Guatemala.
+ */
+export function leerFechaDeFoto(bytes: Uint8Array): Date | null {
+  const tiff = buscarBloqueTiff(bytes);
+  if (!tiff) return null;
+  const leer = lectorTiff(bytes, tiff);
+  if (!leer) return null;
+  const ifd0 = tiff + leer.u32(tiff + 4);
+  const bloqueExif = buscarEtiqueta(bytes, leer, ifd0, ETIQUETA_BLOQUE_EXIF);
+  const original = bloqueExif === null ? null : textoDeEtiqueta(bytes, leer, tiff, tiff + leer.u32(bloqueExif + 8), ETIQUETA_FECHA_ORIGINAL);
+  return fechaDeTextoExif(original ?? textoDeEtiqueta(bytes, leer, tiff, ifd0, ETIQUETA_FECHA));
+}
+
+/** "2026:11:21 18:30:00" (hora de Guatemala) → Date. Cualquier otra cosa → null. */
+export function fechaDeTextoExif(texto: string | null): Date | null {
+  const partes = texto?.match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
+  if (!partes) return null;
+  const [anio, mes, dia, hora, minuto, segundo] = partes.slice(1).map(Number);
+  if (anio < 1990 || mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
+  return new Date(Date.UTC(anio, mes - 1, dia, hora, minuto, segundo) - DESFASE_GUATEMALA_MS);
+}
+
+type LectorTiff = { u16: (i: number) => number; u32: (i: number) => number };
+
+/** Recorre los segmentos del JPEG hasta el APP1 "Exif" y devuelve dónde empieza su TIFF. */
+function buscarBloqueTiff(bytes: Uint8Array): number | null {
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 4 <= bytes.length && bytes[i] === 0xff) {
+    const marca = bytes[i + 1];
+    const largo = (bytes[i + 2] << 8) | bytes[i + 3];
+    if (marca === 0xda) return null;
+    if (marca === 0xe1 && textoAscii(bytes, i + 4, 4) === 'Exif') return i + 10;
+    i += 2 + largo;
+  }
+  return null;
+}
+
+function lectorTiff(bytes: Uint8Array, tiff: number): LectorTiff | null {
+  const orden = textoAscii(bytes, tiff, 2);
+  if (orden !== 'II' && orden !== 'MM') return null;
+  const vista = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const little = orden === 'II';
+  const dentro = (i: number, n: number) => i >= 0 && i + n <= bytes.length;
+  return {
+    u16: (i) => (dentro(i, 2) ? vista.getUint16(i, little) : 0),
+    u32: (i) => (dentro(i, 4) ? vista.getUint32(i, little) : 0),
+  };
+}
+
+/** Posición de la entrada con esa etiqueta dentro de un IFD, o null. */
+function buscarEtiqueta(bytes: Uint8Array, leer: LectorTiff, ifd: number, etiqueta: number): number | null {
+  const entradas = leer.u16(ifd);
+  for (let n = 0; n < entradas; n++) {
+    const entrada = ifd + 2 + n * 12;
+    if (entrada + 12 > bytes.length) return null;
+    if (leer.u16(entrada) === etiqueta) return entrada;
+  }
+  return null;
+}
+
+function textoDeEtiqueta(bytes: Uint8Array, leer: LectorTiff, tiff: number, ifd: number, etiqueta: number): string | null {
+  const entrada = buscarEtiqueta(bytes, leer, ifd, etiqueta);
+  if (entrada === null) return null;
+  const largo = leer.u32(entrada + 4);
+  const desde = largo > 4 ? tiff + leer.u32(entrada + 8) : entrada + 8;
+  return textoAscii(bytes, desde, Math.min(largo, 32));
+}
+
+function textoAscii(bytes: Uint8Array, desde: number, largo: number): string {
+  return String.fromCharCode(...bytes.subarray(desde, desde + largo)).replace(/\0+$/, '');
+}
