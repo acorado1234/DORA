@@ -5,9 +5,8 @@
  * (de Guatemala, de lunes a domingo); si la cierra, no vuelve esa semana. Nunca avisos al teléfono.
  * Aquí vive lo que no necesita la base; el conteo de salidas llega con s26-1 y la pantalla con s26-3.
  */
+import { DESFASE_GUATEMALA_MS } from './calendario';
 
-/** Guatemala no cambia de hora: siempre UTC−6. */
-const DESFASE_GUATEMALA_MS = -6 * 3_600_000;
 const DIA_MS = 86_400_000;
 
 export const TEXTOS_INVITAR_SALIDAS = {

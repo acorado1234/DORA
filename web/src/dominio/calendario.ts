@@ -7,7 +7,7 @@
 import { estadoEvento, terminaEn, type EventoParaReglas } from './eventos';
 
 /** Guatemala no cambia de hora: siempre UTC−6. */
-const DESFASE_GUATEMALA_MS = -6 * 3_600_000;
+export const DESFASE_GUATEMALA_MS = -6 * 3_600_000;
 const ZONA = 'America/Guatemala';
 const LARGO_MAXIMO_LINEA = 75;
 
