@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCION_DEL_MOMENTO, encuentroDeAhora, momentoDelEncuentro, type EncuentroParaAhora } from './ahora';
+import { ACCION_DEL_MOMENTO, encuentroDeAhora, textoYaVan, momentoDelEncuentro, type EncuentroParaAhora } from './ahora';
 
 // Sábado 28 nov, 10:00 en Guatemala (UTC-6).
 const inicia = new Date('2026-11-28T10:00:00-06:00');
@@ -70,5 +70,12 @@ describe('Ahora: con dos encuentros el mismo día', () => {
     const a = encuentro({ iniciaEn: aLos(-40) });
     const b = encuentro({ iniciaEn: aLos(40) });
     expect(encuentroDeAhora(aLos(0), [b, a])?.encuentro).toBe(a);
+  });
+});
+
+describe('textoYaVan', () => {
+  it('con y sin tope', () => {
+    expect(textoYaVan(5, 8)).toBe('Ya van 5 de 8');
+    expect(textoYaVan(5, null)).toBe('Ya van 5');
   });
 });

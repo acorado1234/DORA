@@ -77,3 +77,8 @@ export function encuentroDeAhora<T extends EncuentroParaAhora>(
     return mejor;
   });
 }
+
+/** "Ya van 5 de 8" (o "Ya van 5" si no hay tope). */
+export function textoYaVan(van: number, maximo: number | null): string {
+  return maximo ? `Ya van ${van} de ${maximo}` : `Ya van ${van}`;
+}
