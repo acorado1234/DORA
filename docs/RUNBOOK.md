@@ -88,6 +88,7 @@ Si el código se vuelve un enredo, el día que DORA crezca cualquier programador
   - Si está bien: en el ítem, `qa:"✓ listo para fusionar"` y una línea en la bitácora.
   - Si hay un bug pequeño (≈ 40 líneas o menos): arreglalo con un commit en **esa misma rama** y push. Nunca en `main`.
   - Si es grande: `qa:"✗ <qué falla y cómo reproducirlo>"`.
+- **La fila entera, de un solo:** `cd web && bash scripts/probar-fila.sh` mezcla todos los PR abiertos del equipo encima de `main` (del más viejo al más nuevo) en una carpeta aparte y corre `npm run revisar` con todo adentro. Si dos ramas chocan, dice cuáles y en qué archivos. Sirve sobre todo cuando el CI de GitHub no corre: es la única forma de saber que la fila entra limpia.
 - **Después, `main`:** si hubo commits nuevos desde tu último turno, `npm run revisar` en `main`. Si falla, ítem `rol:"producto"`, `prioridad:1` con los pasos.
 - **Pruebas que crecen:** si encontrás una regla sin prueba, agregala en `dominio.test.ts` o `supabase/pruebas/` (en una rama propia `equipo/AAAA-MM-DD-qa-pruebas`, encima de la más nueva de la fila y respetando el tope de 3).
 - **CI de cada PR abierto:** revisá sus check-runs (sección 2, paso 7). Si hay rojo, es lo primero que se arregla. Si hay recorridos, mirá las capturas (artifact "capturas" del run: `gh api repos/acorado1234/DORA/actions/runs/<id>/artifacts`) y revisá que nada se desborde ni se vea roto.
