@@ -23,6 +23,11 @@ export const BOTONES_EN_CAMINO: Record<EstadoEnCamino, string> = {
   perdido: 'No encuentro el lugar',
 };
 
+/** ¿Es un estado válido? (para leer lo que venga de un formulario sin confiar en él). */
+export function esEstadoEnCamino(valor: unknown): valor is EstadoEnCamino {
+  return typeof valor === 'string' && (ESTADOS_EN_CAMINO as readonly string[]).includes(valor);
+}
+
 export type EventoEnCamino = { modalidad: 'presencial' | 'virtual'; iniciaEn: Date; cancelado: boolean };
 export type PersonaEnCamino = { apuntada: boolean; confirmada: boolean };
 

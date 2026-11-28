@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cuentaComoConfirmacion, puedeAvisarEnCamino, resumenEnCamino, type EventoEnCamino } from './en-camino';
+import { cuentaComoConfirmacion, esEstadoEnCamino, puedeAvisarEnCamino, resumenEnCamino, type EventoEnCamino } from './en-camino';
 
 const HORA = new Date('2026-12-03T01:00:00Z');
 const presencial: EventoEnCamino = { modalidad: 'presencial', iniciaEn: HORA, cancelado: false };
@@ -47,5 +47,13 @@ describe('Voy en camino: lo que cuenta y cómo se dice', () => {
   it('sin avisos no dice nada', () => {
     expect(resumenEnCamino({})).toBeNull();
     expect(resumenEnCamino({ voy: 0, tarde: 0 })).toBeNull();
+  });
+});
+
+describe('estado que llega de un formulario', () => {
+  it('solo acepta los tres estados', () => {
+    expect(['voy', 'tarde', 'perdido'].every(esEstadoEnCamino)).toBe(true);
+    expect(esEstadoEnCamino('llegue')).toBe(false);
+    expect(esEstadoEnCamino(undefined)).toBe(false);
   });
 });
