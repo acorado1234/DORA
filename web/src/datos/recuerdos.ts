@@ -5,6 +5,7 @@
  */
 import 'server-only';
 import { rutaDeRecuerdo } from '@/dominio/recuerdos';
+import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
 const BUCKET = 'recuerdos';
@@ -33,16 +34,16 @@ export async function subirRecuerdo(eventoId: string, perfilId: string, foto: Bl
   const supabase = await crearClienteServidor();
   const ruta = rutaDeRecuerdo(eventoId, perfilId, crypto.randomUUID(), tipo);
   const { error: errorArchivo } = await supabase.storage.from(BUCKET).upload(ruta, foto, { contentType: tipo, upsert: false });
-  if (errorArchivo) throw new Error(`No se pudo subir la foto: ${errorArchivo.message}`);
+  if (errorArchivo) fallo('subir la foto', errorArchivo);
   const { error } = await supabase.from('recuerdos').insert({ evento_id: eventoId, ruta });
   if (error) {
     await supabase.storage.from(BUCKET).remove([ruta]);
-    throw new Error(`No se pudo guardar la foto: ${error.message}`);
+    fallo('guardar la foto', error);
   }
 }
 
 export async function reportarRecuerdo(recuerdoId: string, motivo: string): Promise<void> {
   const supabase = await crearClienteServidor();
   const { error } = await supabase.from('reportes').insert({ objeto_tipo: 'recuerdo', objeto_id: recuerdoId, motivo });
-  if (error) throw new Error(`No se pudo reportar: ${error.message}`);
+  if (error) fallo('reportar', error);
 }
