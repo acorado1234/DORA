@@ -19,7 +19,6 @@ import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { abiertasQueCreo } from '@/dominio/comunidades';
 import { logrosDeArranque, perfilCompleto } from '@/dominio/perfiles';
-import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/perfil/perfil.module.css';
 
 export const metadata: Metadata = { title: 'Tu perfil' };

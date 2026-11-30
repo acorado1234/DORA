@@ -9,7 +9,7 @@
     "prebuild": "npm run marca",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 0",
     "tipos": "tsc --noEmit",
     "test": "vitest run",
     "revisar": "npm run tipos && npm run lint && npm test && npm run build",
