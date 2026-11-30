@@ -9,7 +9,7 @@
  * Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas y su lugar de prueba.
  * Para comprobar que falla: DORA_PRESUPUESTO_CONTENIDO_MS=1 npm run recorridos -- velocidad
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appendFile } from 'node:fs/promises';
 import { baseLocal, PERSONAS, sesionDe } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
@@ -33,11 +33,11 @@ async function ponerTelefonoLento(pagina: Page) {
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_LENTA });
 }
 
-/** Abre la página y cuenta hasta que se ve el contenido real: el texto esperado y ningún esqueleto. */
-async function medirContenido(pagina: Page, ruta: string, textoReal: string): Promise<number> {
+/** Abre la página y cuenta hasta que se ve el contenido real: lo esperado y ningún esqueleto. */
+async function medirContenido(pagina: Page, ruta: string, loReal: (p: Page) => Locator): Promise<number> {
   const inicio = Date.now();
   await pagina.goto(ruta, { waitUntil: 'commit' });
-  await expect(pagina.getByText(textoReal).first()).toBeVisible();
+  await expect(loReal(pagina).first()).toBeVisible();
   await expect(pagina.locator('[data-esqueleto]')).toHaveCount(0);
   return Date.now() - inicio;
 }
@@ -100,10 +100,10 @@ test('velocidad · con sesión en 4G: contenido de ganas, Mi semana y Cerca, y e
   await ponerTelefonoLento(pagina);
 
   const medidas: Medida[] = [];
-  medidas.push({ que: 'Página de ganas', tipo: 'contenido', ms: await medirContenido(pagina, `/eventos/${ganasId}`, 'Velocidad de prueba') });
+  medidas.push({ que: 'Página de ganas', tipo: 'contenido', ms: await medirContenido(pagina, `/eventos/${ganasId}`, (p) => p.getByText('Velocidad de prueba')) });
   medidas.push({ que: 'Toque en "Yo también"', tipo: 'toque', ms: await medirToque(pagina) });
-  medidas.push({ que: 'Mi semana', tipo: 'contenido', ms: await medirContenido(pagina, '/semana', 'Velocidad de prueba') });
-  medidas.push({ que: 'Cerca', tipo: 'contenido', ms: await medirContenido(pagina, '/inicio', 'Tengo ganas de…') });
+  medidas.push({ que: 'Mi semana', tipo: 'contenido', ms: await medirContenido(pagina, '/semana', (p) => p.getByText('Velocidad de prueba')) });
+  medidas.push({ que: 'Cerca', tipo: 'contenido', ms: await medirContenido(pagina, '/inicio', (p) => p.getByRole('heading', { name: 'Cerca', level: 1 })) });
   await contexto.close();
 
   const tabla = tablaDeVelocidad(medidas);
