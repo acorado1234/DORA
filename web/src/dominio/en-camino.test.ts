@@ -1,54 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { BOTONES_EN_CAMINO, esEstadoEnCamino, estaEnVentanaParaAvisar, puedeAvisarEnCamino, resumenEnCamino } from './en-camino';
+import { cuentaComoConfirmacion, esEstadoEnCamino, puedeAvisarEnCamino, resumenEnCamino, type EventoEnCamino } from './en-camino';
 
-const inicia = new Date('2026-11-28T16:00:00Z'); // sábado 10:00 a. m. en Guatemala
-const minutos = (m: number) => new Date(inicia.getTime() + m * 60_000);
+const HORA = new Date('2026-12-03T01:00:00Z');
+const presencial: EventoEnCamino = { modalidad: 'presencial', iniciaEn: HORA, cancelado: false };
 const confirmada = { apuntada: true, confirmada: true };
 
-describe('ventana para avisar que vas en camino', () => {
-  it('2 h 1 min antes todavía no', () => expect(estaEnVentanaParaAvisar(inicia, minutos(-121))).toBe(false));
-  it('2 h antes exacto, sí', () => expect(estaEnVentanaParaAvisar(inicia, minutos(-120))).toBe(true));
-  it('1 h 59 min antes, sí', () => expect(estaEnVentanaParaAvisar(inicia, minutos(-119))).toBe(true));
-  it('1 h después exacto, sí', () => expect(estaEnVentanaParaAvisar(inicia, minutos(60))).toBe(true));
-  it('1 h 1 min después, ya no', () => expect(estaEnVentanaParaAvisar(inicia, minutos(61))).toBe(false));
+function minutosDesdeLaHora(minutos: number): Date {
+  return new Date(HORA.getTime() + minutos * 60_000);
+}
+
+describe('Voy en camino: la ventana', () => {
+  it('abre 2 h antes y cierra 1 h después', () => {
+    expect(puedeAvisarEnCamino(presencial, confirmada, minutosDesdeLaHora(-121))).toBe(false);
+    expect(puedeAvisarEnCamino(presencial, confirmada, minutosDesdeLaHora(-119))).toBe(true);
+    expect(puedeAvisarEnCamino(presencial, confirmada, minutosDesdeLaHora(0))).toBe(true);
+    expect(puedeAvisarEnCamino(presencial, confirmada, minutosDesdeLaHora(59))).toBe(true);
+    expect(puedeAvisarEnCamino(presencial, confirmada, minutosDesdeLaHora(61))).toBe(false);
+  });
+
+  it('solo quien está apuntada y confirmó', () => {
+    const ahora = minutosDesdeLaHora(-30);
+    expect(puedeAvisarEnCamino(presencial, { apuntada: true, confirmada: false }, ahora)).toBe(false);
+    expect(puedeAvisarEnCamino(presencial, { apuntada: false, confirmada: true }, ahora)).toBe(false);
+  });
+
+  it('nunca en virtual ni en un encuentro cancelado', () => {
+    const ahora = minutosDesdeLaHora(-30);
+    expect(puedeAvisarEnCamino({ ...presencial, modalidad: 'virtual' }, confirmada, ahora)).toBe(false);
+    expect(puedeAvisarEnCamino({ ...presencial, cancelado: true }, confirmada, ahora)).toBe(false);
+  });
 });
 
-describe('quién puede avisar', () => {
-  it('apuntada y confirmada, dentro de la ventana: sí', () => {
-    expect(puedeAvisarEnCamino(inicia, confirmada, minutos(-30))).toBe(true);
+describe('Voy en camino: lo que cuenta y cómo se dice', () => {
+  it('"Llego un poco tarde" no cuenta como confirmación', () => {
+    expect(cuentaComoConfirmacion('voy')).toBe(true);
+    expect(cuentaComoConfirmacion('tarde')).toBe(false);
+    expect(cuentaComoConfirmacion('perdido')).toBe(false);
   });
-  it('apuntada sin confirmar: no', () => {
-    expect(puedeAvisarEnCamino(inicia, { apuntada: true, confirmada: false }, minutos(-30))).toBe(false);
+
+  it('resume solo cantidades, en singular y plural', () => {
+    expect(resumenEnCamino({ voy: 3, tarde: 1 })).toBe('3 ya van en camino · 1 llega un poco tarde');
+    expect(resumenEnCamino({ voy: 1, perdido: 2 })).toBe('1 ya va en camino · 2 no encuentran el lugar');
+    expect(resumenEnCamino({ tarde: 2 })).toBe('2 llegan un poco tarde');
   });
-  it('no apuntada: no', () => {
-    expect(puedeAvisarEnCamino(inicia, { apuntada: false, confirmada: true }, minutos(-30))).toBe(false);
-  });
-  it('confirmada pero fuera de la ventana: no', () => {
-    expect(puedeAvisarEnCamino(inicia, confirmada, minutos(-180))).toBe(false);
+
+  it('sin avisos no dice nada', () => {
+    expect(resumenEnCamino({})).toBeNull();
+    expect(resumenEnCamino({ voy: 0, tarde: 0 })).toBeNull();
   });
 });
 
-describe('estados y botones', () => {
-  it('acepta solo los 3 estados', () => {
+describe('estado que llega de un formulario', () => {
+  it('solo acepta los tres estados', () => {
     expect(['voy', 'tarde', 'perdido'].every(esEstadoEnCamino)).toBe(true);
     expect(esEstadoEnCamino('llegue')).toBe(false);
     expect(esEstadoEnCamino(undefined)).toBe(false);
-  });
-  it('cada estado tiene su botón', () => {
-    expect(BOTONES_EN_CAMINO.voy).toBe('Voy en camino');
-    expect(BOTONES_EN_CAMINO.tarde).toBe('Llego unos 10 min tarde');
-    expect(BOTONES_EN_CAMINO.perdido).toBe('No encuentro el lugar');
-  });
-});
-
-describe('resumen para el grupo (solo cantidades)', () => {
-  it('nadie avisó: nada', () => expect(resumenEnCamino({})).toBeNull());
-  it('ceros no se muestran', () => expect(resumenEnCamino({ voy: 0, tarde: 0 })).toBeNull());
-  it('singular', () => expect(resumenEnCamino({ voy: 1 })).toBe('1 ya va en camino'));
-  it('varios estados, en orden', () => {
-    expect(resumenEnCamino({ perdido: 1, voy: 3, tarde: 1 })).toBe('3 ya van en camino · 1 llega un poco tarde · 1 no encuentra el lugar');
-  });
-  it('plurales', () => {
-    expect(resumenEnCamino({ tarde: 2, perdido: 2 })).toBe('2 llegan un poco tarde · 2 no encuentran el lugar');
   });
 });
