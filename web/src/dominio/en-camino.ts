@@ -8,7 +8,7 @@
  *
  * Solo puede avisar quien está apuntada y confirmó, de 2 h antes a 1 h después de la hora.
  * "Llego un poco tarde" NO cuenta como confirmación: no quita a nadie de "Sin confirmar".
- * La base revisará lo mismo (tabla en_camino, migración pendiente de s21-2); aquí van la ventana y el resumen.
+ * La base revisa lo mismo (tabla en_camino y avisar_en_camino(), migración 20261130090000_en_camino.sql).
  */
 
 export const HORAS_ANTES_DE_EN_CAMINO = 2;
