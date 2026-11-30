@@ -1453,3 +1453,68 @@ describe('panel de la comunidad: cifras que no se inflan', () => {
     await expect(panel('caro', id)).rejects.toThrow(/institución no lleva panel/);
   });
 });
+
+describe('Voy en camino (s21-2)', () => {
+  let ev: string;
+  const avisar = (p: Persona, estado: string) => como(p, 'select avisar_en_camino($1, $2)', [ev, estado]);
+  const moverHora = (intervalo: string) =>
+    db.query(`update eventos set inicia_en = now() + interval '${intervalo}', cierra_en = now() - interval '2 days' where id = $1`, [ev]);
+
+  it('prepara un presencial en 1 h: beto y caro confirmaron, dani solo se apuntó, eli no está', async () => {
+    const [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
+    [{ id: ev }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id)
+      values ('Caminata de hoy', 'presencial', $1, $2, 5, $3) returning id`, [enHoras(96), enHoras(47), lugar]);
+    for (const p of ['ana', 'beto', 'caro', 'dani'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [ev]);
+    await db.query(`update eventos set inicia_en = now() + interval '1 hour', cierra_en = now() - interval '1 day', revision = 'aprobada' where id = $1`, [ev]);
+    await db.query(`update inscripciones set confirmado_en = now() where evento_id = $1 and perfil_id in ($2, $3)`, [ev, PERSONAS.beto, PERSONAS.caro]);
+  });
+
+  it('quien no está apuntada o no confirmó no puede avisar, ni sin sesión', async () => {
+    await expect(avisar('eli', 'voy')).rejects.toThrow(/apuntada y confirmó/);
+    await expect(avisar('dani', 'voy')).rejects.toThrow(/apuntada y confirmó/);
+    await expect(sinSesion(`select avisar_en_camino('${ev}', 'voy')`)).rejects.toThrow(/permission denied/);
+    await expect(avisar('beto', 'chisme')).rejects.toThrow(/no existe/);
+  });
+
+  it('nadie escribe la tabla directo, ni la fila de otra persona', async () => {
+    await expect(como('beto', `insert into en_camino (evento_id, perfil_id, estado) values ($1, $2, 'voy')`, [ev, PERSONAS.caro]))
+      .rejects.toThrow(/permission denied/);
+    await expect(como('beto', `update en_camino set estado = 'perdido' where evento_id = $1`, [ev])).rejects.toThrow(/permission denied/);
+  });
+
+  it('el segundo toque reemplaza al primero: sigue 1 fila', async () => {
+    await avisar('beto', 'voy');
+    await avisar('beto', 'tarde');
+    expect(await como('beto', 'select estado from en_camino where evento_id = $1', [ev])).toEqual([{ estado: 'tarde' }]);
+    expect(await como('caro', 'select estado from en_camino where evento_id = $1', [ev])).toEqual([]);
+  });
+
+  it('"No encuentro el lugar" le deja 1 aviso a quien organiza, aunque toque dos veces', async () => {
+    await avisar('caro', 'perdido');
+    await avisar('caro', 'perdido');
+    const filas = await como('ana', `select sobre_perfil from avisos where evento_id = $1 and tipo = 'no_encuentra_lugar'`, [ev]);
+    expect(filas).toEqual([{ sobre_perfil: PERSONAS.caro }]);
+    expect(await como('beto', `select 1 from avisos where evento_id = $1 and tipo = 'no_encuentra_lugar'`, [ev])).toEqual([]);
+  });
+
+  it('a quien está apuntada, solo cantidades; a quien organiza, nombres con inicial; a quien no está, nada', async () => {
+    const paraBeto = await como('beto', 'select estado, cantidad, nombres from resumen_en_camino($1)', [ev]);
+    expect(paraBeto).toEqual([
+      { estado: 'perdido', cantidad: 1, nombres: null },
+      { estado: 'tarde', cantidad: 1, nombres: null },
+    ]);
+    const paraAna = await como<{ nombres: string[] }>('ana', 'select nombres from resumen_en_camino($1)', [ev]);
+    expect(paraAna.map((f) => f.nombres)).toHaveLength(2);
+    expect(paraAna.every((f) => f.nombres.length === 1)).toBe(true);
+    expect(await como('eli', 'select * from resumen_en_camino($1)', [ev])).toEqual([]);
+  });
+
+  it('fuera de la ventana no se puede: 2 h 1 min antes ni 1 h 1 min después', async () => {
+    await moverHora('2 hours 1 minute');
+    await expect(avisar('beto', 'voy')).rejects.toThrow(/2 h antes/);
+    await moverHora('-1 hour -1 minute');
+    await expect(avisar('beto', 'voy')).rejects.toThrow(/1 h después/);
+    await moverHora('1 hour 59 minutes');
+    await expect(avisar('beto', 'voy')).resolves.toBeDefined();
+  });
+});
