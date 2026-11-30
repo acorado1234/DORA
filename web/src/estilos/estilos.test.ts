@@ -12,7 +12,6 @@ const SRC = new URL('../', import.meta.url);
  * cuando una queda limpia, la prueba de abajo pide sacarla de esta lista.
  */
 const HOJAS_PENDIENTES = [
-  'componentes/comunidades/comunidades.module.css',
   'componentes/eventos/eventos.module.css',
   'componentes/marca/marca.module.css',
   'componentes/navegacion/navegacion.module.css',
