@@ -43,6 +43,7 @@ export const TEXTO_ENLACE_SALIR = 'Me quiero ir';
 export const FRASE_PARA_IRSE = 'Te podés ir cuando quieras. Un encuentro nunca se le debe a nadie.';
 export const VERDAD_EMERGENCIA = 'DORA no es un servicio de emergencia: llamá al 110.';
 export const ENLACE_EMERGENCIA = 'tel:110';
+export const TEXTO_YA_TE_FUISTE = 'Avisaste que te fuiste. Nadie del grupo se entera. Andá con calma.';
 
 /** Solo "Me voy, todo bien" guarda la salida; las otras dos abren WhatsApp o el teléfono sin guardar nada. */
 export function guardaSalida(opcion: OpcionParaIrse): boolean {
