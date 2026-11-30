@@ -1,0 +1,43 @@
+/**
+ * HAY MESA (reglas): los huecos que un lugar aprobado le guarda a DORA (una mesa, un día, una hora).
+ * Adrián los carga desde /admin/lugares y después aparecen en "Ideas para esta semana".
+ * Un hueco solo vale en un lugar del catálogo (regla de fuego 2), en el futuro y con cupo para
+ * el mínimo entre desconocidos (regla de fuego 1). La base (migración de s36-1) vuelve a revisar todo.
+ */
+
+import type { EstadoLugar } from './lugares';
+import { MINIMO_DESCONOCIDOS } from './minimos';
+
+export const CUPO_HUECO_MAX = 20;
+export const NOTA_HUECO_MAX = 80;
+export const NOTA_HUECO_DE_SIEMPRE = 'Mesa a nombre de DORA';
+
+export type HuecoParaRevisar = {
+  estadoLugar: EstadoLugar;
+  iniciaEn: Date;
+  cupo: number;
+  nota: string;
+};
+
+/** Qué le falta al hueco, en una frase para el formulario; null si está bien. */
+export function problemaDelHueco(h: HuecoParaRevisar, ahora: Date = new Date()): string | null {
+  if (h.estadoLugar !== 'aprobado') return 'Elegí un lugar que ya esté en el catálogo.';
+  if (Number.isNaN(h.iniciaEn.getTime()) || h.iniciaEn.getTime() <= ahora.getTime()) {
+    return 'Elegí un día y una hora que todavía no hayan pasado.';
+  }
+  if (!Number.isInteger(h.cupo) || h.cupo < MINIMO_DESCONOCIDOS || h.cupo > CUPO_HUECO_MAX) {
+    return `El cupo va de ${MINIMO_DESCONOCIDOS} a ${CUPO_HUECO_MAX} personas.`;
+  }
+  if (h.nota.trim().length > NOTA_HUECO_MAX) return `La nota cabe en ${NOTA_HUECO_MAX} letras.`;
+  return null;
+}
+
+export function huecoValido(h: HuecoParaRevisar, ahora: Date = new Date()): boolean {
+  return problemaDelHueco(h, ahora) === null;
+}
+
+/** La nota que se muestra: la que escribió Adrián o la de siempre si la dejó vacía. */
+export function notaDelHueco(nota: string | null | undefined): string {
+  const limpia = (nota ?? '').trim();
+  return limpia || NOTA_HUECO_DE_SIEMPRE;
+}
