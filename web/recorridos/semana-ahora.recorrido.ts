@@ -43,7 +43,9 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana y na
   }
   const moverA = async (minutos: number) => {
     // En persona se decide 24 h antes (eventos_presencial_decide_24h): cierra 24 h antes de empezar.
-    const cambio = { inicia_en: enMinutos(minutos), cierra_en: enMinutos(minutos - 24 * 60) };
+    // Una sola hora de base para las dos: si no, el cierre puede quedar 1 ms tarde y la base lo rechaza.
+    const inicia = Date.now() + minutos * 60_000;
+    const cambio = { inicia_en: new Date(inicia).toISOString(), cierra_en: new Date(inicia - 24 * 3_600_000).toISOString() };
     expect((await base.from('eventos').update(cambio).eq('id', ganas!.id)).error).toBeNull();
   };
   const ahora = (pagina: Page) => pagina.getByRole('region', { name: 'Ahora' });
