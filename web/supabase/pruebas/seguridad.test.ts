@@ -1519,3 +1519,51 @@ describe('Voy en camino (s21-2)', () => {
     await expect(avisar('beto', 'voy')).resolves.toBeDefined();
   });
 });
+
+describe('Me quiero ir (s30-1)', () => {
+  let ev: string;
+  const salir = (p: Persona) => como(p, 'select salir_temprano($1)', [ev]);
+  const moverHora = (intervalo: string) =>
+    db.query(`update eventos set inicia_en = now() + interval '${intervalo}', cierra_en = now() - interval '2 days' where id = $1`, [ev]);
+
+  it('prepara un presencial de 60 min que empezó hace 10 min: ana organiza, beto y caro apuntados, eli no', async () => {
+    const [{ id: lugar }] = await como<{ id: string }>('admin', `select id from lugares where nombre = 'Café Central'`);
+    [{ id: ev }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id)
+      values ('Café de hoy', 'presencial', $1, $2, 5, $3) returning id`, [enHoras(96), enHoras(47), lugar]);
+    for (const p of ['ana', 'beto', 'caro'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [ev]);
+    await db.query(`update eventos set inicia_en = now() - interval '10 minutes', cierra_en = now() - interval '2 days', revision = 'aprobada' where id = $1`, [ev]);
+  });
+
+  it('quien no está apuntada no puede, ni sin sesión', async () => {
+    await expect(salir('eli')).rejects.toThrow(/apuntada/);
+    await expect(sinSesion(`select salir_temprano('${ev}')`)).rejects.toThrow(/permission denied/);
+  });
+
+  it('nadie escribe la tabla directo', async () => {
+    await expect(como('beto', 'insert into salidas_tempranas (evento_id, perfil_id) values ($1, $2)', [ev, PERSONAS.beto]))
+      .rejects.toThrow(/permission denied/);
+  });
+
+  it('beto se va: él ve su salida, el equipo también; quien organiza y el grupo ven 0 filas', async () => {
+    await salir('beto');
+    await salir('beto');
+    expect(await como('beto', 'select perfil_id from salidas_tempranas where evento_id = $1', [ev])).toEqual([{ perfil_id: PERSONAS.beto }]);
+    expect(await como('admin', 'select perfil_id from salidas_tempranas where evento_id = $1', [ev])).toEqual([{ perfil_id: PERSONAS.beto }]);
+    expect(await como('ana', 'select 1 from salidas_tempranas where evento_id = $1', [ev])).toEqual([]);
+    expect(await como('caro', 'select 1 from salidas_tempranas where evento_id = $1', [ev])).toEqual([]);
+  });
+
+  it('fuera de la ventana no se puede: 31 min antes ni 1 min después del final', async () => {
+    await moverHora('31 minutes');
+    await expect(salir('caro')).rejects.toThrow(/30 min antes/);
+    await moverHora('-61 minutes');
+    await expect(salir('caro')).rejects.toThrow(/termina/);
+    await moverHora('29 minutes');
+    await expect(salir('caro')).resolves.toBeDefined();
+  });
+
+  it('en un encuentro cancelado no hay salida temprana', async () => {
+    await db.query('update eventos set inicia_en = now(), cancelado = true where id = $1', [ev]);
+    await expect(salir('ana')).rejects.toThrow(/no tiene salida temprana/);
+  });
+});
