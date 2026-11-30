@@ -1465,8 +1465,9 @@ describe('Voy en camino (s21-2)', () => {
     [{ id: ev }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, lugar_id)
       values ('Caminata de hoy', 'presencial', $1, $2, 5, $3) returning id`, [enHoras(96), enHoras(47), lugar]);
     for (const p of ['ana', 'beto', 'caro', 'dani'] as const) await como(p, 'insert into inscripciones (evento_id) values ($1)', [ev]);
-    await db.query(`update eventos set inicia_en = now() + interval '1 hour', cierra_en = now() - interval '1 day', revision = 'aprobada' where id = $1`, [ev]);
+    // Confirman antes de mover la hora: con la inscripción ya cerrada, la base no deja tocar la fila.
     await db.query(`update inscripciones set confirmado_en = now() where evento_id = $1 and perfil_id in ($2, $3)`, [ev, PERSONAS.beto, PERSONAS.caro]);
+    await db.query(`update eventos set inicia_en = now() + interval '1 hour', cierra_en = now() - interval '1 day', revision = 'aprobada' where id = $1`, [ev]);
   });
 
   it('quien no está apuntada o no confirmó no puede avisar, ni sin sesión', async () => {

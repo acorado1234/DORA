@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { cuentaComoConfirmacion, esEstadoEnCamino, puedeAvisarEnCamino, resumenEnCamino, type EventoEnCamino } from './en-camino';
+import {
+  conteoDeFilas, cuentaComoConfirmacion, esEstadoEnCamino, listaParaQuienRecibe, NOTAS_EN_CAMINO, puedeAvisarEnCamino, resumenEnCamino, type EventoEnCamino,
+} from './en-camino';
 
 const HORA = new Date('2026-12-03T01:00:00Z');
 const presencial: EventoEnCamino = { modalidad: 'presencial', iniciaEn: HORA, cancelado: false };
@@ -55,5 +57,36 @@ describe('estado que llega de un formulario', () => {
     expect(['voy', 'tarde', 'perdido'].every(esEstadoEnCamino)).toBe(true);
     expect(esEstadoEnCamino('llegue')).toBe(false);
     expect(esEstadoEnCamino(undefined)).toBe(false);
+  });
+});
+
+describe('Voy en camino: lo que se ve en pantalla', () => {
+  it('las filas de la base se vuelven el resumen de siempre, sin nombres', () => {
+    const filas = [
+      { estado: 'voy' as const, cantidad: 3, nombres: null },
+      { estado: 'perdido' as const, cantidad: 1, nombres: null },
+    ];
+    expect(conteoDeFilas(filas)).toEqual({ voy: 3, perdido: 1 });
+    expect(resumenEnCamino(conteoDeFilas(filas))).toBe('3 ya van en camino · 1 no encuentra el lugar');
+    expect(resumenEnCamino(conteoDeFilas([]))).toBeNull();
+  });
+
+  it('quien recibe ve primero a quien no encuentra el lugar, con nombre e inicial', () => {
+    const filas = [
+      { estado: 'voy' as const, cantidad: 2, nombres: ['Ana R.', 'Luis M.'] },
+      { estado: 'perdido' as const, cantidad: 1, nombres: ['Bea C.'] },
+    ];
+    expect(listaParaQuienRecibe(filas)).toEqual(['No encuentran el lugar · Bea C.', 'En camino · Ana R., Luis M.']);
+  });
+
+  it('a quien no organiza la base no le da nombres: la lista queda vacía', () => {
+    expect(listaParaQuienRecibe([{ estado: 'voy', cantidad: 2, nombres: null }])).toEqual([]);
+  });
+
+  it('las notas son cortas y no piden escribir nada', () => {
+    for (const nota of Object.values(NOTAS_EN_CAMINO)) {
+      expect(nota.length).toBeLessThan(70);
+      expect(nota).not.toMatch(/escrib|mensaje|número|teléfono/i);
+    }
   });
 });

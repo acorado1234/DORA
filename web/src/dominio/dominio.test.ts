@@ -581,6 +581,7 @@ describe('avisos', () => {
     expect(textoDeAviso('por_tu_invitacion', 'Ajedrez', 'Mario R.')).toBe('Mario R. se sumó por tu invitación a Ajedrez.');
     expect(textoDeAviso('seguis_yendo', 'Ajedrez')).toBe('¿Seguís yendo mañana a Ajedrez?');
     expect(textoDeAviso('quedaron_pocos', 'Ajedrez')).toBe('Quedaron pocos en Ajedrez. Traé a alguien o probemos otro día.');
+    expect(textoDeAviso('no_encuentra_lugar', 'Ajedrez', 'Ana R.')).toBe('Ana R. no encuentra el lugar de Ajedrez.');
     expect(textoDeAviso('raro', 'Ajedrez')).toBe('Ajedrez');
   });
   it('la campana muestra hasta 9+ y nada si no hay', () => {
