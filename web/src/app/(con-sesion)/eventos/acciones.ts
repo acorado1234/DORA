@@ -11,6 +11,7 @@ import {
   cancelarInscripcion, confirmarAsistencia, crearEvento, darBienvenida, decirTodoBien, editarQueYDeQue, ganasDeLaComunidadSinMi, guardarPuntoDeEncuentro, guardarSena, inscribirme,
   marcarLlegada, tienePresencialAprobado, votarRepetir,
 } from '@/datos/eventos';
+import { avisarEnCamino } from '@/datos/en-camino';
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
 import { reportarRecuerdo, subirRecuerdo, type TipoDeFoto } from '@/datos/recuerdos';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
@@ -22,6 +23,7 @@ import {
   aFechaGuatemala, faltanParaDespegar, fechaCorta, ganasParecidas, prepararEvento, prepararPuntoEncuentro, prepararQueYDeQue, validarEvento, validarPuntoEncuentro,
   validarQueYDeQue, type DatosEvento, type ErroresEvento, type ErroresQueYDeQue,
 } from '@/dominio/eventos';
+import { esEstadoEnCamino } from '@/dominio/en-camino';
 import { codigoInvitacionValido } from '@/dominio/invitaciones';
 import { prepararDetalleTodoBien, validarSena } from '@/dominio/llegadas';
 import { ocultarNumeros } from '@/dominio/contacto';
@@ -199,6 +201,19 @@ export async function seguisYendoAccion(_previo: EstadoSeguisYendo, formulario: 
   }
   if (respuesta !== 'si') return { error: 'No entendimos tu respuesta.' };
   const error = await confirmarAsistencia(id);
+  if (error) return { error };
+  refresh();
+  return {};
+}
+
+export type EstadoEnCaminoAccion = { error?: string };
+
+/** "Voy en camino" / "Llego un poco tarde" / "No encuentro el lugar": un toque, el último gana. */
+export async function enCaminoAccion(_previo: EstadoEnCaminoAccion, formulario: FormData): Promise<EstadoEnCaminoAccion> {
+  await exigirPerfil();
+  const estado = formulario.get('estado');
+  if (!esEstadoEnCamino(estado)) return { error: 'No entendimos tu aviso.' };
+  const error = await avisarEnCamino(idDelFormulario(formulario), estado);
   if (error) return { error };
   refresh();
   return {};

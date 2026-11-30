@@ -68,3 +68,34 @@ export function resumenEnCamino(conteo: ConteoEnCamino): string | null {
   const partes = ESTADOS_EN_CAMINO.filter((e) => (conteo[e] ?? 0) > 0).map((e) => fraseDeEstado(e, conteo[e] ?? 0));
   return partes.length === 0 ? null : partes.join(' · ');
 }
+
+/** Lo que entrega la base (resumen_en_camino): cantidades para todos; nombres solo a quien organiza. */
+export type FilaEnCamino = { estado: EstadoEnCamino; cantidad: number; nombres: string[] | null };
+
+/** Las filas de la base, como conteo para resumenEnCamino. */
+export function conteoDeFilas(filas: FilaEnCamino[]): ConteoEnCamino {
+  return Object.fromEntries(filas.map((f) => [f.estado, f.cantidad]));
+}
+
+const ETIQUETAS_PARA_QUIEN_RECIBE: Record<EstadoEnCamino, string> = {
+  voy: 'En camino',
+  tarde: 'Un poco tarde',
+  perdido: 'No encuentran el lugar',
+};
+
+/** Para quien organiza o recibe: "No encuentran el lugar · Ana R." (primero quien se perdió). Sin nombres → nada. */
+export function listaParaQuienRecibe(filas: FilaEnCamino[]): string[] {
+  const orden: EstadoEnCamino[] = ['perdido', 'tarde', 'voy'];
+  return orden.flatMap((estado) => {
+    const nombres = filas.find((f) => f.estado === estado)?.nombres ?? [];
+    return nombres.length > 0 ? [`${ETIQUETAS_PARA_QUIEN_RECIBE[estado]} · ${nombres.join(', ')}`] : [];
+  });
+}
+
+/** Lo que se dice debajo de los botones según el último toque. */
+export const NOTAS_EN_CAMINO: Record<EstadoEnCamino | 'ninguno', string> = {
+  ninguno: 'Un toque y el grupo sabe. Se puede cambiar.',
+  voy: 'Listo, el grupo sabe que vas en camino.',
+  tarde: 'Listo, el grupo sabe que llegás un poco tarde.',
+  perdido: 'Ya le avisamos a quien recibe. Esto ayuda a encontrarse:',
+};

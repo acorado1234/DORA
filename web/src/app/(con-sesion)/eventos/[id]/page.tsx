@@ -1,6 +1,6 @@
 /**
  * PÁGINA DE UN ENCUENTRO: cuándo y dónde (quien organiza edita el nombre y la descripción), si ya se hace, quién va, "Voy" / "Ya no voy",
- * "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Avisale al lugar" (quien organiza, ya armadas), "Cómo llegar" (Maps o Waze, para quien va), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
+ * "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Voy en camino" de 2 h antes a 1 h después (quien confirmó; quien organiza ve la lista), "Avisale al lugar" (quien organiza, ya armadas), "Cómo llegar" (Maps o Waze, para quien va), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
  * (a quien organiza y a inscritos, cuando llegó al mínimo). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron,
  * y "Compartir lo que fue" ("Fuimos 6…") para quien llegó, con el enlace al próximo encuentro; "Armar el próximo" (pasar la batuta)
  * a quien ya llegó varias veces y nunca organizó en esa comunidad.
@@ -32,6 +32,9 @@ import { SeguisYendo } from '@/componentes/eventos/SeguisYendo';
 import { AvisaleAlLugar } from '@/componentes/eventos/AvisaleAlLugar';
 import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { ComoLlegar } from '@/componentes/eventos/ComoLlegar';
+import { EnCamino } from '@/componentes/eventos/EnCamino';
+import { miAvisoEnCamino, resumenEnCaminoDe } from '@/datos/en-camino';
+import { conteoDeFilas, estaEnVentanaDeEnCamino, resumenEnCamino, listaParaQuienRecibe, puedeAvisarEnCamino } from '@/dominio/en-camino';
 import { puedeVerComoLlegar } from '@/dominio/como-llegar';
 import { RUTA_FAMILIAS } from '@/dominio/familias';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, TEXTO_GRACIAS_POR_AVISAR } from '@/dominio/confirmaciones';
@@ -194,6 +197,14 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   // "Cómo llegar": quien va abre el lugar del catálogo en Maps o Waze (solo el lugar público, nunca la seña ni el punto).
   const conComoLlegar = publicado && puedeVerComoLlegar(evento, lugar, voy || organizo);
   const yaEstan = textoYaEstanAqui(llegadas.filter((l) => l.perfilId !== perfil.id));
+  // "Voy en camino": ya armadas, de 2 h antes a 1 h después; avisa quien confirmó, quien organiza ve la lista.
+  const conEnCamino = publicado && evento.modalidad === 'presencial' && !evento.cancelado && (voy || organizo)
+    && faltanParaDespegar(evento) === 0 && estaEnVentanaDeEnCamino(evento.iniciaEn, new Date());
+  const [confirmacionesEnCamino, filasEnCamino, miEnCamino] = conEnCamino
+    ? await Promise.all([conPregunta ? confirmaciones : voy ? confirmacionesDe(evento.id) : [], resumenEnCaminoDe(evento.id), voy ? miAvisoEnCamino(evento.id, perfil.id) : null])
+    : [[], [], null];
+  const confirmeYo = confirmacionesEnCamino.some((c) => c.perfilId === perfil.id && c.confirmadoEn !== null);
+  const puedoAvisarEnCamino = conEnCamino && puedeAvisarEnCamino(evento, { apuntada: voy, confirmada: confirmeYo }, new Date());
 
   return (
     <>
@@ -325,6 +336,19 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
               {senasDeOtros.map((x) => <li key={x.perfilId}><b>{nombreConInicial(x.nombre)}</b> · {x.texto}</li>)}
             </ul>
           </div>
+        )}
+
+        {conEnCamino && (
+          <EnCamino eventoId={evento.id} puedeAvisar={puedoAvisarEnCamino} miEstado={miEnCamino}
+            resumen={resumenEnCamino(conteoDeFilas(filasEnCamino))} lista={organizo ? listaParaQuienRecibe(filasEnCamino) : []}>
+            {punto && <p className={estilos.puntoVisible}>Punto de encuentro: {punto}</p>}
+            {senasDeOtros.length > 0 && (
+              <ul className={estilos.senas} aria-label="Señas para encontrarse">
+                {senasDeOtros.map((x) => <li key={x.perfilId}><b>{nombreConInicial(x.nombre)}</b> · {x.texto}</li>)}
+              </ul>
+            )}
+            {conComoLlegar && lugar && <ComoLlegar lugar={lugar} />}
+          </EnCamino>
         )}
 
         {horaDeLlegar && (
