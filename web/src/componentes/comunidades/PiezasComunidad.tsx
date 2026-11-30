@@ -5,15 +5,13 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import type { Comunidad } from '@/datos/comunidades';
-import { buscarArea, NACE } from '@/dominio/catalogos';
+import { buscarArea, COLOR_COMUNIDAD_POR_DEFECTO, NACE } from '@/dominio/catalogos';
 import { faltanParaNacer, inicialesComunidad } from '@/dominio/comunidades';
 import { enlaceDeRed, textoDeRed, type RedesDeComunidad } from '@/dominio/redes';
 import estilos from './comunidades.module.css';
 
-const COLOR_POR_DEFECTO = '#9DB8E8';
-
 export function colorDe(c: Pick<Comunidad, 'color'>): string {
-  return c.color ?? COLOR_POR_DEFECTO;
+  return c.color ?? COLOR_COMUNIDAD_POR_DEFECTO;
 }
 
 export function AvatarComunidad({ comunidad, grande = false }: { comunidad: Pick<Comunidad, 'nombre' | 'color'>; grande?: boolean }) {

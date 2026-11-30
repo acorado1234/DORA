@@ -12,7 +12,7 @@
   font-size: 13px;
   flex-shrink: 0;
   color: var(--c);
-  background: color-mix(in srgb, var(--c) 18%, #0d0f17);
+  background: color-mix(in srgb, var(--c) 18%, var(--surface));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent);
 }
 .avatarGrande { width: 72px; height: 72px; border-radius: 22px; font-size: 20px; }
@@ -35,7 +35,7 @@
   position: relative;
   background:
     radial-gradient(120% 160% at 90% 0%, color-mix(in srgb, var(--c) 70%, transparent), transparent 65%),
-    linear-gradient(135deg, color-mix(in srgb, var(--c) 28%, #0d0f17), #0d0f17);
+    linear-gradient(135deg, color-mix(in srgb, var(--c) 28%, var(--surface)), var(--surface));
 }
 .portadita .avatar { position: absolute; left: 14px; bottom: -18px; box-shadow: 0 0 0 3px var(--surface); }
 .cuerpo { padding: 24px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -58,7 +58,7 @@
 .pildora i { width: 7px; height: 7px; border-radius: 50%; background: var(--p); }
 .sello {
   display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700;
-  border-radius: 999px; padding: 3px 9px; background: #d9d0ff22; color: var(--acento);
+  border-radius: 999px; padding: 3px 9px; background: var(--lavanda-tenue); color: var(--acento);
 }
 
 /* redes de la comunidad (Instagram, TikTok, web) */
@@ -73,7 +73,7 @@
 .progreso { display: flex; flex-direction: column; gap: 8px; }
 .casillas { display: flex; gap: 5px; }
 .casillas i { flex: 1; height: 8px; border-radius: 4px; background: var(--surface-3); }
-.casillas i.llena { background: #f4f3fa; box-shadow: 0 0 10px #ffffffa6; }
+.casillas i.llena { background: var(--luz-llena); box-shadow: 0 0 10px var(--halo-fuerte); }
 .textoProgreso { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; }
 .textoProgreso span:last-child { color: var(--tenue); font-weight: 600; }
 
@@ -86,7 +86,7 @@
   gap: 12px;
   background:
     radial-gradient(120% 160% at 90% 0%, color-mix(in srgb, var(--c) 55%, transparent), transparent 60%),
-    linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, #0d0f17), var(--bg) 85%);
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, var(--surface)), var(--bg) 85%);
 }
 .titulo { font-family: var(--fuente-titulo); font-size: 21px; letter-spacing: 0.04em; line-height: 1.3; overflow-wrap: anywhere; }
 .descripcion { color: var(--tinta); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -102,7 +102,7 @@
 .cara span { font-size: 11.5px; color: var(--tenue); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 
 .seccion { display: flex; flex-direction: column; gap: 10px; }
-.seccionTitulo { font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #e9e8f2; }
+.seccionTitulo { font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--titulo-seccion); }
 .lista { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 420px) { .lista { grid-template-columns: 1fr 1fr; } }
 
