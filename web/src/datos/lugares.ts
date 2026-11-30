@@ -6,6 +6,7 @@
  */
 import 'server-only';
 import type { DatosLugar, EstadoLugar, LugarDelMapa } from '@/dominio/lugares';
+import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Lugar = {
@@ -27,10 +28,6 @@ function aLugar(l: FilaLugar): LugarConEstado {
     id: l.id, nombre: l.nombre, tipo: l.tipo, direccion: l.direccion, zona: l.zona, seConsume: l.se_consume, activo: l.activo,
     osmId: l.osm_id, tipoOsm: l.tipo_osm, estado: l.estado as EstadoLugar, latitud: l.latitud, longitud: l.longitud,
   };
-}
-
-function fallo(que: string, error: { message: string }): never {
-  throw new Error(`No se pudo ${que}: ${error.message}`);
 }
 
 /** El catálogo para armar unas ganas: solo lugares aprobados y activos. */

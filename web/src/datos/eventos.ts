@@ -8,6 +8,7 @@ import { limpiarEnlace } from '@/dominio/enlaces';
 import { crearCodigoInvitacion } from '@/dominio/invitaciones';
 import { contarSinConfirmar, DIAS_PARA_TODO_BIEN, puedeDecirTodoBien, repartirDespuesDelEncuentro, yaPasaronLas12Horas } from '@/dominio/llegadas';
 import { aFechaGuatemala, decisionPara, prepararPuntoEncuentro, type DatosEvento, type Modalidad } from '@/dominio/eventos';
+import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Revision = 'no_requiere' | 'pendiente' | 'aprobada' | 'rechazada';
@@ -48,10 +49,6 @@ function aEvento(f: Fila): Evento {
     duracionMin: f.duracion_min, cierraEn: new Date(f.cierra_en), minimo: f.minimo_efectivo, maximo: f.maximo,
     cancelado: f.cancelado, inscritos: f.inscritos, revision: f.revision,
   };
-}
-
-function fallo(que: string, error: { message: string }): never {
-  throw new Error(`No se pudo ${que}: ${error.message}`);
 }
 
 /** Lo que trae Supabase al unir otra tabla: a veces uno, a veces una lista de uno. */

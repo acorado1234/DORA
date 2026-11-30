@@ -4,16 +4,13 @@
  */
 import 'server-only';
 import { nombreConInicial } from '@/dominio/llegadas';
+import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Aviso = {
   id: string; tipo: string; eventoId: string; titulo: string; creado: Date; leido: boolean; quien: string | null;
   iniciaEn: Date | null; cancelado: boolean;
 };
-
-function fallo(que: string, error: { message: string }): never {
-  throw new Error(`No se pudo ${que}: ${error.message}`);
-}
 
 export async function contarSinLeer(): Promise<number> {
   const supabase = await crearClienteServidor();

@@ -6,6 +6,7 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { COOKIE_DESTINO, destinoSeguro, opcionesCookieDestino } from '@/dominio/acceso';
+import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
 /** `foto`: la de su cuenta de Google, si entró con Google (DORA no guarda fotos de perfil). */
@@ -42,7 +43,7 @@ export async function obtenerPerfil(usuarioId: string): Promise<Perfil | null> {
     .select('id, nombre, rol, intereses, institucion_id')
     .eq('id', usuarioId)
     .maybeSingle();
-  if (error) throw new Error('No se pudo leer el perfil: ' + error.message);
+  if (error) fallo('leer el perfil', error);
   if (!data) return null;
   return { id: data.id, nombre: data.nombre, rol: data.rol, intereses: data.intereses ?? [], institucionId: data.institucion_id };
 }

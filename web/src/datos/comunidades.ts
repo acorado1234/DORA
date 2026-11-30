@@ -7,6 +7,7 @@ import 'server-only';
 import { crearSlug, slugConCola, type CandidataArmarElProximo, type DatosComunidad, type TipoComunidad } from '@/dominio/comunidades';
 import { crearCodigoInvitacion } from '@/dominio/invitaciones';
 import type { RedesDeComunidad } from '@/dominio/redes';
+import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Comunidad = {
@@ -47,10 +48,6 @@ function aComunidad(f: FilaComunidad): Comunidad {
     formaDeEntrar: f.forma_de_entrar,
     redes: { instagram: f.instagram, tiktok: f.tiktok, web: f.web }, deCreador: f.de_creador,
   };
-}
-
-function fallo(que: string, error: { message: string }): never {
-  throw new Error(`No se pudo ${que}: ${error.message}`);
 }
 
 /** Las comunidades más nuevas primero. */

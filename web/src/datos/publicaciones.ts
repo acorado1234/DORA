@@ -7,6 +7,7 @@
 import 'server-only';
 import { limpiarEnlace } from '@/dominio/enlaces';
 import { limpiarTexto, type DatosPublicacion } from '@/dominio/publicaciones';
+import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Publicacion = {
@@ -41,7 +42,7 @@ export async function muroDe(comunidadId: string, limite = 30): Promise<Publicac
     .eq('alcance', 'comunidad')
     .order('creada', { ascending: false })
     .limit(limite);
-  if (error) throw new Error(`No se pudo leer el muro: ${error.message}`);
+  if (error) fallo('leer el muro', error);
   return (data as Fila[]).map(aPublicacion);
 }
 
@@ -53,14 +54,14 @@ export async function publicarEnMuro(comunidadId: string, datos: DatosPublicacio
     enlace: limpiarEnlace(datos.enlace),
     alcance: 'comunidad',
   });
-  if (error) throw new Error(`No se pudo publicar: ${error.message}`);
+  if (error) fallo('publicar', error);
 }
 
 /** Reporta una publicación que veo (no la mía). La base lo revisa; con 3 personas, se oculta sola. */
 export async function reportarPublicacion(publicacionId: string, motivo: string): Promise<void> {
   const supabase = await crearClienteServidor();
   const { error } = await supabase.from('reportes').insert({ objeto_tipo: 'publicacion', objeto_id: publicacionId, motivo });
-  if (error) throw new Error(`No se pudo reportar: ${error.message}`);
+  if (error) fallo('reportar', error);
 }
 
 export type PublicacionReportada = Publicacion & { comunidad: { nombre: string; slug: string } | null; motivos: string[]; personas: number };
@@ -91,12 +92,12 @@ export async function publicacionesReportadas(): Promise<PublicacionReportada[]>
 export async function resolverReporte(publicacionId: string, ocultar: boolean): Promise<void> {
   const supabase = await crearClienteServidor();
   const { error } = await supabase.rpc('resolver_reporte', { p_publicacion: publicacionId, p_ocultar: ocultar });
-  if (error) throw new Error(`No se pudo revisar: ${error.message}`);
+  if (error) fallo('revisar', error);
 }
 
 /** Quien creó la comunidad oculta una publicación ajena de su muro. La base lo revisa. */
 export async function ocultarPublicacion(publicacionId: string): Promise<void> {
   const supabase = await crearClienteServidor();
   const { error } = await supabase.rpc('ocultar_publicacion', { p_publicacion: publicacionId });
-  if (error) throw new Error(`No se pudo ocultar: ${error.message}`);
+  if (error) fallo('ocultar', error);
 }
