@@ -58,7 +58,7 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana y na
   try {
     // 1 h 30 antes: "Ahora" con el encuentro, cuántos van y Cómo llegar.
     await dos.goto('/semana');
-    await expect(ahora(dos).getByText('Café de ahora')).toBeVisible();
+    await expect(ahora(dos).getByText('Café de ahora', { exact: true })).toBeVisible();
     await expect(ahora(dos).getByText('Ya van 5')).toBeVisible();
     await expect(ahora(dos).getByRole('link', { name: 'Abrir en Maps' })).toHaveAttribute('href', /14\.6349/);
     await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-1-como-llegar.png'), fullPage: true });
