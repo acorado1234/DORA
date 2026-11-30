@@ -1,40 +1,75 @@
 import { describe, expect, it } from 'vitest';
-import { encuentroDeAhora, momentoDelEncuentro, textoYaVan } from './ahora';
+import { ACCION_DEL_MOMENTO, encuentroDeAhora, textoYaVan, momentoDelEncuentro, type EncuentroParaAhora } from './ahora';
 
-// Sábado 28 nov 2026, 10:00 a. m. en Guatemala (UTC-6).
-const DIEZ = new Date('2026-11-28T16:00:00Z');
-const min = (m: number) => new Date(DIEZ.getTime() + m * 60_000);
-const encuentro = (iniciaEn: Date, extra: Partial<{ modalidad: string; cancelado: boolean; id: string }> = {}) =>
-  ({ iniciaEn, modalidad: 'presencial', cancelado: false, id: 'a', ...extra });
+// Sábado 28 nov, 10:00 en Guatemala (UTC-6).
+const inicia = new Date('2026-11-28T10:00:00-06:00');
+const encuentro = (extra: Partial<EncuentroParaAhora> = {}): EncuentroParaAhora =>
+  ({ iniciaEn: inicia, duracionMin: 120, modalidad: 'presencial', cancelado: false, ...extra });
+const aLos = (min: number) => new Date(inicia.getTime() + min * 60_000);
 
-describe('momentoDelEncuentro', () => {
-  it('2 h antes exacto ya es "antes"; 2 h 1 min antes todavía no', () => {
-    expect(momentoDelEncuentro(min(-120), encuentro(DIEZ))).toBe('antes');
-    expect(momentoDelEncuentro(min(-121), encuentro(DIEZ))).toBeNull();
+describe('Ahora: el momento del encuentro', () => {
+  it('2 h antes exacto ya es "antes"; un minuto más temprano, nada', () => {
+    expect(momentoDelEncuentro(aLos(-120), encuentro())).toBe('antes');
+    expect(momentoDelEncuentro(aLos(-121), encuentro())).toBeNull();
   });
-  it('a los 30 min antes abre la ventana de "Ya llegué"', () => {
-    expect(momentoDelEncuentro(min(-31), encuentro(DIEZ))).toBe('antes');
-    expect(momentoDelEncuentro(min(-30), encuentro(DIEZ))).toBe('en la ventana');
+
+  it('de 1 h a 30 min antes es "en camino"', () => {
+    expect(momentoDelEncuentro(aLos(-61), encuentro())).toBe('antes');
+    expect(momentoDelEncuentro(aLos(-60), encuentro())).toBe('en camino');
+    expect(momentoDelEncuentro(aLos(-31), encuentro())).toBe('en camino');
   });
-  it('la ventana cierra 1 h después de la hora', () => {
-    expect(momentoDelEncuentro(min(60), encuentro(DIEZ))).toBe('en la ventana');
-    expect(momentoDelEncuentro(min(61), encuentro(DIEZ))).toBeNull();
+
+  it('la ventana es la misma de "Ya llegué": de 30 min antes a 1 h después', () => {
+    expect(momentoDelEncuentro(aLos(-30), encuentro())).toBe('en la ventana');
+    expect(momentoDelEncuentro(aLos(0), encuentro())).toBe('en la ventana');
+    expect(momentoDelEncuentro(aLos(60), encuentro())).toBe('en la ventana');
   });
-  it('virtual o cancelado nunca va en "Ahora"', () => {
-    expect(momentoDelEncuentro(DIEZ, encuentro(DIEZ, { modalidad: 'virtual' }))).toBeNull();
-    expect(momentoDelEncuentro(DIEZ, encuentro(DIEZ, { cancelado: true }))).toBeNull();
+
+  it('mientras pasa el encuentro no hay tarjeta: el teléfono se guarda', () => {
+    expect(momentoDelEncuentro(aLos(61), encuentro())).toBeNull();
+    expect(momentoDelEncuentro(aLos(120 + 29), encuentro())).toBeNull();
+  });
+
+  it('"después" dura 1 h desde que toca "¿Ya estás en casa?" (30 min tras el fin)', () => {
+    expect(momentoDelEncuentro(aLos(120 + 30), encuentro())).toBe('después');
+    expect(momentoDelEncuentro(aLos(120 + 90), encuentro())).toBe('después');
+    expect(momentoDelEncuentro(aLos(120 + 91), encuentro())).toBeNull();
+  });
+
+  it('en línea o cancelado: nunca', () => {
+    expect(momentoDelEncuentro(aLos(0), encuentro({ modalidad: 'virtual' }))).toBeNull();
+    expect(momentoDelEncuentro(aLos(0), encuentro({ cancelado: true }))).toBeNull();
+  });
+
+  it('cada momento tiene una sola acción', () => {
+    expect(ACCION_DEL_MOMENTO['en la ventana']).toBe('Ya llegué');
+    expect(Object.values(ACCION_DEL_MOMENTO)).toHaveLength(4);
   });
 });
 
-describe('encuentroDeAhora', () => {
-  it('con dos el mismo día, el más cercano a la hora', () => {
-    const manana = encuentro(min(20), { id: 'cerca' });
-    const tarde = encuentro(min(100), { id: 'lejos' });
-    expect(encuentroDeAhora([tarde, manana], DIEZ)).toEqual({ encuentro: manana, momento: 'en la ventana' });
+describe('Ahora: con dos encuentros el mismo día', () => {
+  const manana = encuentro({ iniciaEn: inicia, duracionMin: 60 });
+  const tarde = encuentro({ iniciaEn: aLos(150), duracionMin: 60 });
+
+  it('gana el que empieza más cerca de ahora', () => {
+    // 10:50: el de la mañana sigue en su ventana (50 min) y el de las 12:30 está "antes" (100 min).
+    expect(encuentroDeAhora(aLos(50), [tarde, manana])).toEqual({ encuentro: manana, momento: 'en la ventana' });
+    // 11:59: el de la mañana está en "¿Ya estás en casa?" (119 min) y el de las 12:30 "en camino" (31 min).
+    expect(encuentroDeAhora(aLos(119), [manana, tarde])?.encuentro).toBe(tarde);
   });
-  it('sin ninguno en su momento, nada', () => {
-    expect(encuentroDeAhora([encuentro(min(300))], DIEZ)).toBeNull();
-    expect(encuentroDeAhora([], DIEZ)).toBeNull();
+
+  it('si solo uno tiene momento, ese; si ninguno, nada', () => {
+    expect(encuentroDeAhora(aLos(-90), [manana, tarde])).toEqual({ encuentro: manana, momento: 'antes' });
+    expect(encuentroDeAhora(aLos(-300), [manana, tarde])).toBeNull();
+    expect(encuentroDeAhora(aLos(0), [])).toBeNull();
+  });
+
+  it('si empatan, el que empieza primero', () => {
+    const otro = encuentro({ iniciaEn: aLos(0) });
+    expect(encuentroDeAhora(aLos(0), [otro, manana])?.encuentro).toBe(otro);
+    const a = encuentro({ iniciaEn: aLos(-40) });
+    const b = encuentro({ iniciaEn: aLos(40) });
+    expect(encuentroDeAhora(aLos(0), [b, a])?.encuentro).toBe(a);
   });
 });
 

@@ -134,8 +134,8 @@ async function TodoBienPendientes({ perfilId }: { perfilId: string }) {
 
 /** "Ahora": el encuentro armado que está por pasar, con su acción. Si ya marcó "Ya llegué", no hace falta. */
 async function AhoraDeMiSemana({ seArmo, lugares, perfilId, ahora }: { seArmo: Evento[]; lugares: Map<string, Lugar>; perfilId: string; ahora: Date }) {
-  const deAhora = encuentroDeAhora(seArmo.filter((e) => estaPublicada(e.revision)), ahora);
-  if (!deAhora) return null;
+  const deAhora = encuentroDeAhora(ahora, seArmo.filter((e) => estaPublicada(e.revision)));
+  if (!deAhora || deAhora.momento === 'después') return null; // "¿Ya estás en casa?" entra con su pantalla (s21-3)
   const { encuentro, momento } = deAhora;
   if (momento === 'en la ventana' && await llegue(encuentro.id, perfilId)) return null;
   return <Ahora evento={encuentro} lugar={encuentro.lugarId ? lugares.get(encuentro.lugarId) ?? null : null} momento={momento} ahora={ahora} />;

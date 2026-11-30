@@ -1,36 +1,81 @@
 /**
- * AHORA (reglas): qué momento del encuentro le toca a la persona, para poner arriba de Mi semana
- * UNA acción grande (Cómo llegar o Ya llegué). Sin ubicación en segundo plano: solo la hora.
- * La ventana de "Ya llegué" es la misma de siempre (estaEnVentanaDeLlegada).
- * "Voy en camino" y "¿Ya estás en casa?" se suman aquí cuando entre s21-3.
+ * AHORA (reglas): en qué momento está tu encuentro de hoy y cuál es la acción de ese momento
+ * (ítem s29-1, parte sin SQL). La tarjeta "Ahora" de Inicio y Mi semana muestra UNA acción grande:
+ *   antes       (de 2 h a 1 h antes)                 → Cómo llegar
+ *   en camino   (de 1 h a 30 min antes)              → Voy en camino
+ *   en la ventana (la misma de "Ya llegué")          → Ya llegué
+ *   después     (1 h desde que toca "¿Ya estás en casa?") → ¿Ya estás en casa?
+ * Mientras el encuentro pasa (después de la ventana y antes de la pregunta de casa) no hay tarjeta:
+ * el teléfono se guarda. Solo en persona y nunca si se canceló. Las horas son instantes reales
+ * (Guatemala no cambia de hora), así que no hay conversión de zona aquí.
  */
-import { estaEnVentanaDeLlegada, MINUTOS_ANTES_DE_LLEGAR } from './llegadas';
 
-export const HORAS_ANTES_PARA_AHORA = 2;
+import { terminaEn } from './eventos';
+import { MINUTOS_ANTES_DE_LLEGAR, MINUTOS_PARA_YA_EN_CASA, estaEnVentanaDeLlegada } from './llegadas';
 
-export type MomentoDelEncuentro = 'antes' | 'en la ventana';
+export const MINUTOS_ANTES_PARA_AHORA = 120;
+export const MINUTOS_ANTES_PARA_EN_CAMINO = 60;
+export const MINUTOS_DE_TARJETA_DESPUES = 60;
 
-type EncuentroParaAhora = { iniciaEn: Date; modalidad: string; cancelado: boolean };
+export type MomentoDelEncuentro = 'antes' | 'en camino' | 'en la ventana' | 'después';
 
-/** 'antes': de 2 h antes hasta que abre "Ya llegué" (30 min antes). 'en la ventana': la de "Ya llegué". Si no, null. */
-export function momentoDelEncuentro(ahora: Date, e: EncuentroParaAhora): MomentoDelEncuentro | null {
-  if (e.modalidad !== 'presencial' || e.cancelado) return null;
-  if (estaEnVentanaDeLlegada(e.iniciaEn, ahora)) return 'en la ventana';
-  const faltan = e.iniciaEn.getTime() - ahora.getTime();
-  const enCuantoAbre = MINUTOS_ANTES_DE_LLEGAR * 60_000;
-  return faltan > enCuantoAbre && faltan <= HORAS_ANTES_PARA_AHORA * 3_600_000 ? 'antes' : null;
+export type EncuentroParaAhora = {
+  iniciaEn: Date;
+  duracionMin: number;
+  modalidad: 'presencial' | 'virtual';
+  cancelado: boolean;
+};
+
+/** La acción grande de cada momento. */
+export const ACCION_DEL_MOMENTO: Record<MomentoDelEncuentro, string> = {
+  antes: 'Cómo llegar',
+  'en camino': 'Voy en camino',
+  'en la ventana': 'Ya llegué',
+  después: '¿Ya estás en casa?',
+};
+
+/** Minutos que faltan para que empiece (negativo si ya empezó). */
+function minutosParaEmpezar(e: EncuentroParaAhora, ahora: Date): number {
+  return (e.iniciaEn.getTime() - ahora.getTime()) / 60_000;
 }
 
-/** De todos los encuentros, el que va en "Ahora": el más cercano a la hora que tenga momento. */
+/** De 30 min a 90 min después del fin: la hora en que ya toca preguntar "¿Ya estás en casa?". */
+function estaEnHoraDeCasa(e: EncuentroParaAhora, ahora: Date): boolean {
+  const desde = terminaEn(e).getTime() + MINUTOS_PARA_YA_EN_CASA * 60_000;
+  const hasta = desde + MINUTOS_DE_TARJETA_DESPUES * 60_000;
+  return ahora.getTime() >= desde && ahora.getTime() <= hasta;
+}
+
+/** En qué momento está el encuentro, o null si no toca tarjeta. */
+export function momentoDelEncuentro(ahora: Date, e: EncuentroParaAhora): MomentoDelEncuentro | null {
+  if (e.cancelado || e.modalidad !== 'presencial') return null;
+  if (estaEnVentanaDeLlegada(e.iniciaEn, ahora)) return 'en la ventana';
+  if (estaEnHoraDeCasa(e, ahora)) return 'después';
+  const faltan = minutosParaEmpezar(e, ahora);
+  if (faltan > MINUTOS_ANTES_DE_LLEGAR && faltan <= MINUTOS_ANTES_PARA_EN_CAMINO) return 'en camino';
+  if (faltan > MINUTOS_ANTES_PARA_EN_CAMINO && faltan <= MINUTOS_ANTES_PARA_AHORA) return 'antes';
+  return null;
+}
+
+/**
+ * Con varios encuentros, el de la tarjeta: entre los que tienen momento, el que empieza más cerca
+ * de ahora (antes o después). Si empatan, el que empieza primero.
+ */
 export function encuentroDeAhora<T extends EncuentroParaAhora>(
-  encuentros: T[], ahora: Date,
+  ahora: Date,
+  encuentros: T[],
 ): { encuentro: T; momento: MomentoDelEncuentro } | null {
-  const distancia = (e: T) => Math.abs(e.iniciaEn.getTime() - ahora.getTime());
   const conMomento = encuentros
     .map((encuentro) => ({ encuentro, momento: momentoDelEncuentro(ahora, encuentro) }))
-    .filter((x): x is { encuentro: T; momento: MomentoDelEncuentro } => x.momento !== null)
-    .sort((a, b) => distancia(a.encuentro) - distancia(b.encuentro));
-  return conMomento[0] ?? null;
+    .filter((x): x is { encuentro: T; momento: MomentoDelEncuentro } => x.momento !== null);
+  if (conMomento.length === 0) return null;
+  const distancia = (e: T) => Math.abs(minutosParaEmpezar(e, ahora));
+  return conMomento.reduce((mejor, x) => {
+    const d = distancia(x.encuentro) - distancia(mejor.encuentro);
+    if (d < 0) return x;
+    if (d === 0 && x.encuentro.iniciaEn < mejor.encuentro.iniciaEn) return x;
+    return mejor;
+  });
 }
 
 /** "Ya van 5 de 8" (o "Ya van 5" si no hay tope). */
