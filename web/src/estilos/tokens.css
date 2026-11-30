@@ -18,6 +18,14 @@
   --acento-oscuro: #2e2660;   /* fondo lavanda profundo */
   --sobre-acento: #0a0a12;    /* texto encima de un botón con --acento */
   --boton-luz: linear-gradient(180deg, #ffffff, #ecebf4);
+  --luz-llena: #f4f3fa;       /* fondo de lo elegido o lleno (opción marcada, casilla llena) */
+  --titulo-seccion: #e9e8f2;  /* títulos chicos en mayúscula */
+  --lavanda-tenue: #d9d0ff22; /* fondo de etiquetas chicas */
+
+  /* Halos blancos (brillo alrededor de lo encendido), de suave a fuerte. */
+  --halo-suave: #ffffff59;
+  --halo-medio: #ffffff80;
+  --halo-fuerte: #ffffffa6;
 
   --aviso: #f2c14e;
   --peligro: #ff8a80;

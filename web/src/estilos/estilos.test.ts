@@ -14,7 +14,6 @@ const SRC = new URL('../', import.meta.url);
 const HOJAS_PENDIENTES = [
   'componentes/comunidades/comunidades.module.css',
   'componentes/eventos/eventos.module.css',
-  'componentes/formularios/formularios.module.css',
   'componentes/marca/marca.module.css',
   'componentes/navegacion/navegacion.module.css',
   'componentes/ui/ui.module.css',
