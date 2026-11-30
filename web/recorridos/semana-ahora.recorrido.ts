@@ -2,7 +2,8 @@
  * RECORRIDO "AHORA" (s29-1): arriba de Mi semana, el encuentro que está por pasar con UNA acción según la hora.
  *   1 h 30 min antes → "Ahora" con Cómo llegar. 10 min antes (ventana de "Ya llegué") → "Ahora" con "Ya llegué".
  *   5 h antes → no hay "Ahora". La hora se simula moviendo inicia_en del encuentro de prueba.
- * Corre antes de dora.recorrido.ts (orden alfabético) y al final cancela su encuentro para no tocar a los demás.
+ * Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas. Mientras corre, aparta (cancela) los
+ * encuentros de las 3 h alrededor que dejaron otros recorridos y al final los devuelve como estaban.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import path from 'node:path';
@@ -45,6 +46,10 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana y na
     expect((await base.from('eventos').update(cambio).eq('id', ganas!.id)).error).toBeNull();
   };
   const ahora = (pagina: Page) => pagina.getByRole('region', { name: 'Ahora' });
+  const { data: cercanos } = await base.from('eventos').select('id').eq('cancelado', false).neq('id', ganas!.id)
+    .gte('inicia_en', enMinutos(-180)).lte('inicia_en', enMinutos(180));
+  const apartados = (cercanos ?? []).map((e) => e.id);
+  if (apartados.length > 0) expect((await base.from('eventos').update({ cancelado: true }).in('id', apartados)).error).toBeNull();
 
   const dos = await abrirComo(browser, DOS);
   try {
@@ -72,5 +77,6 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana y na
   } finally {
     await dos.context().close();
     await base.from('eventos').update({ cancelado: true }).eq('id', ganas!.id);
+    if (apartados.length > 0) await base.from('eventos').update({ cancelado: false }).in('id', apartados);
   }
 });
