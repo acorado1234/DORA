@@ -1,25 +1,15 @@
 'use client';
 /**
- * SUBIR UNA FOTO A RECUERDOS: se elige del teléfono, se achica ahí mismo a 1 MB o menos
- * (dominio/recuerdos.ts decide cómo) y recién entonces viaja. La base revisa quién puede.
+ * SUBIR UNA FOTO A RECUERDOS: se elige del teléfono, se prepara ahí mismo (1 MB o menos, sin EXIF
+ * ni ubicación: componentes/ui/prepararFoto.ts) y recién entonces viaja. La base revisa quién puede.
  */
 import { startTransition, useActionState, useState, type ChangeEvent } from 'react';
 import { subirRecuerdoAccion, type EstadoRecuerdo } from '@/app/(con-sesion)/eventos/acciones';
-import { comprimirRecuerdo, medidasParaRecuerdo } from '@/dominio/recuerdos';
+import { prepararFotoParaSubir } from '@/componentes/ui/prepararFoto';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './eventos.module.css';
 
 const INICIAL: EstadoRecuerdo = {};
-
-/** Dibuja la foto con el lado largo en `lado` y la guarda como JPEG con esa calidad. */
-function codificarJpeg(imagen: ImageBitmap, lado: number, calidad: number): Promise<Blob> {
-  const { ancho, alto } = medidasParaRecuerdo(imagen.width, imagen.height, lado);
-  const lienzo = document.createElement('canvas');
-  lienzo.width = ancho;
-  lienzo.height = alto;
-  lienzo.getContext('2d')!.drawImage(imagen, 0, 0, ancho, alto);
-  return new Promise((listo, falla) => lienzo.toBlob((b) => (b ? listo(b) : falla(new Error('Sin foto'))), 'image/jpeg', calidad));
-}
 
 export function SubirRecuerdo({ eventoId, quedan }: { eventoId: string; quedan: number }) {
   const [{ error, subida }, accion, subiendo] = useActionState(subirRecuerdoAccion, INICIAL);
@@ -34,9 +24,7 @@ export function SubirRecuerdo({ eventoId, quedan }: { eventoId: string; quedan: 
     setErrorLocal(null);
     setPreparando(true);
     try {
-      const imagen = await createImageBitmap(archivo, { imageOrientation: 'from-image' });
-      const foto = await comprimirRecuerdo((lado, calidad) => codificarJpeg(imagen, lado, calidad));
-      imagen.close();
+      const foto = await prepararFotoParaSubir(archivo);
       if (!foto) {
         setErrorLocal('Esa foto es muy pesada aun achicada. Probá con otra.');
         return;
