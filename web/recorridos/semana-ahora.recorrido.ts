@@ -1,0 +1,85 @@
+/**
+ * RECORRIDO "AHORA" (s29-1): arriba de Mi semana, el encuentro que está por pasar con UNA acción según la hora.
+ *   1 h 30 min antes → "Ahora" con Cómo llegar. 10 min antes (ventana de "Ya llegué") → "Ahora" con "Ya llegué".
+ *   5 h antes → no hay "Ahora". La hora se simula moviendo inicia_en del encuentro de prueba.
+ * Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas. Mientras corre, aparta (cancela) los
+ * encuentros de las 3 h alrededor que dejaron otros recorridos y al final los devuelve como estaban.
+ */
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import path from 'node:path';
+import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona } from './personas';
+
+async function abrirComo(browser: Browser, persona: Persona): Promise<Page> {
+  const contexto = await browser.newContext({ storageState: sesionDe(persona) });
+  return contexto.newPage();
+}
+
+async function sinDesborde(pagina: Page) {
+  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
+  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
+}
+
+const enMinutos = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
+
+test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana y nada 5 h antes', async ({ browser }) => {
+  const [UNO, DOS] = PERSONAS;
+  const base = baseLocal();
+  const { data: lugar, error: errorLugar } = await base.from('lugares').insert({
+    nombre: 'Café de ahora de prueba', tipo: 'biblioteca', direccion: 'Avenida de prueba 3-21, Zona 1', zona: 'Zona 1',
+    latitud: 14.6349, longitud: -90.5069,
+  }).select('id').single();
+  expect(errorLugar).toBeNull();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
+  const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
+  const { data: ganas, error } = await base.from('eventos').insert({
+    titulo: 'Café de ahora', modalidad: 'presencial', inicia_en: enMinutos(48 * 60), cierra_en: enMinutos(23 * 60), minimo: 5,
+    lugar_id: lugar!.id, organizador_id: idDe(UNO),
+  }).select('id').single();
+  expect(error).toBeNull();
+  expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+  for (const p of PERSONAS) {
+    const fila = { evento_id: ganas!.id, perfil_id: idDe(p) };
+    expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  }
+  const moverA = async (minutos: number) => {
+    // En persona se decide 24 h antes (eventos_presencial_decide_24h): cierra 24 h antes de empezar.
+    const cambio = { inicia_en: enMinutos(minutos), cierra_en: enMinutos(minutos - 24 * 60) };
+    expect((await base.from('eventos').update(cambio).eq('id', ganas!.id)).error).toBeNull();
+  };
+  const ahora = (pagina: Page) => pagina.getByRole('region', { name: 'Ahora' });
+  // Las cinco se suman mientras se puede; después las ganas "empiezan" en 1 h 30.
+  await moverA(90);
+  const { data: cercanos } = await base.from('eventos').select('id').eq('cancelado', false).neq('id', ganas!.id)
+    .gte('inicia_en', enMinutos(-180)).lte('inicia_en', enMinutos(180));
+  const apartados = (cercanos ?? []).map((e) => e.id);
+  if (apartados.length > 0) expect((await base.from('eventos').update({ cancelado: true }).in('id', apartados)).error).toBeNull();
+
+  const dos = await abrirComo(browser, DOS);
+  try {
+    // 1 h 30 antes: "Ahora" con el encuentro, cuántos van y Cómo llegar.
+    await dos.goto('/semana');
+    await expect(ahora(dos).getByText('Café de ahora', { exact: true })).toBeVisible();
+    await expect(ahora(dos).getByText('Ya van 5')).toBeVisible();
+    await expect(ahora(dos).getByRole('link', { name: 'Abrir en Maps' })).toHaveAttribute('href', /14\.6349/);
+    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-1-como-llegar.png'), fullPage: true });
+    await sinDesborde(dos);
+
+    // 10 min antes: la ventana de "Ya llegué" (el mismo botón del encuentro).
+    await moverA(10);
+    await dos.reload();
+    await expect(ahora(dos).getByRole('button', { name: /Ya llegué/ })).toBeVisible();
+    await expect(ahora(dos).getByRole('link', { name: 'Abrir en Maps' })).toHaveCount(0);
+    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-2-ya-llegue.png'), fullPage: true });
+    await sinDesborde(dos);
+
+    // 5 h antes: todavía no hay "Ahora".
+    await moverA(300);
+    await dos.reload();
+    await expect(dos.getByRole('heading', { name: 'Se armó' })).toBeVisible();
+    await expect(ahora(dos)).toHaveCount(0);
+  } finally {
+    await dos.context().close();
+    await base.from('eventos').update({ cancelado: true }).eq('id', ganas!.id);
+    if (apartados.length > 0) await base.from('eventos').update({ cancelado: false }).in('id', apartados);
+  }
+});
