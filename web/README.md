@@ -30,6 +30,7 @@ web/
 │   └── pruebas/      ← prueban esas reglas como si fueran personas intentando hacer trampa.
 └── scripts/copiar-marca.mjs ← trae los logos desde ../marca (la única fuente de la marca).
     scripts/instalar-chromium.sh ← instala el navegador de las pruebas en GitHub; si Ubuntu no responde, sigue sin sus paquetes.
+    scripts/probar-fila.sh ← junta encima de main todos los PR abiertos del equipo y corre `npm run revisar` con todo junto (en una carpeta aparte, sin subir nada).
 ```
 
 **Regla de capas:** `app/` → `componentes/` → `datos/` → `dominio/`. Una capa solo usa las de su derecha. `dominio/` no importa nada de React ni de Supabase.
