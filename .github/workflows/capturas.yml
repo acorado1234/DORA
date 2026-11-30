@@ -94,6 +94,8 @@ jobs:
           rm -rf "$GALERIA/pantallas" && mkdir -p "$GALERIA/pantallas"
           ls recorridos/capturas/*-ensayo-*.png | head -40 | xargs -I{} cp {} "$GALERIA/pantallas/"
           node scripts/galeria-capturas.mjs "$GALERIA" "$SHA" "$GITHUB_REPOSITORY"
+          # Vercel construye toda rama desde web/: este vercel.json le dice que la rama de fotos no se publica.
+          mkdir -p "$GALERIA/web" && echo '{ "git": { "deploymentEnabled": false } }' > "$GALERIA/web/vercel.json"
           cd "$GALERIA"
           git add -A
           if git diff --cached --quiet; then echo "Nada cambió."; exit 0; fi
