@@ -12,6 +12,7 @@ import {
   marcarLlegada, tienePresencialAprobado, votarRepetir,
 } from '@/datos/eventos';
 import { avisarEnCamino } from '@/datos/en-camino';
+import { salirTemprano } from '@/datos/salidas';
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
 import { reportarRecuerdo, subirRecuerdo, type TipoDeFoto } from '@/datos/recuerdos';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
@@ -214,6 +215,17 @@ export async function enCaminoAccion(_previo: EstadoEnCaminoAccion, formulario: 
   const estado = formulario.get('estado');
   if (!esEstadoEnCamino(estado)) return { error: 'No entendimos tu aviso.' };
   const error = await avisarEnCamino(idDelFormulario(formulario), estado);
+  if (error) return { error };
+  refresh();
+  return {};
+}
+
+export type EstadoMeQuieroIr = { error?: string };
+
+/** "Me voy, todo bien": guarda la salida temprana en privado (nadie del grupo se entera). */
+export async function meQuieroIrAccion(_previo: EstadoMeQuieroIr, formulario: FormData): Promise<EstadoMeQuieroIr> {
+  await exigirPerfil();
+  const error = await salirTemprano(idDelFormulario(formulario));
   if (error) return { error };
   refresh();
   return {};

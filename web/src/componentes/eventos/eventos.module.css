@@ -109,3 +109,8 @@
 .sellos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sello { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 10px 12px; border-radius: var(--radio); box-shadow: inset 0 0 0 1px var(--linea); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
 .selloNumero { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--acento); }
+.meQuieroIr { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.meQuieroIrEnlace { min-height: var(--toque); padding: 0 4px; border: 0; background: none; color: var(--tenue); font: inherit; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.meQuieroIrHoja { align-self: stretch; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radio); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); }
+.meQuieroIrHoja p { margin: 0; }
+.meQuieroIrListo { margin: 0; }

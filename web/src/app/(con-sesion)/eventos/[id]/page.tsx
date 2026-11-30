@@ -33,6 +33,9 @@ import { AvisaleAlLugar } from '@/componentes/eventos/AvisaleAlLugar';
 import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { ComoLlegar } from '@/componentes/eventos/ComoLlegar';
 import { EnCamino } from '@/componentes/eventos/EnCamino';
+import { MeQuieroIr } from '@/componentes/eventos/MeQuieroIr';
+import { meFuiTemprano } from '@/datos/salidas';
+import { puedeSalir } from '@/dominio/me-quiero-ir';
 import { miAvisoEnCamino, resumenEnCaminoDe } from '@/datos/en-camino';
 import { conteoDeFilas, estaEnVentanaDeEnCamino, resumenEnCamino, listaParaQuienRecibe, puedeAvisarEnCamino } from '@/dominio/en-camino';
 import { puedeVerComoLlegar } from '@/dominio/como-llegar';
@@ -155,6 +158,11 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const primeraVezDe = asistentes.filter((a) => nuevos.has(a.perfilId));
   // Señas: la mía siempre; las de las demás personas, solo cerca de la hora (lo decide la base).
   const conSena = voy && publicado && evento.modalidad === 'presencial' && !evento.cancelado && new Date() < terminaEn(evento);
+  // "Avisar a alguien de confianza": el mismo WhatsApp sirve antes y en "Me quiero ir" (DORA no guarda nada).
+  const enlaceContacto = lugar ? enlaceWhatsApp(textoParaContactoDeConfianza({ titulo: evento.titulo, lugar: lugar.nombre, direccion: lugar.direccion, iniciaEn: evento.iniciaEn, duracionMin: evento.duracionMin, enlaceFamilias: new URL(RUTA_FAMILIAS, url).toString() })) : null;
+  // "Me quiero ir": en persona, para quien está apuntada, de 30 min antes hasta que termina. La salida es privada.
+  const conMeQuieroIr = publicado && puedeSalir(new Date(), evento, voy);
+  const yaMeFui = conMeQuieroIr && await meFuiTemprano(evento.id, perfil.id);
   const senas = conSena ? await senasDe(evento.id) : [];
   const miSena = senas.find((x) => x.perfilId === perfil.id)?.texto ?? null;
   const senasDeOtros = cercaDeLaHora ? senas.filter((x) => x.perfilId !== perfil.id) : [];
@@ -237,10 +245,10 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {conComoLlegar && lugar && <ComoLlegar lugar={lugar} />}
         {conSena && <MiSena eventoId={evento.id} actual={miSena} />}
         {conCalendario && <BotonCalendario eventoId={evento.id} />}
-        {conSena && lugar && (
+        {conSena && enlaceContacto && (
           <div className={estilos.punto}>
             <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
-              href={enlaceWhatsApp(textoParaContactoDeConfianza({ titulo: evento.titulo, lugar: lugar.nombre, direccion: lugar.direccion, iniciaEn: evento.iniciaEn, duracionMin: evento.duracionMin, enlaceFamilias: new URL(RUTA_FAMILIAS, url).toString() }))}>
+              href={enlaceContacto}>
               Avisar a alguien de confianza
             </a>
             <p className={ui.nota}>Le mandás por WhatsApp adónde vas, a qué hora termina y cómo cuida DORA. DORA no guarda nada.</p>
@@ -357,6 +365,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
             {yaEstan && <p className={ui.nota}>{yaEstan}</p>}
           </div>
         )}
+        {conMeQuieroIr && <MeQuieroIr eventoId={evento.id} yaMeFui={yaMeFui} enlaceContacto={enlaceContacto} />}
 
         <div className={estilos.acciones}>
           {puedeApuntarse && <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} contador={{ minimo: evento.minimo, van: evento.inscritos }} />}
