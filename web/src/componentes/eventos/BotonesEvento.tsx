@@ -1,27 +1,42 @@
 'use client';
 /**
- * BOTONES DE EVENTO: "Yo también" (muestra el motivo si la base no deja: cerró, sin cupo…),
+ * BOTONES DE EVENTO: "Yo también" (cambia al toque; si la base no deja, vuelve y dice por qué),
  * "Ya no voy", "Ya llegué" (cerca de la hora) y compartir por WhatsApp. WhatsApp es el altavoz; el evento vive en DORA.
  */
-import { startTransition, useActionState, useState } from 'react';
+import { startTransition, useActionState, useOptimistic, useState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { voyAccion, yaLlegueAccion, yaNoVoyAccion, type EstadoLlegada, type EstadoVoy } from '@/app/(con-sesion)/eventos/acciones';
+import { voyAccion, yaLlegueAccion, yaNoVoyAccion, type EstadoLlegada } from '@/app/(con-sesion)/eventos/acciones';
 import { enlaceWhatsApp } from '@/dominio/enlaces';
+import { contadorAlSumarte } from '@/dominio/eventos';
 import { estaCercaDelLugar } from '@/dominio/llegadas';
 import ui from '@/componentes/ui/ui.module.css';
 
-const INICIAL: EstadoVoy = {};
-
-/** "Yo también". Si llegó por un enlace de invitación, lleva su código para que quede quién invitó. */
-export function BotonVoy({ eventoId, codigoInvitacion }: { eventoId: string; codigoInvitacion?: string | null }) {
-  const [{ error }, accion, enviando] = useActionState(voyAccion, INICIAL);
+/**
+ * "Yo también", con toque inmediato: el botón dice "Te sumaste" y el contador cuenta a quien tocó
+ * antes de que responda el servidor. El servidor manda: si no deja (cerró, sin cupo…), vuelve atrás
+ * y dice por qué. El contador va solo donde no hay tarjeta que ya lo diga. Si llegó por un enlace de invitación, lleva su código para que quede quién invitó.
+ */
+export function BotonVoy({ eventoId, codigoInvitacion, contador }: {
+  eventoId: string; codigoInvitacion?: string | null; contador?: { minimo: number; van: number };
+}) {
+  const [error, setError] = useState<string>();
+  const [sumada, marcarSumada] = useOptimistic(false, () => true);
+  const enviar = async (datos: FormData) => {
+    marcarSumada(null);
+    setError(undefined);
+    const respuesta = await voyAccion(datos);
+    if (respuesta.error) setError(respuesta.error);
+  };
   return (
-    <form action={accion}>
+    <form action={enviar}>
       <input type="hidden" name="eventoId" value={eventoId} />
       {codigoInvitacion && <input type="hidden" name="de" value={codigoInvitacion} />}
-      <button type="submit" className={`${ui.boton} ${ui.primario} ${ui.bloque}`} disabled={enviando}>
-        {enviando ? 'Sumando…' : 'Yo también'}
+      <button type="submit" className={`${ui.boton} ${ui.primario} ${ui.bloque}`} disabled={sumada} data-hecho={sumada || undefined}>
+        {sumada ? 'Te sumaste' : 'Yo también'}
       </button>
+      {contador && (
+        <p className={ui.nota} aria-live="polite" style={{ textAlign: 'center' }}>{contadorAlSumarte(contador.minimo, contador.van, sumada)}</p>
+      )}
       {error && <p className={ui.error} role="alert" style={{ marginTop: 8 }}>{error}</p>}
     </form>
   );

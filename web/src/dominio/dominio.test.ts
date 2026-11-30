@@ -21,7 +21,7 @@ import {
 } from './comunidades';
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, estaPublicada, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
-  descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, textoCuantosVan, type GanasParaCerca,
+  descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, contadorAlSumarte, textoCuantosVan, type GanasParaCerca,
   comoLlenarDesde, copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, puedeAvisarAlLugar, textoAvisoLugar, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
@@ -1116,6 +1116,14 @@ describe('tarjeta para WhatsApp', () => {
     expect(textoFaltanPersonas(2, 1)).toBe('Falta 1 persona');
     expect(textoFaltanPersonas(3, 3)).toBe('Se armó');
     expect(textoFaltanPersonas(5, 4)).toBe('Falta 1 persona');
+  });
+});
+
+describe('toque inmediato en "Yo también"', () => {
+  it('el contador ya cuenta a quien acaba de tocar', () => {
+    expect(contadorAlSumarte(5, 1, false)).toBe('Faltan 4 personas');
+    expect(contadorAlSumarte(5, 1, true)).toBe('Faltan 3 personas');
+    expect(contadorAlSumarte(5, 4, true)).toBe('Se armó');
   });
 });
 

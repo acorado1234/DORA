@@ -31,6 +31,7 @@
   --ancho-app: 480px;
   --gutter: max(16px, env(safe-area-inset-left, 0px));
   --toque: 48px;              /* objetivo táctil mínimo */
+  --presionado: scale(0.96);  /* un botón se nota hundido al tocarlo */
 
   color-scheme: dark;
 }

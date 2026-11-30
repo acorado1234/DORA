@@ -543,6 +543,11 @@ export function textoFaltanPersonas(minimo: number, van: number): string {
   return faltan === 1 ? 'Falta 1 persona' : `Faltan ${faltan} personas`;
 }
 
+/** Lo que dice el contador junto a "Yo también": cuenta a quien acaba de tocar antes de que responda el servidor. */
+export function contadorAlSumarte(minimo: number, van: number, recienSumada: boolean): string {
+  return textoFaltanPersonas(minimo, van + (recienSumada ? 1 : 0));
+}
+
 /** Antes de sumarse solo se sabe cuántos van: los nombres los ven quienes ya van. */
 export function textoCuantosVan(van: number): string {
   const cuantos = van === 1 ? 'Va 1 persona' : `Van ${van} personas`;

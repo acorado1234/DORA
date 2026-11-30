@@ -151,7 +151,7 @@ async function Contenido() {
       <>
         {paraRepetir}
         <EstadoVacio titulo="Tu semana está libre" texto="Cuando tirés unas ganas o digás «Yo también», aparecen aquí."
-          principal={{ texto: 'Tengo ganas de…', href: '/ganas/nueva' }} secundaria={{ texto: 'Ver Cerca', href: '/inicio' }} />
+          accion={{ texto: 'Tengo ganas de…', href: '/ganas/nueva' }} />
         {instalar}
       </>
     );

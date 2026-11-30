@@ -51,6 +51,8 @@
  *      la caminata que espera gente, en 'Por armarse', no lo tiene.
  *  47. Cómo cuida DORA: alguien sin cuenta (la mamá que recibió "Avisar a alguien de confianza") abre /familias,
  *      lee las 5 frases y los 3 pasos de un encuentro, y nadie la manda a entrar.
+ *  49. Toque inmediato: Tres toca "Yo también" y el botón y el contador cambian antes de que responda el servidor;
+ *      en otras ganas que cerraron mientras las miraba, el botón vuelve y dice por qué.
  * Los pasos dependen del anterior, por eso van en serie.
  */
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
@@ -2733,4 +2735,90 @@ test('48 · Esqueletos de carga: mientras Mi semana, Cerca y Perfil cargan se ve
   await capturar(dos, 'esqueleto-mi-semana');
   await sinDesborde(dos);
   await dos.context().close();
+});
+
+/** Deja pasar las respuestas del servidor a las acciones (POST) con 1.5 s de retraso, como una red lenta. */
+async function conServidorLento(pagina: Page) {
+  await pagina.route('**/eventos/**', async (ruta) => {
+    if (ruta.request().method() === 'POST') await new Promise((listo) => setTimeout(listo, 1_500));
+    await ruta.continue();
+  });
+}
+
+test('49 · Toque inmediato: "Yo también" cambia antes de que responda el servidor; si no deja, vuelve y dice por qué', async ({ browser }) => {
+  const TRES = PERSONAS[2];
+  const base = baseLocal();
+  const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
+  const { data: uno } = await base.from('perfiles').select('id').eq('nombre', UNO.nombre).single();
+  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const crear = async (titulo: string) => {
+    const { data: ganas, error } = await base.from('eventos').insert({
+      titulo, modalidad: 'presencial', inicia_en: horas(90), cierra_en: horas(41), minimo: 5,
+      duracion_min: 120, lugar_id: lugar!.id, organizador_id: uno!.id,
+    }).select('id').single();
+    expect(error).toBeNull();
+    expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+    const fila = { evento_id: ganas!.id, perfil_id: uno!.id };
+    expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+    return ganas!.id as string;
+  };
+
+  const tres = await abrirComo(browser, TRES);
+  await conServidorLento(tres);
+
+  // Toca y en menos de 300 ms ya dice "Te sumaste" y el contador la cuenta, aunque el servidor tarde 1.5 s.
+  await tres.goto(`/eventos/${await crear('Toque inmediato de prueba')}`);
+  const sumarte = tres.locator('form', { has: tres.getByRole('button', { name: 'Yo también' }) });
+  await expect(sumarte.getByText('Faltan 4 personas')).toBeVisible();
+  await tres.getByRole('button', { name: 'Yo también' }).click();
+  await expect(tres.getByRole('button', { name: 'Te sumaste' })).toBeVisible({ timeout: 300 });
+  await expect(tres.getByText('Faltan 3 personas')).toBeVisible({ timeout: 300 });
+  await capturar(tres, 'toque-inmediato');
+  await sinDesborde(tres);
+  // Cuando responde, queda sumada de verdad.
+  await expect(tres.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
+
+  // Unas ganas cierran mientras Tres las mira: el botón cambia, el servidor no deja, vuelve y dice por qué.
+  const cerradas = await crear('Cierran mientras miro de prueba');
+  await tres.goto(`/eventos/${cerradas}`);
+  await expect(tres.getByRole('button', { name: 'Yo también' })).toBeVisible();
+  expect((await base.from('eventos').update({ cierra_en: horas(-1) }).eq('id', cerradas)).error).toBeNull();
+  await tres.getByRole('button', { name: 'Yo también' }).click();
+  await expect(tres.getByRole('button', { name: 'Te sumaste' })).toBeVisible({ timeout: 300 });
+  await expect(tres.getByRole('alert')).toBeVisible();
+  await expect(tres.getByRole('button', { name: 'Yo también' })).toBeVisible();
+  expect((await base.from('inscripciones').select('perfil_id').eq('evento_id', cerradas)).data).toHaveLength(1);
+  await tres.context().close();
+});
+
+test('50 · Estados vacíos: Quince, recién llegada y sin nada, ve en cada pantalla la monja blanca, una frase y un solo botón al paso siguiente', async ({ browser }) => {
+  const QUINCE: Persona = { numero: 15, nombre: 'Prueba Quince', correo: 'prueba15@dora.test' };
+  await personaConPerfil(QUINCE, ['musica']);
+  const quince = await abrirComo(browser, QUINCE);
+  const pantallas: [string, string, string][] = [
+    ['/semana', 'Tu semana está libre', '/ganas/nueva'],
+    ['/semana', 'Tus sellos', '/inicio'],
+    ['/comunidades', 'Todavía no estás en ninguna', '/comunidades/nueva'],
+    ['/ganas/nueva', 'Primero unite a una comunidad', '/comunidades'],
+    ['/avisos', 'Nada nuevo por ahora', '/inicio'],
+  ];
+  for (const [ruta, titulo, destino] of pantallas) {
+    await quince.goto(ruta);
+    const vacio = quince.getByRole('region', { name: titulo });
+    await expect(vacio, ruta).toHaveAttribute('data-vacio', '');
+    await expect(vacio.getByRole('heading', { name: titulo })).toBeVisible();
+    await expect(vacio.locator('img')).toBeVisible();
+    await expect(vacio.getByRole('link')).toHaveCount(1);
+    await expect(vacio.getByRole('link')).toHaveAttribute('href', destino);
+    await sinDesborde(quince);
+  }
+  // Ningún título pelado: sin comunidades propias no sale "Tus comunidades" sin nada debajo.
+  await quince.goto('/comunidades');
+  await expect(quince.getByRole('heading', { name: 'Tus comunidades' })).toHaveCount(0);
+  await quince.goto('/semana');
+  await capturar(quince, 'estados-vacios-mi-semana');
+  // El botón lleva al paso correcto.
+  await quince.getByRole('region', { name: 'Tu semana está libre' }).getByRole('link').click();
+  await quince.waitForURL(/\/ganas\/nueva/);
+  await quince.context().close();
 });

@@ -43,8 +43,10 @@
   white-space: nowrap;
   transition: transform 0.12s ease, opacity 0.12s ease;
 }
-.boton:active { transform: scale(0.98); }
+.boton:active { transform: var(--presionado); }
 .boton[disabled] { opacity: 0.5; pointer-events: none; }
+/* Ya hecho (toque inmediato): no se puede volver a tocar, pero se lee entero. */
+.boton[data-hecho] { opacity: 1; }
 .primario {
   background: var(--boton-luz);
   color: var(--sobre-acento);
@@ -114,12 +116,13 @@ select.entrada {
 .titulo { font-family: var(--fuente-titulo); font-size: 18px; letter-spacing: 0.05em; line-height: 1.35; }
 .eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #e9e8f2; text-shadow: 0 0 12px #ffffff59; }
 
-/* Estado vacío (EstadoVacio.tsx): borde punteado, nunca un hueco sin botón. */
+/* Estado vacío (EstadoVacio.tsx): borde punteado, la monja blanca arriba y nunca un hueco sin botón. */
 .vacio {
-  display: flex; flex-direction: column; gap: 10px;
-  padding: 18px; border-radius: var(--radio-lg); border: 1px dashed var(--linea);
+  display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+  padding: 22px 18px; border-radius: var(--radio-lg); border: 1px dashed var(--linea);
 }
-.vacio p { margin: 0; }
+.vacio p, .vacio h2 { margin: 0; }
+.vacioIcono { opacity: 0.85; }
 
 /* Esqueleto de carga (Esqueleto.tsx) y el brillo que comparte con el buscador de lugares. */
 .brillo {

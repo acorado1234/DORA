@@ -36,7 +36,7 @@ async function Listado() {
   if (todas.length === 0) {
     return (
       <EstadoVacio titulo="Todavía no hay comunidades" texto={`Creá la primera. Nace cuando llegan a ${NACE} personas.`}
-        principal={{ texto: 'Crear una comunidad', href: '/comunidades/nueva' }} />
+        accion={{ texto: 'Crear una comunidad', href: '/comunidades/nueva' }} />
     );
   }
 
@@ -47,7 +47,12 @@ async function Listado() {
 
   return (
     <>
-      <Seccion titulo="Tus comunidades" comunidades={tuyas} />
+      {tuyas.length === 0 ? (
+        <EstadoVacio titulo="Todavía no estás en ninguna" texto="Entrá a una de abajo y tocá «Unirme»: ahí se arman las ganas."
+          accion={{ texto: 'Crear la mía', href: '/comunidades/nueva' }} />
+      ) : (
+        <Seccion titulo="Tus comunidades" comunidades={tuyas} />
+      )}
       <Seccion titulo="Por nacer · necesitan gente" comunidades={porNacer} />
       <Seccion titulo="Ya nacieron" comunidades={nacieron} />
     </>
