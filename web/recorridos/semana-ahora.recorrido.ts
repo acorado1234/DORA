@@ -32,7 +32,7 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana y na
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
   const { data: ganas, error } = await base.from('eventos').insert({
-    titulo: 'Café de ahora', modalidad: 'presencial', inicia_en: enMinutos(90), cierra_en: enMinutos(60), minimo: 5,
+    titulo: 'Café de ahora', modalidad: 'presencial', inicia_en: enMinutos(48 * 60), cierra_en: enMinutos(23 * 60), minimo: 5,
     lugar_id: lugar!.id, organizador_id: idDe(UNO),
   }).select('id').single();
   expect(error).toBeNull();
@@ -42,10 +42,13 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana y na
     expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
   }
   const moverA = async (minutos: number) => {
-    const cambio = { inicia_en: enMinutos(minutos), cierra_en: enMinutos(minutos - 30) };
+    // En persona se decide 24 h antes (eventos_presencial_decide_24h): cierra 24 h antes de empezar.
+    const cambio = { inicia_en: enMinutos(minutos), cierra_en: enMinutos(minutos - 24 * 60) };
     expect((await base.from('eventos').update(cambio).eq('id', ganas!.id)).error).toBeNull();
   };
   const ahora = (pagina: Page) => pagina.getByRole('region', { name: 'Ahora' });
+  // Las cinco se suman mientras se puede; después las ganas "empiezan" en 1 h 30.
+  await moverA(90);
   const { data: cercanos } = await base.from('eventos').select('id').eq('cancelado', false).neq('id', ganas!.id)
     .gte('inicia_en', enMinutos(-180)).lte('inicia_en', enMinutos(180));
   const apartados = (cercanos ?? []).map((e) => e.id);
