@@ -1,7 +1,8 @@
 /**
  * RECORRIDO "AHORA" (s29-1): arriba de Mi semana, el encuentro que está por pasar con UNA acción según la hora.
  *   1 h 30 min antes → "Ahora" con Cómo llegar. 10 min antes (ventana de "Ya llegué") → "Ahora" con "Ya llegué".
- *   5 h antes → no hay "Ahora". La hora se simula moviendo inicia_en del encuentro de prueba.
+ *   Ya marcó "Ya llegué" → "Para empezar" con una frase y "Otra" (s33-1). 5 h antes → no hay "Ahora".
+ *   La hora se simula moviendo inicia_en del encuentro de prueba.
  * Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas. Mientras corre, aparta (cancela) los
  * encuentros de las 3 h alrededor que dejaron otros recorridos y al final los devuelve como estaban.
  */
@@ -21,7 +22,7 @@ async function sinDesborde(pagina: Page) {
 
 const enMinutos = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 
-test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana y nada 5 h antes', async ({ browser }) => {
+test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana, "Para empezar" al llegar y nada 5 h antes', async ({ browser }) => {
   const [UNO, DOS] = PERSONAS;
   const base = baseLocal();
   const { data: lugar, error: errorLugar } = await base.from('lugares').insert({
@@ -74,6 +75,20 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana y na
     await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-2-ya-llegue.png'), fullPage: true });
     await sinDesborde(dos);
 
+    // Ya llegó: en vez del botón, "Para empezar" con una frase; "Otra" la cambia solo para Dos.
+    await expect(ahora(dos).getByRole('group', { name: 'Para empezar' })).toHaveCount(0);
+    expect((await base.from('llegadas').insert({ evento_id: ganas!.id, perfil_id: idDe(DOS) })).error).toBeNull();
+    await dos.reload();
+    const paraEmpezar = ahora(dos).getByRole('group', { name: 'Para empezar' });
+    await expect(ahora(dos).getByRole('button', { name: /Ya llegué/ })).toHaveCount(0);
+    const frase = paraEmpezar.locator('p');
+    const primera = (await frase.textContent())?.trim();
+    expect(primera, 'la frase de arranque').toMatch(/^Cada quien/);
+    await paraEmpezar.getByRole('button', { name: 'Otra' }).click();
+    await expect(frase).not.toHaveText(primera!);
+    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-3-para-empezar.png'), fullPage: true });
+    await sinDesborde(dos);
+
     // 5 h antes: todavía no hay "Ahora".
     await moverA(300);
     await dos.reload();
@@ -81,6 +96,7 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana y na
     await expect(ahora(dos)).toHaveCount(0);
   } finally {
     await dos.context().close();
+    await base.from('llegadas').delete().eq('evento_id', ganas!.id);
     await base.from('eventos').update({ cancelado: true }).eq('id', ganas!.id);
     if (apartados.length > 0) await base.from('eventos').update({ cancelado: false }).in('id', apartados);
   }

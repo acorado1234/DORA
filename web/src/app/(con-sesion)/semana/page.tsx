@@ -19,7 +19,7 @@ import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 import { pedirConfirmaciones } from '@/datos/avisos';
-import { candidatasParaArmarElProximo, comunidadesPorIds, idsDeMisComunidades, type Comunidad } from '@/datos/comunidades';
+import { candidatasParaArmarElProximo, comunidadesPorIds, idsDeMisComunidades, obtenerComunidadPorId, type Comunidad } from '@/datos/comunidades';
 import { contarMisYoTambien, ganasParaRepetir, llegue, misGanas, pendientesDespuesDelEncuentro, vanJuntos, type Evento } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
 import { misSellos } from '@/datos/sellos';
@@ -132,13 +132,18 @@ async function TodoBienPendientes({ perfilId }: { perfilId: string }) {
   );
 }
 
-/** "Ahora": el encuentro armado que está por pasar, con su acción. Si ya marcó "Ya llegué", no hace falta. */
+/** "Ahora": el encuentro armado que está por pasar, con su acción. Si ya marcó "Ya llegué", sale "Para empezar". */
 async function AhoraDeMiSemana({ seArmo, lugares, perfilId, ahora }: { seArmo: Evento[]; lugares: Map<string, Lugar>; perfilId: string; ahora: Date }) {
   const deAhora = encuentroDeAhora(ahora, seArmo.filter((e) => estaPublicada(e.revision)));
   if (!deAhora || deAhora.momento === 'después') return null; // "¿Ya estás en casa?" entra con su pantalla (s21-3)
   const { encuentro, momento } = deAhora;
-  if (momento === 'en la ventana' && await llegue(encuentro.id, perfilId)) return null;
-  return <Ahora evento={encuentro} lugar={encuentro.lugarId ? lugares.get(encuentro.lugarId) ?? null : null} momento={momento} ahora={ahora} />;
+  const yaLlego = momento === 'en la ventana' && await llegue(encuentro.id, perfilId) ? { interes: await interesDe(encuentro) } : null;
+  return <Ahora evento={encuentro} lugar={encuentro.lugarId ? lugares.get(encuentro.lugarId) ?? null : null} momento={momento} ahora={ahora} yaLlego={yaLlego} />;
+}
+
+/** El interés del encuentro (el área de su comunidad), para elegir la frase de "Para empezar". */
+async function interesDe(evento: Evento): Promise<string | null> {
+  return evento.comunidadId ? (await obtenerComunidadPorId(evento.comunidadId))?.area ?? null : null;
 }
 
 /** Ya hay algo a qué volver: al menos un "Yo también" o una comunidad. */
