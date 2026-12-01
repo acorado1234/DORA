@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { cifraVisible, cifrasParaMostrar, contarNumeros, semanaDeGuatemala, semanasSeguidas, type LlegadaParaNumeros } from './numeros-perfil';
+import { cifraVisible, cifrasParaMostrar, contarNumeros, semanaDeGuatemala, semanasConSalida, type LlegadaParaNumeros } from './numeros-perfil';
 
 function llegada(eventoId: string, fecha: string, extra: Partial<LlegadaParaNumeros> = {}): LlegadaParaNumeros {
   return { eventoId, comunidadId: null, iniciaEn: new Date(fecha), verificada: true, coincidieron: [], ...extra };
 }
-
-// Lunes 23 nov 2026, 10:00 en Guatemala.
-const AHORA = new Date('2026-11-23T16:00:00Z');
 
 describe('Números del perfil: cifra visible', () => {
   it('con menos de 3 no hay cifra; desde 3 sí', () => {
@@ -27,27 +24,22 @@ describe('Números del perfil: semana de Guatemala', () => {
   });
 });
 
-describe('Números del perfil: semanas seguidas', () => {
-  it('cuenta hacia atrás desde esta semana', () => {
+describe('Números del perfil: semanas en que saliste (nunca racha)', () => {
+  it('cuenta cada semana con al menos una llegada', () => {
     const fechas = ['2026-11-23T15:00:00Z', '2026-11-18T23:00:00Z', '2026-11-12T23:00:00Z'].map((f) => new Date(f));
-    expect(semanasSeguidas(fechas, AHORA)).toBe(3);
+    expect(semanasConSalida(fechas)).toBe(3);
   });
 
-  it('si esta semana todavía no hubo nada, la racha sigue viva desde la pasada', () => {
-    const fechas = ['2026-11-18T23:00:00Z', '2026-11-12T23:00:00Z'].map((f) => new Date(f));
-    expect(semanasSeguidas(fechas, AHORA)).toBe(2);
-  });
-
-  it('una semana sin llegadas corta la racha', () => {
+  it('una semana sin llegadas no resta: los huecos no castigan', () => {
     const fechas = ['2026-11-18T23:00:00Z', '2026-11-04T23:00:00Z', '2026-10-28T23:00:00Z'].map((f) => new Date(f));
-    expect(semanasSeguidas(fechas, AHORA)).toBe(1);
-    expect(semanasSeguidas([new Date('2026-11-11T23:00:00Z')], AHORA)).toBe(0);
+    expect(semanasConSalida(fechas)).toBe(3);
+    expect(semanasConSalida([new Date('2026-09-02T23:00:00Z')])).toBe(1);
   });
 
   it('dos encuentros la misma semana cuentan una sola semana', () => {
     const fechas = ['2026-11-17T23:00:00Z', '2026-11-20T23:00:00Z'].map((f) => new Date(f));
-    expect(semanasSeguidas(fechas, AHORA)).toBe(1);
-    expect(semanasSeguidas([], AHORA)).toBe(0);
+    expect(semanasConSalida(fechas)).toBe(1);
+    expect(semanasConSalida([])).toBe(0);
   });
 });
 
@@ -59,25 +51,24 @@ describe('Números del perfil: contar', () => {
         llegada('b', '2026-11-12T23:00:00Z', { comunidadId: 'c1', coincidieron: ['p2', 'p3'] }),
         llegada('c', '2026-11-05T23:00:00Z', { comunidadId: 'c2', coincidieron: ['p4'], verificada: false }),
       ],
-      AHORA,
     );
-    expect(numeros).toEqual({ encuentros: 2, comunidades: 1, personas: 3, semanasSeguidas: 2 });
+    expect(numeros).toEqual({ encuentros: 2, comunidades: 1, personas: 3, semanasConSalida: 2 });
   });
 
   it('un mismo encuentro repetido suma una vez', () => {
-    const numeros = contarNumeros([llegada('a', '2026-11-18T23:00:00Z'), llegada('a', '2026-11-18T23:00:00Z')], AHORA);
+    const numeros = contarNumeros([llegada('a', '2026-11-18T23:00:00Z'), llegada('a', '2026-11-18T23:00:00Z')]);
     expect(numeros.encuentros).toBe(1);
   });
 });
 
 describe('Números del perfil: qué se muestra', () => {
-  const numeros = { encuentros: 15, comunidades: 2, personas: 9, semanasSeguidas: 3 };
+  const numeros = { encuentros: 15, comunidades: 2, personas: 9, semanasConSalida: 3 };
 
   it('solo las cifras de 3 o más, en orden fijo', () => {
     expect(cifrasParaMostrar(numeros, { esLaMismaPersona: false, perfilEsEstudiante: false })).toEqual([
       { etiqueta: 'Encuentros', valor: 15 },
       { etiqueta: 'Gente conocida en persona', valor: 9 },
-      { etiqueta: 'Semanas seguidas', valor: 3 },
+      { etiqueta: 'Semanas en que saliste', valor: 3 },
     ]);
   });
 

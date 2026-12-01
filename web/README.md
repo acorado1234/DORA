@@ -130,6 +130,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261119090000_panel_de_comunidad.sql` | ⏳ la corre la fusión automática. `panel_de_comunidad(comunidad)`: se apuntaron, llegaron (verificado) y volvieron en 90 días, sin contar a quien organiza ni cuentas de menos de 7 días. Solo quien creó la comunidad (abierta) o un admin; sin ids ni nombres. No toca datos |
 | `20261130090000_en_camino.sql` | ⏳ la corre la fusión automática. Tabla `en_camino` (un aviso vigente por persona y encuentro: voy, tarde o perdido; el último gana) y `avisar_en_camino()`: solo quien está apuntada y confirmó, en un presencial vigente, de 2 h antes a 1 h después. "Perdido" deja el aviso `no_encuentra_lugar` a quien organiza. `resumen_en_camino()`: cantidades a los apuntados, nombres con inicial solo a quien organiza. Sin texto ni teléfonos. No toca datos |
 | `20261130180000_me_quiero_ir.sql` | ⏳ la corre la fusión automática. Tabla `salidas_tempranas` ("Me voy, todo bien": una fila por persona y encuentro) y `salir_temprano()`: solo quien está apuntada, en un presencial vigente, de 30 min antes hasta que termina. La ven solo la persona y un admin, nunca quien organiza. No toca datos |
+| `20261201090000_numeros_de_perfil.sql` | ⏳ la corre la fusión automática. `numeros_de_perfil(perfil)`: encuentros, comunidades, gente distinta y semanas en que salió (no seguidas: nunca racha), solo con llegadas verificadas y sin cancelados. Cifras menores que 3 salen null; sin sesión, nada. No toca datos |
 
 ## Cambiar la base de datos
 

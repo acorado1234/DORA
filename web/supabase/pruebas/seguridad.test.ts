@@ -1567,3 +1567,50 @@ describe('Me quiero ir (s30-1)', () => {
     await expect(salir('ana')).rejects.toThrow(/no tiene salida temprana/);
   });
 });
+
+describe('Números del perfil (s17-1)', () => {
+  const eventos: string[] = [];
+  const numerosDe = (quien: Persona, de: Persona) =>
+    como(quien, 'select encuentros, comunidades, personas, semanas_con_salida from numeros_de_perfil($1)', [PERSONAS[de]]);
+  const llegar = (ev: string, p: Persona, verificada = true) =>
+    db.query('insert into llegadas (evento_id, perfil_id, verificada) values ($1, $2, $3) on conflict do nothing', [ev, PERSONAS[p], verificada]);
+
+  it('prepara 4 encuentros pasados de ana, en semanas distintas y con huecos entre ellas (llegadas de otras pruebas fuera)', async () => {
+    await db.query('delete from llegadas');
+    for (const semanas of [1, 3, 6, 8]) {
+      const [{ id }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo)
+        values ('Lectura', 'virtual', $1, $2, 5) returning id`, [enHoras(96), enHoras(47)]);
+      await db.query(`update eventos set inicia_en = now() - make_interval(weeks => $2), cierra_en = now() - make_interval(weeks => $2, days => 1) where id = $1`, [id, semanas]);
+      eventos.push(id);
+    }
+  });
+
+  it('con 2 llegadas verificadas no hay cifra; una sin verificar no suma', async () => {
+    await llegar(eventos[0], 'beto');
+    await llegar(eventos[1], 'beto');
+    await llegar(eventos[2], 'beto', false);
+    expect(await numerosDe('beto', 'beto')).toEqual([{ encuentros: null, comunidades: null, personas: null, semanas_con_salida: null }]);
+  });
+
+  it('con 3 verificadas: encuentros 3, gente distinta 3 y 3 semanas aunque no sean seguidas; cualquiera con sesión lo ve', async () => {
+    await llegar(eventos[3], 'beto');
+    for (const p of ['ana', 'caro'] as const) await llegar(eventos[0], p);
+    await llegar(eventos[1], 'caro');
+    await llegar(eventos[3], 'dani');
+    await llegar(eventos[3], 'eli', false);
+    await llegar(eventos[2], 'eli');
+    const esperado = [{ encuentros: 3, comunidades: null, personas: 3, semanas_con_salida: 3 }];
+    expect(await numerosDe('beto', 'beto')).toEqual(esperado);
+    expect(await numerosDe('eli', 'beto')).toEqual(esperado);
+  });
+
+  it('un encuentro cancelado no cuenta', async () => {
+    await db.query('update eventos set cancelado = true where id = $1', [eventos[3]]);
+    expect(await numerosDe('caro', 'beto')).toEqual([{ encuentros: null, comunidades: null, personas: null, semanas_con_salida: null }]);
+    await db.query('update eventos set cancelado = false where id = $1', [eventos[3]]);
+  });
+
+  it('sin sesión no se puede', async () => {
+    await expect(sinSesion(`select * from numeros_de_perfil('${PERSONAS.beto}')`)).rejects.toThrow(/permission denied/);
+  });
+});
