@@ -11,6 +11,7 @@ import { FRASES_QUE_CUIDAN, PASOS_DE_UN_ENCUENTRO, RUTA_FAMILIAS } from './famil
 import { minimoDeGanas, MINIMO_DESCONOCIDOS, TEXTO_SOMOS_EN_PERSONA, yaCoincidieron } from './minimos';
 import { palabrasQueNoVan, textosVisibles } from './palabras';
 import { AVISO_CHAT_PRIVADO, enlaceDeRed, limpiarRed, limpiarRedes, textoDeRed } from './redes';
+import { DURACIONES_DE_RATO } from './duracion';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { destinoSeguro, entrarPara, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
@@ -22,7 +23,7 @@ import {
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, estaPublicada, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
   descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, contadorAlSumarte, textoCuantosVan, type GanasParaCerca,
-  comoLlenarDesde, copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, puedeAvisarAlLugar, textoAvisoLugar, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, type DatosEvento, type EventoParaReglas,
+  comoLlenarDesde, copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, puedeAvisarAlLugar, textoAvisoLugar, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, duracionLegible, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
   cuantosLogros, iniciales, INTERESES_MAX, interesesDePortada, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, logrosDeArranque, perfilCompleto, validarCambiosPerfil, validarPerfil,
@@ -363,6 +364,11 @@ describe('crear un evento', () => {
   it('un evento bien armado pasa', () => {
     expect(validar({})).toEqual({});
     expect(validar({ modalidad: 'virtual', lugarId: '', enlace: 'meet.google.com/abc-defg-hij' })).toEqual({});
+  });
+  it('acepta las 3 duraciones de los chips (1 h, 2 h, la tarde) y rechaza una inventada', () => {
+    for (const d of DURACIONES_DE_RATO) expect(validar({ duracionMin: String(d.minutos) }).duracionMin).toBeUndefined();
+    expect(duracionLegible(240)).toBe('4 horas');
+    expect(validar({ duracionMin: '75' }).duracionMin).toBeDefined();
   });
   it('todo arranca con 5 y el cupo no puede ser menor que el mínimo', () => {
     expect(validar({ minimo: '3' }).minimo).toMatch(/5/);

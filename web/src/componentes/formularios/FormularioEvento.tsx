@@ -4,6 +4,7 @@
  * Las reglas de fuego se explican en el momento, no como prohibiciones:
  * el mínimo arranca en MINIMO_EVENTO (la base lo baja según riesgo), el presencial va en un lugar público (se busca en el mapa) y el primero se revisa.
  * Para repetir unas ganas, arranca lleno con `inicial`.
+ * En persona, la duración se elige con 3 chips y nace en "Un rato (1 h)": con desconocidos se empieza corto.
  */
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
@@ -11,6 +12,7 @@ import { AvisoContacto } from './AvisoContacto';
 import { BuscadorLugar } from '@/componentes/lugares/BuscadorLugar';
 import { crearEventoAccion, sumarmeAParecidaAccion, type EstadoCrearEvento } from '@/app/(con-sesion)/eventos/acciones';
 import type { Lugar } from '@/datos/lugares';
+import { DURACIONES_DE_RATO, duracionPorDefecto } from '@/dominio/duracion';
 import {
   DESCRIPCION_EVENTO_MAX, DURACIONES, PUNTO_ENCUENTRO_MAX, type DatosEvento, HORAS_DECISION_PRESENCIAL, HORAS_DECISION_VIRTUAL, MINIMO_EVENTO, PROPOSITO_MAX, TITULO_EVENTO_MAX,
 } from '@/dominio/eventos';
@@ -35,6 +37,18 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
   const [descripcion, setDescripcion] = useState(datos?.descripcion ?? '');
   const [modalidad, setModalidad] = useState(datos?.modalidad || 'presencial');
   const presencial = modalidad === 'presencial';
+  const [duracion, setDuracion] = useState(datos?.duracionMin ?? String(duracionPorDefecto(presencial ? 'presencial' : 'virtual', true)));
+  const [duracionElegida, setDuracionElegida] = useState(!!datos?.duracionMin);
+
+  /** Mientras nadie elija cuánto dura, la duración sigue a la modalidad (en persona, 1 h; virtual, 2 h). */
+  function cambiarModalidad(nueva: 'presencial' | 'virtual') {
+    setModalidad(nueva);
+    if (!duracionElegida) setDuracion(String(duracionPorDefecto(nueva, true)));
+  }
+  function elegirDuracion(minutos: string) {
+    setDuracion(minutos);
+    setDuracionElegida(true);
+  }
 
   return (
     <form action={accion} className={ui.tarjeta} noValidate>
@@ -57,11 +71,11 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
         <legend className={ui.etiqueta} style={{ marginBottom: 6 }}>¿Dónde?</legend>
         <div className={estilos.opciones}>
           <label className={estilos.opcion}>
-            <input type="radio" name="modalidad" value="presencial" checked={presencial} onChange={() => setModalidad('presencial')} />
+            <input type="radio" name="modalidad" value="presencial" checked={presencial} onChange={() => cambiarModalidad('presencial')} />
             <b>En persona</b><span>En un lugar público</span>
           </label>
           <label className={estilos.opcion}>
-            <input type="radio" name="modalidad" value="virtual" checked={!presencial} onChange={() => setModalidad('virtual')} />
+            <input type="radio" name="modalidad" value="virtual" checked={!presencial} onChange={() => cambiarModalidad('virtual')} />
             <b>Virtual</b><span>Con un enlace</span>
           </label>
         </div>
@@ -119,13 +133,30 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
           : `${HORAS_DECISION_VIRTUAL} h antes se decide si se arma.`}
       </p>
 
-      <div className={ui.campo}>
-        <label className={ui.etiqueta} htmlFor="duracionMin">Dura</label>
-        <select className={ui.entrada} id="duracionMin" name="duracionMin" defaultValue={datos?.duracionMin ?? '120'}>
-          {DURACIONES.map((d) => <option key={d.minutos} value={d.minutos}>{d.nombre}</option>)}
-        </select>
-        <Fallo texto={errores.duracionMin} />
-      </div>
+      {presencial ? (
+        <fieldset className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
+          <legend className={ui.etiqueta} style={{ marginBottom: 6 }}>¿Cuánto rato?</legend>
+          <div className={estilos.opcionesRato}>
+            {DURACIONES_DE_RATO.map((d) => (
+              <label key={d.clave} className={estilos.opcion}>
+                <input type="radio" name="duracionMin" value={d.minutos} checked={duracion === String(d.minutos)}
+                  onChange={() => elegirDuracion(String(d.minutos))} aria-label={d.nombre} />
+                <b>{d.nombre}</b>
+              </label>
+            ))}
+          </div>
+          <p className={ui.nota}>Con gente nueva, empezar corto ayuda. Si gusta, se quedan más.</p>
+          <Fallo texto={errores.duracionMin} />
+        </fieldset>
+      ) : (
+        <div className={ui.campo}>
+          <label className={ui.etiqueta} htmlFor="duracionMin">Dura</label>
+          <select className={ui.entrada} id="duracionMin" name="duracionMin" value={duracion} onChange={(e) => elegirDuracion(e.target.value)}>
+            {DURACIONES.map((d) => <option key={d.minutos} value={d.minutos}>{d.nombre}</option>)}
+          </select>
+          <Fallo texto={errores.duracionMin} />
+        </div>
+      )}
 
       <div className={ui.dos}>
         <div className={ui.campo}>
