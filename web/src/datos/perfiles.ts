@@ -1,9 +1,11 @@
 /**
- * PERFILES (acceso a datos): crear y editar el perfil propio, y tu zona (tabla aparte: solo vos la ves).
+ * PERFILES (acceso a datos): crear y editar el perfil propio, tu zona (tabla aparte: solo vos la ves)
+ * y los números del perfil (encuentros, comunidades, gente conocida en persona).
  * La base vuelve a revisar todo (RLS + checks): solo podés escribir tu propia fila,
  * y la confirmación de 18+ no se puede cambiar después (no tiene permiso de update).
  */
 import 'server-only';
+import type { NumerosDePerfil } from '@/dominio/numeros-perfil';
 import type { CambiosPerfil, DatosPerfil } from '@/dominio/perfiles';
 import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
@@ -57,4 +59,22 @@ export async function guardarMiZona(usuarioId: string, zona: string | null): Pro
   if (data.length > 0) return;
   const { error: alAgregar } = await tabla().insert({ perfil_id: usuarioId, zona });
   if (alAgregar) fallo('guardar tu zona', alAgregar);
+}
+
+type FilaNumeros = { encuentros: number | null; comunidades: number | null; personas: number | null; semanas_con_salida: number | null };
+
+/**
+ * Números del perfil (s17-1) desde numeros_de_perfil(): la base ya cuenta solo llegadas verificadas
+ * y manda null en cada cifra menor que 3. Aquí un null se vuelve 0 para que dominio lo esconda igual.
+ */
+export async function leerNumerosDePerfil(perfilId: string): Promise<NumerosDePerfil> {
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.rpc('numeros_de_perfil', { p_perfil: perfilId });
+  const fila = ((data ?? []) as FilaNumeros[])[0];
+  return {
+    encuentros: fila?.encuentros ?? 0,
+    comunidades: fila?.comunidades ?? 0,
+    personas: fila?.personas ?? 0,
+    semanasConSalida: fila?.semanas_con_salida ?? 0,
+  };
 }
