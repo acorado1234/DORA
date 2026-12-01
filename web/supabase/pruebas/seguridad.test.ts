@@ -1614,3 +1614,66 @@ describe('Números del perfil (s17-1)', () => {
     await expect(sinSesion(`select * from numeros_de_perfil('${PERSONAS.beto}')`)).rejects.toThrow(/permission denied/);
   });
 });
+
+describe('Mis salidas (s26-1)', () => {
+  const SIN_PERFIL = '00000000-0000-0000-0000-0000000000f1';
+  let salidaDeAna: string;
+  const fotoDe = (p: Persona, salida: string, n: number) => `${PERSONAS[p]}/${salida}/foto-${n}.webp`;
+  /** Como una cuenta con sesión pero sin perfil 18+ (como sería una de estudiante). */
+  async function comoSinPerfil(sql: string) {
+    await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${SIN_PERFIL}', false);`);
+    try {
+      return (await db.query(sql)).rows;
+    } finally {
+      await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false);`);
+    }
+  }
+
+  it('ana crea su salida (de antes, sin DORA), la edita y le sube una foto', async () => {
+    await db.query('insert into auth.users (id) values ($1) on conflict do nothing', [SIN_PERFIL]);
+    const tienen = (await db.query<{ id: string }>('select id from perfiles')).rows.map((r) => r.id);
+    if (!tienen.includes(PERSONAS.ana)) await crearPerfil('ana', 'Ana');
+    if (!tienen.includes(PERSONAS.beto)) await crearPerfil('beto', 'Beto');
+    [{ id: salidaDeAna }] = await como<{ id: string }>('ana', `insert into salidas (titulo, fecha) values ('Volcán de Pacaya', '2025-03-08') returning id`);
+    await como('ana', `update salidas set titulo = 'Pacaya con mi hermana', lugar_texto = 'San Vicente Pacaya' where id = $1`, [salidaDeAna]);
+    await como('ana', 'insert into salida_fotos (salida_id, ruta) values ($1, $2)', [salidaDeAna, fotoDe('ana', salidaDeAna, 1)]);
+    await como('ana', `insert into storage.objects (bucket_id, name) values ('salidas', $1)`, [fotoDe('ana', salidaDeAna, 1)]);
+    expect(await como('ana', 'select titulo, lugar_texto from salidas where id = $1', [salidaDeAna]))
+      .toEqual([{ titulo: 'Pacaya con mi hermana', lugar_texto: 'San Vicente Pacaya' }]);
+  });
+
+  it('beto (18+) la ve con su foto, pero no la puede editar, borrar ni subirle fotos', async () => {
+    expect(await como('beto', 'select titulo from salidas where id = $1', [salidaDeAna])).toHaveLength(1);
+    expect(await como('beto', `select name from storage.objects where bucket_id = 'salidas'`)).toHaveLength(1);
+    expect(await como('beto', `update salidas set titulo = 'mía' where id = $1 returning id`, [salidaDeAna])).toEqual([]);
+    expect(await como('beto', 'delete from salidas where id = $1 returning id', [salidaDeAna])).toEqual([]);
+    await expect(como('beto', 'insert into salida_fotos (salida_id, ruta) values ($1, $2)', [salidaDeAna, fotoDe('beto', salidaDeAna, 1)])).rejects.toThrow(/row-level security/);
+    await expect(como('beto', `insert into storage.objects (bucket_id, name) values ('salidas', $1)`, [fotoDe('ana', salidaDeAna, 2)])).rejects.toThrow(/row-level security/);
+    await expect(como('beto', 'insert into salida_fotos (salida_id, ruta) values ($1, $2)', [salidaDeAna, fotoDe('ana', salidaDeAna, 3)])).rejects.toThrow(/row-level security/);
+  });
+
+  it('una cuenta sin perfil 18+ (estudiante) no ve salidas de nadie; sin sesión, nada', async () => {
+    expect(await comoSinPerfil('select id from salidas')).toEqual([]);
+    expect(await comoSinPerfil(`select name from storage.objects where bucket_id = 'salidas'`)).toEqual([]);
+    await expect(sinSesion('select id from salidas')).rejects.toThrow(/permission denied/);
+    await expect(sinSesion('select id from salida_fotos')).rejects.toThrow(/permission denied/);
+  });
+
+  it('nadie marca "verificada" a mano: solo cuenta la llegada verificada al encuentro', async () => {
+    await expect(como('ana', 'update salidas set verificada = true')).rejects.toThrow(/verificada/);
+    await expect(como('ana', 'update salidas set perfil_id = $1', [PERSONAS.beto])).rejects.toThrow(/permission denied/);
+    expect(await como('beto', 'select salida_verificada($1) as v', [salidaDeAna])).toEqual([{ v: false }]);
+    const [{ id: ev }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo)
+      values ('Caminata', 'virtual', $1, $2, 5) returning id`, [enHoras(96), enHoras(47)]);
+    await como('ana', 'update salidas set evento_id = $2 where id = $1', [salidaDeAna, ev]);
+    expect(await como('beto', 'select salida_verificada($1) as v', [salidaDeAna])).toEqual([{ v: false }]);
+    await db.query('insert into llegadas (evento_id, perfil_id, verificada) values ($1, $2, true)', [ev, PERSONAS.ana]);
+    expect(await como('beto', 'select salida_verificada($1) as v', [salidaDeAna])).toEqual([{ v: true }]);
+    expect(await comoSinPerfil(`select salida_verificada('${salidaDeAna}') as v`)).toEqual([{ v: false }]);
+  });
+
+  it('ana borra su salida y se van sus fotos', async () => {
+    await como('ana', 'delete from salidas where id = $1', [salidaDeAna]);
+    expect(await db.query('select id from salida_fotos where salida_id = $1', [salidaDeAna])).toMatchObject({ rows: [] });
+  });
+});
