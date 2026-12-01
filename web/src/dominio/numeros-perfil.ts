@@ -21,7 +21,7 @@ export type LlegadaParaNumeros = {
   coincidieron: string[];
 };
 
-export type NumerosDePerfil = { encuentros: number; comunidades: number; personas: number; semanasSeguidas: number };
+export type NumerosDePerfil = { encuentros: number; comunidades: number; personas: number; semanasConSalida: number };
 
 export type CifraDePerfil = { etiqueta: string; valor: number };
 
@@ -38,23 +38,15 @@ export function semanaDeGuatemala(fecha: Date): number {
 }
 
 /**
- * Semanas seguidas moviéndose, hasta hoy. Si esta semana todavía no llegó a nada,
- * la racha sigue viva desde la semana pasada; una semana sin llegadas la corta.
+ * Semanas en que salió: cada semana de Guatemala con al menos una llegada verificada.
+ * No tienen que ser seguidas: una semana floja no resta nada (sin rachas, como sellos.ts).
  */
-export function semanasSeguidas(fechas: Date[], ahora: Date = new Date()): number {
-  const semanas = new Set(fechas.map(semanaDeGuatemala));
-  const hoy = semanaDeGuatemala(ahora);
-  let semana = semanas.has(hoy) ? hoy : hoy - 1;
-  let cuenta = 0;
-  while (semanas.has(semana)) {
-    cuenta += 1;
-    semana -= 1;
-  }
-  return cuenta;
+export function semanasConSalida(fechas: Date[]): number {
+  return new Set(fechas.map(semanaDeGuatemala)).size;
 }
 
 /** Cuenta solo lo verificado; un mismo encuentro repetido suma una vez. */
-export function contarNumeros(llegadas: LlegadaParaNumeros[], ahora: Date = new Date()): NumerosDePerfil {
+export function contarNumeros(llegadas: LlegadaParaNumeros[]): NumerosDePerfil {
   const verificadas = [...new Map(llegadas.filter((l) => l.verificada).map((l) => [l.eventoId, l])).values()];
   const comunidades = new Set(verificadas.map((l) => l.comunidadId).filter((c): c is string => c !== null));
   const personas = new Set(verificadas.flatMap((l) => l.coincidieron));
@@ -62,7 +54,7 @@ export function contarNumeros(llegadas: LlegadaParaNumeros[], ahora: Date = new 
     encuentros: verificadas.length,
     comunidades: comunidades.size,
     personas: personas.size,
-    semanasSeguidas: semanasSeguidas(verificadas.map((l) => l.iniciaEn), ahora),
+    semanasConSalida: semanasConSalida(verificadas.map((l) => l.iniciaEn)),
   };
 }
 
@@ -70,7 +62,7 @@ const ETIQUETAS: Record<keyof NumerosDePerfil, string> = {
   encuentros: 'Encuentros',
   comunidades: 'Comunidades',
   personas: 'Gente conocida en persona',
-  semanasSeguidas: 'Semanas seguidas',
+  semanasConSalida: 'Semanas en que saliste',
 };
 
 /** Lo que se pinta en el perfil: solo cifras de 3 o más; de un estudiante, nada a quien no sea esa persona. */
