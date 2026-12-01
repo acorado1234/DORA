@@ -1,7 +1,7 @@
 /**
  * SALIDAS (reglas): lo que una persona ya hizo, con DORA o sin DORA, contado con sus fotos.
  * Aquí vive lo que no necesita la base: leer la fecha de una foto y agrupar las fotos en
- * salidas (una por día de Guatemala). La tabla y el bucket llegan con s26-1; la pantalla, con s26-2.
+ * salidas (una por día de Guatemala). La tabla y el bucket están en la migración 20261202090000_mis_salidas.sql; la pantalla llega con s26-2.
  * La ubicación nunca sale del teléfono: solo se lee la fecha; la foto se vuelve a dibujar antes de subir.
  */
 
