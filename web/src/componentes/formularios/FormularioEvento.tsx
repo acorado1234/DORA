@@ -12,7 +12,7 @@ import { AvisoContacto } from './AvisoContacto';
 import { BuscadorLugar } from '@/componentes/lugares/BuscadorLugar';
 import { crearEventoAccion, sumarmeAParecidaAccion, type EstadoCrearEvento } from '@/app/(con-sesion)/eventos/acciones';
 import type { Lugar } from '@/datos/lugares';
-import { DURACIONES_DE_RATO, duracionPorDefecto } from '@/dominio/duracion';
+import { DURACIONES_DE_RATO, duracionPorDefecto, nombreDeChip } from '@/dominio/duracion';
 import {
   DESCRIPCION_EVENTO_MAX, DURACIONES, PUNTO_ENCUENTRO_MAX, type DatosEvento, HORAS_DECISION_PRESENCIAL, HORAS_DECISION_VIRTUAL, MINIMO_EVENTO, PROPOSITO_MAX, TITULO_EVENTO_MAX,
 } from '@/dominio/eventos';
@@ -141,7 +141,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
               <label key={d.clave} className={estilos.opcion}>
                 <input type="radio" name="duracionMin" value={d.minutos} checked={duracion === String(d.minutos)}
                   onChange={() => elegirDuracion(String(d.minutos))} aria-label={d.nombre} />
-                <b>{d.nombre}</b>
+                <b>{nombreDeChip(d.nombre)}</b>
               </label>
             ))}
           </div>
