@@ -6,7 +6,7 @@
  *   4. Tira unas ganas en persona: quedan en revisión, una admin las aprueba en /admin/revisar,
  *      se arman y se ven en 'Lo que viene'.
  *   5. Una admin agrega un lugar público y lo apaga.
- *   6. Alguien arma unas ganas en un lugar del mapa; al aprobarse, el lugar queda en DORA.
+ *   6. Alguien arma unas ganas en un lugar del mapa (nace en 'Un rato (1 h)' y elige 'Un buen rato'); al aprobarse, el lugar queda en DORA.
  *   7. Otra persona propone un lugar que no sirve: se rechazan lugar y ganas, y se le explica.
  *   8. A la hora de unas ganas, alguien toca "Ya llegué" y las demás ven quién ya está.
  *   9. Ya terminadas, quienes llegaron dicen "¿Repetimos?" y quien organiza ve cuántos.
@@ -436,6 +436,13 @@ test('6 · arma unas ganas en un lugar del mapa y, al aprobarse, el lugar queda 
   await expect(dos.getByText('¿Qué te gustaría hacer?')).toBeVisible();
   await dos.getByLabel('Nombre', { exact: true }).fill(GANAS);
   await dos.getByLabel('En persona').check();
+  // 'Un rato': en persona con gente nueva nace de 1 hora, y se cambia con un toque.
+  await expect(dos.getByLabel('Un rato (1 h)')).toBeChecked();
+  await dos.getByLabel('Un buen rato (2 h)').check();
+  await expect(dos.getByLabel('Un buen rato (2 h)')).toBeChecked();
+  await expect(dos.getByLabel('Un rato (1 h)')).not.toBeChecked();
+  await capturar(dos, 'ganas-cuanto-rato');
+  await sinDesborde(dos);
   await dos.getByLabel('Lugar', { exact: true }).fill('Café del Mapa');
   const delMapa = dos.getByRole('list', { name: 'En el mapa' });
   await expect(delMapa.getByText(LUGAR_DEL_MAPA)).toBeVisible();
@@ -452,6 +459,7 @@ test('6 · arma unas ganas en un lugar del mapa y, al aprobarse, el lugar queda 
   await expect(dos).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
   await expect(dos.getByText('En revisión')).toBeVisible();
   await expect(dos.getByText(LUGAR_DEL_MAPA).first()).toBeVisible();
+  await expect(dos.getByText('Dura 2 horas')).toBeVisible();
   await capturar(dos, 'ganas-en-lugar-nuevo');
   await dos.context().close();
 

@@ -100,6 +100,7 @@ export const DURACIONES = [
   { minutos: 90, nombre: '1 h 30' },
   { minutos: 120, nombre: '2 horas' },
   { minutos: 180, nombre: '3 horas' },
+  { minutos: 240, nombre: '4 horas' },
 ] as const;
 
 export type Modalidad = EventoParaReglas['modalidad'];
