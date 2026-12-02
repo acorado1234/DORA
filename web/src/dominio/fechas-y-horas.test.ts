@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buscarArea } from './catalogos';
-import { aFechaGuatemala, diaDeFecha, duracionLegible, estadoEvento, fechaCorta, horaCorta, terminaEn, type EventoParaReglas } from './eventos';
+import { aFechaGuatemala, diaDeFecha, estadoEvento, fechaCorta, horaCorta, terminaEn, type EventoParaReglas } from './eventos';
 import { cuandoLaIdea } from './ideas';
 import { textoSello } from './sellos';
 
@@ -54,12 +54,6 @@ describe('Cuánto dura un encuentro', () => {
     const fin = terminaEn(evento);
     expect(estadoEvento(evento, fin)).toBe('confirmado');
     expect(estadoEvento(evento, new Date(fin.getTime() + 1))).toBe('realizado');
-  });
-
-  it('las duraciones del menú tienen nombre; otra rara se lee en minutos', () => {
-    expect(duracionLegible(60)).toBe('1 hora');
-    expect(duracionLegible(90)).toBe('1 h 30');
-    expect(duracionLegible(45)).toBe('45 min');
   });
 });
 

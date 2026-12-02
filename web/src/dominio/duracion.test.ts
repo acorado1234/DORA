@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DURACIONES_DE_RATO, DURACION_DE_SIEMPRE, claveDeRato, duracionPorDefecto, nombreDeChip, nombreCortoDeDuracion, textoDeDuracion,
+  DURACIONES_DE_RATO, DURACION_DE_SIEMPRE, claveDeRato, conDuracion, duracionPorDefecto, nombreDeChip, nombreCortoDeDuracion, textoDeDuracion,
 } from './duracion';
 
 // Guatemala es UTC-6 todo el año: jueves 3 dic 2026, 7 p. m. = viernes 4 dic, 01:00 UTC.
@@ -54,5 +54,13 @@ describe('textoDeDuracion', () => {
     expect(textoDeDuracion(60, new Date('2026-12-05T15:30:00Z'))).toBe('Una hora · sábado 9:30 a. m.');
     expect(textoDeDuracion(60, new Date('2026-12-06T18:00:00Z'))).toBe('Una hora · domingo 12 m.');
     expect(textoDeDuracion(60, new Date('2026-12-07T06:00:00Z'))).toBe('Una hora · lunes 12 a. m.');
+  });
+});
+
+describe('conDuracion', () => {
+  it('pone cuánto dura antes de cuándo (para "Hoy a las…" y "Mañana a las…")', () => {
+    expect(conDuracion(60, 'Hoy a las 19:00')).toBe('Una hora · Hoy a las 19:00');
+    expect(conDuracion(120, 'sáb 5 dic · 11:00')).toBe('Dos horas · sáb 5 dic · 11:00');
+    expect(conDuracion(90, 'Mañana a las 10:00')).toBe('1,5 h · Mañana a las 10:00');
   });
 });
