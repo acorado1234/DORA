@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DURACIONES_DE_RATO, DURACION_DE_SIEMPRE, claveDeRato, duracionPorDefecto, nombreCortoDeDuracion, textoDeDuracion,
+  DURACIONES_DE_RATO, DURACION_DE_SIEMPRE, claveDeRato, duracionPorDefecto, nombreDeChip, nombreCortoDeDuracion, textoDeDuracion,
 } from './duracion';
 
 // Guatemala es UTC-6 todo el año: jueves 3 dic 2026, 7 p. m. = viernes 4 dic, 01:00 UTC.
@@ -22,6 +22,10 @@ describe('las 3 opciones', () => {
     expect(DURACIONES_DE_RATO.map((d) => [d.minutos, d.nombre])).toEqual([
       [60, 'Un rato (1 h)'], [120, 'Un buen rato (2 h)'], [240, 'La tarde'],
     ]);
+  });
+  it('en el chip, "(1 h)" no se parte en dos líneas', () => {
+    expect(nombreDeChip('Un rato (1 h)')).toBe('Un rato (1\u00a0h)');
+    expect(nombreDeChip('La tarde')).toBe('La tarde');
   });
   it('caben en lo que acepta la base (15 a 1440 min)', () => {
     for (const d of DURACIONES_DE_RATO) expect(d.minutos >= 15 && d.minutos <= 1440).toBe(true);

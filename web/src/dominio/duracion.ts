@@ -34,6 +34,11 @@ export function claveDeRato(minutos: number): ClaveDeRato | null {
   return DURACIONES_DE_RATO.find((d) => d.minutos === minutos)?.clave ?? null;
 }
 
+/** El nombre del chip sin que "(1 h)" se parta en dos líneas: el espacio antes de "h" no se corta. */
+export function nombreDeChip(nombre: string): string {
+  return nombre.replace(/ h\)$/, '\u00a0h)');
+}
+
 /** "Una hora", "Dos horas", "La tarde"; otra duración → "N h" redondeado a la media hora. */
 export function nombreCortoDeDuracion(minutos: number): string {
   const conocida = DURACIONES_DE_RATO.find((d) => d.minutos === minutos);
