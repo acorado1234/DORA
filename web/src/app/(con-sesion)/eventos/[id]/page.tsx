@@ -61,7 +61,7 @@ import {
   estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, textoParaContactoDeConfianza, tocaPreguntarSiYaEnCasa, textoPrimeraVez, textoTeRecibe,
   textoYaEstanAqui,
 } from '@/dominio/llegadas';
-import { iniciales } from '@/dominio/perfiles';
+import { iniciales, primerNombre } from '@/dominio/perfiles';
 import com from '@/componentes/comunidades/comunidades.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
 import { esIdValido } from '@/dominio/ids';
@@ -389,7 +389,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
               {asistentes.map((a) => (
                 <li key={a.perfilId} className={com.cara}>
                   <b aria-hidden="true">{iniciales(a.nombre)}</b>
-                  <span>{a.perfilId === perfil.id ? 'Vos' : a.nombre.split(' ')[0]}</span>
+                  <span>{a.perfilId === perfil.id ? 'Vos' : primerNombre(a.nombre)}</span>
                 </li>
               ))}
             </ul>

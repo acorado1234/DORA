@@ -39,6 +39,11 @@ export function limpiarNombre(nombre: string): string {
   return nombre.replace(/\s+/g, ' ').trim();
 }
 
+/** Solo el primer nombre ("Ana Lucía Pérez" → "Ana"): nunca se muestra el nombre completo de nadie a otros. */
+export function primerNombre(nombre: string, siNoHay = 'Alguien'): string {
+  return limpiarNombre(nombre).split(' ')[0] || siNoHay;
+}
+
 export function validarPerfil(d: DatosPerfil): ErroresPerfil {
   const errores: ErroresPerfil = {};
   const nombre = limpiarNombre(d.nombre);

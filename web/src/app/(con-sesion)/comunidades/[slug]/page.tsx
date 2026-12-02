@@ -33,7 +33,7 @@ import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { descripcionDeComunidadParaCompartir, faltanParaNacer, nombreArchivoQr, puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, textoFormaDeEntrar } from '@/dominio/comunidades';
 import { codigoInvitacionValido, enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
-import { iniciales } from '@/dominio/perfiles';
+import { iniciales, primerNombre } from '@/dominio/perfiles';
 import { muroAbierto } from '@/dominio/publicaciones';
 import estilos from '@/componentes/comunidades/comunidades.module.css';
 import ui from '@/componentes/ui/ui.module.css';
@@ -155,7 +155,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
           {miembros.map((m) => (
             <li key={m.perfilId} className={estilos.cara}>
               <b aria-hidden="true">{iniciales(m.nombre)}</b>
-              <span>{m.perfilId === perfil.id ? 'Vos' : m.nombre.split(' ')[0]}</span>
+              <span>{m.perfilId === perfil.id ? 'Vos' : primerNombre(m.nombre)}</span>
             </li>
           ))}
         </ul>

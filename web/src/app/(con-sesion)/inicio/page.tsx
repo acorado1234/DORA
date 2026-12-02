@@ -28,7 +28,7 @@ import { ideasParaPersona } from '@/dominio/ideas';
 import { TEXTO_SOMOS_EN_PERSONA } from '@/dominio/minimos';
 import { faltanParaNacer, nacio } from '@/dominio/comunidades';
 import { cuandoEs, elegirCerca, primerasDeTuZona } from '@/dominio/eventos';
-import { iniciales } from '@/dominio/perfiles';
+import { iniciales, primerNombre } from '@/dominio/perfiles';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './inicio.module.css';
 
@@ -137,7 +137,7 @@ async function Saludo({ busqueda }: { busqueda: Busqueda }) {
         <div className={estilos.persona}>
           <span className={estilos.avatar} style={{ background: principal?.color }} aria-hidden="true">{iniciales(perfil.nombre)}</span>
           <div className={estilos.quien}>
-            <p className={ui.titulo}>Hola, {perfil.nombre.split(' ')[0]}</p>
+            <p className={ui.titulo}>Hola, {primerNombre(perfil.nombre)}</p>
             <p className={ui.nota}>{perfil.rol}</p>
           </div>
           <Link className={estilos.editar} href="/perfil">Editar perfil</Link>
