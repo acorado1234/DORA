@@ -6,7 +6,7 @@
  */
 import { FormularioPublicar } from '@/componentes/formularios/FormularioPublicar';
 import type { Publicacion } from '@/datos/publicaciones';
-import { iniciales } from '@/dominio/perfiles';
+import { iniciales, primerNombre } from '@/dominio/perfiles';
 import { dominioDe } from '@/dominio/enlaces';
 import { haceCuanto } from '@/dominio/publicaciones';
 import { OcultarPublicacion } from './OcultarPublicacion';
@@ -21,7 +21,7 @@ function TarjetaPublicacion({ p, soyYo, puedoOcultar }: { p: Publicacion; soyYo:
       <span className={estilos.autor} aria-hidden="true">{iniciales(p.autorNombre)}</span>
       <div className={estilos.contenido}>
         <p className={estilos.cabecera}>
-          <b>{soyYo ? 'Vos' : p.autorNombre.split(' ')[0]}</b>
+          <b>{soyYo ? 'Vos' : primerNombre(p.autorNombre)}</b>
           <time dateTime={p.creada}>{haceCuanto(creada)}</time>
         </p>
         {p.oculta && <p className={estilos.oculta}>{soyYo ? 'Solo vos la ves: se ocultó del muro.' : 'Oculta del muro.'}</p>}

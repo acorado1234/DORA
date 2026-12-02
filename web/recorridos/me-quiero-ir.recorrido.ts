@@ -2,7 +2,8 @@
  * RECORRIDO "ME QUIERO IR" (s30-2): en un encuentro en persona, mientras pasa, quien está apuntada ve un enlace chico.
  *   10 min después de la hora: Dos abre la hoja (frase, contacto de confianza por WhatsApp, 110) y toca "Me voy, todo bien";
  *   queda guardado en privado y, al recargar, le toca "¿Ya estás en casa?" (s30-3). Uno (organiza) no ve nada de la salida
- *   de Dos ni esa pregunta. 3 h antes nadie ve el enlace.
+ *   de Dos ni esa pregunta. Cinco (admin) ve la salida en /admin/cuidado solo con el primer nombre; Uno entra ahí y no ve
+ *   nada. 3 h antes nadie ve el enlace.
  *   La hora se simula moviendo inicia_en. Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas.
  *   Mientras corre, aparta (cancela) los encuentros de las 3 h alrededor y al final los devuelve como estaban.
  */
@@ -90,9 +91,31 @@ test('Me quiero ir · enlace chico, hoja con 3 opciones y salida privada', async
     await expect(uno.getByRole('form', { name: '¿Ya estás en casa?' })).toHaveCount(0);
     await expect(uno.getByText(/te fuiste|se fue/)).toHaveCount(0);
 
+    // /admin/cuidado: el equipo (Cinco, admin por un rato) ve la salida de Dos; Uno (organiza, no admin) no ve nada.
+    const CINCO = PERSONAS[4];
+    expect((await base.from('admins').insert({ perfil_id: idDe(CINCO) })).error).toBeNull();
+    const cinco = await abrirComo(browser, CINCO);
+    try {
+      await cinco.goto('/admin/cuidado');
+      const salidas = cinco.getByRole('list', { name: 'Se fueron temprano' });
+      const fila = salidas.getByRole('listitem').filter({ hasText: 'Caminata para irse' });
+      await expect(fila).toBeVisible();
+      await expect(fila.getByText(/Se fue .* antes del final/)).toBeVisible();
+      await expect(fila).toContainText('Prueba');
+      await expect(fila).not.toContainText(DOS.nombre); // "Prueba Dos": nunca el nombre completo
+      await cinco.screenshot({ path: path.join(CARPETA_CAPTURAS, 'me-quiero-ir-4-cuidado.png'), fullPage: true });
+      await sinDesborde(cinco);
+    } finally {
+      await cinco.context().close();
+      await base.from('admins').delete().eq('perfil_id', idDe(CINCO));
+    }
+    await uno.goto('/admin/cuidado');
+    await expect(uno.getByRole('list', { name: 'Se fueron temprano' })).toHaveCount(0);
+    await expect(uno.getByText('Caminata para irse')).toHaveCount(0);
+
     // 3 h antes: la ventana no está abierta, no hay enlace.
     await moverA(180);
-    await uno.reload();
+    await uno.goto(url);
     await expect(uno.getByRole('heading', { name: 'Caminata para irse' })).toBeVisible();
     await expect(enlace(uno)).toHaveCount(0);
   } finally {
