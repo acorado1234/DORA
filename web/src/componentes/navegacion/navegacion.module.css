@@ -4,7 +4,7 @@
   top: 0;
   z-index: 6;
   padding: calc(14px + env(safe-area-inset-top, 0px)) var(--gutter) 10px;
-  background: linear-gradient(var(--bg) 70%, #05060b00);
+  background: linear-gradient(var(--bg) 70%, transparent);
 }
 .encabezado > div { max-width: var(--ancho-app); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .campana {
@@ -15,7 +15,7 @@
 .numero {
   position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
   display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--sobre-acento); background: var(--boton-luz);
-  box-shadow: 0 0 10px #ffffff88;
+  box-shadow: 0 0 10px var(--halo-claro);
 }
 
 .contenido {
@@ -33,7 +33,7 @@
   right: 0;
   bottom: 0;
   z-index: 7;
-  background: #07080ef2;
+  background: var(--barra-fondo);
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--linea);
   padding: 6px var(--gutter) calc(8px + env(safe-area-inset-bottom, 0px));
@@ -57,8 +57,8 @@
   color: var(--apagado);
   text-decoration: none;
 }
-.pestana[aria-current='page'] { color: #fff; }
-.pestana[aria-current='page'] svg { filter: drop-shadow(0 0 6px #ffffffaa); }
+.pestana[aria-current='page'] { color: var(--blanco); }
+.pestana[aria-current='page'] svg { filter: drop-shadow(0 0 6px var(--halo-vivo)); }
 .crear {
   width: 58px;
   height: 58px;
@@ -68,6 +68,6 @@
   margin-top: -26px;
   color: var(--sobre-acento);
   background: var(--boton-luz);
-  box-shadow: 0 0 0 6px var(--bg), 0 10px 30px -10px #ffffffb3;
+  box-shadow: 0 0 0 6px var(--bg), 0 10px 30px -10px var(--halo-brillo);
 }
 .crear:active { transform: scale(0.96); }

@@ -7,16 +7,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const SRC = new URL('../', import.meta.url);
-/**
- * Hojas que todavía traen colores a mano (brillos y halos). Se pasan a tokens.css de a una, en su propia rama;
- * cuando una queda limpia, la prueba de abajo pide sacarla de esta lista.
- */
-const HOJAS_PENDIENTES = [
-  'componentes/marca/marca.module.css',
-  'componentes/navegacion/navegacion.module.css',
-  'componentes/ui/ui.module.css',
-];
-
 const COLOR_A_MANO = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(/gi;
 
 function sinComentarios(codigo: string): string {
@@ -51,15 +41,8 @@ describe('colores solo en tokens.css', () => {
 
   it('ningún .css fuera de tokens.css escribe un color', () => {
     expect(hojas.length).toBeGreaterThan(1);
-    const revisadas = hojas.filter((ruta) => ruta !== 'estilos/tokens.css' && !HOJAS_PENDIENTES.includes(ruta));
+    const revisadas = hojas.filter((ruta) => ruta !== 'estilos/tokens.css');
     expect(coloresFueraDeTokens(revisadas)).toEqual([]);
-  });
-
-  it('la lista de pendientes solo tiene hojas que existen y que todavía traen colores', () => {
-    for (const ruta of HOJAS_PENDIENTES) {
-      expect(hojas, ruta).toContain(ruta);
-      expect(coloresFueraDeTokens([ruta]), `${ruta} ya está limpia: sacala de HOJAS_PENDIENTES`).not.toEqual([]);
-    }
   });
 
   it('ninguna página ni componente escribe un color', () => {

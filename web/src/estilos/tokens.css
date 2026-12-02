@@ -22,10 +22,24 @@
   --titulo-seccion: #e9e8f2;  /* títulos chicos en mayúscula */
   --lavanda-tenue: #d9d0ff22; /* fondo de etiquetas chicas */
 
-  /* Halos blancos (brillo alrededor de lo encendido), de suave a fuerte. */
+  --blanco: #ffffff;          /* luz pura: filo de botones, destellos, pestaña activa */
+  --barra-fondo: #07080ef2;   /* barra de pestañas de abajo, casi opaca */
+
+  /* Halos blancos (brillo alrededor de lo encendido), de más tenue a más pleno. */
+  --halo-tenue: #ffffff40;
+  --halo-leve: #ffffff55;
   --halo-suave: #ffffff59;
   --halo-medio: #ffffff80;
+  --halo-claro: #ffffff88;
   --halo-fuerte: #ffffffa6;
+  --halo-vivo: #ffffffaa;
+  --halo-brillo: #ffffffb3;
+  --halo-pleno: #ffffffcc;
+
+  /* El isotipo: su halo celeste y el prisma que gira detrás (único arco cromático fuera del cielo). */
+  --halo-isotipo-fuerte: #9be7ffaa;
+  --halo-isotipo-suave: #9be7ff88;
+  --prisma-isotipo: conic-gradient(from 20deg, #ff4fd8, #8a5cff, #3d7bff, #3fe0ff, #5cffb0, #ffe45c, #ff9a3d, #ff4fd8);
 
   --aviso: #f2c14e;
   --peligro: #ff8a80;

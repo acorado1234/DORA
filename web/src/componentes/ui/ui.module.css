@@ -50,7 +50,7 @@
 .primario {
   background: var(--boton-luz);
   color: var(--sobre-acento);
-  box-shadow: inset 0 1px 0 #fff, 0 10px 30px -12px #ffffffb3, 0 0 0 1px #ffffff40;
+  box-shadow: inset 0 1px 0 var(--blanco), 0 10px 30px -12px var(--halo-brillo), 0 0 0 1px var(--halo-tenue);
 }
 .suave {
   background: var(--surface-2);
@@ -114,7 +114,7 @@ select.entrada {
   font-size: 14px;
 }
 .titulo { font-family: var(--fuente-titulo); font-size: 18px; letter-spacing: 0.05em; line-height: 1.35; }
-.eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #e9e8f2; text-shadow: 0 0 12px #ffffff59; }
+.eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--titulo-seccion); text-shadow: 0 0 12px var(--halo-suave); }
 
 /* Estado vacío (EstadoVacio.tsx): borde punteado, la monja blanca arriba y nunca un hueco sin botón. */
 .vacio {

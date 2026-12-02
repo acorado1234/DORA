@@ -13,9 +13,9 @@
 }
 .chica { display: flex; align-items: center; gap: 10px; }
 
-.grande .isotipo { filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 22px #9be7ffaa); }
-.chica .isotipo { filter: drop-shadow(0 0 4px #ffffffaa) drop-shadow(0 0 10px #9be7ff88); }
-.grande .palabra { height: auto; filter: drop-shadow(0 0 14px #ffffff55); }
+.grande .isotipo { filter: drop-shadow(0 0 6px var(--blanco)) drop-shadow(0 0 22px var(--halo-isotipo-fuerte)); }
+.chica .isotipo { filter: drop-shadow(0 0 4px var(--halo-vivo)) drop-shadow(0 0 10px var(--halo-isotipo-suave)); }
+.grande .palabra { height: auto; filter: drop-shadow(0 0 14px var(--halo-leve)); }
 .chica .palabra { height: 16px; width: auto; }
 
 .prisma {
@@ -26,7 +26,7 @@
   height: 300px;
   margin-left: -150px;
   border-radius: 50%;
-  background: conic-gradient(from 20deg, #ff4fd8, #8a5cff, #3d7bff, #3fe0ff, #5cffb0, #ffe45c, #ff9a3d, #ff4fd8);
+  background: var(--prisma-isotipo);
   filter: blur(46px);
   opacity: 0.42;
   z-index: -1;
@@ -40,7 +40,7 @@
   height: 170px;
   margin-left: -85px;
   border-radius: 50%;
-  background: radial-gradient(circle, #ffffffcc, #ffffff00 70%);
+  background: radial-gradient(circle, var(--halo-pleno), transparent 70%);
   filter: blur(12px);
   opacity: 0.5;
   z-index: -1;
@@ -52,7 +52,7 @@
   width: 2px;
   height: 150px;
   margin-left: -1px;
-  background: linear-gradient(transparent, #fff, transparent);
+  background: linear-gradient(transparent, var(--blanco), transparent);
   opacity: 0.7;
   z-index: -1;
 }
