@@ -1,7 +1,8 @@
 /**
  * RECORRIDO "ME QUIERO IR" (s30-2): en un encuentro en persona, mientras pasa, quien está apuntada ve un enlace chico.
  *   10 min después de la hora: Dos abre la hoja (frase, contacto de confianza por WhatsApp, 110) y toca "Me voy, todo bien";
- *   queda guardado en privado. Uno (organiza) no ve nada de la salida de Dos. 3 h antes nadie ve el enlace.
+ *   queda guardado en privado y, al recargar, le toca "¿Ya estás en casa?" (s30-3). Uno (organiza) no ve nada de la salida
+ *   de Dos ni esa pregunta. 3 h antes nadie ve el enlace.
  *   La hora se simula moviendo inicia_en. Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas.
  *   Mientras corre, aparta (cancela) los encuentros de las 3 h alrededor y al final los devuelve como estaban.
  */
@@ -77,9 +78,16 @@ test('Me quiero ir · enlace chico, hoja con 3 opciones y salida privada', async
     expect(count).toBe(1);
     await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'me-quiero-ir-2-listo.png'), fullPage: true });
 
-    // Uno (organiza): no ve nada de la salida de Dos.
+    // Ya se fue: aunque el encuentro sigue, a Dos le toca "¿Ya estás en casa?" desde la hora en que se fue.
+    await dos.reload();
+    await expect(dos.getByRole('form', { name: '¿Ya estás en casa?' })).toBeVisible();
+    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'me-quiero-ir-3-ya-en-casa.png'), fullPage: true });
+    await sinDesborde(dos);
+
+    // Uno (organiza): no ve nada de la salida de Dos, y a él no le toca la pregunta (no se fue).
     await uno.goto(url);
     await expect(uno.getByRole('heading', { name: 'Caminata para irse' })).toBeVisible();
+    await expect(uno.getByRole('form', { name: '¿Ya estás en casa?' })).toHaveCount(0);
     await expect(uno.getByText(/te fuiste|se fue/)).toHaveCount(0);
 
     // 3 h antes: la ventana no está abierta, no hay enlace.
