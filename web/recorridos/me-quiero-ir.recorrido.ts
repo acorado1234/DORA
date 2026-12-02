@@ -115,7 +115,7 @@ test('Me quiero ir · enlace chico, hoja con 3 opciones y salida privada', async
 
     // 3 h antes: la ventana no está abierta, no hay enlace.
     await moverA(180);
-    await uno.reload();
+    await uno.goto(url);
     await expect(uno.getByRole('heading', { name: 'Caminata para irse' })).toBeVisible();
     await expect(enlace(uno)).toHaveCount(0);
   } finally {
