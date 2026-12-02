@@ -156,16 +156,18 @@ function pasaronHorasDelFin(e: EncuentroParaCasa, horas: number, ahora: Date): b
 }
 
 /**
- * "¿Ya estás en casa?": solo en persona, si marcaste "Ya llegué" y todavía no contestaste "¿Todo bien?",
- * desde 30 min después de que termina hasta 12 h después.
+ * "¿Ya estás en casa?": solo en persona y si todavía no contestaste "¿Todo bien?", hasta 12 h después del fin.
+ * Si te fuiste temprano ("Me voy, todo bien"), desde la hora en que te fuiste; si no, si marcaste "Ya llegué",
+ * desde 30 min después de que termina.
  */
 export function tocaPreguntarSiYaEnCasa(
   e: EncuentroParaCasa,
   ahora: Date,
-  persona: { llegue: boolean; yaContesto: boolean },
+  persona: { llegue: boolean; yaContesto: boolean; salioTempranoEn?: Date | null },
 ): boolean {
-  if (e.modalidad !== 'presencial' || !persona.llegue || persona.yaContesto) return false;
-  return pasaronHorasDelFin(e, MINUTOS_PARA_YA_EN_CASA / 60, ahora) && !pasaronHorasDelFin(e, HORAS_PARA_SIN_CONFIRMAR, ahora);
+  if (e.modalidad !== 'presencial' || persona.yaContesto || pasaronHorasDelFin(e, HORAS_PARA_SIN_CONFIRMAR, ahora)) return false;
+  if (persona.salioTempranoEn) return ahora.getTime() >= persona.salioTempranoEn.getTime();
+  return persona.llegue && pasaronHorasDelFin(e, MINUTOS_PARA_YA_EN_CASA / 60, ahora);
 }
 
 /** Para el equipo: un encuentro en persona ya cuenta en "Sin confirmar a las 12 h" cuando pasaron 12 h del fin. */
@@ -191,10 +193,11 @@ export function enlaceYaEnCasa(titulo: string): string {
 /**
  * Mi semana: de los encuentros sin "¿Todo bien?", cuáles preguntan "¿Ya estás en casa?" (llegaste y es la hora)
  * y cuáles quedan con el "¿Todo bien?" de siempre. Nunca las dos preguntas por el mismo encuentro.
+ * `salidas`: a qué hora me fui temprano de cada encuentro (si me fui).
  */
 export function repartirDespuesDelEncuentro<T extends EncuentroParaCasa & { id: string }>(
-  sinContestar: T[], llegue: Set<string>, ahora: Date,
+  sinContestar: T[], llegue: Set<string>, ahora: Date, salidas: Map<string, Date> = new Map(),
 ): { yaEnCasa: T[]; todoBien: T[] } {
-  const toca = (e: T) => tocaPreguntarSiYaEnCasa(e, ahora, { llegue: llegue.has(e.id), yaContesto: false });
+  const toca = (e: T) => tocaPreguntarSiYaEnCasa(e, ahora, { llegue: llegue.has(e.id), yaContesto: false, salioTempranoEn: salidas.get(e.id) });
   return { yaEnCasa: sinContestar.filter(toca), todoBien: sinContestar.filter((e) => !toca(e)) };
 }

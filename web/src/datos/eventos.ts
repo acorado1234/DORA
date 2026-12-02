@@ -9,6 +9,7 @@ import { crearCodigoInvitacion } from '@/dominio/invitaciones';
 import { contarSinConfirmar, DIAS_PARA_TODO_BIEN, puedeDecirTodoBien, repartirDespuesDelEncuentro, yaPasaronLas12Horas } from '@/dominio/llegadas';
 import { aFechaGuatemala, decisionPara, prepararPuntoEncuentro, type DatosEvento, type Modalidad } from '@/dominio/eventos';
 import { fallo } from './fallo';
+import { misSalidasTempranas } from './salidas';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Revision = 'no_requiere' | 'pendiente' | 'aprobada' | 'rechazada';
@@ -531,7 +532,7 @@ export async function decirTodoBien(eventoId: string, bien: boolean, detalle: st
 
 /**
  * Después del encuentro: ganas en persona de los últimos días donde iba (o que organicé) sin "¿Todo bien?" contestado,
- * repartidas entre "¿Ya estás en casa?" (marqué "Ya llegué" y terminó hace 30 min a 12 h) y el "¿Todo bien?" de siempre.
+ * repartidas entre "¿Ya estás en casa?" (me fui temprano, o marqué "Ya llegué" y terminó hace 30 min a 12 h) y el "¿Todo bien?" de siempre.
  */
 export async function pendientesDespuesDelEncuentro(perfilId: string): Promise<{ yaEnCasa: Evento[]; todoBien: Evento[] }> {
   const supabase = await crearClienteServidor();
@@ -545,16 +546,17 @@ export async function pendientesDespuesDelEncuentro(perfilId: string): Promise<{
   const recientes = (data as Fila[]).map(aEvento);
   if (recientes.length === 0) return { yaEnCasa: [], todoBien: [] };
   const ids = recientes.map((e) => e.id);
-  const [{ data: mias }, { data: contestadas }, { data: llegadas }] = await Promise.all([
+  const [{ data: mias }, { data: contestadas }, { data: llegadas }, salidas] = await Promise.all([
     supabase.from('inscripciones').select('evento_id').eq('perfil_id', perfilId).in('evento_id', ids),
     supabase.from('todo_bien').select('evento_id').eq('perfil_id', perfilId).in('evento_id', ids),
     supabase.from('llegadas').select('evento_id').eq('perfil_id', perfilId).in('evento_id', ids),
+    misSalidasTempranas(perfilId, ids),
   ]);
   const idsDe = (filas: unknown) => new Set(((filas ?? []) as { evento_id: string }[]).map((f) => f.evento_id));
   const [voy, yaContesto, llegue] = [idsDe(mias), idsDe(contestadas), idsDe(llegadas)];
   const sinContestar = recientes
     .filter((e) => !yaContesto.has(e.id) && puedeDecirTodoBien(e, voy.has(e.id) || e.organizadorId === perfilId, ahora)).slice(0, 3);
-  return repartirDespuesDelEncuentro(sinContestar, llegue, ahora);
+  return repartirDespuesDelEncuentro(sinContestar, llegue, ahora, salidas);
 }
 
 export type AlgoNoBien = { eventoId: string; titulo: string; iniciaEn: Date; nombre: string; detalle: string | null; creado: Date };

@@ -1026,6 +1026,29 @@ describe('¿Ya estás en casa?', () => {
     expect(tocaPreguntarSiYaEnCasa({ ...e, modalidad: 'virtual' }, despuesDelFin(40), llego)).toBe(false);
   });
 
+  it('si se fue temprano, se pregunta desde la hora en que se fue (aunque no marcara "Ya llegué")', () => {
+    const fin17 = { iniciaEn: new Date('2026-11-14T15:00:00-06:00'), duracionMin: 120, modalidad: 'presencial' };
+    const salio = new Date('2026-11-14T16:10:00-06:00');
+    const a = (hora: string) => new Date(`2026-11-14T${hora}:00-06:00`);
+    const conSalida = { llegue: false, yaContesto: false, salioTempranoEn: salio };
+    expect(tocaPreguntarSiYaEnCasa(fin17, a('16:09'), conSalida)).toBe(false);
+    expect(tocaPreguntarSiYaEnCasa(fin17, a('16:10'), conSalida)).toBe(true);
+    expect(tocaPreguntarSiYaEnCasa(fin17, a('17:15'), conSalida)).toBe(true);
+    expect(tocaPreguntarSiYaEnCasa(fin17, new Date('2026-11-15T05:01:00-06:00'), conSalida)).toBe(false);
+    expect(tocaPreguntarSiYaEnCasa(fin17, a('16:20'), { ...conSalida, yaContesto: true })).toBe(false);
+    // Sin salida, igual que siempre: antes del fin no se pregunta.
+    expect(tocaPreguntarSiYaEnCasa(fin17, a('16:10'), { llegue: true, yaContesto: false, salioTempranoEn: null })).toBe(false);
+  });
+
+  it('Mi semana: el encuentro del que me fui temprano pasa a "¿Ya estás en casa?"', () => {
+    const enCurso = { id: 'e1', iniciaEn: new Date('2026-11-14T15:00:00-06:00'), duracionMin: 120, modalidad: 'presencial' };
+    const ahora = new Date('2026-11-14T16:30:00-06:00');
+    expect(repartirDespuesDelEncuentro([enCurso], new Set(), ahora).yaEnCasa).toHaveLength(0);
+    const r = repartirDespuesDelEncuentro([enCurso], new Set(), ahora, new Map([['e1', new Date('2026-11-14T16:10:00-06:00')]]));
+    expect(r.yaEnCasa.map((e) => e.id)).toEqual(['e1']);
+    expect(r.todoBien).toHaveLength(0);
+  });
+
   it('el mensaje es corto y no promete rescate', () => {
     const texto = textoYaEnCasa('  Café   y ajedrez ');
     expect(texto).toBe('Ya llegué a casa de «Café y ajedrez», todo bien.');

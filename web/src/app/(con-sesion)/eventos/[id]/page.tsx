@@ -34,7 +34,7 @@ import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { ComoLlegar } from '@/componentes/eventos/ComoLlegar';
 import { EnCamino } from '@/componentes/eventos/EnCamino';
 import { MeQuieroIr } from '@/componentes/eventos/MeQuieroIr';
-import { meFuiTemprano } from '@/datos/salidas';
+import { cuandoMeFuiTemprano } from '@/datos/salidas';
 import { puedeSalir } from '@/dominio/me-quiero-ir';
 import { textoDeDuracion } from '@/dominio/duracion';
 import { miAvisoEnCamino, resumenEnCaminoDe } from '@/datos/en-camino';
@@ -163,7 +163,9 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const enlaceContacto = lugar ? enlaceWhatsApp(textoParaContactoDeConfianza({ titulo: evento.titulo, lugar: lugar.nombre, direccion: lugar.direccion, iniciaEn: evento.iniciaEn, duracionMin: evento.duracionMin, enlaceFamilias: new URL(RUTA_FAMILIAS, url).toString() })) : null;
   // "Me quiero ir": en persona, para quien está apuntada, de 30 min antes hasta que termina. La salida es privada.
   const conMeQuieroIr = publicado && puedeSalir(new Date(), evento, voy);
-  const yaMeFui = conMeQuieroIr && await meFuiTemprano(evento.id, perfil.id);
+  // Si me fui temprano, a qué hora: de ahí arranca el "¿Ya estás en casa?".
+  const salidaTemprana = publicado && voy && evento.modalidad === 'presencial' ? await cuandoMeFuiTemprano(evento.id, perfil.id) : null;
+  const yaMeFui = conMeQuieroIr && salidaTemprana !== null;
   const senas = conSena ? await senasDe(evento.id) : [];
   const miSena = senas.find((x) => x.perfilId === perfil.id)?.texto ?? null;
   const senasDeOtros = cercaDeLaHora ? senas.filter((x) => x.perfilId !== perfil.id) : [];
@@ -183,7 +185,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   // "¿Todo bien?" privado: desde que empiezan hasta 7 días después (lo revisa también la base).
   const respuestaTodoBien = puedeDecirTodoBien(evento, voy || organizo) ? await miTodoBien(evento.id) : undefined;
   const preguntarSiYaEnCasa = respuestaTodoBien !== undefined
-    && tocaPreguntarSiYaEnCasa(evento, new Date(), { llegue: llegueYo, yaContesto: respuestaTodoBien !== null });
+    && tocaPreguntarSiYaEnCasa(evento, new Date(), { llegue: llegueYo, yaContesto: respuestaTodoBien !== null, salioTempranoEn: salidaTemprana });
   const noSeArmo = publicado && voy && estadoEvento(evento) === 'apagado';
   // Recuerdos: ya terminadas, para quienes se apuntaron y quien organiza; nunca en una institución (sin rostros de menores).
   const esDeInstitucion = comunidad?.tipo === 'institucion';
