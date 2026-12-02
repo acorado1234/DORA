@@ -62,6 +62,7 @@ import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, PERSONA_NUEVA, 
 import { CORREO_TRAE_CODIGO } from '../src/dominio/acceso';
 import { LUGAR_DE_PRUEBA } from './preparar';
 import { FRASES_QUE_CUIDAN, PASOS_DE_UN_ENCUENTRO } from '../src/dominio/familias';
+import { temporadaDeProposito } from '../src/dominio/ideas';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -2707,8 +2708,22 @@ test('46 · Ideas para esta semana: Dos toca "Armarlas" en una idea, elige comun
   await capturar(dos, 'ideas-formulario-lleno');
   await sinDesborde(dos);
 
-  // Sin enviar, no existe ninguna ganas con ese nombre.
-  const { count } = await baseLocal().from('eventos').select('id', { count: 'exact', head: true }).eq('titulo', IDEA);
+  // Propósito de año nuevo: solo del 26 dic al 20 ene salen en el carrusel; su enlace siempre abre el formulario lleno.
+  await dos.goto('/inicio');
+  const deProposito = ideas.getByText(/^Tu propósito \d{4}, con 4 más$/);
+  if (temporadaDeProposito(new Date()) === null) await expect(deProposito).toHaveCount(0);
+  else await expect(deProposito).toHaveCount(3);
+  const PROPOSITO = 'Correr 5 km los sábados';
+  await dos.goto('/ganas/nueva?idea=proposito-correr');
+  await expect(dos.getByText(PROPOSITO, { exact: true })).toBeVisible();
+  await dos.getByRole('list', { name: 'Tus comunidades' }).locator('a[href*="/eventos/nuevo?idea=proposito-correr"]').first().click();
+  await expect(dos.getByLabel('Nombre')).toHaveValue(PROPOSITO);
+  await expect(dos.locator('#hora')).toHaveValue('07:00');
+  await capturar(dos, 'ideas-proposito-formulario');
+  await sinDesborde(dos);
+
+  // Sin enviar, no existe ninguna ganas con ninguno de los dos nombres.
+  const { count } = await baseLocal().from('eventos').select('id', { count: 'exact', head: true }).in('titulo', [IDEA, PROPOSITO]);
   expect(count).toBe(0);
   await dos.context().close();
 });
