@@ -8,7 +8,7 @@
  *   tarde      → 240 min · "La tarde"
  *
  * Sin SQL: eventos.duracion_min ya existe (15 a 1440 min) y no se edita después de tirar las ganas.
- * La pantalla (selector de 3 chips y la primera línea de la tarjeta) va en su propio cambio.
+ * Se ve en el selector de 3 chips al armar y en la primera línea de la tarjeta y del detalle.
  */
 
 import type { Modalidad } from './eventos';
@@ -64,10 +64,15 @@ function horaCorta(horas: number, minutos: number): string {
   return `${h12}${mm} ${sufijo}`;
 }
 
-/** Primera línea de la tarjeta: "Una hora · jueves 7 p. m." */
+/** Cuánto dura antes de cuándo: "Una hora · Hoy a las 19:00". */
+export function conDuracion(minutos: number, cuando: string): string {
+  return `${nombreCortoDeDuracion(minutos)} · ${cuando}`;
+}
+
+/** Primera línea de la tarjeta y del detalle: "Una hora · jueves 7 p. m." */
 export function textoDeDuracion(minutos: number, iniciaEn: Date): string {
   const partes = Object.fromEntries(PARTES_GT.formatToParts(iniciaEn).map((p) => [p.type, p.value]));
   const horas = Number(partes.hour) % 24;
   const dia = DIAS[partes.weekday] ?? partes.weekday;
-  return `${nombreCortoDeDuracion(minutos)} · ${dia} ${horaCorta(horas, Number(partes.minute))}`;
+  return conDuracion(minutos, `${dia} ${horaCorta(horas, Number(partes.minute))}`);
 }

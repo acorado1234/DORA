@@ -459,7 +459,8 @@ test('6 · arma unas ganas en un lugar del mapa y, al aprobarse, el lugar queda 
   await expect(dos).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
   await expect(dos.getByText('En revisión')).toBeVisible();
   await expect(dos.getByText(LUGAR_DEL_MAPA).first()).toBeVisible();
-  await expect(dos.getByText('Dura 2 horas')).toBeVisible();
+  // 'Un rato' (2/2): la primera línea dice cuánto dura y cuándo.
+  await expect(dos.getByText(/^Dos horas · \S+ 11 a\. m\.$/)).toBeVisible();
   await capturar(dos, 'ganas-en-lugar-nuevo');
   await dos.context().close();
 
@@ -498,7 +499,9 @@ test('6 · arma unas ganas en un lugar del mapa y, al aprobarse, el lugar queda 
 
   // Y como Tres todavía no dijo "Yo también", esas ganas le salen en Cerca.
   await tres.goto('/inicio');
-  await expect(tres.getByRole('region', { name: 'Cerca' }).getByText(GANAS)).toBeVisible();
+  const cerca = tres.getByRole('region', { name: 'Cerca' });
+  await expect(cerca.getByText(GANAS)).toBeVisible();
+  await expect(cerca.getByRole('link', { name: new RegExp(GANAS) }).getByText(/^Dos horas · /)).toBeVisible();
   await capturar(tres, 'cerca');
   await sinDesborde(tres);
   await tres.context().close();

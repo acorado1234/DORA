@@ -5,7 +5,8 @@
 import Link from 'next/link';
 import type { Evento } from '@/datos/eventos';
 import type { Lugar } from '@/datos/lugares';
-import { estadoEvento, horaCorta, textoFaltanPersonas, type EstadoEvento } from '@/dominio/eventos';
+import { conDuracion, textoDeDuracion } from '@/dominio/duracion';
+import { estadoEvento, textoFaltanPersonas, type EstadoEvento } from '@/dominio/eventos';
 import estilos from './eventos.module.css';
 
 type Tono = 'luz' | 'aviso' | 'tenue';
@@ -54,9 +55,14 @@ export function dondeEs(evento: Evento, lugar: Lugar | null): string {
 }
 
 /**
- * Una fila de unas ganas para listas. `cuando` cambia la hora por "Hoy a las 10:00"; `comunidad` dice
+ * Una fila de unas ganas para listas. Arriba, cuánto dura y cuándo ("Una hora · jueves 7 p. m.");
+ * `cuando` cambia el día por "Hoy a las 10:00"; `comunidad` dice
  * de dónde son; `extra` es una línea más (ej. "Van juntos · Mario R.").
  */
+function cuandoConDuracion(evento: Evento, cuando?: string): string {
+  return cuando ? conDuracion(evento.duracionMin, cuando) : textoDeDuracion(evento.duracionMin, evento.iniciaEn);
+}
+
 export function TarjetaEvento({ evento, lugar, cuando, comunidad, extra }: {
   evento: Evento; lugar: Lugar | null; cuando?: string; comunidad?: string; extra?: string;
 }) {
@@ -68,7 +74,7 @@ export function TarjetaEvento({ evento, lugar, cuando, comunidad, extra }: {
       </span>
       <span className={estilos.info}>
         <span className={estilos.titulo}>{evento.titulo}</span>
-        <span className={estilos.donde}>{cuando ?? horaCorta(evento.iniciaEn)} · {dondeEs(evento, lugar)}</span>
+        <span className={estilos.donde}>{cuandoConDuracion(evento, cuando)} · {dondeEs(evento, lugar)}</span>
         {comunidad && <span className={estilos.donde}>{comunidad}</span>}
         {extra && <span className={estilos.extra}>{extra}</span>}
         <EstadoDelEvento evento={evento} />

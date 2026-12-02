@@ -105,11 +105,6 @@ export const DURACIONES = [
 
 export type Modalidad = EventoParaReglas['modalidad'];
 
-/** "2 horas", "1 h 30"; si no es una de las duraciones de siempre, en minutos. */
-export function duracionLegible(minutos: number): string {
-  return DURACIONES.find((d) => d.minutos === minutos)?.nombre ?? `${minutos} min`;
-}
-
 export type DatosEvento = {
   titulo: string;
   descripcion: string;

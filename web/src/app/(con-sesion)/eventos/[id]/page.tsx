@@ -36,6 +36,7 @@ import { EnCamino } from '@/componentes/eventos/EnCamino';
 import { MeQuieroIr } from '@/componentes/eventos/MeQuieroIr';
 import { meFuiTemprano } from '@/datos/salidas';
 import { puedeSalir } from '@/dominio/me-quiero-ir';
+import { textoDeDuracion } from '@/dominio/duracion';
 import { miAvisoEnCamino, resumenEnCaminoDe } from '@/datos/en-camino';
 import { conteoDeFilas, estaEnVentanaDeEnCamino, resumenEnCamino, listaParaQuienRecibe, puedeAvisarEnCamino } from '@/dominio/en-camino';
 import { puedeVerComoLlegar } from '@/dominio/como-llegar';
@@ -54,7 +55,7 @@ import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe, enlaceWhatsApp } from '@/dominio/enlaces';
 import {
-  aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, duracionLegible, estadoEvento, estaPublicada, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
+  aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, diaDeFecha, estadoEvento, estaPublicada, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
   estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, textoParaContactoDeConfianza, tocaPreguntarSiYaEnCasa, textoPrimeraVez, textoTeRecibe,
@@ -218,12 +219,12 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
     <>
       <section className={`${ui.tarjeta} ${estilos.portada}`}>
         {teInvito && <p className={estilos.teInvito}>{textoTeInvito(teInvito)}</p>}
-        <p className={estilos.cuando}>{fechaCorta(evento.iniciaEn)}</p>
+        <p className={estilos.cuando}>{textoDeDuracion(evento.duracionMin, evento.iniciaEn)}</p>
         <h1 className={estilos.nombre}>{evento.titulo}</h1>
         <EstadoDelEvento evento={evento} />
 
         <div className={estilos.datos}>
-          <p className={estilos.dato}><IconoReloj /><span>De {horaCorta(evento.iniciaEn)} a {horaCorta(terminaEn(evento))}<small>Dura {duracionLegible(evento.duracionMin)}</small></span></p>
+          <p className={estilos.dato}><IconoReloj /><span>De {horaCorta(evento.iniciaEn)} a {horaCorta(terminaEn(evento))}<small>{diaDeFecha(evento.iniciaEn)}</small></span></p>
           <p className={estilos.dato}>
             <IconoLugar />
             <span>
