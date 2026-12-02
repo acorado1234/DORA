@@ -18,7 +18,7 @@ export type Idea = {
   duracionMin: number;
 };
 
-export type IdeaConFecha = Idea & { fecha: string };
+export type IdeaConFecha = Idea & { fecha: string; proposito?: number };  // proposito = el año nuevo al que apunta
 
 /** Las ideas, una por área y unas de siempre. Los ids viajan en el enlace: nunca se cambian, solo se agregan. */
 export const IDEAS: readonly Idea[] = [
@@ -43,15 +43,45 @@ export const IDEAS: readonly Idea[] = [
   { id: 'caminata', area: null, titulo: 'Caminata por la mañana', dia: 'sabado', hora: '08:00', duracionMin: 120 },
 ];
 
+/** Ideas de propósito de año nuevo. Los ids viajan en el enlace: nunca se cambian, solo se agregan. */
+export const IDEAS_DE_PROPOSITO: readonly Idea[] = [
+  { id: 'proposito-correr', area: null, titulo: 'Correr 5 km los sábados', dia: 'sabado', hora: '07:00', duracionMin: 90 },
+  { id: 'proposito-ingles', area: null, titulo: 'Practicar inglés una hora por semana', dia: 'sabado', hora: '10:00', duracionMin: 90 },
+  { id: 'proposito-caminar', area: null, titulo: 'Caminar el domingo temprano', dia: 'domingo', hora: '07:00', duracionMin: 90 },
+  { id: 'proposito-leer', area: null, titulo: 'Leer un libro al mes en club', dia: 'domingo', hora: '16:00', duracionMin: 90 },
+  { id: 'proposito-guitarra', area: null, titulo: 'Aprender guitarra con otros', dia: 'sabado', hora: '16:00', duracionMin: 120 },
+  { id: 'proposito-dibujar', area: null, titulo: 'Dibujar una vez por semana', dia: 'domingo', hora: '10:00', duracionMin: 120 },
+  { id: 'proposito-escribir', area: null, titulo: 'Escribir un poco cada semana', dia: 'sabado', hora: '10:00', duracionMin: 120 },
+];
+
 /** Cuántas tarjetas lleva el carrusel; de tus intereses, como mucho una menos (siempre se mezcla algo distinto). */
 export const IDEAS_EN_CARRUSEL = 5;
 const MAXIMO_DE_TUS_INTERESES = IDEAS_EN_CARRUSEL - 1;
+const MAXIMO_DE_PROPOSITO = 3;  // en temporada, las primeras tres; el resto sigue siendo de tus intereses y distintas
+const PROPOSITO_DESDE = '12-26';
+const PROPOSITO_HASTA = '01-20';
 const NUMERO_DIA: Record<DiaSugerido, number> = { sabado: 6, domingo: 0 };
 const DIA_GT = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/Guatemala' });
 const UN_DIA = 86_400_000;
 const CUANDO_GT = new Intl.DateTimeFormat('es-GT', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'America/Guatemala' });
 
-export const buscarIdea = (id: string): Idea | undefined => IDEAS.find((i) => i.id === id);
+export const buscarIdea = (id: string): Idea | undefined => [...IDEAS, ...IDEAS_DE_PROPOSITO].find((i) => i.id === id);
+
+/** El año nuevo al que apuntan las ideas de propósito (del 26 dic al 20 ene en Guatemala), o null fuera de esas fechas. */
+export function temporadaDeProposito(ahora: Date): number | null {
+  const [anio, mes, dia] = DIA_GT.format(ahora).split('-');
+  const mesDia = `${mes}-${dia}`;
+  if (mesDia >= PROPOSITO_DESDE) return Number(anio) + 1;
+  if (mesDia <= PROPOSITO_HASTA) return Number(anio);
+  return null;
+}
+
+/** Las ideas de propósito con su fecha sugerida; vacío fuera de temporada. */
+export function ideasDeProposito(ahora: Date): IdeaConFecha[] {
+  const anio = temporadaDeProposito(ahora);
+  if (anio === null) return [];
+  return IDEAS_DE_PROPOSITO.map((i) => ({ ...i, fecha: fechaSugerida(i, ahora), proposito: anio }));
+}
 
 /** El próximo sábado o domingo (en Guatemala) al que todavía le da tiempo para decidir si se arma. */
 export function fechaSugerida(idea: Pick<Idea, 'dia' | 'hora'>, ahora: Date): string {
@@ -73,8 +103,13 @@ export function cuandoLaIdea(idea: Pick<IdeaConFecha, 'fecha' | 'hora'>): string
   return `${dia.charAt(0).toUpperCase()}${dia.slice(1)} · ${idea.hora}`;
 }
 
-/** Las ideas del carrusel: primero las de tus intereses (en tu orden), después distintas, sin repetir. */
+/** Las ideas del carrusel: en temporada, primero unas de propósito; después las de tus intereses (en tu orden) y distintas, sin repetir. */
 export function ideasParaPersona(intereses: readonly string[], ahora: Date = new Date()): IdeaConFecha[] {
+  const deProposito = ideasDeProposito(ahora).slice(0, MAXIMO_DE_PROPOSITO);
+  return [...deProposito, ...ideasDeSiempre(intereses, ahora)].slice(0, IDEAS_EN_CARRUSEL);
+}
+
+function ideasDeSiempre(intereses: readonly string[], ahora: Date): IdeaConFecha[] {
   const tuyas = [...new Set(intereses)]
     .map((area) => IDEAS.find((i) => i.area === area))
     .filter((i): i is Idea => !!i)
