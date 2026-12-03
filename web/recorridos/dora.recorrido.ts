@@ -2250,6 +2250,7 @@ test('38 · Pasar la batuta: quien ya llegó 2 veces arma el próximo; "Ahora no
   const proposito = dos.getByLabel('¿Por qué y para quién es?');
   const primerPresencial = await proposito.isVisible();
   if (primerPresencial) await proposito.fill('Seguir juntándonos, para quienes ya vienen.');
+  await dos.getByLabel('Gratis').check();
   await dos.getByRole('button', { name: 'Publicar' }).click();
   await expect(dos).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
   expect(dos.url()).not.toContain(segundo);
