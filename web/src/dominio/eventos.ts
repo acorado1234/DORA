@@ -18,6 +18,7 @@ import { MINIMO_DESCONOCIDOS } from './minimos';
 import { avisoEnEnlace, avisoEnTexto, ocultarNumeros } from './contacto';
 import { esEnlaceValido, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
+import { errorDelCosto, esCostoValido } from './costo';
 
 /** Mínimo al crear unas ganas: el de presencial entre desconocidos (dominio/minimos.ts, igual a la base). */
 export const MINIMO_EVENTO = MINIMO_DESCONOCIDOS;
@@ -118,6 +119,7 @@ export type DatosEvento = {
   puntoEncuentro: string; // presencial, opcional: "En la entrada, mesa del fondo". Solo lo ven quienes se suman.
   enlace: string;      // virtual, opcional
   proposito: string;   // solo el primer presencial
+  costo: string;       // gratis | poco | medio (dominio/costo.ts); hay que elegir
 };
 export type ErroresEvento = Partial<Record<keyof DatosEvento, string>>;
 
@@ -218,6 +220,7 @@ export function validarEvento(d: DatosEvento, opciones: { pideProposito: boolean
   }
 
   if (!DURACIONES.some((x) => String(x.minutos) === d.duracionMin)) e.duracionMin = 'Elegí cuánto dura.';
+  agregar(e, 'costo', errorDelCosto(d.costo));
 
   const minimo = aEntero(d.minimo);
   if (minimo === null || minimo < MINIMO_EVENTO) e.minimo = `El mínimo es ${MINIMO_EVENTO}: todo arranca con ${MINIMO_EVENTO}.`;
@@ -457,7 +460,7 @@ export function textoPropuestaRepetir(iniciaEn: Date): string {
  * después (o la siguiente semana que deje tiempo para decidir). Pasa por las reglas de fuego de siempre.
  */
 export function copiarGanasParaRepetir(
-  e: Pick<EventoParaReglas, 'modalidad' | 'iniciaEn' | 'duracionMin' | 'minimo' | 'maximo'> & { titulo: string; descripcion: string | null; lugarId: string | null },
+  e: Pick<EventoParaReglas, 'modalidad' | 'iniciaEn' | 'duracionMin' | 'minimo' | 'maximo'> & { titulo: string; descripcion: string | null; lugarId: string | null; costo?: string | null },
   ahora: Date = new Date(),
 ): Partial<DatosEvento> {
   const semana = 7 * 24 * 3_600_000;
@@ -473,6 +476,8 @@ export function copiarGanasParaRepetir(
     // El formulario pide desde MINIMO_EVENTO; si se armó con menos (según riesgo), se repite pidiendo lo de siempre.
     minimo: String(Math.max(e.minimo, MINIMO_EVENTO)),
     maximo: e.maximo === null ? '' : String(e.maximo),
+    // Las ganas viejas no tienen costo: el formulario lo pide de nuevo.
+    ...(esCostoValido(e.costo) ? { costo: e.costo } : {}),
     lugarId: e.lugarId ?? '',
   };
 }

@@ -67,6 +67,13 @@ describe('Guardar en mi calendario', () => {
     expect(ics).not.toMatch(/meet\.|zoom\./);
   });
 
+  it('la descripción dice cuánto se gasta; las ganas viejas, sin costo, no', () => {
+    const evento = { id: 'abc', titulo: 'Charla', modalidad: 'virtual' as const, iniciaEn: inicia, duracionMin: 60, minimo: 2 };
+    const plano = (ics: string) => ics.replace(/\r\n /g, '');
+    expect(plano(armarIcs({ ...evento, costo: 'poco' }, null, 'https://dora.test/eventos/abc', ahora))).toContain('Cuánto gastás aprox.: Poco · hasta Q50');
+    expect(plano(armarIcs(evento, null, 'https://dora.test/eventos/abc', ahora))).not.toContain('Cuánto gastás');
+  });
+
   it('el archivo se llama dora-<id corto>.ics', () => {
     expect(nombreArchivoIcs('0b5f0a1e-1111-4222-8333-444455556666')).toBe('dora-0b5f0a1e.ics');
   });

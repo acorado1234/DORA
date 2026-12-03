@@ -350,7 +350,7 @@ describe('crear un evento', () => {
   const LUGAR = '11111111-1111-1111-1111-111111111111';
   const base: DatosEvento = {
     titulo: 'Práctica de guitarra', descripcion: '', modalidad: 'presencial', fecha: '2026-10-24', hora: '10:00',
-    duracionMin: '120', minimo: '5', maximo: '', lugarId: LUGAR, puntoEncuentro: '', enlace: '', proposito: '',
+    duracionMin: '120', minimo: '5', maximo: '', lugarId: LUGAR, puntoEncuentro: '', enlace: '', proposito: '', costo: 'gratis',
   };
   const validar = (d: Partial<DatosEvento>, pideProposito = false) => validarEvento({ ...base, ...d }, { pideProposito, ahora });
 
@@ -364,6 +364,11 @@ describe('crear un evento', () => {
   it('un evento bien armado pasa', () => {
     expect(validar({})).toEqual({});
     expect(validar({ modalidad: 'virtual', lugarId: '', enlace: 'meet.google.com/abc-defg-hij' })).toEqual({});
+  });
+  it('¿Cuánto gasto? es obligatorio: sin elegir o con un valor inventado no publica', () => {
+    expect(validar({ costo: '' }).costo).toBe('Elegí cuánto se gasta más o menos.');
+    expect(validar({ costo: 'caro' }).costo).toBe('Elegí cuánto se gasta más o menos.');
+    expect(validar({ costo: 'medio' })).toEqual({});
   });
   it('acepta las 3 duraciones de los chips (1 h, 2 h, la tarde) y rechaza una inventada', () => {
     for (const d of DURACIONES_DE_RATO) expect(validar({ duracionMin: String(d.minutos) }).duracionMin).toBeUndefined();
@@ -839,6 +844,11 @@ describe('repetir con un toque', () => {
       titulo: 'Ajedrez', descripcion: '', modalidad: 'presencial', fecha: '2026-11-14', hora: '10:00',
       duracionMin: '120', minimo: '5', maximo: '8', lugarId: ganas.lugarId,
     });
+  });
+
+  it('copia cuánto se gasta si lo tenía; si eran viejas, lo deja para elegir', () => {
+    expect(copiarGanasParaRepetir({ ...ganas, costo: 'poco' }, new Date('2026-11-08T09:00:00-06:00')).costo).toBe('poco');
+    expect(copiarGanasParaRepetir({ ...ganas, costo: null }, new Date('2026-11-08T09:00:00-06:00')).costo).toBeUndefined();
   });
 
   it('si esa semana ya no da tiempo para decidir, propone la siguiente', () => {

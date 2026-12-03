@@ -47,7 +47,7 @@ export async function buscarLugaresAccion(texto: string): Promise<BusquedaEnMapa
 }
 
 const CAMPOS: (keyof DatosEvento)[] = [
-  'titulo', 'descripcion', 'modalidad', 'fecha', 'hora', 'duracionMin', 'minimo', 'maximo', 'lugarId', 'puntoEncuentro', 'enlace', 'proposito',
+  'titulo', 'descripcion', 'modalidad', 'fecha', 'hora', 'duracionMin', 'minimo', 'maximo', 'lugarId', 'puntoEncuentro', 'enlace', 'proposito', 'costo',
 ];
 
 function leerEvento(formulario: FormData): DatosEvento {

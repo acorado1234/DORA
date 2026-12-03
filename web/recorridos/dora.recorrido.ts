@@ -281,10 +281,15 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
   await pagina.getByLabel('¿Por qué y para quién es?').fill('Jugar en grupo, para quienes están empezando.');
   await pagina.getByLabel('Día', { exact: true }).fill(diaDentroDe(3));
   await pagina.getByLabel('Hora', { exact: true }).fill('10:00');
+  // ¿Cuánto gasto? es obligatorio: sin elegir no publica.
+  await pagina.getByRole('button', { name: 'Publicar' }).click();
+  await expect(pagina.getByText('Elegí cuánto se gasta más o menos.')).toBeVisible();
+  await pagina.getByLabel('Medio · Q50 a Q150').check();
   await capturar(pagina, 'armar-encuentro');
   await sinDesborde(pagina);
   await pagina.getByRole('button', { name: 'Publicar' }).click();
   await expect(pagina).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
+  await expect(pagina.getByText('Cuánto gastás aprox.: Medio · Q50 a Q150')).toBeVisible();
   urlEncuentro = new URL(pagina.url()).pathname;
   await expect(pagina.getByText('En revisión')).toBeVisible();
   await capturar(pagina, 'encuentro-en-revision');
@@ -456,6 +461,7 @@ test('6 · arma unas ganas en un lugar del mapa y, al aprobarse, el lugar queda 
   await dos.getByLabel('¿Por qué y para quién es?').fill('Jugar ajedrez con café, para quienes quieren practicar.');
   await dos.getByLabel('Día', { exact: true }).fill(diaDentroDe(3));
   await dos.getByLabel('Hora', { exact: true }).fill('11:00');
+  await dos.getByLabel('Gratis').check();
   await dos.getByRole('button', { name: 'Publicar' }).click();
   await expect(dos).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
   await expect(dos.getByText('En revisión')).toBeVisible();
@@ -521,6 +527,7 @@ test('7 · un lugar del mapa que no sirve se rechaza junto con sus ganas', async
   await cuatro.getByLabel('¿Por qué y para quién es?').fill('Leer juntos un libro al mes, para quienes quieren retomar la lectura.');
   await cuatro.getByLabel('Día', { exact: true }).fill(diaDentroDe(3));
   await cuatro.getByLabel('Hora', { exact: true }).fill('16:00');
+  await cuatro.getByLabel('Gratis').check();
   await cuatro.getByRole('button', { name: 'Publicar' }).click();
   // En esta comunidad ya hay unas ganas a medio armar ("Café y ajedrez"): DORA ofrece sumarse; Cuatro arma las suyas.
   await cuatro.getByRole('region', { name: 'Ya hay unas ganas así' }).getByRole('button', { name: 'Armar las mías' }).click();
@@ -746,6 +753,7 @@ test('12 · antes de publicar, "Ya hay unas ganas así": armar las mías o sumar
     if (await proposito.count()) await proposito.fill('Jugar ajedrez por la tarde, para quienes salen del trabajo.');
     await tres.getByLabel('Día', { exact: true }).fill(diaDentroDe(3));
     await tres.getByLabel('Hora', { exact: true }).fill('17:00');
+    await tres.getByLabel('Gratis').check();
     await tres.getByRole('button', { name: 'Publicar' }).click();
   };
 
@@ -1268,6 +1276,7 @@ test('25 · de punta a punta: Siete llega por WhatsApp sin cuenta y termina dici
   await expect(uno.getByLabel('¿Por qué y para quién es?')).toHaveCount(0);
   await uno.getByLabel('Día', { exact: true }).fill(diaDentroDe(20));
   await uno.getByLabel('Hora', { exact: true }).fill('09:00');
+  await uno.getByLabel('Gratis').check();
   await uno.getByRole('button', { name: 'Publicar' }).click();
   await expect(uno).toHaveURL(/\/eventos\/[0-9a-f-]{36}$/);
   const id = new URL(uno.url()).pathname.split('/').pop()!;

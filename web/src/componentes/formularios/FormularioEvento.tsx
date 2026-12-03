@@ -13,6 +13,7 @@ import { BuscadorLugar } from '@/componentes/lugares/BuscadorLugar';
 import { crearEventoAccion, sumarmeAParecidaAccion, type EstadoCrearEvento } from '@/app/(con-sesion)/eventos/acciones';
 import type { Lugar } from '@/datos/lugares';
 import { DURACIONES_DE_RATO, duracionPorDefecto, nombreDeChip } from '@/dominio/duracion';
+import { opcionesDeCosto, PREGUNTA_COSTO } from '@/dominio/costo';
 import {
   DESCRIPCION_EVENTO_MAX, DURACIONES, PUNTO_ENCUENTRO_MAX, type DatosEvento, HORAS_DECISION_PRESENCIAL, HORAS_DECISION_VIRTUAL, MINIMO_EVENTO, PROPOSITO_MAX, TITULO_EVENTO_MAX,
 } from '@/dominio/eventos';
@@ -39,6 +40,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
   const presencial = modalidad === 'presencial';
   const [duracion, setDuracion] = useState(datos?.duracionMin ?? String(duracionPorDefecto(presencial ? 'presencial' : 'virtual', true)));
   const [duracionElegida, setDuracionElegida] = useState(!!datos?.duracionMin);
+  const [costo, setCosto] = useState(datos?.costo ?? '');
 
   /** Mientras nadie elija cuánto dura, la duración sigue a la modalidad (en persona, 1 h; virtual, 2 h). */
   function cambiarModalidad(nueva: 'presencial' | 'virtual') {
@@ -157,6 +159,20 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
           <Fallo texto={errores.duracionMin} />
         </div>
       )}
+
+      <fieldset className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
+        <legend className={ui.etiqueta} style={{ marginBottom: 6 }}>{PREGUNTA_COSTO}</legend>
+        <div className={estilos.opcionesRato}>
+          {opcionesDeCosto().map((c) => (
+            <label key={c.valor} className={estilos.opcion}>
+              <input type="radio" name="costo" value={c.valor} checked={costo === c.valor} onChange={() => setCosto(c.valor)} aria-label={c.texto} />
+              <b>{c.texto}</b>
+            </label>
+          ))}
+        </div>
+        <p className={ui.nota}>DORA no cobra nada: es para que quien se sume sepa qué esperar.</p>
+        <Fallo texto={errores.costo} />
+      </fieldset>
 
       <div className={ui.dos}>
         <div className={ui.campo}>
