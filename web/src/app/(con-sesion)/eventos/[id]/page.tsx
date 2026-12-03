@@ -37,6 +37,7 @@ import { MeQuieroIr } from '@/componentes/eventos/MeQuieroIr';
 import { cuandoMeFuiTemprano } from '@/datos/salidas';
 import { puedeSalir } from '@/dominio/me-quiero-ir';
 import { textoDeDuracion } from '@/dominio/duracion';
+import { PREGUNTA_COSTO, textoDelCosto } from '@/dominio/costo';
 import { miAvisoEnCamino, resumenEnCaminoDe } from '@/datos/en-camino';
 import { conteoDeFilas, estaEnVentanaDeEnCamino, resumenEnCamino, listaParaQuienRecibe, puedeAvisarEnCamino } from '@/dominio/en-camino';
 import { puedeVerComoLlegar } from '@/dominio/como-llegar';
@@ -242,6 +243,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           </p>
         </div>
 
+        {textoDelCosto(evento.costo) && <p className={ui.nota}>{PREGUNTA_COSTO}: {textoDelCosto(evento.costo)}</p>}
         {evento.descripcion && <p className={estilos.descripcion}>{evento.descripcion}</p>}
 
         {organizo && !evento.cancelado && new Date() < terminaEn(evento) && (

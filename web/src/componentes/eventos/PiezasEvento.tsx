@@ -7,6 +7,7 @@ import type { Evento } from '@/datos/eventos';
 import type { Lugar } from '@/datos/lugares';
 import { conDuracion, textoDeDuracion } from '@/dominio/duracion';
 import { estadoEvento, textoFaltanPersonas, type EstadoEvento } from '@/dominio/eventos';
+import { textoDelCosto } from '@/dominio/costo';
 import estilos from './eventos.module.css';
 
 type Tono = 'luz' | 'aviso' | 'tenue';
@@ -66,6 +67,7 @@ function cuandoConDuracion(evento: Evento, cuando?: string): string {
 export function TarjetaEvento({ evento, lugar, cuando, comunidad, extra }: {
   evento: Evento; lugar: Lugar | null; cuando?: string; comunidad?: string; extra?: string;
 }) {
+  const costo = textoDelCosto(evento.costo);
   return (
     <Link href={`/eventos/${evento.id}`} className={estilos.tarjeta}>
       <span className={estilos.dia} aria-hidden="true">
@@ -76,6 +78,7 @@ export function TarjetaEvento({ evento, lugar, cuando, comunidad, extra }: {
         <span className={estilos.titulo}>{evento.titulo}</span>
         <span className={estilos.donde}>{cuandoConDuracion(evento, cuando)} · {dondeEs(evento, lugar)}</span>
         {comunidad && <span className={estilos.donde}>{comunidad}</span>}
+        {costo && <span className={estilos.donde}>{costo}</span>}
         {extra && <span className={estilos.extra}>{extra}</span>}
         <EstadoDelEvento evento={evento} />
       </span>

@@ -933,6 +933,33 @@ describe('"Otra vez": volver a tirar unas ganas', () => {
   });
 });
 
+describe('"¿Cuánto gasto?": el costo de unas ganas', () => {
+  let ganas: string;
+
+  it('quien arma las ganas pone uno de los 3 costos y todos lo leen', async () => {
+    [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, costo)
+      values ('Café y ajedrez', 'virtual', $1, $2, 5, 'medio') returning id`, [enHoras(72), enHoras(70)]);
+    expect(await como('beto', 'select costo from eventos where id = $1', [ganas])).toEqual([{ costo: 'medio' }]);
+    expect(await como('beto', 'select costo from eventos_resumen where id = $1', [ganas])).toEqual([{ costo: 'medio' }]);
+  });
+
+  it('un valor fuera de los 3 falla', async () => {
+    await expect(como('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, costo)
+      values ('Cena', 'virtual', $1, $2, 5, 'caro') returning id`, [enHoras(72), enHoras(70)])).rejects.toThrow(/check constraint/);
+  });
+
+  it('nadie lo cambia después: ni otra persona ni quien organiza', async () => {
+    await expect(como('beto', `update eventos set costo = 'gratis' where id = $1`, [ganas])).rejects.toThrow(/permission denied/);
+    await expect(como('ana', `update eventos set costo = 'gratis' where id = $1`, [ganas])).rejects.toThrow(/permission denied/);
+  });
+
+  it('las ganas viejas, sin costo, se siguen leyendo', async () => {
+    const [{ id }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo)
+      values ('De antes', 'virtual', $1, $2, 5) returning id`, [enHoras(72), enHoras(70)]);
+    expect(await como('beto', 'select costo from eventos where id = $1', [id])).toEqual([{ costo: null }]);
+  });
+});
+
 describe('editar unas ganas', () => {
   let ganas: string;
 

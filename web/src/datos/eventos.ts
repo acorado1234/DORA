@@ -31,16 +31,18 @@ export type Evento = {
   cancelado: boolean;
   inscritos: number;
   revision: Revision;
+  /** ¿Cuánto gasto?: gratis | poco | medio; null en ganas viejas (dominio/costo.ts). */
+  costo: string | null;
 };
 
 export type Asistente = { perfilId: string; nombre: string };
 
-const CAMPOS = 'id, comunidad_id, organizador_id, titulo, descripcion, modalidad, lugar, lugar_id, inicia_en, duracion_min, cierra_en, minimo, minimo_efectivo, maximo, cancelado, inscritos, revision';
+const CAMPOS = 'id, comunidad_id, organizador_id, titulo, descripcion, modalidad, lugar, lugar_id, inicia_en, duracion_min, cierra_en, minimo, minimo_efectivo, maximo, cancelado, inscritos, revision, costo';
 
 type Fila = {
   id: string; comunidad_id: string | null; organizador_id: string; titulo: string; descripcion: string | null;
   modalidad: Modalidad; lugar: string | null; lugar_id: string | null; inicia_en: string; duracion_min: number;
-  cierra_en: string; minimo: number; minimo_efectivo: number; maximo: number | null; cancelado: boolean; inscritos: number; revision: Revision;
+  cierra_en: string; minimo: number; minimo_efectivo: number; maximo: number | null; cancelado: boolean; inscritos: number; revision: Revision; costo: string | null;
 };
 
 function aEvento(f: Fila): Evento {
@@ -48,7 +50,7 @@ function aEvento(f: Fila): Evento {
     id: f.id, comunidadId: f.comunidad_id, organizadorId: f.organizador_id, titulo: f.titulo, descripcion: f.descripcion,
     modalidad: f.modalidad, detalleLugar: f.lugar, lugarId: f.lugar_id, iniciaEn: new Date(f.inicia_en),
     duracionMin: f.duracion_min, cierraEn: new Date(f.cierra_en), minimo: f.minimo_efectivo, maximo: f.maximo,
-    cancelado: f.cancelado, inscritos: f.inscritos, revision: f.revision,
+    cancelado: f.cancelado, inscritos: f.inscritos, revision: f.revision, costo: f.costo,
   };
 }
 
@@ -154,6 +156,7 @@ export async function crearEvento(comunidadId: string, d: DatosEvento, vieneDe: 
     lugar: null,
     proposito: presencial ? d.proposito.trim() || null : null,
     viene_de: vieneDe,
+    costo: d.costo,
   }).select('id').single();
   if (error) fallo('crear las ganas', error);
   const id = (data as { id: string }).id;

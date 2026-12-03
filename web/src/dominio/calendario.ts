@@ -5,6 +5,7 @@
  * Nunca la seña, el punto de encuentro, nombres de otras personas ni el contacto de confianza.
  * armarCalendario junta todos los encuentros de una persona en un calendario al que se suscribe (s39-1).
  */
+import { costoParaCalendario } from './costo';
 import { estadoEvento, terminaEn, type EventoParaReglas } from './eventos';
 
 /** Guatemala no cambia de hora: siempre UTC−6. */
@@ -25,6 +26,8 @@ export function puedeGuardarEnCalendario(e: EventoParaReglas, apuntada: boolean,
 export type EventoParaCalendario = Pick<EventoParaReglas, 'modalidad' | 'iniciaEn' | 'duracionMin' | 'minimo'> & {
   id: string;
   titulo: string;
+  /** ¿Cuánto gasto? (dominio/costo.ts); null o ausente en ganas viejas. */
+  costo?: string | null;
 };
 export type LugarParaCalendario = { nombre: string; direccion: string } | null;
 
@@ -124,7 +127,8 @@ function cerrarCalendario(lineas: string[]): string {
 
 /** El archivo .ics del encuentro (RFC 5545), con aviso 2 horas antes. */
 export function armarIcs(e: EventoParaCalendario, lugar: LugarParaCalendario, enlace: string, ahora: Date = new Date()): string {
-  const descripcion = `Encuentro armado en DORA · Si algo cambia, lo vigente está aquí: ${enlace}`;
+  const costo = costoParaCalendario(e.costo);
+  const descripcion = `Encuentro armado en DORA${costo ? ` · ${costo}` : ''} · Si algo cambia, lo vigente está aquí: ${enlace}`;
   return cerrarCalendario([
     'BEGIN:VCALENDAR',
     ...ENCABEZADO_CALENDARIO,
