@@ -1,6 +1,6 @@
 /**
  * PÁGINA MI SEMANA: las ganas de la persona desde hoy (las que organiza y a las que dijo
- * "Yo también"), en dos grupos: "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba de todo, "Ahora" (el encuentro que está por pasar, con Cómo llegar o Ya llegué). Luego, "¿Ya estás en casa?" y el
+ * "Yo también"), en dos grupos: "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba de todo, "Ahora" (el encuentro que está por pasar, con Cómo llegar o Ya llegué; cerca del final, "¿Se quedan más?" con "Me quiero ir"). Luego, "¿Ya estás en casa?" y el
  * "¿Todo bien?" privado de los encuentros recientes, si varias personas quieren repetir unas ganas suyas, la
  * propuesta de armarlas otra vez y, en las comunidades donde ya llegó varias veces y nunca organizó, "¿Armás el próximo?". Al final, "Tus sellos" (uno por cada "Ya llegué") y, a quien ya hizo algo, la invitación discreta a instalar DORA. Nunca queda vacía.
  */
@@ -21,7 +21,9 @@ import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 import { pedirConfirmaciones } from '@/datos/avisos';
 import { candidatasParaArmarElProximo, comunidadesPorIds, idsDeMisComunidades, obtenerComunidadPorId, type Comunidad } from '@/datos/comunidades';
 import { contarMisYoTambien, ganasParaRepetir, llegue, misGanas, pendientesDespuesDelEncuentro, vanJuntos, type Evento } from '@/datos/eventos';
+import { direccionPublica } from '@/datos/direccion';
 import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
+import { cuandoMeFuiTemprano } from '@/datos/salidas';
 import { misSellos } from '@/datos/sellos';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -30,6 +32,8 @@ import { textoVanJuntos } from '@/dominio/avisos';
 import { puedeGuardarEnCalendario } from '@/dominio/calendario';
 import { elegirParaArmarElProximo, type CandidataArmarElProximo } from '@/dominio/comunidades';
 import { agruparMiSemana, cuandoEs, debeProponerRepetir, estaPublicada, textoPropuestaRepetir } from '@/dominio/eventos';
+import { RUTA_FAMILIAS } from '@/dominio/familias';
+import { enlaceParaContactoDeConfianza } from '@/dominio/llegadas';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
 
@@ -137,8 +141,16 @@ async function AhoraDeMiSemana({ seArmo, lugares, perfilId, ahora }: { seArmo: E
   const deAhora = encuentroDeAhora(ahora, seArmo.filter((e) => estaPublicada(e.revision)));
   if (!deAhora || deAhora.momento === 'después') return null; // "¿Ya estás en casa?" entra con su pantalla (s21-3)
   const { encuentro, momento } = deAhora;
+  const lugar = encuentro.lugarId ? lugares.get(encuentro.lugarId) ?? null : null;
   const yaLlego = momento === 'en la ventana' && await llegue(encuentro.id, perfilId) ? { interes: await interesDe(encuentro) } : null;
-  return <Ahora evento={encuentro} lugar={encuentro.lugarId ? lugares.get(encuentro.lugarId) ?? null : null} momento={momento} ahora={ahora} yaLlego={yaLlego} />;
+  const salir = momento === 'por cerrar' ? await paraSalir(encuentro, lugar, perfilId) : null;
+  return <Ahora evento={encuentro} lugar={lugar} momento={momento} ahora={ahora} yaLlego={yaLlego} salir={salir} />;
+}
+
+/** Para "¿Se quedan más?": si ya avisó que se fue y el WhatsApp para su contacto de confianza (como en el encuentro). */
+async function paraSalir(evento: Evento, lugar: Lugar | null, perfilId: string) {
+  const [salida, familias] = await Promise.all([cuandoMeFuiTemprano(evento.id, perfilId), direccionPublica(RUTA_FAMILIAS)]);
+  return { yaMeFui: salida !== null, enlaceContacto: enlaceParaContactoDeConfianza(evento, lugar, familias) };
 }
 
 /** El interés del encuentro (el área de su comunidad), para elegir la frase de "Para empezar". */

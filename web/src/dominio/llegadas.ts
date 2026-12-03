@@ -117,6 +117,22 @@ export function textoParaContactoDeConfianza(datos: {
     + (datos.enlaceFamilias ? ` Así cuida DORA: ${datos.enlaceFamilias}` : '');
 }
 
+/**
+ * El WhatsApp para el contacto de confianza de un encuentro (el mismo antes y en "Me quiero ir").
+ * `enlaceFamilias` es la dirección completa de /familias. Sin lugar no hay a dónde avisar: null.
+ */
+export function enlaceParaContactoDeConfianza(
+  evento: { titulo: string; iniciaEn: Date; duracionMin: number },
+  lugar: { nombre: string; direccion: string | null } | null,
+  enlaceFamilias: string,
+): string | null {
+  if (!lugar) return null;
+  return enlaceWhatsApp(textoParaContactoDeConfianza({
+    titulo: evento.titulo, lugar: lugar.nombre, direccion: lugar.direccion,
+    iniciaEn: evento.iniciaEn, duracionMin: evento.duracionMin, enlaceFamilias,
+  }));
+}
+
 // ===== ¿Todo bien? =====
 
 export const DIAS_PARA_TODO_BIEN = 7;

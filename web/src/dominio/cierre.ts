@@ -2,7 +2,7 @@
  * ¿SE QUEDAN MÁS? (reglas): el momento de cierre de un encuentro.
  * Cerca del final, la tarjeta "Ahora" dice que quien quiera sigue y quien no, se va sin explicar.
  * Nada se guarda: no hay "Me quedo" ni conteo, así nadie se siente presionado a quedarse.
- * La pantalla (línea en la tarjeta "Ahora", al lado de "Me quiero ir") va en su propio cambio.
+ * La tarjeta "Ahora" usa esta ventana como su momento "por cerrar" (dominio/ahora.ts).
  */
 
 import { terminaEn, type EventoParaReglas } from './eventos';
