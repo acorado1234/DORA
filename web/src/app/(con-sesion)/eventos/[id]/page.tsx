@@ -1,6 +1,6 @@
 /**
  * PÁGINA DE UN ENCUENTRO: cuándo y dónde (quien organiza edita el nombre y la descripción), si ya se hace, quién va, "Voy" / "Ya no voy",
- * "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Voy en camino" de 2 h antes a 1 h después (quien confirmó; quien organiza ve la lista), "Avisale al lugar" (quien organiza, ya armadas), "Cómo llegar" (Maps o Waze, para quien va), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
+ * "Con 8 llegan 5" (quien organiza ve a cuántas conviene apuntar, antes de que empiece), "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Voy en camino" de 2 h antes a 1 h después (quien confirmó; quien organiza ve la lista), "Avisale al lugar" (quien organiza, ya armadas), "Cómo llegar" (Maps o Waze, para quien va), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
  * (a quien organiza y a inscritos, cuando llegó al mínimo). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron,
  * y "Compartir lo que fue" ("Fuimos 6…") para quien llegó, con el enlace al próximo encuentro; "Armar el próximo" (pasar la batuta)
  * a quien ya llegó varias veces y nunca organizó en esa comunidad.
@@ -40,6 +40,7 @@ import { textoDeDuracion } from '@/dominio/duracion';
 import { miAvisoEnCamino, resumenEnCaminoDe } from '@/datos/en-camino';
 import { conteoDeFilas, estaEnVentanaDeEnCamino, resumenEnCamino, listaParaQuienRecibe, puedeAvisarEnCamino } from '@/dominio/en-camino';
 import { puedeVerComoLlegar } from '@/dominio/como-llegar';
+import { lineaCuantosApuntar } from '@/dominio/cuantos-apuntar';
 import { RUTA_FAMILIAS } from '@/dominio/familias';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, TEXTO_GRACIAS_POR_AVISAR } from '@/dominio/confirmaciones';
 import { recuerdosDe } from '@/datos/recuerdos';
@@ -200,6 +201,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const confirmaciones = conPregunta ? await confirmacionesDe(evento.id) : [];
   const miRespuesta = voy ? respuestaSeguisYendo(confirmaciones.find((c) => c.perfilId === perfil.id) ?? null) : 'no_voy';
   const textoContador = conPregunta && organizo ? textoConfirmaciones(resumenConfirmaciones(confirmaciones)) : null;
+  // "Con 8 llegan 5": quien organiza ve a cuántas conviene apuntar para que lleguen las que hacen falta (nunca baja el mínimo).
+  const cuantosApuntar = publicado ? lineaCuantosApuntar(evento, organizo) : null;
   // "Avisale al lugar": ya armadas, quien organiza le pide al lugar que les guarde una mesa (solo cuántos, día, hora y lugar).
   const avisoAlLugar = publicado && lugar && puedeAvisarAlLugar(evento, organizo)
     ? textoAvisoLugar({ cantidad: evento.inscritos, iniciaEn: evento.iniciaEn, lugar: lugar.nombre }) : null;
@@ -270,6 +273,12 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         )}
 
         {publicado && <ProgresoEvento evento={evento} />}
+        {cuantosApuntar && (
+          <div className={estilos.cuantosApuntar}>
+            <p>{cuantosApuntar.texto}</p>
+            {cuantosApuntar.nota && <p className={ui.nota}>{cuantosApuntar.nota}</p>}
+          </div>
+        )}
 
         {avisaste === '1' && !voy && <p className={estilos.aviso}>{TEXTO_GRACIAS_POR_AVISAR}</p>}
         {conPregunta && miRespuesta !== 'no_voy' && <SeguisYendo eventoId={evento.id} respuesta={miRespuesta} />}
