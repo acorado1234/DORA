@@ -3,6 +3,7 @@
  * Solo quien está apuntada (o organiza) y solo cuando ya se armó. El archivo lleva lo justo:
  * qué, cuándo, el lugar público del catálogo, con cuántas se arma y el enlace a DORA.
  * Nunca la seña, el punto de encuentro, nombres de otras personas ni el contacto de confianza.
+ * armarCalendario junta todos los encuentros de una persona en un calendario al que se suscribe (s39-1).
  */
 import { estadoEvento, terminaEn, type EventoParaReglas } from './eventos';
 
@@ -75,24 +76,29 @@ function dondeParaCalendario(e: EventoParaCalendario, lugar: LugarParaCalendario
   return lugar ? `${lugar.nombre}, ${lugar.direccion}` : '';
 }
 
-/** El archivo .ics del encuentro (RFC 5545), con aviso 2 horas antes. */
-export function armarIcs(e: EventoParaCalendario, lugar: LugarParaCalendario, enlace: string, ahora: Date = new Date()): string {
-  const descripcion = `Encuentro armado en DORA · Si algo cambia, lo vigente está aquí: ${enlace}`;
-  const lineas = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//DORA//Encuentros//ES',
-    'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
-    'BEGIN:VTIMEZONE',
-    `TZID:${ZONA}`,
-    'BEGIN:STANDARD',
-    'DTSTART:19700101T000000',
-    'TZOFFSETFROM:-0600',
-    'TZOFFSETTO:-0600',
-    'TZNAME:CST',
-    'END:STANDARD',
-    'END:VTIMEZONE',
+const ENCABEZADO_CALENDARIO = [
+  'VERSION:2.0',
+  'PRODID:-//DORA//Encuentros//ES',
+  'CALSCALE:GREGORIAN',
+  'METHOD:PUBLISH',
+  'BEGIN:VTIMEZONE',
+  `TZID:${ZONA}`,
+  'BEGIN:STANDARD',
+  'DTSTART:19700101T000000',
+  'TZOFFSETFROM:-0600',
+  'TZOFFSETTO:-0600',
+  'TZNAME:CST',
+  'END:STANDARD',
+  'END:VTIMEZONE',
+];
+
+type OpcionesDelEvento = { avisoAntes: string; descripcion: string; cancelado: boolean };
+
+/** Un VEVENT con UID estable por encuentro: así el calendario lo actualiza en vez de duplicarlo. */
+function lineasDelEvento(
+  e: EventoParaCalendario, lugar: LugarParaCalendario, enlace: string, ahora: Date, opciones: OpcionesDelEvento,
+): string[] {
+  return [
     'BEGIN:VEVENT',
     `UID:${e.id}@dora`,
     `DTSTAMP:${horaUtcIcs(ahora)}`,
@@ -100,17 +106,65 @@ export function armarIcs(e: EventoParaCalendario, lugar: LugarParaCalendario, en
     `DTEND;TZID=${ZONA}:${horaLocalIcs(terminaEn(e))}`,
     `SUMMARY:${escaparTextoIcs(e.titulo)}`,
     `LOCATION:${escaparTextoIcs(dondeParaCalendario(e, lugar))}`,
-    `DESCRIPTION:${escaparTextoIcs(descripcion)}`,
+    `DESCRIPTION:${escaparTextoIcs(opciones.descripcion)}`,
     `URL:${enlace}`,
+    ...(opciones.cancelado ? ['STATUS:CANCELLED'] : []),
     'BEGIN:VALARM',
     'ACTION:DISPLAY',
     `DESCRIPTION:${escaparTextoIcs(e.titulo)}`,
-    'TRIGGER:-PT2H',
+    `TRIGGER:${opciones.avisoAntes}`,
     'END:VALARM',
     'END:VEVENT',
-    'END:VCALENDAR',
   ];
+}
+
+function cerrarCalendario(lineas: string[]): string {
   return lineas.map(doblarLinea).join('\r\n') + '\r\n';
+}
+
+/** El archivo .ics del encuentro (RFC 5545), con aviso 2 horas antes. */
+export function armarIcs(e: EventoParaCalendario, lugar: LugarParaCalendario, enlace: string, ahora: Date = new Date()): string {
+  const descripcion = `Encuentro armado en DORA · Si algo cambia, lo vigente está aquí: ${enlace}`;
+  return cerrarCalendario([
+    'BEGIN:VCALENDAR',
+    ...ENCABEZADO_CALENDARIO,
+    ...lineasDelEvento(e, lugar, enlace, ahora, { avisoAntes: '-PT2H', descripcion, cancelado: false }),
+    'END:VCALENDAR',
+  ]);
+}
+
+/** Lo que necesita cada encuentro del calendario completo (s39-1). Ya viene filtrado: solo donde la persona está apuntada. */
+export type EncuentroDelCalendario = {
+  evento: EventoParaCalendario;
+  lugar: LugarParaCalendario;
+  enlace: string;
+  cancelado: boolean;
+};
+
+export const NOMBRE_CALENDARIO = 'DORA';
+export const LINEA_CONFIRMA_EN_DORA = 'Confirmá en DORA';
+
+/**
+ * Todos los encuentros de una persona en un solo calendario, para suscribirse desde el teléfono.
+ * Aviso 1 hora antes; si se cayó, STATUS:CANCELLED (el teléfono lo tacha en vez de borrarlo sin avisar).
+ * Lleva lo mismo que el archivo de un encuentro: nunca seña, punto de encuentro ni la lista de gente.
+ */
+export function armarCalendario(encuentros: EncuentroDelCalendario[], ahora: Date = new Date()): string {
+  const eventos = encuentros.flatMap(({ evento, lugar, enlace, cancelado }) => lineasDelEvento(evento, lugar, enlace, ahora, {
+    avisoAntes: '-PT1H',
+    descripcion: `${LINEA_CONFIRMA_EN_DORA}: ${enlace}`,
+    cancelado,
+  }));
+  return cerrarCalendario([
+    'BEGIN:VCALENDAR',
+    ...ENCABEZADO_CALENDARIO,
+    `X-WR-CALNAME:${NOMBRE_CALENDARIO}`,
+    `X-WR-TIMEZONE:${ZONA}`,
+    'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
+    'X-PUBLISHED-TTL:PT1H',
+    ...eventos,
+    'END:VCALENDAR',
+  ]);
 }
 
 /** Nombre del archivo: dora-<id corto>.ics. */
