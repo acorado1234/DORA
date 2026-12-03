@@ -27,7 +27,17 @@ describe('Ahora: el momento del encuentro', () => {
 
   it('mientras pasa el encuentro no hay tarjeta: el teléfono se guarda', () => {
     expect(momentoDelEncuentro(aLos(61), encuentro())).toBeNull();
-    expect(momentoDelEncuentro(aLos(120 + 29), encuentro())).toBeNull();
+    expect(momentoDelEncuentro(aLos(109), encuentro())).toBeNull();
+  });
+
+  it('"por cerrar" va de 10 min antes del fin hasta que toca "¿Ya estás en casa?"', () => {
+    expect(momentoDelEncuentro(aLos(110), encuentro())).toBe('por cerrar');
+    expect(momentoDelEncuentro(aLos(120 + 29), encuentro())).toBe('por cerrar');
+  });
+
+  it('en un encuentro de 1 h, a los 55 min ya es "por cerrar" (gana a la ventana de "Ya llegué")', () => {
+    expect(momentoDelEncuentro(aLos(20), encuentro({ duracionMin: 60 }))).toBe('en la ventana');
+    expect(momentoDelEncuentro(aLos(55), encuentro({ duracionMin: 60 }))).toBe('por cerrar');
   });
 
   it('"después" dura 1 h desde que toca "¿Ya estás en casa?" (30 min tras el fin)', () => {
@@ -43,7 +53,8 @@ describe('Ahora: el momento del encuentro', () => {
 
   it('cada momento tiene una sola acción', () => {
     expect(ACCION_DEL_MOMENTO['en la ventana']).toBe('Ya llegué');
-    expect(Object.values(ACCION_DEL_MOMENTO)).toHaveLength(4);
+    expect(ACCION_DEL_MOMENTO['por cerrar']).toBe('Me quiero ir');
+    expect(Object.values(ACCION_DEL_MOMENTO)).toHaveLength(5);
   });
 });
 
@@ -52,8 +63,8 @@ describe('Ahora: con dos encuentros el mismo día', () => {
   const tarde = encuentro({ iniciaEn: aLos(150), duracionMin: 60 });
 
   it('gana el que empieza más cerca de ahora', () => {
-    // 10:50: el de la mañana sigue en su ventana (50 min) y el de las 12:30 está "antes" (100 min).
-    expect(encuentroDeAhora(aLos(50), [tarde, manana])).toEqual({ encuentro: manana, momento: 'en la ventana' });
+    // 10:40: el de la mañana sigue en su ventana (40 min) y el de las 12:30 está "antes" (110 min).
+    expect(encuentroDeAhora(aLos(40), [tarde, manana])).toEqual({ encuentro: manana, momento: 'en la ventana' });
     // 11:59: el de la mañana está en "¿Ya estás en casa?" (119 min) y el de las 12:30 "en camino" (31 min).
     expect(encuentroDeAhora(aLos(119), [manana, tarde])?.encuentro).toBe(tarde);
   });

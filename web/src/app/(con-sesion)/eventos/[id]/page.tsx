@@ -59,7 +59,7 @@ import {
   aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, diaDeFecha, estadoEvento, estaPublicada, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
-  estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, textoParaContactoDeConfianza, tocaPreguntarSiYaEnCasa, textoPrimeraVez, textoTeRecibe,
+  estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, enlaceParaContactoDeConfianza, tocaPreguntarSiYaEnCasa, textoPrimeraVez, textoTeRecibe,
   textoYaEstanAqui,
 } from '@/dominio/llegadas';
 import { iniciales, primerNombre } from '@/dominio/perfiles';
@@ -161,7 +161,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   // Señas: la mía siempre; las de las demás personas, solo cerca de la hora (lo decide la base).
   const conSena = voy && publicado && evento.modalidad === 'presencial' && !evento.cancelado && new Date() < terminaEn(evento);
   // "Avisar a alguien de confianza": el mismo WhatsApp sirve antes y en "Me quiero ir" (DORA no guarda nada).
-  const enlaceContacto = lugar ? enlaceWhatsApp(textoParaContactoDeConfianza({ titulo: evento.titulo, lugar: lugar.nombre, direccion: lugar.direccion, iniciaEn: evento.iniciaEn, duracionMin: evento.duracionMin, enlaceFamilias: new URL(RUTA_FAMILIAS, url).toString() })) : null;
+  const enlaceContacto = enlaceParaContactoDeConfianza(evento, lugar, new URL(RUTA_FAMILIAS, url).toString());
   // "Me quiero ir": en persona, para quien está apuntada, de 30 min antes hasta que termina. La salida es privada.
   const conMeQuieroIr = publicado && puedeSalir(new Date(), evento, voy);
   // Si me fui temprano, a qué hora: de ahí arranca el "¿Ya estás en casa?".

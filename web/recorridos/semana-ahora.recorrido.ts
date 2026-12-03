@@ -1,7 +1,8 @@
 /**
  * RECORRIDO "AHORA" (s29-1): arriba de Mi semana, el encuentro que está por pasar con UNA acción según la hora.
  *   1 h 30 min antes → "Ahora" con Cómo llegar. 10 min antes (ventana de "Ya llegué") → "Ahora" con "Ya llegué".
- *   Ya marcó "Ya llegué" → "Para empezar" con una frase y "Otra" (s33-1). 5 h antes → no hay "Ahora".
+ *   Ya marcó "Ya llegué" → "Para empezar" con una frase y "Otra" (s33-1). A los 20 min de 1 h, sin "¿Se quedan más?";
+ *   a los 55 min, "¿Se quedan más?" con "Me quiero ir" al lado (s35-2). 5 h antes → no hay "Ahora".
  *   La hora se simula moviendo inicia_en del encuentro de prueba.
  * Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas. Mientras corre, aparta (cancela) los
  * encuentros de las 3 h alrededor que dejaron otros recorridos y al final los devuelve como estaban.
@@ -87,6 +88,24 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana, "Pa
     await paraEmpezar.getByRole('button', { name: 'Otra' }).click();
     await expect(frase).not.toHaveText(primera!);
     await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-3-para-empezar.png'), fullPage: true });
+    await sinDesborde(dos);
+
+    // A los 20 min de un encuentro de 1 h todavía no toca cerrar: nada de "¿Se quedan más?".
+    const seQuedanMas = (pagina: Page) => ahora(pagina).getByText(/^¿Se quedan más\?/);
+    await moverA(-20);
+    await dos.reload();
+    await expect(ahora(dos).getByRole('group', { name: 'Para empezar' })).toBeVisible();
+    await expect(seQuedanMas(dos)).toHaveCount(0);
+
+    // A los 55 min: "¿Se quedan más?" con "Me quiero ir" al lado. Nada que contar ni "Me quedo".
+    await moverA(-55);
+    await dos.reload();
+    await expect(seQuedanMas(dos)).toBeVisible();
+    await expect(ahora(dos).getByRole('button', { name: /Me quedo/ })).toHaveCount(0);
+    await ahora(dos).getByRole('button', { name: 'Me quiero ir' }).click();
+    await expect(ahora(dos).getByRole('button', { name: 'Me voy, todo bien' })).toBeVisible();
+    await expect(ahora(dos).getByRole('link', { name: 'Avisar a mi contacto de confianza' })).toHaveAttribute('href', /wa\.me/);
+    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-4-se-quedan-mas.png'), fullPage: true });
     await sinDesborde(dos);
 
     // 5 h antes: todavía no hay "Ahora".

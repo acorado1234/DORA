@@ -34,7 +34,7 @@ import { esIdValido } from './ids';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, tocaPedirConfirmacion } from './confirmaciones';
 import { codigoInvitacionValido, crearCodigoInvitacion, enlaceConInvitacion, textoTeInvito } from './invitaciones';
 import {
-  distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, prepararDetalleTodoBien, puedeDecirTodoBien, textoParaContactoDeConfianza, estaEnVentanaDeLlegada, tocaPreguntarSiYaEnCasa, textoYaEnCasa, enlaceYaEnCasa, repartirDespuesDelEncuentro, yaPasaronLas12Horas, contarSinConfirmar, nombreConInicial, textoPrimeraVez, textoTeRecibe,
+  distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, prepararDetalleTodoBien, puedeDecirTodoBien, textoParaContactoDeConfianza, enlaceParaContactoDeConfianza, estaEnVentanaDeLlegada, tocaPreguntarSiYaEnCasa, textoYaEnCasa, enlaceYaEnCasa, repartirDespuesDelEncuentro, yaPasaronLas12Horas, contarSinConfirmar, nombreConInicial, textoPrimeraVez, textoTeRecibe,
   textoYaEstanAqui,
 } from './llegadas';
 import {
@@ -1109,6 +1109,12 @@ describe('avisar a alguien de confianza', () => {
       titulo: 'Lectura', lugar: 'Biblioteca', direccion: null, iniciaEn: new Date('2026-11-14T15:00:00-06:00'), duracionMin: 60, enlaceFamilias: 'https://dora.gt/familias',
     });
     expect(texto.endsWith('llamame. Así cuida DORA: https://dora.gt/familias')).toBe(true);
+  });
+  it('el enlace de WhatsApp lleva el mismo mensaje; sin lugar, no hay enlace', () => {
+    const evento = { titulo: 'Lectura', iniciaEn: new Date('2026-11-14T15:00:00-06:00'), duracionMin: 60 };
+    const enlace = enlaceParaContactoDeConfianza(evento, { nombre: 'Biblioteca', direccion: null }, 'https://dora.gt/familias');
+    expect(enlace).toBe(enlaceWhatsApp(textoParaContactoDeConfianza({ ...evento, lugar: 'Biblioteca', direccion: null, enlaceFamilias: 'https://dora.gt/familias' })));
+    expect(enlaceParaContactoDeConfianza(evento, null, 'https://dora.gt/familias')).toBeNull();
   });
 });
 
