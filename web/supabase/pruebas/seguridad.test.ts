@@ -940,6 +940,7 @@ describe('"¿Cuánto gasto?": el costo de unas ganas', () => {
     [{ id: ganas }] = await como<{ id: string }>('ana', `insert into eventos (titulo, modalidad, inicia_en, cierra_en, minimo, costo)
       values ('Café y ajedrez', 'virtual', $1, $2, 5, 'medio') returning id`, [enHoras(72), enHoras(70)]);
     expect(await como('beto', 'select costo from eventos where id = $1', [ganas])).toEqual([{ costo: 'medio' }]);
+    expect(await como('beto', 'select costo from eventos_resumen where id = $1', [ganas])).toEqual([{ costo: 'medio' }]);
   });
 
   it('un valor fuera de los 3 falla', async () => {
