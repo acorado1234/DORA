@@ -6,6 +6,7 @@
 import 'server-only';
 import { crearSlug, slugConCola, type CandidataArmarElProximo, type DatosComunidad, type TipoComunidad } from '@/dominio/comunidades';
 import { crearCodigoInvitacion } from '@/dominio/invitaciones';
+import type { ComunidadParaVecinas } from '@/dominio/comunidades-vecinas';
 import type { RedesDeComunidad } from '@/dominio/redes';
 import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
@@ -289,4 +290,13 @@ export async function ocultarInvitacionAOrganizar(comunidadId: string): Promise<
   const supabase = await crearClienteServidor();
   const { error } = await supabase.rpc('ocultar_invitacion_a_organizar', { p_comunidad: comunidadId });
   if (error) fallo('guardar tu "Ahora no"', error);
+}
+
+/** Las comunidades abiertas con lo justo para buscar vecinas (área, departamento y cuántos son). Sin personas. */
+export async function comunidadesParaVecinas(): Promise<ComunidadParaVecinas[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('comunidades_resumen')
+    .select('id, nombre, tipo, area, departamento, miembros').eq('tipo', 'abierta').limit(1000);
+  if (error) fallo('leer las comunidades', error);
+  return data as ComunidadParaVecinas[];
 }
