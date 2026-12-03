@@ -40,7 +40,6 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
   const presencial = modalidad === 'presencial';
   const [duracion, setDuracion] = useState(datos?.duracionMin ?? String(duracionPorDefecto(presencial ? 'presencial' : 'virtual', true)));
   const [duracionElegida, setDuracionElegida] = useState(!!datos?.duracionMin);
-  const [costo, setCosto] = useState(datos?.costo ?? '');
 
   /** Mientras nadie elija cuánto dura, la duración sigue a la modalidad (en persona, 1 h; virtual, 2 h). */
   function cambiarModalidad(nueva: 'presencial' | 'virtual') {
@@ -160,12 +159,13 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
         </div>
       )}
 
-      <fieldset className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
+      {/* Sin estado: al volver de la acción, React reinicia el formulario a los valores de arranque; la key los vuelve a montar con lo enviado. */}
+      <fieldset key={datos?.costo || 'sin-costo'} className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
         <legend className={ui.etiqueta} style={{ marginBottom: 6 }}>{PREGUNTA_COSTO}</legend>
         <div className={estilos.opcionesRato}>
           {opcionesDeCosto().map((c) => (
             <label key={c.valor} className={estilos.opcion}>
-              <input type="radio" name="costo" value={c.valor} checked={costo === c.valor} onChange={() => setCosto(c.valor)} aria-label={c.texto} />
+              <input type="radio" name="costo" value={c.valor} defaultChecked={datos?.costo === c.valor} aria-label={c.texto} />
               <b>{c.texto}</b>
             </label>
           ))}
