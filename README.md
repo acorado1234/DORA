@@ -1,6 +1,6 @@
 # DORA · así se ve la beta hoy
 
-Versión de `main` [ad3254f](https://github.com/acorado1234/DORA/commit/ad3254f3d597d40ff7985a16e7ef7d785dfb74e8), capturada el 2 dic 2026, 15:25 (hora de Guatemala).
+Versión de `main` [adeecbe](https://github.com/acorado1234/DORA/commit/adeecbe2bc65b1c69a73726e03143cc151fb91fc), capturada el 2 dic 2026, 18:17 (hora de Guatemala).
 Es el ensayo de la beta (recorrido 37) en un teléfono de 390 px, con personas de prueba. Se actualiza sola después de cada fusión.
 
 ### 1. Comunidad sin cuenta
@@ -43,4 +43,4 @@ Es el ensayo de la beta (recorrido 37) en un teléfono de 390 px, con personas d
 
 <img src="pantallas/108-ensayo-tus-sellos.png" width="390" alt="Tus sellos">
 
-<!-- commit:ad3254f3d597d40ff7985a16e7ef7d785dfb74e8 -->
+<!-- commit:adeecbe2bc65b1c69a73726e03143cc151fb91fc -->
