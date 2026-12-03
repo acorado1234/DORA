@@ -1,0 +1,3 @@
+/** VECINAS (estilos): una tarjeta por cada par de comunidades parecidas. Solo tokens de marca. */
+.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fila { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: var(--radio-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--linea); overflow-wrap: anywhere; }
