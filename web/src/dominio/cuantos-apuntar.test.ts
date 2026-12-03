@@ -4,8 +4,10 @@ import {
   TASA_MAXIMA,
   TASA_MINIMA,
   TASA_PRUDENTE,
+  NOTA_TASA_PRUDENTE,
   cuantosApuntar,
   faltanParaLaCuenta,
+  lineaCuantosApuntar,
   puedeVerCuantosApuntar,
   tasaDeLlegada,
   textoCuantosApuntar,
@@ -78,5 +80,36 @@ describe('Con 8 llegan 5: quién lo ve', () => {
   it('canceladas o ya empezadas: no', () => {
     expect(puedeVerCuantosApuntar({ ...ganas, cancelado: true }, true, ahora)).toBe(false);
     expect(puedeVerCuantosApuntar(ganas, true, new Date('2026-11-28T16:00:00Z'))).toBe(false);
+  });
+});
+
+describe('Con 8 llegan 5: la línea en las ganas de quien organiza', () => {
+  const ahora = new Date('2026-11-26T12:00:00Z');
+  const ganas = { iniciaEn: new Date('2026-11-28T16:00:00Z'), cancelado: false, minimo: 5, inscritos: 1 };
+
+  it('sin historia: la frase con la tasa prudente y la nota que lo dice', () => {
+    expect(lineaCuantosApuntar(ganas, true, null, ahora)).toEqual({
+      texto: 'Con 9 apuntados es muy probable que lleguen 5. Faltan 8.',
+      nota: NOTA_TASA_PRUDENTE,
+    });
+  });
+
+  it('con historia suficiente: la tasa medida y sin nota', () => {
+    const historia = { encuentros: ENCUENTROS_PARA_MEDIR, apuntados: 100, llegadasVerificadas: 80 };
+    expect(lineaCuantosApuntar({ ...ganas, inscritos: 7 }, true, historia, ahora)).toEqual({
+      texto: 'Con 7 apuntados es muy probable que lleguen 5. Ya los tenés.',
+      nota: null,
+    });
+  });
+
+  it('nunca pide menos que el mínimo (virtual con 2)', () => {
+    expect(lineaCuantosApuntar({ ...ganas, minimo: 2, inscritos: 2 }, true, null, ahora)?.texto)
+      .toBe('Con 4 apuntados es muy probable que lleguen 2. Faltan 2.');
+  });
+
+  it('quien no organiza, canceladas o ya empezadas: nada', () => {
+    expect(lineaCuantosApuntar(ganas, false, null, ahora)).toBeNull();
+    expect(lineaCuantosApuntar({ ...ganas, cancelado: true }, true, null, ahora)).toBeNull();
+    expect(lineaCuantosApuntar(ganas, true, null, new Date('2026-11-28T17:00:00Z'))).toBeNull();
   });
 });

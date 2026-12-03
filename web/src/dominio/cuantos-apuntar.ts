@@ -65,3 +65,17 @@ export function puedeVerCuantosApuntar(
 ): boolean {
   return esOrganizador && !e.cancelado && ahora < e.iniciaEn;
 }
+
+export type LineaCuantosApuntar = { texto: string; nota: string | null };
+
+/** Lo que ve quien organiza en sus ganas: la frase y, si la cuenta es aproximada, la nota que lo dice. null si no le toca verla. */
+export function lineaCuantosApuntar(
+  e: Pick<EventoParaReglas, 'iniciaEn' | 'cancelado' | 'minimo' | 'inscritos'>,
+  esOrganizador: boolean,
+  historia: HistoriaDeLlegadas | null = null,
+  ahora: Date = new Date(),
+): LineaCuantosApuntar | null {
+  if (!puedeVerCuantosApuntar(e, esOrganizador, ahora)) return null;
+  const { tasa, esPrudente } = tasaDeLlegada(historia);
+  return { texto: textoCuantosApuntar(e.minimo, e.inscritos, tasa), nota: esPrudente ? NOTA_TASA_PRUDENTE : null };
+}

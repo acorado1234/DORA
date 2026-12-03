@@ -1709,7 +1709,7 @@ test('32 · Avisale al lugar: Uno, que organiza, le pide una mesa al lugar cuand
   await dos.context().close();
 });
 
-test('33 · Mínimos según riesgo: virtual con 2, desconocidos con 5, ya coincidieron con 3 y la comunidad nace con 3', async ({ browser }) => {
+test('33 · Mínimos según riesgo: virtual con 2, desconocidos con 5 (quien organiza ve "Con 9 apuntados…"), ya coincidieron con 3 y la comunidad nace con 3', async ({ browser }) => {
   const [DOS, TRES] = OTRAS;
   const base = baseLocal();
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
@@ -1753,6 +1753,16 @@ test('33 · Mínimos según riesgo: virtual con 2, desconocidos con 5, ya coinci
   const desconocidos = await crear('Caminata entre desconocidos de prueba', 'presencial');
   await veo(desconocidos, 'Faltan 4 personas', 'minimo-desconocidos-faltan-4');
   await expect(uno.getByText('Se arma con 5', { exact: true })).toBeVisible();
+  // "Con 8 llegan 5": Uno, que organiza, ve a cuántas conviene apuntar; Dos, que se sumó, no.
+  await expect(uno.getByText('Con 9 apuntados es muy probable que lleguen 5. Faltan 8.')).toBeVisible();
+  await expect(uno.getByText('Cuenta aproximada: de cada 10 apuntados suelen llegar 6.')).toBeVisible();
+  await capturar(uno, 'con-8-llegan-5-organiza');
+  await sumar(desconocidos, [DOS]);
+  const dos = await abrirComo(browser, DOS);
+  await dos.goto(`/eventos/${desconocidos}`);
+  await expect(dos.getByText('Faltan 3 personas', { exact: true }).first()).toBeVisible();
+  await expect(dos.getByText(/es muy probable que lleguen/)).toHaveCount(0);
+  await dos.context().close();
 
   // (c) En persona con gente que ya coincidió (llegada verificada juntas): se arma con 3.
   const antes = await crear('Encuentro anterior de prueba', 'presencial');
