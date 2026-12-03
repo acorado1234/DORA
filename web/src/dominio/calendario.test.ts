@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armarIcs, doblarLinea, escaparTextoIcs, horaLocalIcs, nombreArchivoIcs, puedeGuardarEnCalendario } from './calendario';
+import { armarCalendario, armarIcs, doblarLinea, escaparTextoIcs, horaLocalIcs, nombreArchivoIcs, puedeGuardarEnCalendario } from './calendario';
 import type { EventoParaReglas } from './eventos';
 
 const ahora = new Date('2026-11-20T12:00:00Z');
@@ -69,5 +69,61 @@ describe('Guardar en mi calendario', () => {
 
   it('el archivo se llama dora-<id corto>.ics', () => {
     expect(nombreArchivoIcs('0b5f0a1e-1111-4222-8333-444455556666')).toBe('dora-0b5f0a1e.ics');
+  });
+});
+
+describe('Todo en tu calendario (s39-1)', () => {
+  const cafe = { id: '0b5f0a1e-1111-4222-8333-444455556666', titulo: 'Café, ajedrez; y más', modalidad: 'presencial' as const, iniciaEn: inicia, duracionMin: 120, minimo: 5 };
+  const charla = { id: '7c1d2e3f-aaaa-4bbb-8ccc-ddddeeeeffff', titulo: 'Charla', modalidad: 'virtual' as const, iniciaEn: new Date('2026-11-25T01:00:00Z'), duracionMin: 60, minimo: 2 };
+  const enlace = (id: string) => `https://dora.test/eventos/${id}`;
+
+  function calendario(canceladaLaCharla = false) {
+    return armarCalendario([
+      { evento: cafe, lugar: { nombre: 'Lugar de prueba', direccion: '6a avenida, zona 1' }, enlace: enlace(cafe.id), cancelado: false },
+      { evento: charla, lugar: null, enlace: enlace(charla.id), cancelado: canceladaLaCharla },
+    ], ahora).replace(/\r\n /g, '');
+  }
+
+  it('un solo VCALENDAR con un VEVENT por encuentro y UID estable', () => {
+    const plano = calendario();
+    expect(plano.match(/BEGIN:VCALENDAR/g)).toHaveLength(1);
+    expect(plano.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    expect(plano).toContain(`UID:${cafe.id}@dora`);
+    expect(plano).toContain(`UID:${charla.id}@dora`);
+    expect(calendario()).toBe(plano); // mismo contenido cada vez: el teléfono actualiza, no duplica
+  });
+
+  it('se llama DORA, va en hora de Guatemala y avisa 1 hora antes', () => {
+    const plano = calendario();
+    expect(plano).toContain('X-WR-CALNAME:DORA');
+    expect(plano).toContain('DTSTART;TZID=America/Guatemala:20261121T183000');
+    expect(plano.match(/TRIGGER:-PT1H/g)).toHaveLength(2);
+    expect(plano).not.toContain('TRIGGER:-PT2H');
+  });
+
+  it('lleva "Confirmá en DORA" con el enlace y escapa el texto', () => {
+    const plano = calendario();
+    expect(plano).toContain(`DESCRIPTION:Confirmá en DORA: ${enlace(cafe.id)}`);
+    expect(plano).toContain('SUMMARY:Café\\, ajedrez\\; y más');
+    expect(plano).toContain('LOCATION:Virtual');
+  });
+
+  it('si se cayó, STATUS:CANCELLED solo en ese encuentro', () => {
+    expect(calendario()).not.toContain('STATUS:CANCELLED');
+    const plano = calendario(true);
+    expect(plano.match(/STATUS:CANCELLED/g)).toHaveLength(1);
+    const charlaVevent = plano.slice(plano.indexOf(`UID:${charla.id}@dora`));
+    expect(charlaVevent).toContain('STATUS:CANCELLED');
+  });
+
+  it('nada privado: ni seña, ni punto de encuentro, ni gente', () => {
+    expect(calendario()).not.toMatch(/Punto de encuentro|seña|ATTENDEE|ORGANIZER/i);
+  });
+
+  it('sin encuentros sigue siendo un calendario válido', () => {
+    const vacio = armarCalendario([], ahora);
+    expect(vacio).toContain('BEGIN:VCALENDAR');
+    expect(vacio).not.toContain('BEGIN:VEVENT');
+    expect(vacio.endsWith('END:VCALENDAR\r\n')).toBe(true);
   });
 });
