@@ -2719,6 +2719,7 @@ test('46 · Ideas para esta semana: Dos toca "Armarlas" en una idea, elige comun
   await dos.getByRole('list', { name: 'Tus comunidades' }).locator('a[href*="/eventos/nuevo?idea=proposito-correr"]').first().click();
   await expect(dos.getByLabel('Nombre')).toHaveValue(PROPOSITO);
   await expect(dos.locator('#hora')).toHaveValue('07:00');
+  await expect(dos.getByLabel('Un rato (1 h)')).toBeChecked();
   await capturar(dos, 'ideas-proposito-formulario');
   await sinDesborde(dos);
 

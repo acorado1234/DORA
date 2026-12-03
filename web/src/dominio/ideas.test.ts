@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AREAS } from './catalogos';
-import { DURACIONES, TITULO_EVENTO_MAX } from './eventos';
+import { DURACIONES_DE_RATO } from './duracion';
+import { TITULO_EVENTO_MAX } from './eventos';
 import { buscarIdea, fechaSugerida, IDEAS, IDEAS_DE_PROPOSITO, IDEAS_EN_CARRUSEL, ideasDeProposito, ideasParaPersona, llenarDesdeIdea } from './ideas';
 
 // Viernes 20 nov 2026, 9:00 p. m. en Guatemala (UTC-6).
@@ -12,7 +13,12 @@ describe('Ideas para esta semana', () => {
     expect(new Set(IDEAS.map((i) => i.id)).size).toBe(IDEAS.length);
     for (const i of IDEAS) {
       expect(i.titulo.length).toBeLessThanOrEqual(TITULO_EVENTO_MAX);
-      expect(DURACIONES.some((d) => d.minutos === i.duracionMin), i.id).toBe(true);
+    }
+  });
+
+  it('toda idea se arma en persona, así que dura lo de un chip de "¿Cuánto rato?" (si no, Publicar falla)', () => {
+    for (const i of [...IDEAS, ...IDEAS_DE_PROPOSITO]) {
+      expect(DURACIONES_DE_RATO.some((d) => d.minutos === i.duracionMin), i.id).toBe(true);
     }
   });
 
@@ -85,11 +91,10 @@ describe('Ideas para esta semana', () => {
     it('nada de peso, cuerpo, salud ni rachas; "Armarlas" llena el formulario con el próximo fin de semana', () => {
       for (const i of IDEAS_DE_PROPOSITO) {
         expect(i.titulo).not.toMatch(/peso|kilo|adelgaz|dieta|cuerpo|salud|racha|bajar/i);
-        expect(DURACIONES.some((d) => d.minutos === i.duracionMin), i.id).toBe(true);
       }
       const correr = buscarIdea('proposito-correr')!;
       expect(llenarDesdeIdea(correr, new Date('2026-12-28T15:00:00Z'))).toEqual({
-        titulo: 'Correr 5 km los sábados', modalidad: 'presencial', fecha: '2027-01-02', hora: '07:00', duracionMin: '90',
+        titulo: 'Correr 5 km los sábados', modalidad: 'presencial', fecha: '2027-01-02', hora: '07:00', duracionMin: '60',
       });
     });
   });
