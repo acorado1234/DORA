@@ -33,7 +33,7 @@ import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { descripcionDeComunidadParaCompartir, faltanParaNacer, nombreArchivoQr, puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, textoFormaDeEntrar } from '@/dominio/comunidades';
 import { codigoInvitacionValido, enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
-import { iniciales, primerNombre } from '@/dominio/perfiles';
+import { CarasDePersonas } from '@/componentes/perfil/CarasDePersonas';
 import { muroAbierto } from '@/dominio/publicaciones';
 import estilos from '@/componentes/comunidades/comunidades.module.css';
 import ui from '@/componentes/ui/ui.module.css';
@@ -151,14 +151,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
 
       <section className={estilos.seccion}>
         <h2 className={estilos.seccionTitulo}>Quiénes están</h2>
-        <ul className={estilos.caras} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-          {miembros.map((m) => (
-            <li key={m.perfilId} className={estilos.cara}>
-              <b aria-hidden="true">{iniciales(m.nombre)}</b>
-              <span>{m.perfilId === perfil.id ? 'Vos' : primerNombre(m.nombre)}</span>
-            </li>
-          ))}
-        </ul>
+        <CarasDePersonas personas={miembros} miId={perfil.id} etiqueta="Quiénes están" />
       </section>
     </>
   );

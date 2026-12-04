@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   agruparFotosEnSalidas, cuantasSalidasMostrar, encuentroDeLaSalida, diaDeSalida, diaEnGuatemala, fechaDeTextoExif, leerFechaDeFoto, rutaDeFotoDeSalida, siguienteTandaDeSalidas, textoDeAvance,
-  textoDelDia, textoSalidasEncontradas, tituloDeSalida, tituloSugerido, vistaDePersona } from './salidas';
+  textoDelDia, textoSalidasEncontradas, tituloDeSalida, tituloSugerido, rutaDePersona, vistaDePersona } from './salidas';
 
 /** Un JPEG mínimo con EXIF: IFD0 (DateTime opcional + puntero al bloque Exif) y el bloque Exif (DateTimeOriginal opcional). */
 function jpegConExif({ original, fecha, orden = 'II' }: { original?: string; fecha?: string; orden?: 'II' | 'MM' }): Uint8Array {
@@ -183,4 +183,11 @@ describe('Perfil de otra persona (/personas/[id])', () => {
     expect(vistaDePersona('ana', MIO)).toBe('no-existe');
     expect(vistaDePersona("1' or '1'='1", MIO)).toBe('no-existe');
   });
+});
+
+describe('rutaDePersona', () => {
+  const MIO = '11111111-1111-4111-8111-111111111111';
+  const OTRO = '22222222-2222-4222-8222-222222222222';
+  it('mi cara lleva a mi perfil', () => expect(rutaDePersona(MIO, MIO)).toBe('/perfil'));
+  it('la cara de otra persona lleva a su página', () => expect(rutaDePersona(OTRO, MIO)).toBe(`/personas/${OTRO}`));
 });

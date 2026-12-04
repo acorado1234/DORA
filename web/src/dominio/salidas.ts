@@ -208,3 +208,8 @@ export function vistaDePersona(idPedido: string, miId: string): VistaDePersona {
   if (idPedido === miId) return 'mi-perfil';
   return esIdValido(idPedido) ? 'otra-persona' : 'no-existe';
 }
+
+/** A dónde lleva tocar la cara de alguien en "Quiénes van" o "Quiénes están": la propia, a /perfil; la de otra persona, a /personas/[id]. */
+export function rutaDePersona(perfilId: string, miId: string): string {
+  return perfilId === miId ? '/perfil' : `/personas/${perfilId}`;
+}
