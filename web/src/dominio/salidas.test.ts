@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   agruparFotosEnSalidas, cuantasSalidasMostrar, encuentroDeLaSalida, diaDeSalida, diaEnGuatemala, fechaDeTextoExif, leerFechaDeFoto, rutaDeFotoDeSalida, siguienteTandaDeSalidas, textoDeAvance,
-  textoDelDia, textoSalidasEncontradas, tituloDeSalida, tituloSugerido,
-} from './salidas';
+  textoDelDia, textoSalidasEncontradas, tituloDeSalida, tituloSugerido, vistaDePersona } from './salidas';
 
 /** Un JPEG mínimo con EXIF: IFD0 (DateTime opcional + puntero al bloque Exif) y el bloque Exif (DateTimeOriginal opcional). */
 function jpegConExif({ original, fecha, orden = 'II' }: { original?: string; fecha?: string; orden?: 'II' | 'MM' }): Uint8Array {
@@ -172,5 +171,16 @@ describe('Salida ligada al encuentro de DORA de ese día', () => {
     const manana = llegada('manana', '2026-11-30T15:00:00Z', false);
     expect(encuentroDeLaSalida('2026-11-30', [manana, tarde])).toBe('tarde');
     expect(encuentroDeLaSalida('2026-11-30', [tarde, llegada('mediodia', '2026-11-30T18:00:00Z')])).toBe('mediodia');
+  });
+});
+
+describe('Perfil de otra persona (/personas/[id])', () => {
+  const MIO = '11111111-1111-4111-8111-111111111111';
+  const OTRO = '22222222-2222-4222-8222-222222222222';
+  it('mi propio id lleva a mi perfil', () => expect(vistaDePersona(MIO, MIO)).toBe('mi-perfil'));
+  it('el id de otra persona muestra su perfil', () => expect(vistaDePersona(OTRO, MIO)).toBe('otra-persona'));
+  it('un id que no es uuid no existe (ni se le pregunta a la base)', () => {
+    expect(vistaDePersona('ana', MIO)).toBe('no-existe');
+    expect(vistaDePersona("1' or '1'='1", MIO)).toBe('no-existe');
   });
 });

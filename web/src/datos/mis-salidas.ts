@@ -62,7 +62,7 @@ export async function salidasDe(perfilId: string, cuantas: number): Promise<Sali
     .eq('perfil_id', perfilId)
     .order('fecha', { ascending: false, nullsFirst: false }).order('creado', { ascending: false })
     .limit(cuantas + 1);
-  if (error) fallo('leer tus salidas', error);
+  if (error) fallo('leer las salidas', error);
   if (!filas || filas.length === 0) return { salidas: [], hayMas: false };
   const visibles = filas.slice(0, cuantas);
   const [urlDe, verificadas] = await Promise.all([
