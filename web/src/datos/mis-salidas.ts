@@ -6,7 +6,8 @@
  */
 import 'server-only';
 import type { TipoDeFoto } from '@/dominio/recuerdos';
-import { rutaDeFotoDeSalida } from '@/dominio/salidas';
+import { rutaDeFotoDeSalida, type LlegadaParaSalida } from '@/dominio/salidas';
+import { unido, type Unido } from './eventos';
 import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
@@ -17,12 +18,24 @@ const SEGUNDOS_DEL_ENLACE = 600;
 export type MiSalida = { id: string; titulo: string; fecha: string | null; fotos: number; portada: string | null; verificada: boolean };
 export type SalidasDelPerfil = { salidas: MiSalida[]; hayMas: boolean };
 
-/** Crea la salida (de la persona con sesión: la base pone el perfil) y devuelve su id. */
-export async function crearSalida(titulo: string, fecha: string | null): Promise<string> {
+/** Crea la salida (de la persona con sesión: la base pone el perfil) y devuelve su id. Si fue en DORA, va con su encuentro. */
+export async function crearSalida(titulo: string, fecha: string | null, eventoId: string | null): Promise<string> {
   const supabase = await crearClienteServidor();
-  const { data, error } = await supabase.from('salidas').insert({ titulo, fecha }).select('id').single();
+  const { data, error } = await supabase.from('salidas').insert({ titulo, fecha, evento_id: eventoId }).select('id').single();
   if (error || !data) fallo('guardar la salida', error ?? { message: 'sin respuesta' });
   return data.id;
+}
+
+/** Mis llegadas a unas ganas de DORA, para ligar una salida al encuentro de su día. Si no se pueden leer, ninguna (la salida igual se guarda). */
+export async function misLlegadasParaSalidas(perfilId: string): Promise<LlegadaParaSalida[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('llegadas').select('evento_id, verificada, eventos(inicia_en, cancelado)').eq('perfil_id', perfilId);
+  if (error || !data) return [];
+  type Fila = { evento_id: string; verificada: boolean; eventos: Unido<{ inicia_en: string; cancelado: boolean }> };
+  return (data as Fila[]).flatMap((f) => {
+    const e = unido(f.eventos);
+    return e ? [{ eventoId: f.evento_id, iniciaEn: new Date(e.inicia_en), verificada: f.verificada, cancelado: e.cancelado }] : [];
+  });
 }
 
 /** Sube una foto a una salida propia y la anota. Si la base no deja anotarla, el archivo se quita. */

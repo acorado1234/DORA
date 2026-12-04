@@ -183,3 +183,19 @@ export function siguienteTandaDeSalidas(mostradas: number, hayMas: boolean): num
   if (!hayMas || mostradas >= MAXIMO_SALIDAS_A_LA_VEZ) return null;
   return Math.min(MAXIMO_SALIDAS_A_LA_VEZ, mostradas + SALIDAS_POR_TANDA);
 }
+
+/** Una llegada mía a unas ganas de DORA, con lo justo para saber si una salida fue ahí. */
+export type LlegadaParaSalida = { eventoId: string; iniciaEn: Date; verificada: boolean; cancelado: boolean };
+
+/**
+ * El encuentro de DORA al que la persona llegó ese día (hora de Guatemala), para ligarlo a la salida que sube.
+ * Prefiere la llegada verificada y, entre iguales, la más temprana. Sin día, o sin llegadas ese día, null.
+ * Las ganas canceladas no cuentan. La ✓ no se decide aquí: la calcula la base con salida_verificada().
+ */
+export function encuentroDeLaSalida(dia: string | null, llegadas: LlegadaParaSalida[]): string | null {
+  if (!dia) return null;
+  const delDia = llegadas
+    .filter((l) => !l.cancelado && diaEnGuatemala(l.iniciaEn) === dia)
+    .sort((a, b) => Number(b.verificada) - Number(a.verificada) || a.iniciaEn.getTime() - b.iniciaEn.getTime());
+  return delDia[0]?.eventoId ?? null;
+}
