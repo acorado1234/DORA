@@ -6,13 +6,13 @@
  */
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { crearSalida, subirFotoDeSalida } from '@/datos/mis-salidas';
+import { crearSalida, misLlegadasParaSalidas, subirFotoDeSalida } from '@/datos/mis-salidas';
 import { actualizarPerfil, guardarMiZona } from '@/datos/perfiles';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerPerfilDelFormulario, validarCambiosPerfil, type EstadoFormularioPerfil } from '@/dominio/perfiles';
 import { esIdValido } from '@/dominio/ids';
 import { BYTES_MAXIMOS_RECUERDO, esTipoDeFoto } from '@/dominio/recuerdos';
-import { diaDeSalida, tituloDeSalida } from '@/dominio/salidas';
+import { diaDeSalida, encuentroDeLaSalida, tituloDeSalida } from '@/dominio/salidas';
 import { leerZona } from '@/dominio/zonas';
 
 export async function editarPerfil(_previo: EstadoFormularioPerfil, formulario: FormData): Promise<EstadoFormularioPerfil> {
@@ -35,13 +35,15 @@ export async function editarPerfil(_previo: EstadoFormularioPerfil, formulario: 
 export type ResultadoSalida = { salidaId?: string; error?: string };
 export type ResultadoFoto = { error?: string };
 
-/** Crea una salida propia con su título y su día (o sin fecha). */
+/** Crea una salida propia con su título y su día (o sin fecha). Si ese día llegó a unas ganas de DORA, la liga a ese encuentro. */
 export async function crearSalidaAccion(titulo: string, dia: string | null): Promise<ResultadoSalida> {
-  await exigirPerfil();
+  const { perfil } = await exigirPerfil();
   const limpio = tituloDeSalida(titulo);
   if (!limpio) return { error: 'Ponele un título de 1 a 80 letras.' };
+  const fecha = diaDeSalida(dia);
   try {
-    return { salidaId: await crearSalida(limpio, diaDeSalida(dia)) };
+    const eventoId = fecha ? encuentroDeLaSalida(fecha, await misLlegadasParaSalidas(perfil.id)) : null;
+    return { salidaId: await crearSalida(limpio, fecha, eventoId) };
   } catch {
     return { error: 'No pudimos guardar la salida. Probá otra vez en un momento.' };
   }

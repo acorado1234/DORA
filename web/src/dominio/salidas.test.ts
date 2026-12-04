@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  agruparFotosEnSalidas, cuantasSalidasMostrar, diaDeSalida, diaEnGuatemala, fechaDeTextoExif, leerFechaDeFoto, rutaDeFotoDeSalida, siguienteTandaDeSalidas, textoDeAvance,
+  agruparFotosEnSalidas, cuantasSalidasMostrar, encuentroDeLaSalida, diaDeSalida, diaEnGuatemala, fechaDeTextoExif, leerFechaDeFoto, rutaDeFotoDeSalida, siguienteTandaDeSalidas, textoDeAvance,
   textoDelDia, textoSalidasEncontradas, tituloDeSalida, tituloSugerido,
 } from './salidas';
 
@@ -145,5 +145,32 @@ describe('Ver más en Mis salidas', () => {
     expect(siguienteTandaDeSalidas(12, false)).toBeNull();
     expect(siguienteTandaDeSalidas(108, true)).toBe(120);
     expect(siguienteTandaDeSalidas(120, true)).toBeNull();
+  });
+});
+
+describe('Salida ligada al encuentro de DORA de ese día', () => {
+  // 30 nov 2026, 19:00 en Guatemala = 1 dic 01:00 UTC.
+  const llegada = (eventoId: string, iso: string, verificada = true, cancelado = false) => ({ eventoId, iniciaEn: new Date(iso), verificada, cancelado });
+
+  it('liga la salida al encuentro de ese día en hora de Guatemala, no en UTC', () => {
+    expect(encuentroDeLaSalida('2026-11-30', [llegada('a', '2026-12-01T01:00:00Z')])).toBe('a');
+    expect(encuentroDeLaSalida('2026-12-01', [llegada('a', '2026-12-01T01:00:00Z')])).toBeNull();
+  });
+
+  it('sin día o sin llegadas ese día, no la liga a nada', () => {
+    expect(encuentroDeLaSalida(null, [llegada('a', '2026-12-01T01:00:00Z')])).toBeNull();
+    expect(encuentroDeLaSalida('2026-11-30', [])).toBeNull();
+    expect(encuentroDeLaSalida('2026-11-29', [llegada('a', '2026-12-01T01:00:00Z')])).toBeNull();
+  });
+
+  it('las ganas canceladas no cuentan', () => {
+    expect(encuentroDeLaSalida('2026-11-30', [llegada('a', '2026-11-30T20:00:00Z', true, true)])).toBeNull();
+  });
+
+  it('con dos encuentros ese día prefiere la llegada verificada y, entre iguales, el más temprano', () => {
+    const tarde = llegada('tarde', '2026-12-01T01:00:00Z');
+    const manana = llegada('manana', '2026-11-30T15:00:00Z', false);
+    expect(encuentroDeLaSalida('2026-11-30', [manana, tarde])).toBe('tarde');
+    expect(encuentroDeLaSalida('2026-11-30', [tarde, llegada('mediodia', '2026-11-30T18:00:00Z')])).toBe('mediodia');
   });
 });

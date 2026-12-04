@@ -4,6 +4,7 @@
  *   Las fotos originales traen fecha y ubicación GPS en el EXIF; lo que queda en Storage no trae EXIF.
  *   Quien tenga un "Ya llegué" verificado (de dora.recorrido.ts) tiene 13 salidas: la de ese encuentro lleva "✓ Verificada" y
  *   las demás no; se ven 12 y "Ver más" trae la 13.ª.
+ *   Esa misma persona sube una foto tomada el día de ese encuentro: la salida queda ligada a él sola y lleva "✓ Verificada" (2c).
  *   Al final se borran las salidas y archivos de prueba (base local), así queda todo como estaba.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas.
  */
@@ -146,6 +147,43 @@ test('Mis salidas · la del encuentro con llegada verificada lleva ✓ y "Ver m�
     await expect(seccion.getByRole('link', { name: 'Ver más' })).toHaveCount(0);
     await sinDesborde(dos);
   } finally {
+    await base.from('salidas').delete().eq('perfil_id', perfil.id);
+    await contexto.close();
+  }
+});
+
+test('Mis salidas · una foto del día del encuentro queda ligada a él y lleva ✓', async ({ browser }) => {
+  const base = baseLocal();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
+  const { data: llegadas } = await base.from('llegadas').select('evento_id, perfil_id, eventos!inner(inicia_en, cancelado)')
+    .eq('verificada', true).eq('eventos.cancelado', false).in('perfil_id', (perfiles ?? []).map((p) => p.id)).limit(1);
+  expect(llegadas?.length, 'alguna persona de prueba debería tener una llegada verificada').toBe(1);
+  const perfil = perfiles!.find((p) => p.id === llegadas![0].perfil_id)!;
+  const DOS = PERSONAS.find((p) => p.nombre === perfil.nombre)!;
+  const { inicia_en } = (Array.isArray(llegadas![0].eventos) ? llegadas![0].eventos[0] : llegadas![0].eventos) as { inicia_en: string };
+  // La hora del encuentro como la anota el teléfono: hora de Guatemala (UTC-6), "AAAA:MM:DD HH:MM:SS".
+  const enGuatemala = new Date(new Date(inicia_en).getTime() - 6 * 3_600_000).toISOString();
+  const fechaExif = `${enGuatemala.slice(0, 10).replaceAll('-', ':')} ${enGuatemala.slice(11, 19)}`;
+  const contexto = await browser.newContext({ storageState: sesionDe(DOS) });
+  const dos = await contexto.newPage();
+  try {
+    await dos.goto('/perfil');
+    const seccion = dos.getByRole('region', { name: 'Mis salidas' });
+    const foto = conExif(await jpegDePrueba(dos, '#2e5a7a'), fechaExif);
+    await seccion.getByLabel('Subí lo que ya hiciste').setInputFiles([{ name: 'encuentro.jpg', mimeType: 'image/jpeg', buffer: foto }]);
+    await expect(seccion.getByText('Encontramos 1 salida')).toBeVisible();
+    await seccion.getByRole('textbox').first().fill('La de DORA');
+    await seccion.getByRole('button', { name: /^Subir/ }).click();
+    await expect(seccion.getByText('¡Listo! Ya están en tu perfil.')).toBeVisible({ timeout: 30_000 });
+    await expect(seccion.getByRole('listitem').filter({ hasText: 'La de DORA' })).toContainText('✓ Verificada');
+    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'mis-salidas-4-ligada.png'), fullPage: true });
+    await sinDesborde(dos);
+
+    const { data: guardada } = await base.from('salidas').select('evento_id').eq('perfil_id', perfil.id).eq('titulo', 'La de DORA').single();
+    expect(guardada?.evento_id, 'la salida debería quedar ligada al encuentro de ese día').not.toBeNull();
+  } finally {
+    const { data: fotos } = await base.from('salida_fotos').select('ruta').eq('perfil_id', perfil.id);
+    if (fotos?.length) await base.storage.from('salidas').remove(fotos.map((f) => f.ruta));
     await base.from('salidas').delete().eq('perfil_id', perfil.id);
     await contexto.close();
   }
