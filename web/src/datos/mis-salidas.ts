@@ -13,10 +13,9 @@ import { crearClienteServidor } from './supabase/servidor';
 const BUCKET = 'salidas';
 /** Los enlaces de las fotos duran 10 minutos: alcanza para verlas y no sirven para pasarlas a otros. */
 const SEGUNDOS_DEL_ENLACE = 600;
-/** Cuántas salidas se muestran en el perfil por ahora ("Ver más" llega con s26-2b). */
-const SALIDAS_EN_PERFIL = 12;
 
-export type MiSalida = { id: string; titulo: string; fecha: string | null; fotos: number; portada: string | null };
+export type MiSalida = { id: string; titulo: string; fecha: string | null; fotos: number; portada: string | null; verificada: boolean };
+export type SalidasDelPerfil = { salidas: MiSalida[]; hayMas: boolean };
 
 /** Crea la salida (de la persona con sesión: la base pone el perfil) y devuelve su id. */
 export async function crearSalida(titulo: string, fecha: string | null): Promise<string> {
@@ -39,21 +38,40 @@ export async function subirFotoDeSalida(perfilId: string, salidaId: string, foto
   }
 }
 
-/** Las salidas de esta persona, de la más reciente a la más vieja (sin fecha al final), con su primera foto. */
-export async function salidasDe(perfilId: string): Promise<MiSalida[]> {
+/**
+ * Las primeras `cuantas` salidas de esta persona, de la más reciente a la más vieja (sin fecha al final), con su
+ * primera foto y la ✓ (la calcula la base). Pide una de más para saber si hay "Ver más".
+ */
+export async function salidasDe(perfilId: string, cuantas: number): Promise<SalidasDelPerfil> {
   const supabase = await crearClienteServidor();
   const { data: filas, error } = await supabase
-    .from('salidas').select('id, titulo, fecha, salida_fotos(ruta, orden)')
+    .from('salidas').select('id, titulo, fecha, evento_id, salida_fotos(ruta, orden)')
     .eq('perfil_id', perfilId)
     .order('fecha', { ascending: false, nullsFirst: false }).order('creado', { ascending: false })
-    .limit(SALIDAS_EN_PERFIL);
+    .limit(cuantas + 1);
   if (error) fallo('leer tus salidas', error);
-  if (!filas || filas.length === 0) return [];
-  const urlDe = await enlacesFirmados(filas.map((f) => primeraRuta(f.salida_fotos)).filter((r): r is string => r !== null));
-  return filas.map((f) => {
+  if (!filas || filas.length === 0) return { salidas: [], hayMas: false };
+  const visibles = filas.slice(0, cuantas);
+  const [urlDe, verificadas] = await Promise.all([
+    enlacesFirmados(visibles.map((f) => primeraRuta(f.salida_fotos)).filter((r): r is string => r !== null)),
+    salidasVerificadas(visibles.filter((f) => f.evento_id !== null).map((f) => f.id)),
+  ]);
+  const salidas = visibles.map((f) => {
     const ruta = primeraRuta(f.salida_fotos);
-    return { id: f.id, titulo: f.titulo, fecha: f.fecha, fotos: f.salida_fotos.length, portada: (ruta && urlDe.get(ruta)) || null };
+    return {
+      id: f.id, titulo: f.titulo, fecha: f.fecha, fotos: f.salida_fotos.length,
+      portada: (ruta && urlDe.get(ruta)) || null, verificada: verificadas.has(f.id),
+    };
   });
+  return { salidas, hayMas: filas.length > cuantas };
+}
+
+/** De las salidas que vienen de un encuentro de DORA, cuáles tienen llegada verificada (salida_verificada en la base). */
+async function salidasVerificadas(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const supabase = await crearClienteServidor();
+  const respuestas = await Promise.all(ids.map((id) => supabase.rpc('salida_verificada', { p_salida: id })));
+  return new Set(ids.filter((_, i) => respuestas[i].data === true));
 }
 
 /** La foto de portada: la de menor orden. */

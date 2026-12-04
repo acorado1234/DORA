@@ -1,15 +1,18 @@
 /**
  * MIS SALIDAS (perfil propio): lo que ya hiciste, con DORA o sin DORA, también de antes. Arriba el botón
  * para subir varias fotos de una vez; abajo las salidas con su portada. Sin tope y sin contadores.
- * La ✓ "Verificada", "Ver más" y verlas en el perfil de otra persona llegan con s26-2b.
+ * Las que salen de un encuentro de DORA con llegada verificada llevan "✓ Verificada"; las demás, nada
+ * (nunca "falsa"). "Ver más" trae 12 más por la dirección (?salidas=24), sin JavaScript.
  */
+import Link from 'next/link';
 import type { MiSalida } from '@/datos/mis-salidas';
-import { textoDelDia } from '@/dominio/salidas';
+import { siguienteTandaDeSalidas, textoDelDia } from '@/dominio/salidas';
 import ui from '@/componentes/ui/ui.module.css';
 import { SubirSalidas } from './SubirSalidas';
 import estilos from './perfil.module.css';
 
-export function MisSalidas({ salidas }: { salidas: MiSalida[] }) {
+export function MisSalidas({ salidas, hayMas }: { salidas: MiSalida[]; hayMas: boolean }) {
+  const siguiente = siguienteTandaDeSalidas(salidas.length, hayMas);
   return (
     <section className={ui.tarjeta} aria-labelledby="salidas-titulo">
       <p className={ui.eyebrow} id="salidas-titulo">Mis salidas</p>
@@ -26,11 +29,15 @@ export function MisSalidas({ salidas }: { salidas: MiSalida[] }) {
               ) : <span className={estilos.salidaPortada} aria-hidden />}
               <span className={estilos.salidaTexto}>
                 <span className={estilos.salidaTitulo}>{s.titulo}</span>
+                {s.verificada && <span className={estilos.salidaVerificada}>✓ Verificada</span>}
                 <span className={ui.nota}>{textoDelDia(s.fecha)} · {s.fotos} {s.fotos === 1 ? 'foto' : 'fotos'}</span>
               </span>
             </li>
           ))}
         </ul>
+      )}
+      {siguiente && (
+        <Link href={`/perfil?salidas=${siguiente}#salidas-titulo`} scroll={false} className={estilos.salidasVerMas}>Ver más</Link>
       )}
     </section>
   );

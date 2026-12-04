@@ -81,5 +81,7 @@ a.logro:active { transform: scale(0.99); }
 .salidaPortada { flex: none; width: 56px; height: 56px; border-radius: var(--radio-sm); object-fit: cover; background: var(--linea); }
 .salidaTexto { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .salidaTitulo { font-weight: 700; color: var(--tinta); }
+.salidaVerificada { font-size: 12.5px; font-weight: 700; color: var(--tinta); }
+.salidasVerMas { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 8px; border-radius: var(--radio); background: var(--surface-2); color: var(--tinta); font-weight: 700; text-decoration: none; }
 .propuestas { display: flex; flex-direction: column; gap: 12px; margin: 10px 0; }
 .barraDeAvance { width: 100%; height: 8px; accent-color: var(--acento); }

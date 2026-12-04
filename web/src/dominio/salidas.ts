@@ -166,3 +166,20 @@ function textoDeEtiqueta(bytes: Uint8Array, leer: LectorTiff, tiff: number, ifd:
 function textoAscii(bytes: Uint8Array, desde: number, largo: number): string {
   return String.fromCharCode(...bytes.subarray(desde, desde + largo)).replace(/\0+$/, '');
 }
+
+/** "Ver más" en Mis salidas: de 12 en 12 y nunca más de 120 de una vez (la lista no se vuelve infinita). */
+export const SALIDAS_POR_TANDA = 12;
+export const MAXIMO_SALIDAS_A_LA_VEZ = 120;
+
+/** Cuántas salidas mostrar según el ?salidas= de la dirección: múltiplo de 12, entre 12 y 120; cualquier otra cosa, 12. */
+export function cuantasSalidasMostrar(pedido: unknown): number {
+  const numero = typeof pedido === 'string' && /^\d{1,4}$/.test(pedido) ? Number(pedido) : 0;
+  const redondeado = Math.ceil(numero / SALIDAS_POR_TANDA) * SALIDAS_POR_TANDA;
+  return Math.min(MAXIMO_SALIDAS_A_LA_VEZ, Math.max(SALIDAS_POR_TANDA, redondeado));
+}
+
+/** La siguiente tanda para el enlace "Ver más", o null si ya no hay más o se llegó al máximo. */
+export function siguienteTandaDeSalidas(mostradas: number, hayMas: boolean): number | null {
+  if (!hayMas || mostradas >= MAXIMO_SALIDAS_A_LA_VEZ) return null;
+  return Math.min(MAXIMO_SALIDAS_A_LA_VEZ, mostradas + SALIDAS_POR_TANDA);
+}

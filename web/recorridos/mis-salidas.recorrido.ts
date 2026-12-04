@@ -1,7 +1,9 @@
 /**
- * RECORRIDO MIS SALIDAS (s26-2a): Uno abre su perfil y sube 3 fotos de 2 días distintos.
+ * RECORRIDO MIS SALIDAS (s26-2a y 2b): Uno abre su perfil y sube 3 fotos de 2 días distintos.
  *   Ve "Encontramos 2 salidas" con el título ya puesto, cambia uno, confirma y aparecen en su perfil.
  *   Las fotos originales traen fecha y ubicación GPS en el EXIF; lo que queda en Storage no trae EXIF.
+ *   Quien tenga un "Ya llegué" verificado (de dora.recorrido.ts) tiene 13 salidas: la de ese encuentro lleva "✓ Verificada" y
+ *   las demás no; se ven 12 y "Ver más" trae la 13.ª.
  *   Al final se borran las salidas y archivos de prueba (base local), así queda todo como estaba.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas.
  */
@@ -104,6 +106,47 @@ test('Mis salidas · subir fotos de 2 días arma 2 salidas y lo guardado va sin 
     const { data: deUno } = await base.from('salida_fotos').select('ruta').eq('perfil_id', perfil!.id);
     if (deUno?.length) await base.storage.from('salidas').remove(deUno.map((f) => f.ruta));
     await base.from('salidas').delete().eq('perfil_id', perfil!.id);
+    await contexto.close();
+  }
+});
+
+test('Mis salidas · la del encuentro con llegada verificada lleva ✓ y "Ver más" trae las que faltan', async ({ browser }) => {
+  const base = baseLocal();
+  // Quién de las personas de prueba tiene un "Ya llegué" verificado (lo deja dora.recorrido.ts) en unas ganas sin cancelar.
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
+  const { data: llegadas } = await base.from('llegadas').select('evento_id, perfil_id, eventos!inner(cancelado)')
+    .eq('verificada', true).eq('eventos.cancelado', false).in('perfil_id', (perfiles ?? []).map((p) => p.id)).limit(1);
+  expect(llegadas?.length, 'alguna persona de prueba debería tener una llegada verificada').toBe(1);
+  const perfil = perfiles!.find((p) => p.id === llegadas![0].perfil_id)!;
+  const DOS = PERSONAS.find((p) => p.nombre === perfil.nombre)!;
+  const ganas = { id: llegadas![0].evento_id };
+  // 12 salidas de antes (sin DORA), del 1 al 12 de octubre, y la del encuentro, la más reciente.
+  const deAntes = Array.from({ length: 12 }, (_, i) => ({
+    perfil_id: perfil.id, titulo: `Caminata ${i + 1}`, fecha: `2026-10-${String(i + 1).padStart(2, '0')}`,
+  }));
+  const conDora = { perfil_id: perfil.id, titulo: 'Ajedrez en el café', fecha: '2026-11-30', evento_id: ganas.id };
+  expect((await base.from('salidas').insert([...deAntes, conDora])).error).toBeNull();
+  const contexto = await browser.newContext({ storageState: sesionDe(DOS) });
+  const dos = await contexto.newPage();
+  try {
+    await dos.goto('/perfil');
+    const seccion = dos.getByRole('region', { name: 'Mis salidas' });
+    const filas = seccion.getByRole('listitem');
+    await expect(filas).toHaveCount(12);
+    await expect(filas.filter({ hasText: 'Ajedrez en el café' })).toContainText('✓ Verificada');
+    await expect(seccion.getByText('✓ Verificada')).toHaveCount(1);
+    await expect(seccion.getByText('Caminata 1', { exact: true })).toHaveCount(0);
+    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'mis-salidas-3-verificada.png'), fullPage: true });
+    await sinDesborde(dos);
+
+    await seccion.getByRole('link', { name: 'Ver más' }).click();
+    await expect(dos).toHaveURL(/\/perfil\?salidas=24/);
+    await expect(filas).toHaveCount(13);
+    await expect(seccion.getByText('Caminata 1', { exact: true })).toBeVisible();
+    await expect(seccion.getByRole('link', { name: 'Ver más' })).toHaveCount(0);
+    await sinDesborde(dos);
+  } finally {
+    await base.from('salidas').delete().eq('perfil_id', perfil.id);
     await contexto.close();
   }
 });
