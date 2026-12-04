@@ -78,3 +78,11 @@ export async function leerNumerosDePerfil(perfilId: string): Promise<NumerosDePe
     semanasConSalida: fila?.semanas_con_salida ?? 0,
   };
 }
+
+/** El nombre de otra persona para su perfil (cualquiera con sesión lo lee). Si no existe, null. */
+export async function leerNombreDePerfil(perfilId: string): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('perfiles').select('nombre').eq('id', perfilId).maybeSingle();
+  if (error) fallo('leer el perfil', error);
+  return data?.nombre ?? null;
+}

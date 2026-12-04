@@ -4,6 +4,7 @@
  * salidas (una por día de Guatemala). La tabla y el bucket están en la migración 20261202090000_mis_salidas.sql; la pantalla, en componentes/perfil/SubirSalidas.tsx.
  * La ubicación nunca sale del teléfono: solo se lee la fecha; la foto se vuelve a dibujar antes de subir.
  */
+import { esIdValido } from './ids';
 
 /** Guatemala no cambia de hora: siempre UTC−6. */
 const DESFASE_GUATEMALA_MS = -6 * 3_600_000;
@@ -198,4 +199,12 @@ export function encuentroDeLaSalida(dia: string | null, llegadas: LlegadaParaSal
     .filter((l) => !l.cancelado && diaEnGuatemala(l.iniciaEn) === dia)
     .sort((a, b) => Number(b.verificada) - Number(a.verificada) || a.iniciaEn.getTime() - b.iniciaEn.getTime());
   return delDia[0]?.eventoId ?? null;
+}
+
+/** Qué muestra /personas/[id]: si es uno mismo, su perfil; si el id no sirve, "no existe"; si no, el perfil de la otra persona. */
+export type VistaDePersona = 'mi-perfil' | 'no-existe' | 'otra-persona';
+
+export function vistaDePersona(idPedido: string, miId: string): VistaDePersona {
+  if (idPedido === miId) return 'mi-perfil';
+  return esIdValido(idPedido) ? 'otra-persona' : 'no-existe';
 }
