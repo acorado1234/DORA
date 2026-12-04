@@ -2,11 +2,17 @@
 /**
  * EDITAR PERFIL (acción): cambia nombre, quién sos, intereses y tu zona (opcional). La confirmación de 18+ no se toca.
  * Valida con dominio/perfiles.ts y escribe vía datos/; al guardar vuelve a inicio con un aviso.
+ * MIS SALIDAS (acciones): crear una salida y subirle fotos de a una (cada foto ya viene preparada del teléfono).
  */
+import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { crearSalida, subirFotoDeSalida } from '@/datos/mis-salidas';
 import { actualizarPerfil, guardarMiZona } from '@/datos/perfiles';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerPerfilDelFormulario, validarCambiosPerfil, type EstadoFormularioPerfil } from '@/dominio/perfiles';
+import { esIdValido } from '@/dominio/ids';
+import { BYTES_MAXIMOS_RECUERDO, esTipoDeFoto } from '@/dominio/recuerdos';
+import { diaDeSalida, tituloDeSalida } from '@/dominio/salidas';
 import { leerZona } from '@/dominio/zonas';
 
 export async function editarPerfil(_previo: EstadoFormularioPerfil, formulario: FormData): Promise<EstadoFormularioPerfil> {
@@ -24,4 +30,42 @@ export async function editarPerfil(_previo: EstadoFormularioPerfil, formulario: 
     return { errores: {}, datos, general: 'No pudimos guardar los cambios. Probá otra vez en un momento.' };
   }
   redirect('/inicio?perfil=guardado');
+}
+
+export type ResultadoSalida = { salidaId?: string; error?: string };
+export type ResultadoFoto = { error?: string };
+
+/** Crea una salida propia con su título y su día (o sin fecha). */
+export async function crearSalidaAccion(titulo: string, dia: string | null): Promise<ResultadoSalida> {
+  await exigirPerfil();
+  const limpio = tituloDeSalida(titulo);
+  if (!limpio) return { error: 'Ponele un título de 1 a 80 letras.' };
+  try {
+    return { salidaId: await crearSalida(limpio, diaDeSalida(dia)) };
+  } catch {
+    return { error: 'No pudimos guardar la salida. Probá otra vez en un momento.' };
+  }
+}
+
+/** Sube una foto (ya sin EXIF ni GPS) a una salida propia. La base revisa que la salida sea tuya. */
+export async function subirFotoDeSalidaAccion(formulario: FormData): Promise<ResultadoFoto> {
+  const { perfil } = await exigirPerfil();
+  const salidaId = String(formulario.get('salidaId') ?? '');
+  const orden = Number(formulario.get('orden'));
+  const foto = formulario.get('foto');
+  if (!esIdValido(salidaId) || !Number.isInteger(orden) || orden < 0 || orden > 999) return { error: 'No entendimos a qué salida va.' };
+  if (!(foto instanceof Blob) || foto.size === 0 || !esTipoDeFoto(foto.type)) return { error: 'Esa foto no se pudo preparar.' };
+  if (foto.size > BYTES_MAXIMOS_RECUERDO) return { error: 'Una foto pesa más de 1 MB.' };
+  try {
+    await subirFotoDeSalida(perfil.id, salidaId, foto, foto.type, orden);
+  } catch {
+    return { error: 'Una foto no se pudo subir.' };
+  }
+  return {};
+}
+
+/** Al terminar la tanda, el perfil se vuelve a leer para mostrar las salidas nuevas. */
+export async function terminarSubidaDeSalidasAccion(): Promise<void> {
+  await exigirPerfil();
+  refresh();
 }

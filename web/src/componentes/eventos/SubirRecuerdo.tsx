@@ -42,9 +42,9 @@ export function SubirRecuerdo({ eventoId, quedan }: { eventoId: string; quedan: 
 
   return (
     <div className={estilos.punto}>
-      <label className={`${ui.boton} ${ui.primario} ${ui.bloque} ${estilos.subirFoto}`} aria-disabled={ocupado}>
+      <label className={`${ui.boton} ${ui.primario} ${ui.bloque} ${ui.botonArchivo}`} aria-disabled={ocupado}>
         {preparando ? 'Preparando la foto…' : subiendo ? 'Subiendo…' : 'Subir foto'}
-        <input type="file" accept="image/*" className={estilos.archivoOculto} onChange={alElegir} disabled={ocupado} />
+        <input type="file" accept="image/*" className={ui.archivoOculto} onChange={alElegir} disabled={ocupado} />
       </label>
       <p className={ui.nota} role="status">
         {subida && !error ? '¡Listo! Ya la ven quienes se apuntaron. ' : ''}

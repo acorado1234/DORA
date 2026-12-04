@@ -14,7 +14,7 @@ import {
 import { avisarEnCamino } from '@/datos/en-camino';
 import { salirTemprano } from '@/datos/salidas';
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
-import { reportarRecuerdo, subirRecuerdo, type TipoDeFoto } from '@/datos/recuerdos';
+import { reportarRecuerdo, subirRecuerdo } from '@/datos/recuerdos';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
 import { borrarDestino, exigirPerfil, guardarDestino, obtenerUsuario } from '@/datos/sesion';
 import { entrarPara } from '@/dominio/acceso';
@@ -30,7 +30,7 @@ import { prepararDetalleTodoBien, validarSena } from '@/dominio/llegadas';
 import { ocultarNumeros } from '@/dominio/contacto';
 import { leerLugarDelMapa, type LugarDelMapa } from '@/dominio/lugares';
 import { mensajeDeTopePorHora, motivoDeReporte } from '@/dominio/publicaciones';
-import { BYTES_MAXIMOS_RECUERDO } from '@/dominio/recuerdos';
+import { BYTES_MAXIMOS_RECUERDO, esTipoDeFoto } from '@/dominio/recuerdos';
 import type { EstadoReportar } from '../comunidades/acciones';
 
 /** Unas ganas parecidas, ya en palabras, para la tarjeta "Ya hay unas ganas así". */
@@ -317,18 +317,16 @@ export async function guardarSenaAccion(_previo: EstadoSena, formulario: FormDat
 
 export type EstadoRecuerdo = { error?: string; subida?: boolean };
 
-const TIPOS_DE_FOTO: readonly TipoDeFoto[] = ['image/jpeg', 'image/webp'];
-
 /** Sube una foto de Recuerdos (ya comprimida en el teléfono). La base revisa que haya llegado, la ventana de 7 días y el tope de 3. */
 export async function subirRecuerdoAccion(_previo: EstadoRecuerdo, formulario: FormData): Promise<EstadoRecuerdo> {
   const { perfil } = await exigirPerfil();
   const eventoId = idDelFormulario(formulario);
   const foto = formulario.get('foto');
   if (!(foto instanceof Blob) || foto.size === 0) return { error: 'Elegí una foto.' };
-  if (!TIPOS_DE_FOTO.includes(foto.type as TipoDeFoto)) return { error: 'Esa foto no se pudo preparar. Probá con otra.' };
+  if (!esTipoDeFoto(foto.type)) return { error: 'Esa foto no se pudo preparar. Probá con otra.' };
   if (foto.size > BYTES_MAXIMOS_RECUERDO) return { error: 'La foto pesa más de 1 MB. Probá con otra.' };
   try {
-    await subirRecuerdo(eventoId, perfil.id, foto, foto.type as TipoDeFoto);
+    await subirRecuerdo(eventoId, perfil.id, foto, foto.type);
   } catch {
     return { error: 'No se pudo subir. Puede que ya hayas subido 3 o que ya pasaron los 7 días.' };
   }
