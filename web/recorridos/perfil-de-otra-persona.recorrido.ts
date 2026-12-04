@@ -1,5 +1,6 @@
 /**
  * RECORRIDO PERFIL DE OTRA PERSONA (s26-2, parte 2): Dos (18+) abre /personas/<Uno> y ve su nombre y sus salidas.
+ *   También llega tocando la cara de Uno en "Quiénes están" de una comunidad de las dos; su propia cara ("Vos") lleva a /perfil.
  *   Su propio id la lleva a /perfil; un id que no existe da la página de "no encontrado"; sin sesión, a /entrar.
  *   La salida de prueba se crea en la base local y se borra al final, así queda todo como estaba.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas.
@@ -35,6 +36,20 @@ test('Perfil de otra persona · Dos ve las salidas de Uno; sin sesión no', asyn
     await expect(seccion.getByLabel('Subí lo que ya hiciste')).toHaveCount(0);
     await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'perfil-otra-persona.png'), fullPage: true });
     await sinDesborde(dos);
+
+    const { data: deUno } = await base.from('miembros').select('comunidad_id').eq('perfil_id', idDe(UNO.nombre));
+    const { data: compartida } = await base.from('miembros').select('comunidades(slug)').eq('perfil_id', idDe(DOS.nombre))
+      .in('comunidad_id', deUno!.map((m) => m.comunidad_id)).limit(1).single();
+    const slug = (compartida!.comunidades as unknown as { slug: string }).slug;
+    await dos.goto(`/comunidades/${slug}`);
+    const caras = dos.getByRole('list', { name: 'Quiénes están' });
+    await caras.locator(`a[href="/personas/${idDe(UNO.nombre)}"]`).click();
+    await expect(dos).toHaveURL(new RegExp(`/personas/${idDe(UNO.nombre)}$`));
+    await expect(dos.getByRole('heading', { name: UNO.nombre })).toBeVisible();
+    await dos.goto(`/comunidades/${slug}`);
+    await sinDesborde(dos);
+    await dos.getByRole('list', { name: 'Quiénes están' }).getByRole('link', { name: 'Tu perfil' }).click();
+    await expect(dos).toHaveURL(/\/perfil$/);
 
     await dos.goto(`/personas/${idDe(DOS.nombre)}`);
     await expect(dos).toHaveURL(/\/perfil$/);

@@ -28,6 +28,7 @@ import { YaEnCasa } from '@/componentes/eventos/YaEnCasa';
 import { MiSena } from '@/componentes/eventos/MiSena';
 import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
 import { Recuerdos } from '@/componentes/eventos/Recuerdos';
+import { CarasDePersonas } from '@/componentes/perfil/CarasDePersonas';
 import { SeguisYendo } from '@/componentes/eventos/SeguisYendo';
 import { AvisaleAlLugar } from '@/componentes/eventos/AvisaleAlLugar';
 import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
@@ -63,7 +64,6 @@ import {
   estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, enlaceParaContactoDeConfianza, tocaPreguntarSiYaEnCasa, textoPrimeraVez, textoTeRecibe,
   textoYaEstanAqui,
 } from '@/dominio/llegadas';
-import { iniciales, primerNombre } from '@/dominio/perfiles';
 import com from '@/componentes/comunidades/comunidades.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
 import { esIdValido } from '@/dominio/ids';
@@ -396,14 +396,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           ) : !voy && !organizo ? (
             <p className={ui.nota}>{textoCuantosVan(evento.inscritos)}</p>
           ) : (
-            <ul className={com.caras} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-              {asistentes.map((a) => (
-                <li key={a.perfilId} className={com.cara}>
-                  <b aria-hidden="true">{iniciales(a.nombre)}</b>
-                  <span>{a.perfilId === perfil.id ? 'Vos' : primerNombre(a.nombre)}</span>
-                </li>
-              ))}
-            </ul>
+            <CarasDePersonas personas={asistentes} miId={perfil.id} etiqueta="Quiénes van" />
           )}
         </section>
       )}
