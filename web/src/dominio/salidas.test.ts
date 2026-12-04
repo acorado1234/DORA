@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  agruparFotosEnSalidas, diaDeSalida, diaEnGuatemala, fechaDeTextoExif, leerFechaDeFoto, rutaDeFotoDeSalida, textoDeAvance,
+  agruparFotosEnSalidas, cuantasSalidasMostrar, diaDeSalida, diaEnGuatemala, fechaDeTextoExif, leerFechaDeFoto, rutaDeFotoDeSalida, siguienteTandaDeSalidas, textoDeAvance,
   textoDelDia, textoSalidasEncontradas, tituloDeSalida, tituloSugerido,
 } from './salidas';
 
@@ -127,5 +127,23 @@ describe('Salidas: confirmar y subir', () => {
     expect(textoDeAvance(4, 5)).toBe('Subiendo 5 de 5 fotos…');
     expect(textoDeAvance(0, 1)).toBe('Subiendo 1 de 1 foto…');
     expect(textoDeAvance(5, 5)).toBe('¡Listo! Ya están en tu perfil.');
+  });
+});
+
+describe('Ver más en Mis salidas', () => {
+  it('muestra 12 si no piden nada o piden algo raro', () => {
+    for (const pedido of [undefined, '', 'mil', '-5', '0', ['24'], '24.5', '99999']) expect(cuantasSalidasMostrar(pedido)).toBe(12);
+  });
+  it('redondea hacia arriba a la tanda de 12 y no pasa de 120', () => {
+    expect(cuantasSalidasMostrar('24')).toBe(24);
+    expect(cuantasSalidasMostrar('13')).toBe(24);
+    expect(cuantasSalidasMostrar('120')).toBe(120);
+    expect(cuantasSalidasMostrar('500')).toBe(120);
+  });
+  it('ofrece la siguiente tanda solo si hay más y no se llegó al máximo', () => {
+    expect(siguienteTandaDeSalidas(12, true)).toBe(24);
+    expect(siguienteTandaDeSalidas(12, false)).toBeNull();
+    expect(siguienteTandaDeSalidas(108, true)).toBe(120);
+    expect(siguienteTandaDeSalidas(120, true)).toBeNull();
   });
 });

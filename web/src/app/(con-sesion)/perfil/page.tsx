@@ -1,7 +1,7 @@
 /**
  * PÁGINA PERFIL: la portada que se arma sola, la tarjeta "Tu perfil" con los 4 logros de arranque
  * (desaparece al completarlos, con una celebración una sola vez), los números de lo que ha vivido
- * (solo cifras de 3 o más), "Mis salidas" (subir lo que ya hiciste), las comunidades abiertas que creó (con su marca "Creador") y el formulario precargado.
+ * (solo cifras de 3 o más), "Mis salidas" (subir lo que ya hiciste, ✓ Verificada y "Ver más" con ?salidas=), las comunidades abiertas que creó (con su marca "Creador") y el formulario precargado.
  */
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -22,16 +22,20 @@ import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { abiertasQueCreo } from '@/dominio/comunidades';
 import { cifrasParaMostrar } from '@/dominio/numeros-perfil';
+import { cuantasSalidasMostrar } from '@/dominio/salidas';
 import { logrosDeArranque, perfilCompleto } from '@/dominio/perfiles';
 import estilos from '@/componentes/perfil/perfil.module.css';
 
 export const metadata: Metadata = { title: 'Tu perfil' };
 
-async function Contenido() {
+type Busqueda = Promise<{ salidas?: string | string[] }>;
+
+async function Contenido({ busqueda }: { busqueda: Busqueda }) {
   const { usuario, perfil } = await exigirPerfil();
+  const cuantasSalidas = cuantasSalidasMostrar((await busqueda).salidas);
   const [zona, comunidades, yoTambien, creadas, numeros, salidas] = await Promise.all([
     leerMiZona(perfil.id), idsDeMisComunidades(perfil.id), contarMisYoTambien(perfil.id), comunidadesCreadasPor(perfil.id),
-    leerNumerosDePerfil(perfil.id), salidasDe(perfil.id),
+    leerNumerosDePerfil(perfil.id), salidasDe(perfil.id, cuantasSalidas),
   ]);
   const logros = logrosDeArranque({ tieneFoto: Boolean(usuario.foto), intereses: perfil.intereses, comunidades: comunidades.size, yoTambien });
   const completo = perfilCompleto(logros);
@@ -40,18 +44,18 @@ async function Contenido() {
       <PortadaPerfil nombre={perfil.nombre} foto={usuario.foto} intereses={perfil.intereses} />
       {completo ? <CelebracionPerfil perfilId={perfil.id} /> : <TarjetaTuPerfil logros={logros} />}
       <NumerosDelPerfil cifras={cifrasParaMostrar(numeros, { esLaMismaPersona: true, perfilEsEstudiante: false })} />
-      <MisSalidas salidas={salidas} />
+      <MisSalidas salidas={salidas.salidas} hayMas={salidas.hayMas} />
       <ComunidadesQueCreaste comunidades={abiertasQueCreo(creadas, perfil.id)} />
       <FormularioPerfil actual={{ nombre: perfil.nombre, rol: perfil.rol, intereses: perfil.intereses, zona }} />
     </div>
   );
 }
 
-export default function PaginaPerfil() {
+export default function PaginaPerfil({ searchParams }: { searchParams: Busqueda }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
     <Suspense fallback={<Esqueleto alto={360} />}>
-      <Contenido />
+      <Contenido busqueda={searchParams} />
     </Suspense>
   );
 }
