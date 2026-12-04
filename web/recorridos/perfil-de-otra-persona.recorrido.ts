@@ -8,6 +8,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
 import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
+import { primerNombre } from '../src/dominio/perfiles';
 
 async function sinDesborde(pagina: Page) {
   const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
@@ -29,7 +30,8 @@ test('Perfil de otra persona · Dos ve las salidas de Uno; sin sesión no', asyn
   const anonimo = await (await browser.newContext()).newPage();
   try {
     await dos.goto(`/personas/${idDe(UNO.nombre)}`);
-    await expect(dos.getByRole('heading', { name: UNO.nombre })).toBeVisible();
+    await expect(dos.getByRole('heading', { name: primerNombre(UNO.nombre), exact: true })).toBeVisible();
+    await expect(dos.getByText(UNO.nombre)).toHaveCount(0); // nunca el nombre completo de otra persona
     const seccion = dos.getByRole('region', { name: 'Salidas' });
     await expect(seccion.getByText(TITULO)).toBeVisible();
     await expect(seccion.getByText('14 nov 2026 · 0 fotos')).toBeVisible();
@@ -45,7 +47,7 @@ test('Perfil de otra persona · Dos ve las salidas de Uno; sin sesión no', asyn
     const caras = dos.getByRole('list', { name: 'Quiénes están' });
     await caras.locator(`a[href="/personas/${idDe(UNO.nombre)}"]`).click();
     await expect(dos).toHaveURL(new RegExp(`/personas/${idDe(UNO.nombre)}$`));
-    await expect(dos.getByRole('heading', { name: UNO.nombre })).toBeVisible();
+    await expect(dos.getByRole('heading', { name: primerNombre(UNO.nombre), exact: true })).toBeVisible();
     await dos.goto(`/comunidades/${slug}`);
     await sinDesborde(dos);
     await dos.getByRole('list', { name: 'Quiénes están' }).getByRole('link', { name: 'Tu perfil' }).click();
