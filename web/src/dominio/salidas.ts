@@ -1,7 +1,7 @@
 /**
  * SALIDAS (reglas): lo que una persona ya hizo, con DORA o sin DORA, contado con sus fotos.
  * Aquí vive lo que no necesita la base: leer la fecha de una foto y agrupar las fotos en
- * salidas (una por día de Guatemala). La tabla y el bucket están en la migración 20261202090000_mis_salidas.sql; la pantalla llega con s26-2.
+ * salidas (una por día de Guatemala). La tabla y el bucket están en la migración 20261202090000_mis_salidas.sql; la pantalla, en componentes/perfil/SubirSalidas.tsx.
  * La ubicación nunca sale del teléfono: solo se lee la fecha; la foto se vuelve a dibujar antes de subir.
  */
 
@@ -43,6 +43,47 @@ function ordenarPorHora<F extends FotoConFecha>(fotos: F[]): F[] {
 export function textoSalidasEncontradas(cuantas: number): string {
   if (cuantas === 0) return 'No encontramos fotos para subir';
   return `Encontramos ${cuantas} ${cuantas === 1 ? 'salida' : 'salidas'}`;
+}
+
+/** Fotos por tanda: alcanza para un buen recuerdo de varios días y no deja el teléfono subiendo media hora. */
+export const FOTOS_POR_TANDA = 30;
+export const LARGO_MAXIMO_TITULO_SALIDA = 80;
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** "21 nov 2026" a partir de AAAA-MM-DD; sin día, "Sin fecha". */
+export function textoDelDia(dia: string | null): string {
+  const partes = dia?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!partes) return 'Sin fecha';
+  return `${Number(partes[3])} ${MESES_CORTOS[Number(partes[2]) - 1]} ${partes[1]}`;
+}
+
+/** El título que ya viene puesto, para que la persona solo confirme: "Salida del 21 nov 2026" o "Una salida". */
+export function tituloSugerido(dia: string | null): string {
+  return dia ? `Salida del ${textoDelDia(dia)}` : 'Una salida';
+}
+
+/** El título limpio (sin espacios de más), o null si queda vacío o pasa de 80 letras: la base exige lo mismo. */
+export function tituloDeSalida(texto: unknown): string | null {
+  const limpio = typeof texto === 'string' ? texto.replace(/\s+/g, ' ').trim() : '';
+  return limpio.length >= 1 && limpio.length <= LARGO_MAXIMO_TITULO_SALIDA ? limpio : null;
+}
+
+/** AAAA-MM-DD válido o null ("sin fecha"). Lo que llega del teléfono se revisa antes de guardarlo. */
+export function diaDeSalida(texto: unknown): string | null {
+  if (typeof texto !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(texto)) return null;
+  return new Date(`${texto}T12:00:00Z`).toISOString().slice(0, 10) === texto ? texto : null;
+}
+
+/** Dónde vive la foto en el bucket privado: <perfil>/<salida>/<nombre>.<jpg|webp>. La base exige esta forma. */
+export function rutaDeFotoDeSalida(perfilId: string, salidaId: string, nombre: string, tipo: 'image/jpeg' | 'image/webp'): string {
+  const limpio = nombre.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'foto';
+  return `${perfilId}/${salidaId}/${limpio}.${tipo === 'image/webp' ? 'webp' : 'jpg'}`;
+}
+
+/** "Subiendo 2 de 5 fotos…" mientras sube; "¡Listo! Ya están en tu perfil." al terminar. */
+export function textoDeAvance(subidas: number, total: number): string {
+  if (total > 0 && subidas >= total) return '¡Listo! Ya están en tu perfil.';
+  return `Subiendo ${Math.min(subidas + 1, total)} de ${total} ${total === 1 ? 'foto' : 'fotos'}…`;
 }
 
 // --- Fecha de la foto (EXIF de un JPEG). Solo se lee la fecha: nada de GPS. ---

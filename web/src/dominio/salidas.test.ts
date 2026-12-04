@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { agruparFotosEnSalidas, diaEnGuatemala, fechaDeTextoExif, leerFechaDeFoto, textoSalidasEncontradas } from './salidas';
+import {
+  agruparFotosEnSalidas, diaDeSalida, diaEnGuatemala, fechaDeTextoExif, leerFechaDeFoto, rutaDeFotoDeSalida, textoDeAvance,
+  textoDelDia, textoSalidasEncontradas, tituloDeSalida, tituloSugerido,
+} from './salidas';
 
 /** Un JPEG mínimo con EXIF: IFD0 (DateTime opcional + puntero al bloque Exif) y el bloque Exif (DateTimeOriginal opcional). */
 function jpegConExif({ original, fecha, orden = 'II' }: { original?: string; fecha?: string; orden?: 'II' | 'MM' }): Uint8Array {
@@ -87,5 +90,42 @@ describe('Salidas: fecha de la foto (EXIF)', () => {
     expect(fechaDeTextoExif('0000:00:00 00:00:00')).toBeNull();
     expect(fechaDeTextoExif('ayer')).toBeNull();
     expect(fechaDeTextoExif(null)).toBeNull();
+  });
+});
+
+describe('Salidas: confirmar y subir', () => {
+  it('el título ya viene puesto según el día, para solo confirmar', () => {
+    expect(tituloSugerido('2026-11-21')).toBe('Salida del 21 nov 2026');
+    expect(tituloSugerido(null)).toBe('Una salida');
+    expect(textoDelDia('2026-01-05')).toBe('5 ene 2026');
+    expect(textoDelDia(null)).toBe('Sin fecha');
+  });
+
+  it('el título se limpia y respeta 1 a 80 letras, como la base', () => {
+    expect(tituloDeSalida('  Volcán   con el grupo ')).toBe('Volcán con el grupo');
+    expect(tituloDeSalida('   ')).toBeNull();
+    expect(tituloDeSalida('a'.repeat(81))).toBeNull();
+    expect(tituloDeSalida('a'.repeat(80))).toHaveLength(80);
+    expect(tituloDeSalida(null)).toBeNull();
+  });
+
+  it('solo pasa un día real AAAA-MM-DD; lo demás queda sin fecha', () => {
+    expect(diaDeSalida('2026-11-21')).toBe('2026-11-21');
+    expect(diaDeSalida('2026-02-30')).toBeNull();
+    expect(diaDeSalida('21/11/2026')).toBeNull();
+    expect(diaDeSalida('')).toBeNull();
+  });
+
+  it('la ruta va en la carpeta de la persona y de la salida, con un nombre limpio', () => {
+    expect(rutaDeFotoDeSalida('p1', 's1', 'ab-c_1', 'image/jpeg')).toBe('p1/s1/ab-c_1.jpg');
+    expect(rutaDeFotoDeSalida('p1', 's1', '../x y', 'image/webp')).toBe('p1/s1/xy.webp');
+    expect(rutaDeFotoDeSalida('p1', 's1', '!!!', 'image/jpeg')).toBe('p1/s1/foto.jpg');
+  });
+
+  it('el avance dice cuál va subiendo y avisa al terminar', () => {
+    expect(textoDeAvance(0, 5)).toBe('Subiendo 1 de 5 fotos…');
+    expect(textoDeAvance(4, 5)).toBe('Subiendo 5 de 5 fotos…');
+    expect(textoDeAvance(0, 1)).toBe('Subiendo 1 de 1 foto…');
+    expect(textoDeAvance(5, 5)).toBe('¡Listo! Ya están en tu perfil.');
   });
 });

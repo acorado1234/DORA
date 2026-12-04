@@ -11,6 +11,14 @@ export const DIAS_PARA_SUBIR_RECUERDOS = 7;
 export const RECUERDOS_POR_PERSONA = 3;
 export const BYTES_MAXIMOS_RECUERDO = 1_048_576;
 
+/** Los únicos formatos que viajan: los que sale de preparar la foto en el teléfono. */
+export const TIPOS_DE_FOTO = ['image/jpeg', 'image/webp'] as const;
+export type TipoDeFoto = (typeof TIPOS_DE_FOTO)[number];
+
+export function esTipoDeFoto(tipo: string): tipo is TipoDeFoto {
+  return (TIPOS_DE_FOTO as readonly string[]).includes(tipo);
+}
+
 type EventoParaRecuerdos = Pick<EventoParaReglas, 'iniciaEn' | 'duracionMin' | 'cancelado'> & { esDeInstitucion: boolean };
 
 /** La ventana para subir: desde que terminan hasta 7 días después. */

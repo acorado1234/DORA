@@ -4,7 +4,7 @@
  * lo decide la base (migración 20261103010000_recuerdos.sql); aquí solo se pide y se traduce.
  */
 import 'server-only';
-import { rutaDeRecuerdo } from '@/dominio/recuerdos';
+import { rutaDeRecuerdo, type TipoDeFoto } from '@/dominio/recuerdos';
 import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
@@ -13,7 +13,6 @@ const BUCKET = 'recuerdos';
 const SEGUNDOS_DEL_ENLACE = 600;
 
 export type Recuerdo = { id: string; perfilId: string; url: string; oculta: boolean };
-export type TipoDeFoto = 'image/jpeg' | 'image/webp';
 
 /** Las fotos que la base me deja ver, de la más vieja a la más nueva, cada una con su enlace firmado. */
 export async function recuerdosDe(eventoId: string): Promise<Recuerdo[]> {
