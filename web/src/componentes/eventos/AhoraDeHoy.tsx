@@ -1,19 +1,21 @@
 /**
- * AHORA DE HOY: arma la tarjeta "Ahora" (Ahora.tsx) con lo que hace falta según el momento: si ya marcó
- * "Ya llegué" (para "Para empezar") y, cerca del final, si ya se fue y el WhatsApp para su contacto de confianza.
+ * AHORA DE HOY: arma la tarjeta "Ahora" (Ahora.tsx) con lo que hace falta según el momento: 1 h antes, si confirmó
+ * y su último "Voy en camino"; si ya marcó "Ya llegué" (para "Para empezar"); cerca del final, si ya se fue y el
+ * WhatsApp para su contacto de confianza; y después, si todavía toca "¿Ya estás en casa?".
  * La usan Mi semana (que ya tiene sus ganas) e Inicio (AhoraEnInicio, que las pide). Una sola forma de armarla,
  * así la tarjeta es la misma en las dos pantallas. Reglas en dominio/ahora.ts.
  */
 import { Ahora } from './Ahora';
 import { obtenerComunidadPorId } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
-import { llegue, misGanas, type Evento } from '@/datos/eventos';
+import { confirmacionesDe, llegue, miTodoBien, misGanas, type Evento } from '@/datos/eventos';
+import { miAvisoEnCamino } from '@/datos/en-camino';
 import { lugaresDeEventos, type Lugar } from '@/datos/lugares';
 import { cuandoMeFuiTemprano } from '@/datos/salidas';
-import { encuentroDeAhora } from '@/dominio/ahora';
-import { agruparMiSemana, estaPublicada } from '@/dominio/eventos';
+import { candidatosParaAhora, encuentroDeAhora } from '@/dominio/ahora';
+import { puedeAvisarEnCamino } from '@/dominio/en-camino';
 import { RUTA_FAMILIAS } from '@/dominio/familias';
-import { enlaceParaContactoDeConfianza } from '@/dominio/llegadas';
+import { enlaceParaContactoDeConfianza, tocaPreguntarSiYaEnCasa } from '@/dominio/llegadas';
 
 /** Para "¿Se quedan más?": si ya avisó que se fue y el WhatsApp para su contacto de confianza (como en el encuentro). */
 async function paraSalir(evento: Evento, lugar: Lugar | null, perfilId: string) {
@@ -26,24 +28,45 @@ async function interesDe(evento: Evento): Promise<string | null> {
   return evento.comunidadId ? (await obtenerComunidadPorId(evento.comunidadId))?.area ?? null : null;
 }
 
-/** "Ahora" con las ganas que ya se armaron. Sin encuentro en su momento, no hay tarjeta. */
-export async function AhoraDeHoy({ seArmo, lugares, perfilId, ahora }: {
-  seArmo: Evento[]; lugares: Map<string, Lugar>; perfilId: string; ahora: Date;
+/** Para "Voy en camino": solo quien confirmó avisa (como en el encuentro). Si no puede, null y queda Cómo llegar. */
+async function paraEnCamino(evento: Evento, perfilId: string, ahora: Date) {
+  const [confirmaciones, miEstado] = await Promise.all([confirmacionesDe(evento.id), miAvisoEnCamino(evento.id, perfilId)]);
+  const mia = confirmaciones.find((c) => c.perfilId === perfilId);
+  const persona = { apuntada: mia !== undefined, confirmada: !!mia?.confirmadoEn };
+  return puedeAvisarEnCamino(evento, persona, ahora) ? { miEstado } : null;
+}
+
+/** "¿Ya estás en casa?" solo si llegó (o se fue temprano) y todavía no contestó: la misma regla que en el encuentro. */
+async function tocaYaEnCasa(evento: Evento, perfilId: string, ahora: Date): Promise<boolean> {
+  const [llego, respuesta, salida] = await Promise.all([llegue(evento.id, perfilId), miTodoBien(evento.id), cuandoMeFuiTemprano(evento.id, perfilId)]);
+  return tocaPreguntarSiYaEnCasa(evento, ahora, { llegue: llego, yaContesto: respuesta !== null, salioTempranoEn: salida });
+}
+
+/** El encuentro de la tarjeta entre las ganas de la persona (armadas y publicadas), o null. */
+export function deAhoraEntre(ganas: Evento[], ahora: Date) {
+  return encuentroDeAhora(ahora, candidatosParaAhora(ganas, ahora));
+}
+
+/** "Ahora" con las ganas de la persona. Sin encuentro en su momento, no hay tarjeta. */
+export async function AhoraDeHoy({ ganas, lugares, perfilId, ahora }: {
+  ganas: Evento[]; lugares: Map<string, Lugar>; perfilId: string; ahora: Date;
 }) {
-  const deAhora = encuentroDeAhora(ahora, seArmo.filter((e) => estaPublicada(e.revision)));
-  if (!deAhora || deAhora.momento === 'después') return null; // "¿Ya estás en casa?" entra con su pantalla (s21-3)
+  const deAhora = deAhoraEntre(ganas, ahora);
+  if (!deAhora) return null;
   const { encuentro, momento } = deAhora;
+  if (momento === 'después' && !await tocaYaEnCasa(encuentro, perfilId, ahora)) return null;
   const lugar = encuentro.lugarId ? lugares.get(encuentro.lugarId) ?? null : null;
   const yaLlego = momento === 'en la ventana' && await llegue(encuentro.id, perfilId) ? { interes: await interesDe(encuentro) } : null;
   const salir = momento === 'por cerrar' ? await paraSalir(encuentro, lugar, perfilId) : null;
-  return <Ahora evento={encuentro} lugar={lugar} momento={momento} ahora={ahora} yaLlego={yaLlego} salir={salir} />;
+  const enCamino = momento === 'en camino' ? await paraEnCamino(encuentro, perfilId, ahora) : null;
+  return <Ahora evento={encuentro} lugar={lugar} momento={momento} ahora={ahora} yaLlego={yaLlego} salir={salir} enCamino={enCamino} />;
 }
 
 /** En Inicio: pide las ganas de la persona y, si alguna está en su momento, la tarjeta "Ahora" arriba de todo. */
 export async function AhoraEnInicio({ perfilId }: { perfilId: string }) {
   const ahora = new Date();
-  const { seArmo } = agruparMiSemana(await misGanas(perfilId), ahora);
-  if (encuentroDeAhora(ahora, seArmo) === null) return null;
-  const lugares = await lugaresDeEventos(seArmo);
-  return <AhoraDeHoy seArmo={seArmo} lugares={lugares} perfilId={perfilId} ahora={ahora} />;
+  const ganas = await misGanas(perfilId);
+  if (deAhoraEntre(ganas, ahora) === null) return null;
+  const lugares = await lugaresDeEventos(ganas);
+  return <AhoraDeHoy ganas={ganas} lugares={lugares} perfilId={perfilId} ahora={ahora} />;
 }
