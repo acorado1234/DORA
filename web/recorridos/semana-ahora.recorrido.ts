@@ -131,8 +131,9 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya 
     await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-4-se-quedan-mas.png'), fullPage: true });
     await sinDesborde(dos);
 
-    // 45 min después del fin (1 h de encuentro): Dos llegó, así que toca "¿Ya estás en casa?", una sola vez en la pantalla.
-    const yaEnCasa = (pagina: Page) => pagina.getByRole('form', { name: '¿Ya estás en casa?' });
+    // 45 min después del fin (1 h de encuentro): Dos llegó, así que toca "¿Ya estás en casa?", una sola vez por este encuentro
+    // (otros recorridos pueden dejarle a Dos su propio "¿Ya estás en casa?" abajo).
+    const yaEnCasa = (pagina: Page) => pagina.getByRole('form', { name: '¿Ya estás en casa?' }).filter({ hasText: 'Después de Café de ahora' });
     await moverA(-105);
     await dos.reload();
     await expect(yaEnCasa(dos)).toHaveCount(1);
