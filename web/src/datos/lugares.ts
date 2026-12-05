@@ -45,6 +45,15 @@ export async function obtenerLugar(id: string): Promise<Lugar | null> {
   return data ? aLugar(data as FilaLugar) : null;
 }
 
+/** Los lugares de unas ganas: el catálogo trae los aprobados; uno en revisión (de quien organiza) se pide aparte. */
+export async function lugaresDeEventos(eventos: { lugarId: string | null }[]): Promise<Map<string, Lugar>> {
+  const catalogo = new Map((await lugaresActivos()).map((l) => [l.id, l]));
+  const faltan = [...new Set(eventos.map((e) => e.lugarId).filter((id): id is string => !!id && !catalogo.has(id)))];
+  const extra = await Promise.all(faltan.map(obtenerLugar));
+  for (const l of extra) if (l) catalogo.set(l.id, l);
+  return catalogo;
+}
+
 /** ¿Quien está conectado es admin de DORA? La base responde solo sí o no. */
 export async function soyAdmin(): Promise<boolean> {
   const supabase = await crearClienteServidor();

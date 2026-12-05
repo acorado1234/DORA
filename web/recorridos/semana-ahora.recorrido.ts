@@ -3,6 +3,7 @@
  *   1 h 30 min antes → "Ahora" con Cómo llegar. 10 min antes (ventana de "Ya llegué") → "Ahora" con "Ya llegué".
  *   Ya marcó "Ya llegué" → "Para empezar" con una frase y "Otra" (s33-1). A los 20 min de 1 h, sin "¿Se quedan más?";
  *   a los 55 min, "¿Se quedan más?" con "Me quiero ir" al lado (s35-2). 5 h antes → no hay "Ahora".
+ *   La misma tarjeta sale arriba de Inicio (1 h 30 antes sí; 5 h antes no).
  *   La hora se simula moviendo inicia_en del encuentro de prueba.
  * Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas. Mientras corre, aparta (cancela) los
  * encuentros de las 3 h alrededor que dejaron otros recorridos y al final los devuelve como estaban.
@@ -23,7 +24,7 @@ async function sinDesborde(pagina: Page) {
 
 const enMinutos = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
 
-test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana, "Para empezar" al llegar y nada 5 h antes', async ({ browser }) => {
+test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya llegué" en la ventana, "Para empezar" al llegar y nada 5 h antes', async ({ browser }) => {
   const [UNO, DOS] = PERSONAS;
   const base = baseLocal();
   const { data: lugar, error: errorLugar } = await base.from('lugares').insert({
@@ -66,6 +67,13 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana, "Pa
     await expect(ahora(dos).getByText('Ya van 5')).toBeVisible();
     await expect(ahora(dos).getByRole('link', { name: 'Abrir en Maps' })).toHaveAttribute('href', /14\.6349/);
     await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-1-como-llegar.png'), fullPage: true });
+    await sinDesborde(dos);
+
+    // La misma tarjeta, arriba de Inicio, antes de "Cerca".
+    await dos.goto('/inicio');
+    await expect(ahora(dos).getByText('Café de ahora', { exact: true })).toBeVisible();
+    await expect(ahora(dos).getByRole('link', { name: 'Abrir en Maps' })).toHaveAttribute('href', /14\.6349/);
+    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-1b-inicio.png'), fullPage: true });
     await sinDesborde(dos);
 
     // 10 min antes: la ventana de "Ya llegué" (el mismo botón del encuentro).
@@ -112,6 +120,9 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes, "Ya llegué" en la ventana, "Pa
     await moverA(300);
     await dos.reload();
     await expect(dos.getByRole('heading', { name: 'Se armó' })).toBeVisible();
+    await expect(ahora(dos)).toHaveCount(0);
+    await dos.goto('/inicio');
+    await expect(dos.getByRole('heading', { name: 'Cerca' })).toBeVisible();
     await expect(ahora(dos)).toHaveCount(0);
   } finally {
     await dos.context().close();
