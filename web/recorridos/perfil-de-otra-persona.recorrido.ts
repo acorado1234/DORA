@@ -39,10 +39,7 @@ test('Perfil de otra persona · Dos ve las salidas de Uno; sin sesión no', asyn
     await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'perfil-otra-persona.png'), fullPage: true });
     await sinDesborde(dos);
 
-    const { data: deUno } = await base.from('miembros').select('comunidad_id').eq('perfil_id', idDe(UNO.nombre));
-    const { data: compartida } = await base.from('miembros').select('comunidades(slug)').eq('perfil_id', idDe(DOS.nombre))
-      .in('comunidad_id', deUno!.map((m) => m.comunidad_id)).limit(1).single();
-    const slug = (compartida!.comunidades as unknown as { slug: string }).slug;
+    const slug = await comunidadDondeSeVeUno(base, idDe(UNO.nombre), idDe(DOS.nombre));
     await dos.goto(`/comunidades/${slug}`);
     const caras = dos.getByRole('list', { name: 'Quiénes están' });
     await caras.locator(`a[href="/personas/${idDe(UNO.nombre)}"]`).click();
@@ -68,3 +65,18 @@ test('Perfil de otra persona · Dos ve las salidas de Uno; sin sesión no', asyn
     await anonimo.context().close();
   }
 });
+
+/** Una comunidad de Uno y Dos donde la cara de Uno sí sale: la página solo pinta los primeros 24 miembros (miembrosDe). */
+async function comunidadDondeSeVeUno(base: ReturnType<typeof baseLocal>, unoId: string, dosId: string): Promise<string> {
+  const { data: deUno } = await base.from('miembros').select('comunidad_id, unido').eq('perfil_id', unoId);
+  const { data: deDos } = await base.from('miembros').select('comunidad_id').eq('perfil_id', dosId);
+  const deDosIds = new Set(deDos!.map((m) => m.comunidad_id));
+  for (const m of deUno!.filter((f) => deDosIds.has(f.comunidad_id))) {
+    const { count } = await base.from('miembros').select('perfil_id', { count: 'exact', head: true })
+      .eq('comunidad_id', m.comunidad_id).lt('unido', m.unido);
+    if ((count ?? 0) >= 24) continue;
+    const { data } = await base.from('comunidades').select('slug').eq('id', m.comunidad_id).single();
+    return data!.slug as string;
+  }
+  throw new Error('Uno y Dos no comparten una comunidad donde la cara de Uno se vea');
+}
