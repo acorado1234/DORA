@@ -159,6 +159,13 @@ test('1 · una persona nueva completa su perfil y llega a Inicio', async ({ brow
   await capturar(pagina, 'bienvenida');
   await sinDesborde(pagina);
   await pagina.getByRole('button', { name: 'Entrar a DORA' }).click();
+  // Paso opcional (s26-3): "Subí lo que ya hiciste", con "Después" siempre a la vista; nunca traba la entrada.
+  await expect(pagina).toHaveURL(/\/bienvenida\/salidas$/);
+  await expect(pagina.getByRole('heading', { name: 'Subí lo que ya hiciste' })).toBeVisible();
+  await expect(pagina.getByRole('link', { name: 'Después' })).toBeInViewport();
+  await capturar(pagina, 'paso-salidas');
+  await sinDesborde(pagina);
+  await pagina.getByRole('link', { name: 'Después' }).click();
   await expect(pagina).toHaveURL(/\/inicio$/);
   // Nunca vacío: sin comunidades, el camino es explorar o crear una.
   await expect(pagina.getByText('Todavía no estás en ninguna comunidad')).toBeVisible();

@@ -6,6 +6,7 @@
 import { redirect } from 'next/navigation';
 import { crearPerfil } from '@/datos/perfiles';
 import { borrarDestino, exigirUsuario, leerDestino } from '@/datos/sesion';
+import { destinoAlTerminarPerfil } from '@/dominio/invitar-salidas';
 import { leerPerfilDelFormulario, validarPerfil, type EstadoFormularioPerfil } from '@/dominio/perfiles';
 
 export async function guardarPerfil(_previo: EstadoFormularioPerfil, formulario: FormData): Promise<EstadoFormularioPerfil> {
@@ -19,8 +20,8 @@ export async function guardarPerfil(_previo: EstadoFormularioPerfil, formulario:
   } catch {
     return { errores: {}, datos, general: 'No pudimos guardar tu perfil. Probá otra vez en un momento.' };
   }
-  // Si llegó por unas ganas antes de tener cuenta, vuelve a esas ganas.
+  // Si llegó por unas ganas antes de tener cuenta, vuelve a esas ganas; si no, el paso opcional de Mis salidas.
   const destino = await leerDestino();
   if (destino) await borrarDestino();
-  redirect(destino ?? '/inicio');
+  redirect(destinoAlTerminarPerfil(destino));
 }
