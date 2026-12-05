@@ -1,5 +1,6 @@
 /**
  * PÁGINA INICIO · CERCA: lo primero que ves con sesión y perfil.
+ * Arriba de todo, "Ahora" si tenés un encuentro armado en su momento (la misma tarjeta de Mi semana, AhoraDeHoy).
  * Arriba, "Cerca": hasta 10 ganas que todavía se pueden armar (~8 de tus comunidades e intereses
  * y 2 distintas, las de tu zona primero; regla elegirCerca en dominio/). Si todavía no tenés ganas (ni tiradas
  * ni sumadas), arriba van hasta 3 de tu zona que ya esperan gente, con "Yo también" a un toque (primerasDeTuZona).
@@ -14,6 +15,7 @@ import Link from 'next/link';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
+import { AhoraEnInicio } from '@/componentes/eventos/AhoraDeHoy';
 import { IdeasParaEstaSemana } from '@/componentes/eventos/IdeasParaEstaSemana';
 import { BotonVoy } from '@/componentes/eventos/BotonesEvento';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
@@ -131,6 +133,9 @@ async function Saludo({ busqueda }: { busqueda: Busqueda }) {
   const principal = intereses[0];
   return (
     <>
+      <Suspense fallback={null}>
+        <AhoraEnInicio perfilId={perfil.id} />
+      </Suspense>
       <Cerca perfilId={perfil.id} intereses={perfil.intereses} />
       <section className={ui.tarjeta}>
         {recienGuardado && <p className={ui.exito} role="status">Listo, guardamos tu perfil.</p>}

@@ -1,13 +1,13 @@
 /**
  * PÁGINA MI SEMANA: las ganas de la persona desde hoy (las que organiza y a las que dijo
- * "Yo también"), en dos grupos: "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba de todo, "Ahora" (el encuentro que está por pasar, con Cómo llegar o Ya llegué; cerca del final, "¿Se quedan más?" con "Me quiero ir"). Luego, "¿Ya estás en casa?" y el
+ * "Yo también"), en dos grupos: "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba de todo, "Ahora" (AhoraDeHoy, la misma de Inicio: el encuentro que está por pasar, con Cómo llegar o Ya llegué; cerca del final, "¿Se quedan más?" con "Me quiero ir"). Luego, "¿Ya estás en casa?" y el
  * "¿Todo bien?" privado de los encuentros recientes, si varias personas quieren repetir unas ganas suyas, la
  * propuesta de armarlas otra vez y, en las comunidades donde ya llegó varias veces y nunca organizó, "¿Armás el próximo?". Al final, "Tus sellos" (uno por cada "Ya llegué") y, a quien ya hizo algo, la invitación discreta a instalar DORA. Nunca queda vacía.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { Ahora } from '@/componentes/eventos/Ahora';
+import { AhoraDeHoy } from '@/componentes/eventos/AhoraDeHoy';
 import { ArmarElProximo } from '@/componentes/eventos/ArmarElProximo';
 import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
@@ -19,34 +19,20 @@ import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 import { pedirConfirmaciones } from '@/datos/avisos';
-import { candidatasParaArmarElProximo, comunidadesPorIds, idsDeMisComunidades, obtenerComunidadPorId, type Comunidad } from '@/datos/comunidades';
-import { contarMisYoTambien, ganasParaRepetir, llegue, misGanas, pendientesDespuesDelEncuentro, vanJuntos, type Evento } from '@/datos/eventos';
-import { direccionPublica } from '@/datos/direccion';
-import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
-import { cuandoMeFuiTemprano } from '@/datos/salidas';
+import { candidatasParaArmarElProximo, comunidadesPorIds, idsDeMisComunidades, type Comunidad } from '@/datos/comunidades';
+import { contarMisYoTambien, ganasParaRepetir, misGanas, pendientesDespuesDelEncuentro, vanJuntos, type Evento } from '@/datos/eventos';
+import { lugaresDeEventos, type Lugar } from '@/datos/lugares';
 import { misSellos } from '@/datos/sellos';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { encuentroDeAhora } from '@/dominio/ahora';
 import { textoVanJuntos } from '@/dominio/avisos';
 import { puedeGuardarEnCalendario } from '@/dominio/calendario';
 import { elegirParaArmarElProximo, type CandidataArmarElProximo } from '@/dominio/comunidades';
 import { agruparMiSemana, cuandoEs, debeProponerRepetir, estaPublicada, textoPropuestaRepetir } from '@/dominio/eventos';
-import { RUTA_FAMILIAS } from '@/dominio/familias';
-import { enlaceParaContactoDeConfianza } from '@/dominio/llegadas';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
 
 export const metadata: Metadata = { title: 'Mi semana' };
-
-/** El catálogo trae los aprobados; un lugar en revisión (de quien organiza) se pide aparte. */
-async function lugaresDe(eventos: Evento[]): Promise<Map<string, Lugar>> {
-  const catalogo = new Map((await lugaresActivos()).map((l) => [l.id, l]));
-  const faltan = [...new Set(eventos.map((e) => e.lugarId).filter((id): id is string => !!id && !catalogo.has(id)))];
-  const extra = await Promise.all(faltan.map(obtenerLugar));
-  for (const l of extra) if (l) catalogo.set(l.id, l);
-  return catalogo;
-}
 
 /** "Guardar en mi calendario" en Mi semana: todas son suyas (apuntada u organiza); falta que ya se hayan armado y estén publicadas. */
 function conCalendario(e: Evento, ahora: Date): boolean {
@@ -136,28 +122,6 @@ async function TodoBienPendientes({ perfilId }: { perfilId: string }) {
   );
 }
 
-/** "Ahora": el encuentro armado que está por pasar, con su acción. Si ya marcó "Ya llegué", sale "Para empezar". */
-async function AhoraDeMiSemana({ seArmo, lugares, perfilId, ahora }: { seArmo: Evento[]; lugares: Map<string, Lugar>; perfilId: string; ahora: Date }) {
-  const deAhora = encuentroDeAhora(ahora, seArmo.filter((e) => estaPublicada(e.revision)));
-  if (!deAhora || deAhora.momento === 'después') return null; // "¿Ya estás en casa?" entra con su pantalla (s21-3)
-  const { encuentro, momento } = deAhora;
-  const lugar = encuentro.lugarId ? lugares.get(encuentro.lugarId) ?? null : null;
-  const yaLlego = momento === 'en la ventana' && await llegue(encuentro.id, perfilId) ? { interes: await interesDe(encuentro) } : null;
-  const salir = momento === 'por cerrar' ? await paraSalir(encuentro, lugar, perfilId) : null;
-  return <Ahora evento={encuentro} lugar={lugar} momento={momento} ahora={ahora} yaLlego={yaLlego} salir={salir} />;
-}
-
-/** Para "¿Se quedan más?": si ya avisó que se fue y el WhatsApp para su contacto de confianza (como en el encuentro). */
-async function paraSalir(evento: Evento, lugar: Lugar | null, perfilId: string) {
-  const [salida, familias] = await Promise.all([cuandoMeFuiTemprano(evento.id, perfilId), direccionPublica(RUTA_FAMILIAS)]);
-  return { yaMeFui: salida !== null, enlaceContacto: enlaceParaContactoDeConfianza(evento, lugar, familias) };
-}
-
-/** El interés del encuentro (el área de su comunidad), para elegir la frase de "Para empezar". */
-async function interesDe(evento: Evento): Promise<string | null> {
-  return evento.comunidadId ? (await obtenerComunidadPorId(evento.comunidadId))?.area ?? null : null;
-}
-
 /** Ya hay algo a qué volver: al menos un "Yo también" o una comunidad. */
 async function yaHizoAlgo(perfilId: string): Promise<boolean> {
   const [yoTambien, comunidades] = await Promise.all([contarMisYoTambien(perfilId), idsDeMisComunidades(perfilId)]);
@@ -186,11 +150,11 @@ async function Contenido() {
   }
 
   const ids = [...new Set(visibles.map((e) => e.comunidadId).filter((id): id is string => !!id))];
-  const [lugares, comunidades, juntos] = await Promise.all([lugaresDe(visibles), comunidadesPorIds(ids), vanJuntos(visibles.map((e) => e.id))]);
+  const [lugares, comunidades, juntos] = await Promise.all([lugaresDeEventos(visibles), comunidadesPorIds(ids), vanJuntos(visibles.map((e) => e.id))]);
   const nombres = new Map(comunidades.map((c) => [c.id, c.nombre]));
   return (
     <>
-      <AhoraDeMiSemana seArmo={seArmo} lugares={lugares} perfilId={perfil.id} ahora={ahora} />
+      <AhoraDeHoy seArmo={seArmo} lugares={lugares} perfilId={perfil.id} ahora={ahora} />
       {paraRepetir}
       <Grupo titulo="Se armó" eventos={seArmo} lugares={lugares} comunidades={nombres} juntos={juntos} ahora={ahora} />
       <Grupo titulo="Por armarse" eventos={porArmarse} lugares={lugares} comunidades={nombres} juntos={juntos} ahora={ahora} />
