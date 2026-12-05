@@ -20,7 +20,7 @@
 .ayuda { font-size: 12.5px; color: var(--tenue); }
 
 .grupo { display: flex; flex-direction: column; gap: 8px; }
-.grupoTitulo { font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--apagado); }
+.grupoTitulo { font-size: 11.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--apagado); }
 .lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 
 .fila {
@@ -41,7 +41,7 @@
 .textos span { font-size: 12.5px; color: var(--tenue); overflow-wrap: anywhere; }
 
 .chip {
-  flex-shrink: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; padding: 4px 9px; border-radius: 999px;
+  flex-shrink: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; padding: 4px 9px; border-radius: 999px;
   color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento);
 }
 
@@ -59,6 +59,6 @@
 .nuevoAviso { color: var(--tinta) !important; margin-top: 4px; }
 .cambiar {
   flex-shrink: 0; min-height: 44px; padding: 0 14px; border: none; border-radius: 12px;
-  background: var(--surface-3); color: var(--tinta); font-weight: 700; font-size: 13.5px; cursor: pointer;
+  background: var(--surface-3); color: var(--tinta); font-weight: 600; font-size: 13.5px; cursor: pointer;
 }
 .cambiar:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }

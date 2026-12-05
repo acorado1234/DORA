@@ -1,5 +1,5 @@
 /** PANEL DE LA COMUNIDAD (estilos): 3 cifras grandes, una al lado de la otra. Solo tokens de marca. */
 .cifras { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.cifra { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border-radius: var(--radio-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--linea); }
-.numero { font-family: var(--fuente-titulo); font-size: 30px; line-height: 1.1; color: var(--tinta); }
+.cifra { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border-radius: var(--radio-lg); background: var(--vidrio); box-shadow: var(--vidrio-filo); }
+.numero { font-family: var(--fuente-titulo); font-weight: 500; font-size: 30px; line-height: 1.1; color: var(--tinta); }
 .nombre { font-size: 13px; color: var(--tenue); overflow-wrap: anywhere; }

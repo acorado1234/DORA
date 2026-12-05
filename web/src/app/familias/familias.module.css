@@ -8,10 +8,10 @@
 .lista span { color: var(--tenue); }
 
 .seccion { display: flex; flex-direction: column; gap: 10px; }
-.seccion h2 { font-size: 16px; font-weight: 700; color: var(--tinta); }
+.seccion h2 { font-size: 16px; font-weight: 600; color: var(--tinta); }
 
 .pasos { margin: 0; padding: 0; list-style: none; counter-reset: paso; display: flex; flex-direction: column; gap: 10px; }
 .pasos li { counter-increment: paso; display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
-.pasos li::before { content: counter(paso); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--linea); color: var(--tinta); font-weight: 700; font-size: 13px; }
+.pasos li::before { content: counter(paso); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--linea); color: var(--tinta); font-weight: 600; font-size: 13px; }
 .pasos strong { display: block; color: var(--tinta); }
 .pasos span { color: var(--tenue); }

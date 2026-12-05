@@ -16,7 +16,7 @@
   border: 1px solid var(--linea);
   background: var(--surface-2);
   color: var(--tenue);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 13.5px;
   cursor: pointer;
   user-select: none;
