@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { debeInvitarASubirSalidas, lunesEnGuatemala, TEXTOS_INVITAR_SALIDAS } from './invitar-salidas';
+import { debeInvitarASubirSalidas, destinoAlTerminarPerfil, lunesEnGuatemala, RUTA_PASO_SALIDAS, TEXTOS_INVITAR_SALIDAS } from './invitar-salidas';
 
 const martes = new Date('2026-11-24T18:00:00Z'); // martes 24, 12:00 en Guatemala
 
@@ -28,5 +28,17 @@ describe('Invitar a subir salidas (s26-3)', () => {
   it('el paso del perfil siempre deja seguir con "Después"', () => {
     expect(TEXTOS_INVITAR_SALIDAS.pasoDespues).toBe('Después');
     expect(TEXTOS_INVITAR_SALIDAS.tarjetaTitulo).toBe('Tu perfil se ve mejor con lo que ya hiciste');
+  });
+});
+
+describe('el paso opcional al terminar el perfil', () => {
+  it('sin enlace pendiente, va al paso de Mis salidas', () => {
+    expect(destinoAlTerminarPerfil(null)).toBe(RUTA_PASO_SALIDAS);
+  });
+  it('quien llegó por unas ganas vuelve a esas ganas, sin paso de por medio', () => {
+    expect(destinoAlTerminarPerfil('/eventos/abc')).toBe('/eventos/abc');
+  });
+  it('el paso siempre ofrece "Después"', () => {
+    expect(TEXTOS_INVITAR_SALIDAS.pasoDespues).toBe('Después');
   });
 });

@@ -1,6 +1,7 @@
 /**
  * INVITAR A SUBIR SALIDAS (reglas de s26-3): que nadie tenga un perfil pobre, sin trabar a nadie.
- * Al final del perfil en 1 minuto hay un paso opcional con "Después" siempre visible.
+ * Al final del perfil en 1 minuto hay un paso opcional (app/bienvenida/salidas) con "Después" siempre visible;
+ * quien llegó por un enlace (unas ganas, una comunidad) va directo a eso y no ve el paso.
  * Con 0 salidas, una tarjeta suave en el perfil propio y en Mi semana: máximo una vez por semana
  * (de Guatemala, de lunes a domingo); si la cierra, no vuelve esa semana. Nunca avisos al teléfono.
  * La tarjeta es componentes/perfil/InvitarASubirSalidas.tsx (recuerda en el teléfono cuándo se cerró).
@@ -17,6 +18,14 @@ export const TEXTOS_INVITAR_SALIDAS = {
   tarjetaBoton: 'Subir mis salidas',
   tarjetaCerrar: 'Ahora no',
 } as const;
+
+/** El paso opcional al terminar el perfil por primera vez. */
+export const RUTA_PASO_SALIDAS = '/bienvenida/salidas';
+
+/** Al crear el perfil: si venía por un enlace, a ese enlace; si no, al paso opcional de Mis salidas. */
+export function destinoAlTerminarPerfil(destino: string | null): string {
+  return destino ?? RUTA_PASO_SALIDAS;
+}
 
 export type InvitacionSalidas = { salidas: number; cerradaEn: Date | null };
 
