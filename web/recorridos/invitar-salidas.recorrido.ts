@@ -13,6 +13,9 @@ import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
 const TITULO = 'Tu perfil se ve mejor con lo que ya hiciste';
 const OCHO_DIAS_MS = 8 * 86_400_000;
 
+/** La tarjeta visible; getByRole no ve la página anterior que Next deja oculta al navegar. */
+const tarjetaDe = (pagina: Page) => pagina.getByRole('region', { name: 'Subí lo que ya hiciste' });
+
 async function sinDesborde(pagina: Page) {
   const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
   expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
@@ -35,7 +38,7 @@ test('Invitar a subir salidas · sale con 0, se cierra por la semana y no sale c
   let salidaDePrueba: string | null = null;
   try {
     await pagina.goto('/semana');
-    const tarjeta = pagina.getByRole('region', { name: 'Subí lo que ya hiciste' });
+    const tarjeta = tarjetaDe(pagina);
     await expect(tarjeta.getByText(TITULO)).toBeVisible();
     await tarjeta.scrollIntoViewIfNeeded();
     await sinDesborde(pagina);
@@ -44,21 +47,21 @@ test('Invitar a subir salidas · sale con 0, se cierra por la semana y no sale c
     await tarjeta.getByRole('link', { name: 'Subir mis salidas' }).click();
     await expect(pagina).toHaveURL(/\/perfil#salidas-titulo$/);
     await expect(pagina.getByRole('region', { name: 'Mis salidas' })).toBeVisible();
-    await expect(pagina.getByText(TITULO)).toBeVisible();
+    await expect(tarjetaDe(pagina).getByText(TITULO)).toBeVisible();
     await sinDesborde(pagina);
 
-    await pagina.getByRole('region', { name: 'Subí lo que ya hiciste' }).getByRole('button', { name: 'Ahora no' }).click();
-    await expect(pagina.getByText(TITULO)).toHaveCount(0);
+    await tarjetaDe(pagina).getByRole('button', { name: 'Ahora no' }).click();
+    await expect(tarjetaDe(pagina)).toHaveCount(0);
     await pagina.reload();
     await expect(pagina.getByRole('region', { name: 'Mis salidas' })).toBeVisible();
-    await expect(pagina.getByText(TITULO)).toHaveCount(0);
+    await expect(tarjetaDe(pagina)).toHaveCount(0);
     await pagina.goto('/semana');
     await expect(pagina.getByRole('heading', { name: 'Mi semana' })).toBeVisible();
-    await expect(pagina.getByText(TITULO)).toHaveCount(0);
+    await expect(tarjetaDe(pagina)).toHaveCount(0);
 
     await pagina.evaluate(([k, fecha]) => window.localStorage.setItem(k, fecha), [clave, new Date(Date.now() - OCHO_DIAS_MS).toISOString()]);
     await pagina.reload();
-    await expect(pagina.getByText(TITULO)).toBeVisible();
+    await expect(tarjetaDe(pagina).getByText(TITULO)).toBeVisible();
 
     const { data: salida, error } = await base.from('salidas').insert({ perfil_id: id, titulo: 'Prueba invitar' }).select('id').single();
     expect(error).toBeNull();
@@ -66,7 +69,7 @@ test('Invitar a subir salidas · sale con 0, se cierra por la semana y no sale c
     await pagina.evaluate((k) => window.localStorage.removeItem(k), clave);
     await pagina.reload();
     await expect(pagina.getByRole('heading', { name: 'Mi semana' })).toBeVisible();
-    await expect(pagina.getByText(TITULO)).toHaveCount(0);
+    await expect(tarjetaDe(pagina)).toHaveCount(0);
   } finally {
     if (salidaDePrueba) await base.from('salidas').delete().eq('id', salidaDePrueba);
     await contexto.close();
