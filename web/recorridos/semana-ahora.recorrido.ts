@@ -3,6 +3,8 @@
  *   1 h 30 min antes → "Ahora" con Cómo llegar. 10 min antes (ventana de "Ya llegué") → "Ahora" con "Ya llegué".
  *   Ya marcó "Ya llegué" → "Para empezar" con una frase y "Otra" (s33-1). A los 20 min de 1 h, sin "¿Se quedan más?";
  *   a los 55 min, "¿Se quedan más?" con "Me quiero ir" al lado (s35-2). 5 h antes → no hay "Ahora".
+ *   45 min antes, Dos (que confirmó) ve "Voy en camino" y lo toca desde Inicio (s29-1, parte 3).
+ *   45 min después del fin, Dos (que llegó) ve "¿Ya estás en casa?" una sola vez en Mi semana, y también en Inicio.
  *   La misma tarjeta sale arriba de Inicio (1 h 30 antes sí; 5 h antes no).
  *   La hora se simula moviendo inicia_en del encuentro de prueba.
  * Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas. Mientras corre, aparta (cancela) los
@@ -75,6 +77,18 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya 
     await expect(ahora(dos).getByRole('link', { name: 'Abrir en Maps' })).toHaveAttribute('href', /14\.6349/);
     await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-1b-inicio.png'), fullPage: true });
     await sinDesborde(dos);
+
+    // 45 min antes: Dos confirmó, así que la acción es "Voy en camino" (el mismo aviso del encuentro).
+    expect((await base.from('inscripciones').update({ confirmado_en: new Date().toISOString() })
+      .eq('evento_id', ganas!.id).eq('perfil_id', idDe(DOS))).error).toBeNull();
+    await moverA(45);
+    await dos.reload();
+    await ahora(dos).getByRole('button', { name: 'Voy en camino' }).click();
+    await expect(ahora(dos).getByRole('button', { name: 'Voy en camino' })).toHaveAttribute('aria-pressed', 'true');
+    const { data: aviso } = await base.from('en_camino').select('estado').eq('evento_id', ganas!.id).eq('perfil_id', idDe(DOS)).single();
+    expect(aviso?.estado).toBe('voy');
+    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-1c-en-camino.png'), fullPage: true });
+    await sinDesborde(dos);
     await dos.goto('/semana'); // lo que sigue se revisa en Mi semana
 
     // 10 min antes: la ventana de "Ya llegué" (el mismo botón del encuentro).
@@ -117,6 +131,18 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya 
     await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-4-se-quedan-mas.png'), fullPage: true });
     await sinDesborde(dos);
 
+    // 45 min después del fin (1 h de encuentro): Dos llegó, así que toca "¿Ya estás en casa?", una sola vez en la pantalla.
+    const yaEnCasa = (pagina: Page) => pagina.getByRole('form', { name: '¿Ya estás en casa?' });
+    await moverA(-105);
+    await dos.reload();
+    await expect(yaEnCasa(dos)).toHaveCount(1);
+    await expect(ahora(dos).getByRole('form', { name: '¿Ya estás en casa?' })).toBeVisible();
+    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-5-ya-en-casa.png'), fullPage: true });
+    await sinDesborde(dos);
+    await dos.goto('/inicio');
+    await expect(ahora(dos).getByRole('form', { name: '¿Ya estás en casa?' })).toBeVisible();
+    await dos.goto('/semana');
+
     // 5 h antes: todavía no hay "Ahora".
     await moverA(300);
     await dos.reload();
@@ -128,6 +154,7 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya 
   } finally {
     await dos.context().close();
     await base.from('llegadas').delete().eq('evento_id', ganas!.id);
+    await base.from('en_camino').delete().eq('evento_id', ganas!.id);
     await base.from('eventos').update({ cancelado: true }).eq('id', ganas!.id);
     if (apartados.length > 0) await base.from('eventos').update({ cancelado: false }).in('id', apartados);
   }

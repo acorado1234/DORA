@@ -1,13 +1,13 @@
 /**
  * PÁGINA MI SEMANA: las ganas de la persona desde hoy (las que organiza y a las que dijo
- * "Yo también"), en dos grupos: "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba de todo, "Ahora" (AhoraDeHoy, la misma de Inicio: el encuentro que está por pasar, con Cómo llegar o Ya llegué; cerca del final, "¿Se quedan más?" con "Me quiero ir"). Luego, "¿Ya estás en casa?" y el
+ * "Yo también"), en dos grupos: "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba de todo, "Ahora" (AhoraDeHoy, la misma de Inicio: el encuentro que está por pasar, con Cómo llegar, Voy en camino o Ya llegué; cerca del final, "¿Se quedan más?" con "Me quiero ir"; después, "¿Ya estás en casa?"). Luego, "¿Ya estás en casa?" y el
  * "¿Todo bien?" privado de los encuentros recientes, si varias personas quieren repetir unas ganas suyas, la
  * propuesta de armarlas otra vez y, en las comunidades donde ya llegó varias veces y nunca organizó, "¿Armás el próximo?". Al final, "Tus sellos" (uno por cada "Ya llegué") y, a quien ya hizo algo, la invitación discreta a instalar DORA. Nunca queda vacía.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { AhoraDeHoy } from '@/componentes/eventos/AhoraDeHoy';
+import { AhoraDeHoy, deAhoraEntre } from '@/componentes/eventos/AhoraDeHoy';
 import { ArmarElProximo } from '@/componentes/eventos/ArmarElProximo';
 import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
@@ -110,9 +110,13 @@ async function Propuestas({ perfilId }: { perfilId: string }) {
   );
 }
 
-/** Después de los encuentros en persona de los últimos días: primero "¿Ya estás en casa?", luego los "¿Todo bien?" sin contestar. */
-async function TodoBienPendientes({ perfilId }: { perfilId: string }) {
-  const { yaEnCasa, todoBien } = await pendientesDespuesDelEncuentro(perfilId);
+/**
+ * Después de los encuentros en persona de los últimos días: primero "¿Ya estás en casa?", luego los "¿Todo bien?" sin contestar.
+ * `enAhora`: el encuentro cuyo "¿Ya estás en casa?" ya sale en la tarjeta "Ahora", para no preguntarlo dos veces.
+ */
+async function TodoBienPendientes({ perfilId, enAhora }: { perfilId: string; enAhora?: string }) {
+  const pendientes = await pendientesDespuesDelEncuentro(perfilId);
+  const [yaEnCasa, todoBien] = [pendientes.yaEnCasa.filter((e) => e.id !== enAhora), pendientes.todoBien];
   if (yaEnCasa.length + todoBien.length === 0) return null;
   return (
     <section className={ui.tarjeta} aria-label="Después del encuentro">
@@ -133,10 +137,13 @@ async function Contenido() {
   await pedirConfirmaciones();
   const [eventos, hizoAlgo, sellos] = await Promise.all([misGanas(perfil.id), yaHizoAlgo(perfil.id), misSellos(perfil.id)]);
   const instalar = <><TusSellos sellos={sellos} /><InvitarAInstalar yaHizoAlgo={hizoAlgo} /></>;
-  const paraRepetir = <><TodoBienPendientes perfilId={perfil.id} /><Propuestas perfilId={perfil.id} /></>;
   const ahora = new Date();
   const { seArmo, porArmarse } = agruparMiSemana(eventos, ahora);
   const visibles = [...seArmo, ...porArmarse];
+  // Con la semana vacía no hay tarjeta "Ahora": su "¿Ya estás en casa?" queda abajo, como siempre.
+  const deAhora = visibles.length > 0 ? deAhoraEntre(eventos, ahora) : null;
+  const enAhora = deAhora?.momento === 'después' ? deAhora.encuentro.id : undefined;
+  const paraRepetir = <><TodoBienPendientes perfilId={perfil.id} enAhora={enAhora} /><Propuestas perfilId={perfil.id} /></>;
 
   if (visibles.length === 0) {
     return (
@@ -150,11 +157,11 @@ async function Contenido() {
   }
 
   const ids = [...new Set(visibles.map((e) => e.comunidadId).filter((id): id is string => !!id))];
-  const [lugares, comunidades, juntos] = await Promise.all([lugaresDeEventos(visibles), comunidadesPorIds(ids), vanJuntos(visibles.map((e) => e.id))]);
+  const [lugares, comunidades, juntos] = await Promise.all([lugaresDeEventos(eventos), comunidadesPorIds(ids), vanJuntos(visibles.map((e) => e.id))]);
   const nombres = new Map(comunidades.map((c) => [c.id, c.nombre]));
   return (
     <>
-      <AhoraDeHoy seArmo={seArmo} lugares={lugares} perfilId={perfil.id} ahora={ahora} />
+      <AhoraDeHoy ganas={eventos} lugares={lugares} perfilId={perfil.id} ahora={ahora} />
       {paraRepetir}
       <Grupo titulo="Se armó" eventos={seArmo} lugares={lugares} comunidades={nombres} juntos={juntos} ahora={ahora} />
       <Grupo titulo="Por armarse" eventos={porArmarse} lugares={lugares} comunidades={nombres} juntos={juntos} ahora={ahora} />

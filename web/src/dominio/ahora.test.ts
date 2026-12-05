@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCION_DEL_MOMENTO, encuentroDeAhora, textoYaVan, momentoDelEncuentro, type EncuentroParaAhora } from './ahora';
+import { ACCION_DEL_MOMENTO, candidatosParaAhora, encuentroDeAhora, textoYaVan, momentoDelEncuentro, type EncuentroParaAhora } from './ahora';
 
 // Sábado 28 nov, 10:00 en Guatemala (UTC-6).
 const inicia = new Date('2026-11-28T10:00:00-06:00');
@@ -88,5 +88,22 @@ describe('textoYaVan', () => {
   it('con y sin tope', () => {
     expect(textoYaVan(5, 8)).toBe('Ya van 5 de 8');
     expect(textoYaVan(5, null)).toBe('Ya van 5');
+  });
+});
+
+describe('candidatosParaAhora', () => {
+  const ganas = (extra: Record<string, unknown> = {}) => ({
+    ...encuentro(), cierraEn: aLos(-24 * 60), minimo: 5, maximo: null, inscritos: 5, revision: 'no_requiere', ...extra,
+  });
+  it('entran las armadas por pasar y las que acaban de terminar (para "¿Ya estás en casa?")', () => {
+    const porPasar = ganas();
+    expect(candidatosParaAhora([porPasar], aLos(-90))).toEqual([porPasar]);
+    expect(candidatosParaAhora([porPasar], aLos(120 + 45))).toEqual([porPasar]);
+    expect(momentoDelEncuentro(aLos(120 + 45), porPasar)).toBe('después');
+  });
+  it('nunca las que no se armaron, las canceladas ni las que esperan revisión', () => {
+    expect(candidatosParaAhora([ganas({ inscritos: 3 })], aLos(120 + 45))).toEqual([]);
+    expect(candidatosParaAhora([ganas({ cancelado: true })], aLos(-90))).toEqual([]);
+    expect(candidatosParaAhora([ganas({ revision: 'pendiente' })], aLos(-90))).toEqual([]);
   });
 });

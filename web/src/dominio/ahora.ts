@@ -12,7 +12,7 @@
  */
 
 import { estaPorCerrar } from './cierre';
-import { terminaEn } from './eventos';
+import { estadoEvento, estaPublicada, terminaEn, type EventoParaReglas } from './eventos';
 import { MINUTOS_ANTES_DE_LLEGAR, MINUTOS_PARA_YA_EN_CASA, estaEnVentanaDeLlegada } from './llegadas';
 import { TEXTO_ENLACE_SALIR } from './me-quiero-ir';
 
@@ -81,6 +81,16 @@ export function encuentroDeAhora<T extends EncuentroParaAhora>(
     if (d === 0 && x.encuentro.iniciaEn < mejor.encuentro.iniciaEn) return x;
     return mejor;
   });
+}
+
+const ARMADAS = new Set(['confirmado', 'lleno', 'realizado']);
+
+/**
+ * Las ganas que pueden ir en "Ahora": publicadas y que se armaron, por pasar o recién terminadas
+ * (las terminadas, para "¿Ya estás en casa?"). Las que no llegaron al mínimo nunca.
+ */
+export function candidatosParaAhora<T extends EventoParaReglas & { revision: string }>(eventos: T[], ahora: Date): T[] {
+  return eventos.filter((e) => estaPublicada(e.revision) && ARMADAS.has(estadoEvento(e, ahora)));
 }
 
 /** "Ya van 5 de 8" (o "Ya van 5" si no hay tope). */
