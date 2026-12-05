@@ -51,8 +51,9 @@
     radial-gradient(45% 30% at -10% 70%, #ff9a3d1f 0%, transparent 70%),
     radial-gradient(40% 24% at 104% 96%, #8a5cff26 0%, transparent 70%);
 
-  --fuente-titulo: var(--font-outfit), system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --fuente-texto: var(--font-outfit), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* La letra del sistema, la misma que usan Instagram y TikTok: San Francisco en iPhone, Roboto en Android. No se descarga nada. */
+  --fuente-titulo: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --fuente-texto: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
   /* Vidrio (estilo iPhone): fondo translúcido + desenfoque + filo de luz arriba. Lo usan tarjetas, campos, barra y botones suaves. */
   --vidrio: linear-gradient(180deg, #ffffff17, #ffffff08);
