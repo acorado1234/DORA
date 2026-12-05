@@ -9,7 +9,7 @@
 .tarjeta {
   flex: 0 0 72%; max-width: 260px; scroll-snap-align: start;
   display: flex; flex-direction: column; gap: 8px; padding: 14px;
-  border-radius: var(--radio); background: var(--surface); box-shadow: inset 0 0 0 1px var(--linea);
+  border-radius: var(--radio); background: var(--vidrio); box-shadow: var(--vidrio-filo);
 }
 .tarjeta p { margin: 0; }
 .tarjeta a { margin-top: auto; min-height: var(--toque); }

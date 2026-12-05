@@ -1,6 +1,6 @@
 /** CREADORES (estilos): una fila por comunidad abierta con su botón. Solo tokens de marca. */
 .lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.fila { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--radio-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--linea); }
+.fila { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--radio-lg); background: var(--vidrio); box-shadow: var(--vidrio-filo); }
 .datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .datos a { color: var(--tinta); font-weight: 600; overflow-wrap: anywhere; }
 .boton { flex: none; min-height: 44px; }

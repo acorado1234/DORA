@@ -7,9 +7,9 @@
 :root {
   --bg: #05060b;
   --surface: #0d0f17;
-  --surface-2: #151826;
-  --surface-3: #1e2233;
-  --linea: #2c3047;
+  --surface-2: #ffffff0f;    /* vidrio leve: se ve el fondo detrás */
+  --surface-3: #ffffff1a;
+  --linea: #ffffff1c;        /* filo de luz, no borde gris */
   --tinta: #f1f0fa;
   --tenue: #aeb0c2;
   --apagado: #80839a;
@@ -61,6 +61,10 @@
   --vidrio-filo: inset 0 1px 0 #ffffff38, inset 0 0 0 1px #ffffff12;
   --vidrio-sombra: 0 24px 44px -18px #000000e6;
   --vidrio-desenfoque: blur(28px) saturate(170%);
+
+  /* Tarjeta con luz: el color de la comunidad (--c) enciende el borde y el centro queda oscuro. */
+  --luz-centro: radial-gradient(90% 70% at 50% 62%, #0b0816f2 28%, #0b081600 84%);
+  --luz-filo: inset 0 1.5px 1px #ffffff70, inset 0 0 0 1px #ffffff1a, inset 0 0 30px #ffffff12;
 
   --radio-sm: 14px;
   --radio: 18px;

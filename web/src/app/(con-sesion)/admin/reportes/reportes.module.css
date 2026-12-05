@@ -1,6 +1,6 @@
 /** REPORTES (estilos): una tarjeta por publicación reportada. Solo tokens de marca. */
 .lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.fila { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: var(--radio-lg); background: var(--surface); box-shadow: inset 0 0 0 1px var(--linea); }
+.fila { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: var(--radio-lg); background: var(--vidrio); box-shadow: var(--vidrio-filo); }
 .fila a { color: var(--tinta); }
 .texto { margin: 0; padding: 10px; border-radius: 12px; background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .motivos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }

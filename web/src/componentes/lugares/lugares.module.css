@@ -5,7 +5,7 @@
 .lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .fila {
   display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--radio-lg);
-  background: var(--surface); box-shadow: inset 0 0 0 1px var(--linea);
+  background: var(--vidrio); box-shadow: var(--vidrio-filo);
 }
 .fila[data-activo='false'] { opacity: 0.6; }
 .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
