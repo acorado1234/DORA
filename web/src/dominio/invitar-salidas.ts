@@ -3,7 +3,7 @@
  * Al final del perfil en 1 minuto hay un paso opcional con "Después" siempre visible.
  * Con 0 salidas, una tarjeta suave en el perfil propio y en Mi semana: máximo una vez por semana
  * (de Guatemala, de lunes a domingo); si la cierra, no vuelve esa semana. Nunca avisos al teléfono.
- * Aquí vive lo que no necesita la base; el conteo de salidas llega con s26-1 y la pantalla con s26-3.
+ * La tarjeta es componentes/perfil/InvitarASubirSalidas.tsx (recuerda en el teléfono cuándo se cerró).
  */
 import { DESFASE_GUATEMALA_MS } from './calendario';
 

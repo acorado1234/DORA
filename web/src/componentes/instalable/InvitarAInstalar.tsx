@@ -6,6 +6,7 @@
  * "Ahora no" la oculta 14 días en este teléfono; si no se puede guardar, solo en esta visita.
  */
 import { useState, useSyncExternalStore } from 'react';
+import { escucharAlmacenamiento, guardar, leerGuardado } from '@/componentes/ui/almacenamiento';
 import { formaDeInstalar, leerFechaOculta, tocaInvitarAInstalar } from '@/dominio/instalable';
 import { hayOfertaDeInstalar, instalarConOferta, suscribirOferta } from './ofertaDeInstalar';
 import ui from '@/componentes/ui/ui.module.css';
@@ -13,18 +14,7 @@ import estilos from './instalable.module.css';
 
 const CLAVE_OCULTA = 'dora:instalar-oculta';
 
-function leerOculta(): string | null {
-  try {
-    return window.localStorage.getItem(CLAVE_OCULTA);
-  } catch {
-    return null;
-  }
-}
-
-function escucharAlmacenamiento(avisar: () => void) {
-  window.addEventListener('storage', avisar);
-  return () => window.removeEventListener('storage', avisar);
-}
+const leerOculta = () => leerGuardado(CLAVE_OCULTA);
 
 const sinCambios = () => () => {};
 
@@ -76,11 +66,7 @@ export function InvitarAInstalar({ yaHizoAlgo }: { yaHizoAlgo: boolean }) {
   if (!forma || !toca) return null;
 
   const ahoraNo = () => {
-    try {
-      window.localStorage.setItem(CLAVE_OCULTA, new Date().toISOString());
-    } catch {
-      // sin almacenamiento: se oculta solo en esta visita
-    }
+    guardar(CLAVE_OCULTA, new Date().toISOString());
     setCerrada(true);
   };
   const instalar = async () => {

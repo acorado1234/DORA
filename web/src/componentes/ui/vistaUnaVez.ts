@@ -5,6 +5,7 @@
  * En el servidor también es "ya visto": lo que se ve una sola vez aparece solo en el navegador.
  */
 import { useCallback, useState, useSyncExternalStore } from 'react';
+import { escucharAlmacenamiento, guardar } from './almacenamiento';
 
 function yaSeVio(clave: string): boolean {
   try {
@@ -14,22 +15,12 @@ function yaSeVio(clave: string): boolean {
   }
 }
 
-/** Avisa si otra pestaña lo marcó como visto. */
-function escucharAlmacenamiento(avisar: () => void) {
-  window.addEventListener('storage', avisar);
-  return () => window.removeEventListener('storage', avisar);
-}
-
 /** Devuelve si toca mostrarlo y cómo marcarlo como visto (deja de mostrarse enseguida aunque no se pueda guardar). */
 export function useVistaUnaVez(clave: string): { mostrar: boolean; marcarVista: () => void } {
   const vista = useSyncExternalStore(escucharAlmacenamiento, () => yaSeVio(clave), () => true);
   const [cerrada, setCerrada] = useState(false);
   const marcarVista = useCallback(() => {
-    try {
-      window.localStorage.setItem(clave, '1');
-    } catch {
-      // sin almacenamiento: no pasa nada
-    }
+    guardar(clave, '1');
     setCerrada(true);
   }, [clave]);
   return { mostrar: !vista && !cerrada, marcarVista };

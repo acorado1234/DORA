@@ -85,3 +85,9 @@ a.logro:active { transform: scale(0.99); }
 .salidasVerMas { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 8px; border-radius: var(--radio); background: var(--surface-2); color: var(--tinta); font-weight: 700; text-decoration: none; }
 .propuestas { display: flex; flex-direction: column; gap: 12px; margin: 10px 0; }
 .barraDeAvance { width: 100%; height: 8px; accent-color: var(--acento); }
+
+/* ===== invitar a subir salidas (s26-3) ===== */
+.invitarSalidas { gap: 8px; }
+.invitarSalidas b { font-size: 15px; line-height: 1.35; }
+.invitarBotones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.invitarBotones > * { flex: 1 1 0; }
