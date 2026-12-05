@@ -1,12 +1,13 @@
 /**
  * PÁGINA PERFIL: la portada que se arma sola, la tarjeta "Tu perfil" con los 4 logros de arranque
  * (desaparece al completarlos, con una celebración una sola vez), los números de lo que ha vivido
- * (solo cifras de 3 o más), "Mis salidas" (subir lo que ya hiciste, ✓ Verificada y "Ver más" con ?salidas=), las comunidades abiertas que creó (con su marca "Creador") y el formulario precargado.
+ * (solo cifras de 3 o más), con 0 salidas la tarjeta suave "Subí lo que ya hiciste" (s26-3), "Mis salidas" (subir lo que ya hiciste, ✓ Verificada y "Ver más" con ?salidas=), las comunidades abiertas que creó (con su marca "Creador") y el formulario precargado.
  */
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { FormularioPerfil } from '@/componentes/formularios/FormularioPerfil';
 import { ComunidadesQueCreaste } from '@/componentes/perfil/ComunidadesQueCreaste';
+import { InvitarASubirSalidas } from '@/componentes/perfil/InvitarASubirSalidas';
 import { MisSalidas } from '@/componentes/perfil/MisSalidas';
 import { NumerosDelPerfil } from '@/componentes/perfil/NumerosDelPerfil';
 import { CelebracionPerfil } from '@/componentes/perfil/CelebracionPerfil';
@@ -44,6 +45,7 @@ async function Contenido({ busqueda }: { busqueda: Busqueda }) {
       <PortadaPerfil nombre={perfil.nombre} foto={usuario.foto} intereses={perfil.intereses} />
       {completo ? <CelebracionPerfil perfilId={perfil.id} /> : <TarjetaTuPerfil logros={logros} />}
       <NumerosDelPerfil cifras={cifrasParaMostrar(numeros, { esLaMismaPersona: true, perfilEsEstudiante: false })} />
+      <InvitarASubirSalidas perfilId={perfil.id} salidas={salidas.salidas.length} />
       <MisSalidas salidas={salidas.salidas} hayMas={salidas.hayMas} />
       <ComunidadesQueCreaste comunidades={abiertasQueCreo(creadas, perfil.id)} />
       <FormularioPerfil actual={{ nombre: perfil.nombre, rol: perfil.rol, intereses: perfil.intereses, zona }} />
