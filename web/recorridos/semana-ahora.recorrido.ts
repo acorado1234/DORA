@@ -75,6 +75,7 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya 
     await expect(ahora(dos).getByRole('link', { name: 'Abrir en Maps' })).toHaveAttribute('href', /14\.6349/);
     await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-1b-inicio.png'), fullPage: true });
     await sinDesborde(dos);
+    await dos.goto('/semana'); // lo que sigue se revisa en Mi semana
 
     // 10 min antes: la ventana de "Ya llegué" (el mismo botón del encuentro).
     await moverA(10);
