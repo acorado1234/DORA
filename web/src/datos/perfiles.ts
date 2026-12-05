@@ -6,7 +6,7 @@
  */
 import 'server-only';
 import type { NumerosDePerfil } from '@/dominio/numeros-perfil';
-import type { CambiosPerfil, DatosPerfil } from '@/dominio/perfiles';
+import { primerNombre, type CambiosPerfil, type DatosPerfil } from '@/dominio/perfiles';
 import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
@@ -79,10 +79,10 @@ export async function leerNumerosDePerfil(perfilId: string): Promise<NumerosDePe
   };
 }
 
-/** El nombre de otra persona para su perfil (cualquiera con sesión lo lee). Si no existe, null. */
-export async function leerNombreDePerfil(perfilId: string): Promise<string | null> {
+/** Lo que se muestra de otra persona en su perfil: solo su primer nombre y si confirmó 18+. Si no existe, null. */
+export async function leerPerfilDeOtraPersona(perfilId: string): Promise<{ nombre: string; esAdulto: boolean } | null> {
   const supabase = await crearClienteServidor();
-  const { data, error } = await supabase.from('perfiles').select('nombre').eq('id', perfilId).maybeSingle();
+  const { data, error } = await supabase.from('perfiles').select('nombre, confirmo_mayoria_en').eq('id', perfilId).maybeSingle();
   if (error) fallo('leer el perfil', error);
-  return data?.nombre ?? null;
+  return data ? { nombre: primerNombre(data.nombre), esAdulto: data.confirmo_mayoria_en !== null } : null;
 }
