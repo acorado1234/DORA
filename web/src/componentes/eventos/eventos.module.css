@@ -14,15 +14,15 @@
   width: 58px; flex-shrink: 0; border-radius: var(--radio); display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 2px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea);
 }
-.dia b { font-family: var(--fuente-titulo); font-size: 20px; line-height: 1; }
-.dia span { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tenue); }
+.dia b { font-family: var(--fuente-titulo); font-weight: 500; font-size: 20px; line-height: 1; }
+.dia span { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tenue); }
 .info { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; justify-content: center; }
-.titulo { font-weight: 700; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.titulo { font-weight: 600; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
 .donde { font-size: 12.5px; color: var(--tenue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ===== estado ===== */
 .estado {
-  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700;
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600;
   border-radius: 999px; padding: 3px 10px; background: var(--surface-3); color: var(--tenue);
 }
 .estado i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
@@ -32,8 +32,8 @@
 
 /* ===== detalle ===== */
 .portada { display: flex; flex-direction: column; gap: 12px; }
-.cuando { font-family: var(--fuente-titulo); font-size: 14px; letter-spacing: 0.06em; color: var(--acento); }
-.nombre { font-family: var(--fuente-titulo); font-size: 21px; letter-spacing: 0.03em; line-height: 1.3; overflow-wrap: anywhere; }
+.cuando { font-family: var(--fuente-titulo); font-weight: 500; font-size: 14px; letter-spacing: -0.02em; color: var(--acento); }
+.nombre { font-family: var(--fuente-titulo); font-weight: 500; font-size: 21px; letter-spacing: -0.02em; line-height: 1.3; overflow-wrap: anywhere; }
 .datos { display: flex; flex-direction: column; gap: 8px; }
 .dato { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
 .dato svg { flex-shrink: 0; margin-top: 1px; color: var(--tenue); }
@@ -49,7 +49,7 @@
 /* ===== progreso hacia el mínimo ===== */
 .barra { height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
 .barra i { display: block; height: 100%; border-radius: 4px; background: var(--acento); box-shadow: 0 0 10px var(--acento); }
-.textoProgreso { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; }
+.textoProgreso { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; }
 .textoProgreso span:last-child { color: var(--tenue); font-weight: 600; }
 
 /* ===== formulario ===== */
@@ -68,7 +68,7 @@
 .opcion:has(input:focus-visible) { outline: 2px solid var(--acento); outline-offset: 3px; }
 .lista { display: flex; flex-direction: column; gap: 10px; }
 .llegada { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radio); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); }
-.yaLlegaste { margin: 0; text-align: center; font-weight: 700; color: var(--acento); text-shadow: 0 0 12px var(--halo-suave); }
+.yaLlegaste { margin: 0; text-align: center; font-weight: 600; color: var(--acento); text-shadow: 0 0 12px var(--halo-suave); }
 .traeAAlguien { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--radio); box-shadow: inset 0 0 0 1px var(--acento); }
 .traeAAlguien p { margin: 0; font-size: 14px; }
 .punto { display: flex; flex-direction: column; gap: 6px; }
@@ -77,31 +77,31 @@
 .dosBotones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .editarGanas { display: flex; flex-direction: column; gap: 12px; }
 .editarFila { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.puntoVisible { color: var(--tinta) !important; font-weight: 700; }
+.puntoVisible { color: var(--tinta) !important; font-weight: 600; }
 .repetimos { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--radio); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); }
-.repetimosTitulo { margin: 0; font-family: var(--fuente-titulo); font-size: 15px; letter-spacing: 0.04em; }
+.repetimosTitulo { margin: 0; font-family: var(--fuente-titulo); font-weight: 500; font-size: 15px; letter-spacing: -0.02em; }
 .confirmaste { margin: 0; font-size: 14px; font-weight: 600; color: var(--tenue); }
-.quierenRepetir { margin: 0; font-weight: 700; color: var(--acento); }
+.quierenRepetir { margin: 0; font-weight: 600; color: var(--acento); }
 .cuantosApuntar { display: flex; flex-direction: column; gap: 4px; }
 .cuantosApuntar p { margin: 0; font-size: 14px; }
-.cuantosApuntar p:first-child { font-weight: 700; }
+.cuantosApuntar p:first-child { font-weight: 600; }
 .teRecibe { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: var(--radio); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); }
 .teRecibe p { margin: 0; }
 .primeraVez { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.primeraVez li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 4px 4px 4px 12px; border-radius: 14px; font-size: 14px; font-weight: 700; box-shadow: inset 0 0 0 1px var(--linea); }
-.bienvenida { min-height: 40px; padding: 0 14px; border: none; border-radius: 12px; font-weight: 700; font-size: 13px; color: var(--sobre-acento); background: var(--boton-luz); cursor: pointer; }
+.primeraVez li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 4px 4px 4px 12px; border-radius: 14px; font-size: 14px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--linea); }
+.bienvenida { min-height: 40px; padding: 0 14px; border: none; border-radius: 12px; font-weight: 600; font-size: 13px; color: var(--sobre-acento); background: var(--boton-luz); cursor: pointer; }
 .bienvenida:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .bienvenidaError { display: block; font-size: 12px; color: var(--peligro); }
 .yaBienvenido { font-size: 12.5px; color: var(--acento); padding-right: 8px; }
 .parecidas { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--radio); box-shadow: inset 0 0 0 1px var(--acento); }
 .parecida { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--linea); }
 .parecida p { margin: 0; }
-.teInvito { margin: 0; align-self: flex-start; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
-.extra { font-size: 12.5px; font-weight: 700; color: var(--acento); }
+.teInvito { margin: 0; align-self: flex-start; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+.extra { font-size: 12.5px; font-weight: 600; color: var(--acento); }
 .enCamino { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--radio); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); }
 .enCamino p { margin: 0; }
 .enCaminoBotones { display: flex; flex-direction: column; gap: 8px; }
-.enCaminoResumen { margin: 0; font-weight: 700; color: var(--acento); }
+.enCaminoResumen { margin: 0; font-weight: 600; color: var(--acento); }
 .senas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .fotos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .foto { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -110,12 +110,12 @@
 /* "Tus sellos" (s28-1): lista compacta; cada fila es un enlace táctil de 44 px o más. */
 .sellos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sello { display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 10px 12px; border-radius: var(--radio); box-shadow: inset 0 0 0 1px var(--linea); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-.selloNumero { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--acento); }
+.selloNumero { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--acento); }
 .meQuieroIr { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .meQuieroIrEnlace { min-height: var(--toque); padding: 0 4px; border: 0; background: none; color: var(--tenue); font: inherit; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .meQuieroIrHoja { align-self: stretch; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radio); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); }
 .meQuieroIrHoja p { margin: 0; }
 .meQuieroIrListo { margin: 0; }
 .paraEmpezar { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.paraEmpezarTitulo { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--tenue); }
+.paraEmpezarTitulo { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--tenue); }
 .paraEmpezarFrase { margin: 0; color: var(--tinta); line-height: 1.4; overflow-wrap: anywhere; }

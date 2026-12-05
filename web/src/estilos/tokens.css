@@ -23,7 +23,6 @@
   --lavanda-tenue: #d9d0ff22; /* fondo de etiquetas chicas */
 
   --blanco: #ffffff;          /* luz pura: filo de botones, destellos, pestaña activa */
-  --barra-fondo: #07080ef2;   /* barra de pestañas de abajo, casi opaca */
 
   /* Halos blancos (brillo alrededor de lo encendido), de más tenue a más pleno. */
   --halo-tenue: #ffffff40;
@@ -46,28 +45,26 @@
 
   /* El cielo nocturno del fondo: estrellas y difuminados del arco cromático (lo usa base.css). */
   --cielo:
-    radial-gradient(1px 1px at 12% 18%, #ffffff55 50%, transparent 51%),
-    radial-gradient(1px 1px at 68% 9%, #ffffff40 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 84% 32%, #ffffff50 50%, transparent 51%),
-    radial-gradient(1px 1px at 33% 41%, #ffffff30 50%, transparent 51%),
-    radial-gradient(1px 1px at 52% 66%, #ffffff35 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 7% 78%, #ffffff40 50%, transparent 51%),
-    radial-gradient(1px 1px at 91% 84%, #ffffff35 50%, transparent 51%),
-    radial-gradient(45% 35% at -8% 12%, #ff4fd85c 0%, transparent 70%),
-    radial-gradient(40% 30% at 108% 6%, #3d7bff5e 0%, transparent 70%),
-    radial-gradient(45% 30% at 110% 48%, #3fe0ff40 0%, transparent 70%),
-    radial-gradient(45% 32% at -10% 62%, #ff9a3d47 0%, transparent 70%),
-    radial-gradient(55% 28% at 50% 110%, #5cffb03d 0%, transparent 70%),
-    radial-gradient(40% 26% at 104% 92%, #8a5cff52 0%, transparent 70%),
-    radial-gradient(35% 22% at -6% 98%, #ffe45c38 0%, transparent 70%),
-    radial-gradient(ellipse 90% 40% at 50% -5%, #8a5cff40 0%, #04080b00 70%);
+    radial-gradient(55% 32% at -8% 6%, #c84fd833 0%, transparent 70%),
+    radial-gradient(55% 30% at 108% 2%, #3d5aff3d 0%, transparent 70%),
+    radial-gradient(45% 30% at 110% 52%, #8a5cff29 0%, transparent 70%),
+    radial-gradient(45% 30% at -10% 70%, #ff9a3d1f 0%, transparent 70%),
+    radial-gradient(40% 24% at 104% 96%, #8a5cff26 0%, transparent 70%);
 
-  --fuente-titulo: var(--font-michroma), 'Quicksand', system-ui, sans-serif;
-  --fuente-texto: var(--font-quicksand), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fuente-titulo: var(--font-outfit), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fuente-texto: var(--font-outfit), system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --radio-sm: 12px;
-  --radio: 16px;
-  --radio-lg: 22px;
+  /* Vidrio (estilo iPhone): fondo translúcido + desenfoque + filo de luz arriba. Lo usan tarjetas, campos, barra y botones suaves. */
+  --vidrio: linear-gradient(180deg, #ffffff17, #ffffff08);
+  --vidrio-barra: #16162299;
+  --vidrio-filo: inset 0 1px 0 #ffffff38, inset 0 0 0 1px #ffffff12;
+  --vidrio-sombra: 0 24px 44px -18px #000000e6;
+  --vidrio-desenfoque: blur(28px) saturate(170%);
+
+  --radio-sm: 14px;
+  --radio: 18px;
+  --radio-lg: 28px;
+  --pildora: 999px;
   --ancho-app: 480px;
   --gutter: max(16px, env(safe-area-inset-left, 0px));
   --toque: 48px;              /* objetivo táctil mínimo */

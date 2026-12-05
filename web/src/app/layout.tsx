@@ -3,14 +3,14 @@
  * No lee la sesión aquí (eso frenaría todas las páginas): cada página la pide donde la necesita.
  */
 import type { Metadata, Viewport } from 'next';
-import { Michroma, Quicksand } from 'next/font/google';
+import { Outfit } from 'next/font/google';
 import '@/estilos/tokens.css';
 import '@/estilos/base.css';
 import { COLOR_FONDO, ICONO_APPLE } from '@/estilos/tema';
 import { RegistrarServiceWorker } from '@/componentes/instalable/RegistrarServiceWorker';
 
-const michroma = Michroma({ weight: '400', subsets: ['latin'], variable: '--font-michroma', display: 'swap' });
-const quicksand = Quicksand({ weight: ['400', '500', '600', '700'], subsets: ['latin'], variable: '--font-quicksand', display: 'swap' });
+// Outfit: geométrica y limpia, para títulos, textos y números (las cifras se alinean con tabular-nums).
+const outfit = Outfit({ weight: ['300', '400', '500', '600'], subsets: ['latin'], variable: '--font-outfit', display: 'swap' });
 
 export const metadata: Metadata = {
   title: { default: 'DORA', template: '%s · DORA' },
@@ -32,7 +32,7 @@ export const viewport: Viewport = {
 export default function Marco({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     // translate="no": el traductor de Chrome rompe las apps hechas con React (le cambia el texto a React por debajo).
-    <html lang="es-GT" translate="no" className={`${michroma.variable} ${quicksand.variable}`}>
+    <html lang="es-GT" translate="no" className={outfit.variable}>
       <body>
         {children}
         <RegistrarServiceWorker />
