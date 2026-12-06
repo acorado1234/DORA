@@ -25,7 +25,7 @@ type Fila = {
   perfiles: { nombre: string } | { nombre: string }[] | null;
 };
 
-const CAMPOS = 'id, autor_id, texto, enlace, creada, oculta, perfiles(nombre)';
+const CAMPOS = 'id, autor_id, texto, enlace, creada, oculta, perfiles!autor_id(nombre)';
 
 function aPublicacion(f: Fila): Publicacion {
   const autor = Array.isArray(f.perfiles) ? f.perfiles[0] : f.perfiles;
@@ -79,7 +79,7 @@ export async function publicacionesReportadas(): Promise<PublicacionReportada[]>
     grupo.personas.add(r.autor_id);
     porPublicacion.set(r.objeto_id, grupo);
   }
-  const { data } = await supabase.from('publicaciones').select(`${CAMPOS}, comunidades(nombre, slug)`).in('id', [...porPublicacion.keys()]);
+  const { data } = await supabase.from('publicaciones').select(`${CAMPOS}, comunidades!comunidad_id(nombre, slug)`).in('id', [...porPublicacion.keys()]);
   type F = Fila & { comunidades: { nombre: string; slug: string } | { nombre: string; slug: string }[] | null };
   return ((data ?? []) as F[]).map((f) => {
     const grupo = porPublicacion.get(f.id)!;
