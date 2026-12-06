@@ -3,6 +3,7 @@
  * "Noche viva" deja aquí su captura a 390 px y su revisión de desborde.
  *   1/5 Cerca (s44-1): Dos tira unas ganas en una comunidad de Deporte; Uno abre Inicio y ve "Cerca"
  *   con esa tarjeta encendida (la luz de su interés en el borde).
+ *   2/5 Mi semana (s44-2): Uno organiza unas ganas en esa comunidad y las ve en Mi semana, encendidas, bajo el título grande.
  *   Al final, las ganas de prueba se cancelan: así queda todo como estaba.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas, su lugar y su comunidad de prueba.
  */
@@ -18,37 +19,70 @@ async function sinDesborde(pagina: Page) {
 
 const enHoras = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
 
-test('Noche viva · 1/5 Cerca con la tarjeta encendida por interés', async ({ browser }) => {
-  const [UNO, DOS] = PERSONAS;
+type Persona = (typeof PERSONAS)[number];
+
+/** Unas ganas de prueba en la comunidad de Deporte 'redes-de-prueba' (quien organiza queda como miembro). Devuelve su id. */
+async function tirarGanasDePrueba(organiza: Persona, titulo: string): Promise<string> {
   const base = baseLocal();
-  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO.nombre, DOS.nombre]);
-  const idDe = (nombre: string) => perfiles!.find((f) => f.nombre === nombre)!.id;
+  const { data: perfil } = await base.from('perfiles').select('id').eq('nombre', organiza.nombre).limit(1).single();
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).limit(1).single();
   const { data: comunidad } = await base.from('comunidades').select('id').eq('slug', 'redes-de-prueba').maybeSingle();
   if (comunidad) {
-    const fila = { comunidad_id: comunidad.id, perfil_id: idDe(DOS.nombre) };
+    const fila = { comunidad_id: comunidad.id, perfil_id: perfil!.id };
     expect((await base.from('miembros').upsert(fila, { onConflict: 'comunidad_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
   }
   const { data: ganas, error } = await base.from('eventos').insert({
-    titulo: 'Noche viva de prueba', modalidad: 'presencial', inicia_en: enHoras(30), cierra_en: enHoras(5), minimo: 5,
-    duracion_min: 120, lugar_id: lugar!.id, organizador_id: idDe(DOS.nombre), comunidad_id: comunidad?.id ?? null,
+    titulo, modalidad: 'presencial', inicia_en: enHoras(30), cierra_en: enHoras(5), minimo: 5,
+    duracion_min: 120, lugar_id: lugar!.id, organizador_id: perfil!.id, comunidad_id: comunidad?.id ?? null,
   }).select('id').single();
   expect(error).toBeNull();
   expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
+  return ganas!.id;
+}
 
+const cancelar = async (id: string) => { await baseLocal().from('eventos').update({ cancelado: true }).eq('id', id); };
+
+/** Encendida: la tarjeta lleva la luz de su interés en --c (nunca un botón). */
+async function revisarEncendida(pagina: Page, titulo: RegExp) {
+  const tarjeta = pagina.getByRole('link', { name: titulo }).first();
+  await expect(tarjeta).toBeVisible();
+  expect(await tarjeta.evaluate((t) => (t as HTMLElement).style.getPropertyValue('--c'))).not.toBe('');
+}
+
+async function capturar(pagina: Page, nombre: string) {
+  await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`), fullPage: true });
+  await sinDesborde(pagina);
+}
+
+test('Noche viva · 1/5 Cerca con la tarjeta encendida por interés', async ({ browser }) => {
+  const [UNO, DOS] = PERSONAS;
+  const id = await tirarGanasDePrueba(DOS, 'Noche viva de prueba');
   const contexto = await browser.newContext({ storageState: sesionDe(UNO) });
   const uno = await contexto.newPage();
   try {
     await uno.goto('/inicio');
     await expect(uno.getByRole('heading', { name: 'Cerca', exact: true })).toBeVisible();
-    const tarjeta = uno.getByRole('link', { name: /Noche viva de prueba/ }).first();
-    await expect(tarjeta).toBeVisible();
-    // Encendida: lleva la luz de su interés en --c (nunca un botón).
-    expect(await tarjeta.evaluate((t) => (t as HTMLElement).style.getPropertyValue('--c'))).not.toBe('');
-    await uno.screenshot({ path: path.join(CARPETA_CAPTURAS, 'cerca-noche-viva.png'), fullPage: true });
-    await sinDesborde(uno);
+    await revisarEncendida(uno, /Noche viva de prueba/);
+    await capturar(uno, 'cerca-noche-viva');
   } finally {
-    await base.from('eventos').update({ cancelado: true }).eq('id', ganas!.id);
+    await cancelar(id);
+    await contexto.close();
+  }
+});
+
+test('Noche viva · 2/5 Mi semana con sus encuentros encendidos', async ({ browser }) => {
+  const [UNO] = PERSONAS;
+  const id = await tirarGanasDePrueba(UNO, 'Mi semana viva de prueba');
+  const contexto = await browser.newContext({ storageState: sesionDe(UNO) });
+  const uno = await contexto.newPage();
+  try {
+    await uno.goto('/semana');
+    await expect(uno.getByRole('heading', { name: 'Mi semana', exact: true })).toBeVisible();
+    await expect(uno.getByRole('heading', { name: 'Por armarse', exact: true })).toBeVisible();
+    await revisarEncendida(uno, /Mi semana viva de prueba/);
+    await capturar(uno, 'semana-noche-viva');
+  } finally {
+    await cancelar(id);
     await contexto.close();
   }
 });

@@ -1,6 +1,6 @@
 /**
  * PÁGINA MI SEMANA: las ganas de la persona desde hoy (las que organiza y a las que dijo
- * "Yo también"), en dos grupos: "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba de todo, "Ahora" (AhoraDeHoy, la misma de Inicio: el encuentro que está por pasar, con Cómo llegar, Voy en camino o Ya llegué; cerca del final, "¿Se quedan más?" con "Me quiero ir"; después, "¿Ya estás en casa?"). Luego, "¿Ya estás en casa?" y el
+ * "Yo también"), en dos grupos (cada una en la tarjeta encendida con la luz de su interés, diseño "Noche viva"): "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba de todo, "Ahora" (AhoraDeHoy, la misma de Inicio: el encuentro que está por pasar, con Cómo llegar, Voy en camino o Ya llegué; cerca del final, "¿Se quedan más?" con "Me quiero ir"; después, "¿Ya estás en casa?"). Luego, "¿Ya estás en casa?" y el
  * "¿Todo bien?" privado de los encuentros recientes, si varias personas quieren repetir unas ganas suyas, la
  * propuesta de armarlas otra vez y, en las comunidades donde ya llegó varias veces y nunca organizó, "¿Armás el próximo?". Al final, "Tus sellos" (uno por cada "Ya llegué"), con 0 salidas la tarjeta suave "Subí lo que ya hiciste" y, a quien ya hizo algo, la invitación discreta a instalar DORA. Nunca queda vacía.
  */
@@ -41,22 +41,26 @@ function conCalendario(e: Evento, ahora: Date): boolean {
   return estaPublicada(e.revision) && puedeGuardarEnCalendario(e, true, ahora);
 }
 
+/** Cada encuentro en la tarjeta encendida con la luz del interés de su comunidad ("Noche viva"). */
 function Grupo({ titulo, eventos, lugares, comunidades, juntos, ahora }: {
-  titulo: string; eventos: Evento[]; lugares: Map<string, Lugar>; comunidades: Map<string, string>; juntos: Map<string, string[]>; ahora: Date;
+  titulo: string; eventos: Evento[]; lugares: Map<string, Lugar>; comunidades: Map<string, Comunidad>; juntos: Map<string, string[]>; ahora: Date;
 }) {
   if (eventos.length === 0) return null;
   return (
     <section className={ui.tarjeta} aria-label={titulo}>
       <h2 className={ui.titulo}>{titulo}</h2>
       <div className={estilos.lista}>
-        {eventos.map((e) => (
-          <div key={e.id} className={estilos.punto}>
-            <TarjetaEvento evento={e} lugar={e.lugarId ? lugares.get(e.lugarId) ?? null : null}
-              cuando={cuandoEs(e.iniciaEn, ahora)} comunidad={e.comunidadId ? comunidades.get(e.comunidadId) : undefined}
-              extra={textoVanJuntos(juntos.get(e.id) ?? []) ?? undefined} />
-            {conCalendario(e, ahora) && <BotonCalendario eventoId={e.id} conNota={false} />}
-          </div>
-        ))}
+        {eventos.map((e) => {
+          const comunidad = e.comunidadId ? comunidades.get(e.comunidadId) : undefined;
+          return (
+            <div key={e.id} className={estilos.punto}>
+              <TarjetaEvento evento={e} lugar={e.lugarId ? lugares.get(e.lugarId) ?? null : null}
+                cuando={cuandoEs(e.iniciaEn, ahora)} comunidad={comunidad?.nombre} area={comunidad?.area ?? null}
+                extra={textoVanJuntos(juntos.get(e.id) ?? []) ?? undefined} />
+              {conCalendario(e, ahora) && <BotonCalendario eventoId={e.id} conNota={false} />}
+            </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -168,13 +172,13 @@ async function Contenido() {
 
   const ids = [...new Set(visibles.map((e) => e.comunidadId).filter((id): id is string => !!id))];
   const [lugares, comunidades, juntos] = await Promise.all([lugaresDeEventos(eventos), comunidadesPorIds(ids), vanJuntos(visibles.map((e) => e.id))]);
-  const nombres = new Map(comunidades.map((c) => [c.id, c.nombre]));
+  const porId = new Map(comunidades.map((c) => [c.id, c]));
   return (
     <>
       <AhoraDeHoy ganas={eventos} lugares={lugares} perfilId={perfil.id} ahora={ahora} />
       {paraRepetir}
-      <Grupo titulo="Se armó" eventos={seArmo} lugares={lugares} comunidades={nombres} juntos={juntos} ahora={ahora} />
-      <Grupo titulo="Por armarse" eventos={porArmarse} lugares={lugares} comunidades={nombres} juntos={juntos} ahora={ahora} />
+      <Grupo titulo="Se armó" eventos={seArmo} lugares={lugares} comunidades={porId} juntos={juntos} ahora={ahora} />
+      <Grupo titulo="Por armarse" eventos={porArmarse} lugares={lugares} comunidades={porId} juntos={juntos} ahora={ahora} />
       {instalar}
     </>
   );
@@ -184,7 +188,7 @@ export default function PaginaMiSemana() {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
     <div className={ui.columna}>
-      <h1 className={ui.titulo} style={{ fontSize: 22 }}>Mi semana</h1>
+      <h1 className={ui.tituloGrande}>Mi semana</h1>
       <Suspense fallback={<Esqueleto alto={240} />}>
         <Contenido />
       </Suspense>

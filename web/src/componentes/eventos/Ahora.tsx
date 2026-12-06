@@ -72,13 +72,14 @@ function Contenido({ evento, lugar, momento, ahora, yaLlego = null, salir = null
   return <Accion evento={evento} lugar={lugar} momento={momento} ahora={ahora} enCamino={enCamino} />;
 }
 
-export function Ahora({ evento, lugar, momento, ahora, ...extras }: {
-  evento: Evento; lugar: Lugar | null; momento: MomentoDelEncuentro; ahora: Date;
+/** `interes`: el área de su comunidad, para encender la tarjeta con su luz ("Noche viva"). */
+export function Ahora({ evento, lugar, interes, momento, ahora, ...extras }: {
+  evento: Evento; lugar: Lugar | null; interes: string | null; momento: MomentoDelEncuentro; ahora: Date;
 } & Extras) {
   return (
     <section className={ui.tarjeta} aria-label="Ahora">
       <h2 className={ui.titulo}>Ahora</h2>
-      <TarjetaEvento evento={evento} lugar={lugar} cuando={cuandoEs(evento.iniciaEn, ahora)} extra={textoYaVan(evento.inscritos, evento.maximo)} />
+      <TarjetaEvento evento={evento} lugar={lugar} cuando={cuandoEs(evento.iniciaEn, ahora)} extra={textoYaVan(evento.inscritos, evento.maximo)} area={interes} />
       <div className={estilos.llegada}>
         <Contenido evento={evento} lugar={lugar} momento={momento} ahora={ahora} {...extras} />
       </div>
