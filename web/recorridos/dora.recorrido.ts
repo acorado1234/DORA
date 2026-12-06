@@ -2427,7 +2427,8 @@ test('40 · Panel de la comunidad: quien la creó ve se apuntaron, llegaron y vo
   await expect(cifra('Llegaron')).toHaveText('3');
   await expect(cifra('Volvieron')).toHaveText('pocas');
   await expect(uno.getByText('De cada 100 que se apuntaron, llegaron 75.')).toBeVisible();
-  await expect(uno.getByText(/seguidores/i)).toHaveCount(0);
+  // Solo lo visible: Next guarda escondida la página de la comunidad, que sí cuenta seguidores (5 dic).
+  await expect(uno.getByText(/seguidores/i).filter({ visible: true })).toHaveCount(0);
   await capturar(uno, 'panel-de-comunidad');
   await sinDesborde(uno);
   await uno.context().close();
