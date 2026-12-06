@@ -125,6 +125,8 @@ select.entrada {
   font-size: 14px;
 }
 .titulo { font-family: var(--fuente-titulo); font-weight: 500; font-size: 18px; letter-spacing: -0.02em; line-height: 1.35; }
+/* Título de pantalla "Noche viva": grande y delgado (Cerca, Mi semana). */
+.tituloGrande { margin: 0; font-family: var(--fuente-titulo); font-weight: 300; font-size: 34px; line-height: 1.1; letter-spacing: -0.03em; }
 .eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--titulo-seccion); text-shadow: 0 0 12px var(--halo-suave); }
 
 /* Estado vacío (EstadoVacio.tsx): borde punteado, la monja blanca arriba y nunca un hueco sin botón. */

@@ -105,7 +105,7 @@ async function Cerca({ perfilId, intereses }: { perfilId: string; intereses: str
   const pocas = primeras.length + elegidas.length < POCAS_GANAS;
   return (
     <section className={estilos.cerca} aria-label="Cerca">
-      <h1 className={estilos.cercaTitulo}>Cerca</h1>
+      <h1 className={ui.tituloGrande}>Cerca</h1>
       {pocas && ideas}
       {primeras.length > 0 && <EsperandoEnTuZona ganas={primeras} lugarDe={lugarDe} ahora={ahora} />}
       {elegidas.length === 0 && primeras.length === 0 ? (

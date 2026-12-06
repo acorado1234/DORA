@@ -57,7 +57,6 @@
 .comunidad > i { width: 12px; height: 12px; border-radius: 50%; background: var(--acento); flex-shrink: 0; }
 .comunidad > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .cerca { display: flex; flex-direction: column; gap: 12px; }
-.cercaTitulo { margin: 0; font-family: var(--fuente-titulo); font-weight: 300; font-size: 34px; line-height: 1.1; letter-spacing: -0.03em; }
 .cercaLista { display: flex; flex-direction: column; gap: 10px; }
 .esperando {
   display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: var(--radio);

@@ -23,7 +23,7 @@ async function paraSalir(evento: Evento, lugar: Lugar | null, perfilId: string) 
   return { yaMeFui: salida !== null, enlaceContacto: enlaceParaContactoDeConfianza(evento, lugar, familias) };
 }
 
-/** El interés del encuentro (el área de su comunidad), para elegir la frase de "Para empezar". */
+/** El interés del encuentro (el área de su comunidad): la luz de su tarjeta y la frase de "Para empezar". */
 async function interesDe(evento: Evento): Promise<string | null> {
   return evento.comunidadId ? (await obtenerComunidadPorId(evento.comunidadId))?.area ?? null : null;
 }
@@ -56,10 +56,11 @@ export async function AhoraDeHoy({ ganas, lugares, perfilId, ahora }: {
   const { encuentro, momento } = deAhora;
   if (momento === 'después' && !await tocaYaEnCasa(encuentro, perfilId, ahora)) return null;
   const lugar = encuentro.lugarId ? lugares.get(encuentro.lugarId) ?? null : null;
-  const yaLlego = momento === 'en la ventana' && await llegue(encuentro.id, perfilId) ? { interes: await interesDe(encuentro) } : null;
+  const interes = await interesDe(encuentro);
+  const yaLlego = momento === 'en la ventana' && await llegue(encuentro.id, perfilId) ? { interes } : null;
   const salir = momento === 'por cerrar' ? await paraSalir(encuentro, lugar, perfilId) : null;
   const enCamino = momento === 'en camino' ? await paraEnCamino(encuentro, perfilId, ahora) : null;
-  return <Ahora evento={encuentro} lugar={lugar} momento={momento} ahora={ahora} yaLlego={yaLlego} salir={salir} enCamino={enCamino} />;
+  return <Ahora evento={encuentro} lugar={lugar} interes={interes} momento={momento} ahora={ahora} yaLlego={yaLlego} salir={salir} enCamino={enCamino} />;
 }
 
 /** En Inicio: pide las ganas de la persona y, si alguna está en su momento, la tarjeta "Ahora" arriba de todo. */
