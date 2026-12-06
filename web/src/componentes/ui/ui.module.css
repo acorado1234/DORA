@@ -148,3 +148,15 @@ select.entrada {
 .lineaTexto { width: 100%; height: 14px; }
 .lineaMenor { width: 84%; }
 .lineaBoton { width: 100%; height: var(--toque); border-radius: 999px; margin-top: auto; }
+
+/* Tarjeta encendida ("Noche viva"): la luz del interés (--c, de luzDeInteres) en el borde y el centro oscuro.
+   --c nunca rellena botones. Doble clase: gana a la tarjeta de cada pieza sin depender del orden en que carguen los estilos. */
+.encendida.encendida {
+  background:
+    var(--luz-centro),
+    linear-gradient(165deg, color-mix(in srgb, var(--c) 42%, var(--bg)), color-mix(in srgb, var(--c) 12%, var(--bg)) 55%, var(--bg));
+  box-shadow:
+    var(--luz-filo),
+    inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent),
+    0 18px 40px -24px color-mix(in srgb, var(--c) 80%, transparent);
+}

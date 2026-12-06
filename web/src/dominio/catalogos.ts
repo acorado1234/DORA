@@ -70,6 +70,17 @@ export function buscarArea(id: string | null | undefined): Area | undefined {
   return AREAS.find((a) => a.id === id);
 }
 
+/** La luz de lo que no tiene interés conocido: el token neutro de tokens.css. */
+export const LUZ_SIN_INTERES = 'var(--luz-neutra)';
+
+/**
+ * Con qué color se enciende el borde de una tarjeta (diseño "Noche viva"): el de su interés, o el neutro.
+ * Es solo luz del borde, nunca relleno de botón (hay intereses turquesa o verde).
+ */
+export function colorDeInteres(id: string | null | undefined): string {
+  return buscarArea(id)?.color ?? LUZ_SIN_INTERES;
+}
+
 export function esRolValido(valor: string): valor is Rol {
   return (ROLES as readonly string[]).includes(valor);
 }
