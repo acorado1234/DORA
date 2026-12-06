@@ -39,6 +39,9 @@
 .dato { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
 .dato svg { flex-shrink: 0; margin-top: 1px; color: var(--tenue); }
 .dato small { display: block; color: var(--tenue); font-size: 12.5px; }
+/* "Noche viva" (unas ganas por armarse): título grande que se parte sin desbordar, cuándo y dónde en etiquetas de vidrio. */
+.partir { overflow-wrap: anywhere; }
+.enVidrio .dato { padding: 12px 14px; border-radius: var(--radio); background: var(--vidrio); box-shadow: var(--vidrio-filo); }
 .descripcion { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 .acciones { display: flex; flex-direction: column; gap: 10px; }
 .acciones > * { width: 100%; }
@@ -49,6 +52,7 @@
 
 /* ===== progreso hacia el mínimo ===== */
 .barra { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.barra.fina { height: 3px; }
 .barra i { display: block; height: 100%; border-radius: 4px; background: var(--acento); box-shadow: 0 0 10px var(--acento); }
 .textoProgreso { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; }
 .textoProgreso span:last-child { color: var(--tenue); font-weight: 600; }

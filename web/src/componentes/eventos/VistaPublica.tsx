@@ -9,17 +9,19 @@ import type { VistaPublica } from '@/datos/publico';
 import { GANAS_NUEVAS } from '@/dominio/acceso';
 import { diaCorto, dondeEnVistaPublica, textoFaltanPersonas } from '@/dominio/eventos';
 import { textoTeInvito } from '@/dominio/invitaciones';
+import { claseDeBarra, portadaDeGanas } from './PiezasEvento';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './eventos.module.css';
 
 export function VistaPublicaDeGanas({ eventoId, codigo, vista }: { eventoId: string; codigo: string | null; vista: VistaPublica }) {
+  const portada = portadaDeGanas(vista.area, vista.van < vista.minimo);
   return (
-    <section className={`${ui.tarjeta} ${estilos.portada}`}>
+    <section className={portada.tarjeta} style={portada.estilo}>
       {vista.invita && <p className={estilos.teInvito}>{textoTeInvito(vista.invita)}</p>}
       <p className={ui.eyebrow}>Tengo ganas de…{vista.comunidad ? ` · ${vista.comunidad}` : ''}</p>
-      <h1 className={estilos.nombre}>{vista.titulo}</h1>
+      <h1 className={portada.titulo}>{vista.titulo}</h1>
       <p className={estilos.cuando}>{diaCorto(vista.dia)} · {dondeEnVistaPublica(vista)}</p>
-      <div className={estilos.barra} role="img" aria-label={`${vista.van} de ${vista.minimo} para que se arme`}>
+      <div className={claseDeBarra(portada.encendida)} role="img" aria-label={`${vista.van} de ${vista.minimo} para que se arme`}>
         <i style={{ width: `${Math.max(Math.min(1, vista.van / vista.minimo) * 100, 4)}%` }} />
       </div>
       <p className={estilos.textoProgreso}>

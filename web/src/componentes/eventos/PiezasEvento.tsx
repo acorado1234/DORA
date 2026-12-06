@@ -1,8 +1,9 @@
 /**
- * PIEZAS DE EVENTO: estado, progreso hacia el mínimo y tarjeta para listas.
+ * PIEZAS DE EVENTO: estado, progreso hacia el mínimo, portada "Noche viva" y tarjeta para listas.
  * Componentes de servidor (solo dibujan); el estado lo calcula dominio/eventos.
  */
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
 import type { Evento } from '@/datos/eventos';
 import type { Lugar } from '@/datos/lugares';
 import { conDuracion, textoDeDuracion } from '@/dominio/duracion';
@@ -33,11 +34,31 @@ export function EstadoDelEvento({ evento }: { evento: Evento }) {
   return <span className={estilos.estado} data-tono={tono}><i aria-hidden="true" />{texto}</span>;
 }
 
-export function ProgresoEvento({ evento }: { evento: Evento }) {
+/**
+ * Portada "Noche viva" de unas ganas: mientras se arman, la tarjeta se enciende con la luz de su interés,
+ * el título va grande y delgado, cuándo y dónde en vidrio, y la barra de "faltan" fina. Ya armadas, la portada de siempre.
+ */
+export function portadaDeGanas(area: string | null, porArmarse: boolean): { encendida: boolean; tarjeta: string; estilo?: CSSProperties; titulo: string; datos: string } {
+  if (!porArmarse) return { encendida: false, tarjeta: `${ui.tarjeta} ${estilos.portada}`, titulo: estilos.nombre, datos: estilos.datos };
+  return {
+    encendida: true,
+    tarjeta: `${ui.tarjeta} ${estilos.portada} ${ui.encendida}`,
+    estilo: luzDeInteres(area),
+    titulo: `${ui.tituloGrande} ${estilos.partir}`,
+    datos: `${estilos.datos} ${estilos.enVidrio}`,
+  };
+}
+
+/** La barra hacia el mínimo; `fina` en la portada "Noche viva". */
+export function claseDeBarra(fina: boolean): string {
+  return fina ? `${estilos.barra} ${estilos.fina}` : estilos.barra;
+}
+
+export function ProgresoEvento({ evento, fina = false }: { evento: Evento; fina?: boolean }) {
   const avance = Math.min(1, evento.inscritos / evento.minimo);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className={estilos.barra} role="img" aria-label={`${evento.inscritos} de ${evento.minimo} para que se arme`}>
+      <div className={claseDeBarra(fina)} role="img" aria-label={`${evento.inscritos} de ${evento.minimo} para que se arme`}>
         <i style={{ width: `${Math.max(avance * 100, 4)}%` }} />
       </div>
       <div className={estilos.textoProgreso}>
