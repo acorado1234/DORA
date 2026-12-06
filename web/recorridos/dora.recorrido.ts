@@ -2356,7 +2356,8 @@ test('39 · Redes de la comunidad: quien la creó pone su Instagram (un wa.me no
   await expect(dos.getByText('Creador', { exact: true })).toBeVisible();
   await expect(dos.getByRole('link', { name: '@redes.prueba' })).toBeVisible();
   await expect(dos.getByRole('link', { name: 'Editar comunidad' })).toHaveCount(0);
-  await expect(dos.getByText(/seguidores/i)).toHaveCount(0);
+  // Desde el 5 dic la comunidad sí cuenta seguidores (como Instagram); las personas nunca.
+  await expect(dos.getByRole('list', { name: 'Números de la comunidad' }).getByText('Seguidores', { exact: true })).toBeVisible();
   await capturar(dos, 'redes-comunidad-creador');
   await sinDesborde(dos);
   await dos.context().close();
