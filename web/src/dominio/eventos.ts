@@ -575,3 +575,12 @@ export function textoLlegaron(llegaron: number, sumados: number): string {
 export function tasaDeLlegada(llegaron: number, sumados: number): number | null {
   return sumados > 0 ? Math.round((llegaron / sumados) * 100) : null;
 }
+
+/**
+ * Con cuenta, ¿se le muestra "Estas ganas ya no están abiertas" en vez del detalle?
+ * Sí, si se cancelaron y no iba ni organizaba: no se revela nada de un encuentro cancelado
+ * (pudo ser por seguridad). Quien iba u organizaba sigue viendo su detalle.
+ */
+export function ganasCerradasParaMi(e: Pick<EventoParaReglas, 'cancelado'>, voy: boolean, organizo: boolean): boolean {
+  return e.cancelado && !voy && !organizo;
+}

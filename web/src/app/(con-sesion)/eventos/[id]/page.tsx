@@ -58,7 +58,7 @@ import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe, enlaceWhatsApp } from '@/dominio/enlaces';
 import {
-  aceptaInscripciones, debeProponerRepetir, descripcionParaCompartir, diaDeFecha, estadoEvento, estaPublicada, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
+  aceptaInscripciones, debeProponerRepetir, ganasCerradasParaMi, descripcionParaCompartir, diaDeFecha, estadoEvento, estaPublicada, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
   estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, enlaceParaContactoDeConfianza, tocaPreguntarSiYaEnCasa, textoPrimeraVez, textoTeRecibe,
@@ -126,7 +126,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   if (!esIdValido(id)) notFound();
   const { perfil } = await exigirPerfil();
   const evento = await obtenerEvento(id);
-  if (!evento) notFound();
+  if (!evento) return <GanasNoDisponibles />;
 
   const [asistentes, lugar, enlace, url, comunidad, punto] = await Promise.all([
     asistentesDe(evento.id),
@@ -138,6 +138,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   ]);
   const voy = asistentes.some((a) => a.perfilId === perfil.id);
   const organizo = evento.organizadorId === perfil.id;
+  if (ganasCerradasParaMi(evento, voy, organizo)) return <GanasNoDisponibles />;
   const publicado = estaPublicada(evento.revision);
   const puedeApuntarse = publicado && !voy && aceptaInscripciones(evento);
   // "Te invitó Ana": quien llega por un enlace con código ve quién ya está dentro.

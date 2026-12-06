@@ -13,6 +13,7 @@ import { palabrasQueNoVan, textosVisibles } from './palabras';
 import { AVISO_CHAT_PRIVADO, enlaceDeRed, limpiarRed, limpiarRedes, textoDeRed } from './redes';
 import { DURACIONES_DE_RATO } from './duracion';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
+import { ganasCerradasParaMi } from './eventos';
 import { destinoSeguro, entrarPara, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
@@ -977,6 +978,13 @@ describe('volver a las ganas o a la comunidad después de entrar', () => {
     expect(destinoSeguro('/comunidades/club/eventos/nuevo')).toBeNull();
     expect(destinoSeguro('/comunidades/../admin')).toBeNull();
   });
+  it('y el formulario de unas ganas nuevas, pero nunca otro sitio', () => {
+    expect(destinoSeguro('/ganas/nueva')).toBe('/ganas/nueva');
+    expect(destinoSeguro('/ganas/nueva?desde=x')).toBeNull();
+    expect(destinoSeguro('https://otro.com/ganas/nueva')).toBeNull();
+    expect(destinoSeguro('//otro.com/ganas/nueva')).toBeNull();
+    expect(entrarPara('/ganas/nueva')).toBe('/entrar?para=nuevas');
+  });
   it('la pantalla de entrar dice adónde vuelve', () => {
     expect(entrarPara(`${ganas}?de=abcd2345`)).toBe('/entrar?para=ganas');
     expect(entrarPara('/comunidades/club?de=abcd2345')).toBe('/entrar?para=comunidad');
@@ -1678,5 +1686,14 @@ describe('panel de la comunidad', () => {
   it('en una comunidad de creador el título es "Tu convocatoria"', () => {
     expect(tituloDelPanel(true)).toBe('Tu convocatoria');
     expect(tituloDelPanel(false)).toBe('Panel de la comunidad');
+  });
+});
+
+describe('enlace que nunca caduca (s42-1)', () => {
+  it('unas ganas canceladas se cierran para quien no iba ni organizaba', () => {
+    expect(ganasCerradasParaMi({ cancelado: true }, false, false)).toBe(true);
+    expect(ganasCerradasParaMi({ cancelado: true }, true, false)).toBe(false);
+    expect(ganasCerradasParaMi({ cancelado: true }, false, true)).toBe(false);
+    expect(ganasCerradasParaMi({ cancelado: false }, false, false)).toBe(false);
   });
 });
