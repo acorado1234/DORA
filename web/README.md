@@ -134,6 +134,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261201090000_numeros_de_perfil.sql` | ⏳ la corre la fusión automática. `numeros_de_perfil(perfil)`: encuentros, comunidades, gente distinta y semanas en que salió (no seguidas: nunca racha), solo con llegadas verificadas y sin cancelados. Cifras menores que 3 salen null; sin sesión, nada. No toca datos |
 | `20261203090000_cuanto_gasto.sql` | ⏳ la corre la fusión automática. Columna `eventos.costo` (gratis/poco/medio, null en ganas viejas): se pone al crear y nadie la cambia. Obligatoria en la app, no en la base. No toca datos |
 | `20261202090000_mis_salidas.sql` | ⏳ la corre la fusión automática. Tablas `salidas` y `salida_fotos`, bucket privado `salidas` (2 MB, jpg/webp) y funciones `es_adulto`, `puede_ver_salidas`, `salida_verificada`. Cada quien escribe solo lo suyo; las ven la persona y, si las dos son 18+, cualquiera con sesión. "Verificada" se calcula, nunca se escribe. No toca datos |
+| `20261205230000_comunidad_como_perfil.sql` | ⏳ la corre la fusión automática. Perfil de comunidad (publicaciones `alcance = 'perfil'` con `publicacion_fotos`, bucket privado `comunidades`), `me_gusta`, `seguidores`, `numeros_de_comunidad()`, `para_vos()` (se ve sin cuenta, sin autor, nunca de una institución), `perfiles.frase` y `perfil_fotos` (bucket privado `perfiles`, hasta 6). No toca datos |
 
 ## Cambiar la base de datos
 

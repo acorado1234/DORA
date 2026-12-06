@@ -1,5 +1,8 @@
 /**
- * PÁGINA DE UNA COMUNIDAD: portada con su color, cuánto le falta para nacer,
+ * PÁGINA DE UNA COMUNIDAD: su perfil, como Instagram (5 dic): el fondo de vidrio sale de su foto más nueva
+ * (sin fotos, su color), sus números (seguidores, miembros, encuentros), Unirme + Seguir (solo abiertas),
+ * y las secciones Publicaciones (la grilla con me gusta; sus miembros publican fotos), Ganas y Miembros.
+ * También: cuánto le falta para nacer,
  * sus redes y la marca "Creador" (la pone DORA), quiénes están, y los botones de unirse e invitar por WhatsApp.
  * En una comunidad "Con invitación", el enlace de cada miembro lleva su código (?de=):
  * quien lo abre ve "Te invitó Ana M." y entra con él.
@@ -11,7 +14,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Suspense, type CSSProperties } from 'react';
+import { Suspense } from 'react';
 import { BotonInvitar, BotonMembresia, BotonUnirmeConInvitacion, CambiarFormaDeEntrar } from '@/componentes/comunidades/BotonesComunidad';
 import { EnlaceParaBio } from '@/componentes/comunidades/EnlaceParaBio';
 import { CelebracionNacimiento } from '@/componentes/comunidades/CelebracionNacimiento';
@@ -19,7 +22,7 @@ import { Muro } from '@/componentes/comunidades/Muro';
 import { SalaDeEspera } from '@/componentes/comunidades/SalaDeEspera';
 import { ComunidadNoDisponible, VistaPublicaDeComunidad } from '@/componentes/comunidades/VistaPublica';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
-import { AvatarComunidad, colorDe, MarcaCreador, PildoraArea, ProgresoNacer, RedesDeLaComunidad, SelloOficial } from '@/componentes/comunidades/PiezasComunidad';
+import { colorDe, MarcaCreador, PildoraArea, ProgresoNacer, RedesDeLaComunidad, SelloOficial } from '@/componentes/comunidades/PiezasComunidad';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { miCodigoDeComunidad, miembrosDe, obtenerComunidad, quienInvitaAComunidad, type Comunidad } from '@/datos/comunidades';
@@ -27,6 +30,10 @@ import { direccionPublica } from '@/datos/direccion';
 import { eventosDeComunidad } from '@/datos/eventos';
 import { lugaresActivos } from '@/datos/lugares';
 import { muroDe } from '@/datos/publicaciones';
+import { fondoDeComunidad, laSigo, numerosDeComunidad, publicacionesDePerfil } from '@/datos/feed';
+import { BotonSeguir } from '@/componentes/feed/BotonesFeed';
+import { CabeceraDeComunidad, FondoDeComunidad, GrillaDePublicaciones, SeccionesDeComunidad } from '@/componentes/feed/PerfilDeComunidad';
+import { PublicarFotos } from '@/componentes/feed/PublicarFotos';
 import { ganasPublicasDeComunidad, vistaPublicaDeComunidad } from '@/datos/publico';
 import { qrDeEnlace } from '@/datos/qr';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
@@ -84,7 +91,11 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
   const comunidad = await obtenerComunidad(slug);
   if (!comunidad) notFound();
 
-  const [miembros, direccion] = await Promise.all([miembrosDe(comunidad.id), direccionPublica(`/comunidades/${comunidad.slug}`)]);
+  const esAbierta = comunidad.tipo === 'abierta';
+  const [miembros, direccion, numeros, fondo, sigo] = await Promise.all([
+    miembrosDe(comunidad.id), direccionPublica(`/comunidades/${comunidad.slug}`), numerosDeComunidad(comunidad.id),
+    esAbierta ? fondoDeComunidad(comunidad.id) : Promise.resolve(null), esAbierta ? laSigo(comunidad.id, perfil.id) : Promise.resolve(false),
+  ]);
   const soyMiembro = miembros.some((m) => m.perfilId === perfil.id);
   const conInvitacion = seEntraConInvitacion(comunidad);
   // En "Con invitación", cada miembro comparte su propio enlace; quien no es parte no invita.
@@ -92,28 +103,32 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
   const faltan = faltanParaNacer(comunidad);
   const soyQuienLaCreo = comunidad.creadaPor === perfil.id;
   const abierta = muroAbierto(comunidad);
-  const [publicaciones, eventos, lugares] = abierta
-    ? await Promise.all([soyMiembro ? muroDe(comunidad.id) : Promise.resolve([]), eventosDeComunidad(comunidad.id), lugaresActivos()])
-    : [[], [], []];
+  const [publicaciones, eventos, lugares, delPerfil] = abierta
+    ? await Promise.all([
+      soyMiembro ? muroDe(comunidad.id) : Promise.resolve([]), eventosDeComunidad(comunidad.id), lugaresActivos(),
+      esAbierta ? publicacionesDePerfil(comunidad.id) : Promise.resolve([]),
+    ])
+    : [[], [], [], []];
   const lugarDe = (id: string | null) => lugares.find((l) => l.id === id) ?? null;
   const qr = puedeLlevarEnlaceABio(comunidad, perfil.id) ? await qrDeEnlace(url) : null;
+  const color = colorDe(comunidad);
 
   return (
     <>
       {abierta && soyMiembro && comunidad.tipo === 'abierta' && (
-        <CelebracionNacimiento comunidadId={comunidad.id} nombre={comunidad.nombre} color={colorDe(comunidad)} miembros={comunidad.miembros} />
+        <CelebracionNacimiento comunidadId={comunidad.id} nombre={comunidad.nombre} color={color} miembros={comunidad.miembros} />
       )}
-      <section className={estilos.portada} style={{ '--c': colorDe(comunidad) } as CSSProperties}>
-        <AvatarComunidad comunidad={comunidad} grande />
-        <h1 className={estilos.titulo}>{comunidad.nombre}</h1>
+      <FondoDeComunidad color={color} foto={fondo} />
+      <CabeceraDeComunidad nombre={comunidad.nombre} color={color} numeros={numeros} marcas={(
         <div className={estilos.fila} style={{ justifyContent: 'flex-start' }}>
           <PildoraArea area={comunidad.area} />
           {comunidad.verificada && <SelloOficial />}
           {comunidad.deCreador && <MarcaCreador />}
         </div>
+      )}>
         {comunidad.descripcion && <p className={estilos.descripcion}>{comunidad.descripcion}</p>}
         <RedesDeLaComunidad redes={comunidad.redes} />
-      </section>
+      </CabeceraDeComunidad>
 
       <section className={ui.tarjeta}>
         <ProgresoNacer comunidad={comunidad} />
@@ -124,6 +139,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
           {soyMiembro
             ? <BotonMembresia comunidadId={comunidad.id} soyMiembro />
             : <ComoEntrar comunidad={comunidad} codigo={codigoInvitacionValido(de) ? de : null} />}
+          {esAbierta && !soyMiembro && <BotonSeguir comunidadId={comunidad.id} laSigo={sigo} nombre={comunidad.nombre} grande />}
           {(soyMiembro || !conInvitacion) && <BotonInvitar nombre={comunidad.nombre} url={url} faltan={faltan} />}
         </div>
         {soyQuienLaCreo && comunidad.tipo === 'abierta' && <CambiarFormaDeEntrar comunidadId={comunidad.id} actual={comunidad.formaDeEntrar} />}
@@ -134,8 +150,20 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
 
       {qr && <EnlaceParaBio enlace={url} qr={qr} archivo={nombreArchivoQr(comunidad.slug)} />}
 
+      {abierta && esAbierta && <SeccionesDeComunidad ganas={eventos.length} />}
+
+      {abierta && esAbierta && (
+        <section className={estilos.seccion} id="publicaciones" aria-labelledby="titulo-publicaciones">
+          <h2 className={estilos.seccionTitulo} id="titulo-publicaciones">Publicaciones</h2>
+          {soyMiembro && <PublicarFotos comunidadId={comunidad.id} />}
+          {delPerfil.length === 0
+            ? <p className={ui.nota}>{soyMiembro ? 'Todavía no hay fotos. Las de su próximo encuentro pueden ser las primeras.' : 'Todavía no hay fotos.'}</p>
+            : <GrillaDePublicaciones slug={comunidad.slug} publicaciones={delPerfil} />}
+        </section>
+      )}
+
       {abierta && (
-        <section className={estilos.seccion}>
+        <section className={estilos.seccion} id="ganas">
           <h2 className={estilos.seccionTitulo}>Lo que viene</h2>
           {eventos.length === 0
             ? <p className={ui.nota}>Todavía nada. {soyMiembro ? '¿Tirás las primeras ganas?' : ''}</p>
@@ -149,7 +177,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
       {abierta && soyMiembro && <Muro slug={comunidad.slug} publicaciones={publicaciones} miPerfilId={perfil.id} puedoOcultar={soyQuienLaCreo} />}
       {abierta && !soyMiembro && <p className={ui.nota} style={{ textAlign: 'center' }}>Unite para ver y escribir en el muro.</p>}
 
-      <section className={estilos.seccion}>
+      <section className={estilos.seccion} id="miembros">
         <h2 className={estilos.seccionTitulo}>Quiénes están</h2>
         <CarasDePersonas personas={miembros} miId={perfil.id} etiqueta="Quiénes están" />
       </section>

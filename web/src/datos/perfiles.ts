@@ -79,10 +79,14 @@ export async function leerNumerosDePerfil(perfilId: string): Promise<NumerosDePe
   };
 }
 
-/** Lo que se muestra de otra persona en su perfil: solo su primer nombre y si confirmó 18+. Si no existe, null. */
-export async function leerPerfilDeOtraPersona(perfilId: string): Promise<{ nombre: string; esAdulto: boolean } | null> {
+export type PerfilDeOtraPersona = { nombre: string; esAdulto: boolean; intereses: string[]; frase: string | null };
+
+/** Lo que se muestra de otra persona en su tarjeta: su primer nombre (nunca el completo), si confirmó 18+, sus intereses y su frase. Si no existe, null. */
+export async function leerPerfilDeOtraPersona(perfilId: string): Promise<PerfilDeOtraPersona | null> {
   const supabase = await crearClienteServidor();
-  const { data, error } = await supabase.from('perfiles').select('nombre, confirmo_mayoria_en').eq('id', perfilId).maybeSingle();
+  const { data, error } = await supabase.from('perfiles').select('nombre, confirmo_mayoria_en, intereses, frase').eq('id', perfilId).maybeSingle();
   if (error) fallo('leer el perfil', error);
-  return data ? { nombre: primerNombre(data.nombre), esAdulto: data.confirmo_mayoria_en !== null } : null;
+  if (!data) return null;
+  const esAdulto = data.confirmo_mayoria_en !== null;
+  return { nombre: primerNombre(data.nombre), esAdulto, intereses: esAdulto ? data.intereses ?? [] : [], frase: esAdulto ? data.frase : null };
 }

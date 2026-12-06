@@ -35,12 +35,13 @@ export function esCodigoValido(codigo: string): boolean {
 
 /**
  * Adonde vuelve alguien después de entrar (ej. las ganas o la comunidad que abrió por un enlace).
- * Solo se acepta la página de unas ganas o de una comunidad, con o sin el código de quien invitó;
+ * Solo se acepta "Para vos" (/), la página de unas ganas o la de una comunidad, con o sin el código de quien invitó;
  * cualquier otra cosa (otro sitio, "//", rutas raras) se ignora y la persona va a /inicio.
  */
 const DESTINO_PERMITIDO = /^\/(eventos\/[0-9a-f-]{36}|comunidades\/[a-z0-9-]{1,80})(\?de=[a-z0-9]{8})?$/;
 
 export function destinoSeguro(ruta: unknown): string | null {
+  if (ruta === '/') return ruta;
   return typeof ruta === 'string' && DESTINO_PERMITIDO.test(ruta) ? ruta : null;
 }
 
@@ -63,6 +64,7 @@ export function opcionesCookieDestino(produccion: boolean) {
 
 /** La pantalla de entrar, con el aviso de adónde vuelve la persona. */
 export function entrarPara(destino: string): string {
+  if (destino === '/') return '/entrar?para=feed';
   if (destino.startsWith('/comunidades/')) return '/entrar?para=comunidad';
   return '/entrar?para=ganas';
 }

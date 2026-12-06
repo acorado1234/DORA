@@ -18,6 +18,7 @@ type Busqueda = Promise<{ para?: string | string[] }>;
 const AVISOS: Record<string, string> = {
   ganas: 'Al entrar, se vuelve directo a esas ganas.',
   comunidad: 'Al entrar, se vuelve directo a la comunidad de la invitación.',
+  feed: 'Al entrar, se vuelve directo a lo que estabas viendo.',
 };
 
 /** Si viene de unas ganas o de una comunidad abiertas sin cuenta, se le dice que vuelve directo ahí. */

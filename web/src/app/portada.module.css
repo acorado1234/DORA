@@ -32,3 +32,5 @@
 }
 .cierre { display: flex; flex-direction: column; gap: 10px; text-align: center; }
 .cierre a:not([class]) { color: var(--tinta); text-underline-offset: 3px; }
+.pestanaActiva { font-family: var(--fuente-titulo); font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.lugarBoton { width: 84px; height: var(--toque); }
