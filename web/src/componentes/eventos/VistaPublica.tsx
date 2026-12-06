@@ -3,8 +3,10 @@
  * Qué, qué día, en qué zona, de qué comunidad, cuántos faltan y quién invitó.
  * El lugar exacto, la hora y quiénes van se ven al sumarse (docs/VISION.md).
  */
+import Link from 'next/link';
 import { sumarmeSinCuentaAccion } from '@/app/(con-sesion)/eventos/acciones';
 import type { VistaPublica } from '@/datos/publico';
+import { GANAS_NUEVAS } from '@/dominio/acceso';
 import { diaCorto, dondeEnVistaPublica, textoFaltanPersonas } from '@/dominio/eventos';
 import { textoTeInvito } from '@/dominio/invitaciones';
 import ui from '@/componentes/ui/ui.module.css';
@@ -35,11 +37,18 @@ export function VistaPublicaDeGanas({ eventoId, codigo, vista }: { eventoId: str
   );
 }
 
+/**
+ * Unas ganas que ya pasaron, se cancelaron o no existen: nunca un callejón.
+ * No dice NADA del encuentro (ni título, ni lugar, ni hora, ni quiénes): solo lleva a lo siguiente.
+ * Sin cuenta, los dos botones pasan por entrar y vuelven a Inicio o al formulario (proxy + destinoSeguro).
+ */
 export function GanasNoDisponibles() {
   return (
     <section className={ui.tarjeta}>
-      <p className={ui.titulo}>Estas ganas ya no están abiertas</p>
-      <p className={ui.nota}>Puede que ya hayan pasado o que se hayan cancelado. Entrá para ver lo que se está armando cerca.</p>
+      <h1 className={ui.titulo}>Estas ganas ya no están abiertas</h1>
+      <p className={ui.nota}>Pero hay más armándose cerca, o podés tirar las tuyas.</p>
+      <Link href="/inicio" className={`${ui.boton} ${ui.primario} ${ui.bloque}`}>Ver lo que se está armando</Link>
+      <Link href={GANAS_NUEVAS} className={`${ui.boton} ${ui.suave} ${ui.bloque}`}>Tengo ganas de algo así</Link>
     </section>
   );
 }

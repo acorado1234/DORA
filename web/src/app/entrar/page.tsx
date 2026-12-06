@@ -1,6 +1,6 @@
 /**
  * PÁGINA ENTRAR: Google o correo + código de 6 dígitos. Es pública.
- * Con ?para=ganas o ?para=comunidad, avisa que después de entrar vuelve a lo que abrió.
+ * Con ?para=ganas, ?para=comunidad o ?para=nuevas, avisa que después de entrar vuelve a lo que abrió.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -18,6 +18,7 @@ type Busqueda = Promise<{ para?: string | string[] }>;
 const AVISOS: Record<string, string> = {
   ganas: 'Al entrar, se vuelve directo a esas ganas.',
   comunidad: 'Al entrar, se vuelve directo a la comunidad de la invitación.',
+  nuevas: 'Al entrar, seguís directo a armar tus ganas.',
   feed: 'Al entrar, se vuelve directo a lo que estabas viendo.',
 };
 
