@@ -13,7 +13,7 @@ import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { misSellos } from '@/datos/sellos';
 import { numeroDeSello, textoLlegaste } from '@/dominio/sellos';
 import { BotonCompartir, BotonVoy, BotonYaLlegue, BotonYaNoVoy } from '@/componentes/eventos/BotonesEvento';
-import { dondeEs, EstadoDelEvento, ProgresoEvento } from '@/componentes/eventos/PiezasEvento';
+import { dondeEs, EstadoDelEvento, portadaDeGanas, ProgresoEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { datosParaInvitarAOrganizar, miCodigoDeComunidad, obtenerComunidadPorId, type Comunidad } from '@/datos/comunidades';
 import { tocaInvitarAOrganizar } from '@/dominio/comunidades';
@@ -221,16 +221,18 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
     : [[], [], null];
   const confirmeYo = confirmacionesEnCamino.some((c) => c.perfilId === perfil.id && c.confirmadoEn !== null);
   const puedoAvisarEnCamino = conEnCamino && puedeAvisarEnCamino(evento, { apuntada: voy, confirmada: confirmeYo }, new Date());
+  // "Noche viva": mientras se arman, la portada se enciende con la luz del interés de su comunidad.
+  const portada = portadaDeGanas(comunidad?.area ?? null, publicado && estadoEvento(evento) === 'despegando');
 
   return (
     <>
-      <section className={`${ui.tarjeta} ${estilos.portada}`}>
+      <section className={portada.tarjeta} style={portada.estilo}>
         {teInvito && <p className={estilos.teInvito}>{textoTeInvito(teInvito)}</p>}
         <p className={estilos.cuando}>{textoDeDuracion(evento.duracionMin, evento.iniciaEn)}</p>
-        <h1 className={estilos.nombre}>{evento.titulo}</h1>
+        <h1 className={portada.titulo}>{evento.titulo}</h1>
         <EstadoDelEvento evento={evento} />
 
-        <div className={estilos.datos}>
+        <div className={portada.datos}>
           <p className={estilos.dato}><IconoReloj /><span>De {horaCorta(evento.iniciaEn)} a {horaCorta(terminaEn(evento))}<small>{diaDeFecha(evento.iniciaEn)}</small></span></p>
           <p className={estilos.dato}>
             <IconoLugar />
@@ -275,7 +277,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
             : 'Este encuentro no se publicó. Si tenés dudas, escribinos desde tu perfil.'}</p>
         )}
 
-        {publicado && <ProgresoEvento evento={evento} />}
+        {publicado && <ProgresoEvento evento={evento} fina={portada.encendida} />}
         {cuantosApuntar && (
           <div className={estilos.cuantosApuntar}>
             <p>{cuantosApuntar.texto}</p>

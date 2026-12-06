@@ -4,6 +4,7 @@
  *   1/5 Cerca (s44-1): Dos tira unas ganas en una comunidad de Deporte; Uno abre Inicio y ve "Cerca"
  *   con esa tarjeta encendida (la luz de su interés en el borde).
  *   2/5 Mi semana (s44-2): Uno organiza unas ganas en esa comunidad y las ve en Mi semana, encendidas, bajo el título grande.
+ *   3/5 Unas ganas (s44-3): Dos abre las ganas de Uno sin armar: la portada encendida, título grande, y "Yo también" de 44 px o más.
  *   Al final, las ganas de prueba se cancelan: así queda todo como estaba.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas, su lugar y su comunidad de prueba.
  */
@@ -81,6 +82,27 @@ test('Noche viva · 2/5 Mi semana con sus encuentros encendidos', async ({ brows
     await expect(uno.getByRole('heading', { name: 'Por armarse', exact: true })).toBeVisible();
     await revisarEncendida(uno, /Mi semana viva de prueba/);
     await capturar(uno, 'semana-noche-viva');
+  } finally {
+    await cancelar(id);
+    await contexto.close();
+  }
+});
+
+test('Noche viva · 3/5 Unas ganas encendidas antes de armarse', async ({ browser }) => {
+  const [UNO, DOS] = PERSONAS;
+  const id = await tirarGanasDePrueba(UNO, 'Unas ganas vivas de prueba');
+  const contexto = await browser.newContext({ storageState: sesionDe(DOS) });
+  const dos = await contexto.newPage();
+  try {
+    await dos.goto(`/eventos/${id}`);
+    await expect(dos.getByRole('heading', { name: 'Unas ganas vivas de prueba' })).toBeVisible();
+    const portada = dos.locator('section', { has: dos.getByRole('heading', { name: 'Unas ganas vivas de prueba' }) }).first();
+    expect(await portada.evaluate((t) => (t as HTMLElement).style.getPropertyValue('--c'))).not.toBe('');
+    await capturar(dos, 'ganas-noche-viva');
+    const yoTambien = dos.getByRole('button', { name: 'Yo también' });
+    expect((await yoTambien.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await yoTambien.click();
+    await expect(dos.getByRole('button', { name: 'Te sumaste' })).toBeVisible();
   } finally {
     await cancelar(id);
     await contexto.close();
