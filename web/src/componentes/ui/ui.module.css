@@ -156,7 +156,7 @@ select.entrada {
 .encendida.encendida {
   background:
     var(--luz-centro),
-    linear-gradient(165deg, color-mix(in srgb, var(--c) 42%, var(--bg)), color-mix(in srgb, var(--c) 12%, var(--bg)) 55%, var(--bg));
+    linear-gradient(165deg, color-mix(in srgb, var(--c) var(--luz-fuerza), var(--bg)), color-mix(in srgb, var(--c) 12%, var(--bg)) 55%, var(--bg));
   box-shadow:
     var(--luz-filo),
     inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent),

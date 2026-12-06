@@ -14,7 +14,7 @@ import ui from '@/componentes/ui/ui.module.css';
 import estilos from './eventos.module.css';
 
 export function VistaPublicaDeGanas({ eventoId, codigo, vista }: { eventoId: string; codigo: string | null; vista: VistaPublica }) {
-  const portada = portadaDeGanas(vista.area, vista.van < vista.minimo);
+  const portada = portadaDeGanas(vista.area, vista.van < vista.minimo ? 'armandose' : null);
   return (
     <section className={portada.tarjeta} style={portada.estilo}>
       {vista.invita && <p className={estilos.teInvito}>{textoTeInvito(vista.invita)}</p>}

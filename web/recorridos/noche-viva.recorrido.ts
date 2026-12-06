@@ -5,6 +5,8 @@
  *   con esa tarjeta encendida (la luz de su interés en el borde).
  *   2/5 Mi semana (s44-2): Uno organiza unas ganas en esa comunidad y las ve en Mi semana, encendidas, bajo el título grande.
  *   3/5 Unas ganas (s44-3): Dos abre las ganas de Uno sin armar: la portada encendida, título grande, y "Yo también" de 44 px o más.
+ *   4/5 Se armó (s44-4): unas ganas con las 5 personas de prueba apuntadas; Dos (que va) ve la portada más encendida,
+ *   el punto de encuentro y quiénes van en vidrio; alguien sin sumarse (sin cuenta) sigue sin ver el punto de encuentro ni las señas.
  *   Al final, las ganas de prueba se cancelan: así queda todo como estaba.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas, su lugar y su comunidad de prueba.
  */
@@ -106,5 +108,40 @@ test('Noche viva · 3/5 Unas ganas encendidas antes de armarse', async ({ browse
   } finally {
     await cancelar(id);
     await contexto.close();
+  }
+});
+
+test('Noche viva · 4/5 El "Se armó" de unas ganas', async ({ browser }) => {
+  const [UNO, DOS] = PERSONAS;
+  const base = baseLocal();
+  const id = await tirarGanasDePrueba(UNO, 'Ganas armadas de prueba');
+  const punto = 'En la entrada, junto a la fuente';
+  expect((await base.from('puntos_encuentro').insert({ evento_id: id, texto: punto })).error).toBeNull();
+  const { data: perfiles } = await base.from('perfiles').select('id').in('nombre', PERSONAS.map((p) => p.nombre));
+  for (const p of perfiles!) {
+    const fila = { evento_id: id, perfil_id: p.id };
+    expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  }
+  const contexto = await browser.newContext({ storageState: sesionDe(DOS) });
+  const contextoNuevo = await browser.newContext();
+  try {
+    const dos = await contexto.newPage();
+    await dos.goto(`/eventos/${id}`);
+    const portada = dos.locator('section', { has: dos.getByRole('heading', { name: 'Ganas armadas de prueba' }) }).first();
+    await expect(portada.getByText('Se armó', { exact: true })).toBeVisible();
+    expect(await portada.evaluate((t) => (t as HTMLElement).style.getPropertyValue('--c'))).not.toBe('');
+    await expect(dos.getByText(`Punto de encuentro: ${punto}`).first()).toBeVisible();
+    await expect(dos.getByRole('list', { name: 'Quiénes van' })).toBeVisible();
+    await capturar(dos, 'se-armo-noche-viva');
+
+    const sinSumarse = await contextoNuevo.newPage();
+    await sinSumarse.goto(`/eventos/${id}`);
+    await expect(sinSumarse.getByText('Ganas armadas de prueba').first()).toBeVisible();
+    await expect(sinSumarse.getByText(punto)).toHaveCount(0);
+    await expect(sinSumarse.getByRole('list', { name: /Señas/ })).toHaveCount(0);
+  } finally {
+    await cancelar(id);
+    await contexto.close();
+    await contextoNuevo.close();
   }
 });

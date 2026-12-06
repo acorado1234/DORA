@@ -34,18 +34,33 @@ export function EstadoDelEvento({ evento }: { evento: Evento }) {
   return <span className={estilos.estado} data-tono={tono}><i aria-hidden="true" />{texto}</span>;
 }
 
+/** En qué momento están unas ganas para su portada "Noche viva": armándose, ya armadas o ninguno (portada de siempre). */
+export type MomentoDeGanas = 'armandose' | 'armada' | null;
+
+export function momentoDeGanas(estado: EstadoEvento, publicado: boolean): MomentoDeGanas {
+  if (!publicado) return null;
+  if (estado === 'despegando') return 'armandose';
+  if (estado === 'confirmado' || estado === 'lleno') return 'armada';
+  return null;
+}
+
 /**
- * Portada "Noche viva" de unas ganas: mientras se arman, la tarjeta se enciende con la luz de su interés,
- * el título va grande y delgado, cuándo y dónde en vidrio, y la barra de "faltan" fina. Ya armadas, la portada de siempre.
+ * Portada "Noche viva" de unas ganas: armándose o ya armadas, la tarjeta se enciende con la luz de su interés,
+ * el título va grande y delgado, cuándo y dónde en vidrio, y la barra de "faltan" fina. Ya armadas, la luz sube,
+ * punto de encuentro, seña y "Cómo llegar" van en renglones de vidrio, y quiénes van en una sección de vidrio.
  */
-export function portadaDeGanas(area: string | null, porArmarse: boolean): { encendida: boolean; tarjeta: string; estilo?: CSSProperties; titulo: string; datos: string } {
-  if (!porArmarse) return { encendida: false, tarjeta: `${ui.tarjeta} ${estilos.portada}`, titulo: estilos.nombre, datos: estilos.datos };
+export function portadaDeGanas(area: string | null, momento: MomentoDeGanas): {
+  encendida: boolean; tarjeta: string; estilo?: CSSProperties; titulo: string; datos: string; quienesVan: string;
+} {
+  if (!momento) return { encendida: false, tarjeta: `${ui.tarjeta} ${estilos.portada}`, titulo: estilos.nombre, datos: estilos.datos, quienesVan: '' };
+  const armada = momento === 'armada';
   return {
     encendida: true,
-    tarjeta: `${ui.tarjeta} ${estilos.portada} ${ui.encendida}`,
+    tarjeta: `${ui.tarjeta} ${estilos.portada} ${ui.encendida}${armada ? ` ${estilos.armada}` : ''}`,
     estilo: luzDeInteres(area),
     titulo: `${ui.tituloGrande} ${estilos.partir}`,
     datos: `${estilos.datos} ${estilos.enVidrio}`,
+    quienesVan: armada ? estilos.enVidrioSeccion : '',
   };
 }
 
