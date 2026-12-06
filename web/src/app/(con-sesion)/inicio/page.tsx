@@ -1,7 +1,7 @@
 /**
  * PÁGINA INICIO · CERCA: lo primero que ves con sesión y perfil.
  * Arriba de todo, "Ahora" si tenés un encuentro armado en su momento (la misma tarjeta de Mi semana, AhoraDeHoy).
- * Arriba, "Cerca": hasta 10 ganas que todavía se pueden armar (~8 de tus comunidades e intereses
+ * Arriba, "Cerca": cada tarjeta encendida con la luz de su interés (diseño "Noche viva"); hasta 10 ganas que todavía se pueden armar (~8 de tus comunidades e intereses
  * y 2 distintas, las de tu zona primero; regla elegirCerca en dominio/). Si todavía no tenés ganas (ni tiradas
  * ni sumadas), arriba van hasta 3 de tu zona que ya esperan gente, con "Yo también" a un toque (primerasDeTuZona).
  * Abajo, tu saludo, tus comunidades y salir.
@@ -82,7 +82,7 @@ function EsperandoEnTuZona({ ganas, lugarDe, ahora }: { ganas: GanasDeCerca[]; l
       <ul className={estilos.esperandoLista}>
         {ganas.map((e) => (
           <li key={e.id}>
-            <TarjetaEvento evento={e} lugar={lugarDe(e.lugarId)} cuando={cuandoEs(e.iniciaEn, ahora)} comunidad={e.comunidad ?? undefined} />
+            <TarjetaEvento evento={e} lugar={lugarDe(e.lugarId)} cuando={cuandoEs(e.iniciaEn, ahora)} comunidad={e.comunidad ?? undefined} area={e.area} />
             <BotonVoy eventoId={e.id} />
           </li>
         ))}
@@ -114,7 +114,7 @@ async function Cerca({ perfilId, intereses }: { perfilId: string; intereses: str
       ) : (
         <div className={estilos.cercaLista}>
           {elegidas.map((e) => (
-            <TarjetaEvento key={e.id} evento={e} lugar={lugarDe(e.lugarId)} cuando={cuandoEs(e.iniciaEn, ahora)} comunidad={e.comunidad ?? undefined} />
+            <TarjetaEvento key={e.id} evento={e} lugar={lugarDe(e.lugarId)} cuando={cuandoEs(e.iniciaEn, ahora)} comunidad={e.comunidad ?? undefined} area={e.area} />
           ))}
         </div>
       )}

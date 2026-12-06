@@ -8,6 +8,8 @@ import type { Lugar } from '@/datos/lugares';
 import { conDuracion, textoDeDuracion } from '@/dominio/duracion';
 import { estadoEvento, textoFaltanPersonas, type EstadoEvento } from '@/dominio/eventos';
 import { textoDelCosto } from '@/dominio/costo';
+import { luzDeInteres } from '@/componentes/ui/luz';
+import ui from '@/componentes/ui/ui.module.css';
 import estilos from './eventos.module.css';
 
 type Tono = 'luz' | 'aviso' | 'tenue';
@@ -64,12 +66,15 @@ function cuandoConDuracion(evento: Evento, cuando?: string): string {
   return cuando ? conDuracion(evento.duracionMin, cuando) : textoDeDuracion(evento.duracionMin, evento.iniciaEn);
 }
 
-export function TarjetaEvento({ evento, lugar, cuando, comunidad, extra }: {
-  evento: Evento; lugar: Lugar | null; cuando?: string; comunidad?: string; extra?: string;
+/** Con `area` (aunque sea null) la tarjeta se enciende con la luz de su interés ("Noche viva"). */
+export function TarjetaEvento({ evento, lugar, cuando, comunidad, extra, area }: {
+  evento: Evento; lugar: Lugar | null; cuando?: string; comunidad?: string; extra?: string; area?: string | null;
 }) {
   const costo = textoDelCosto(evento.costo);
+  const encendida = area !== undefined;
   return (
-    <Link href={`/eventos/${evento.id}`} className={estilos.tarjeta}>
+    <Link href={`/eventos/${evento.id}`} className={encendida ? `${estilos.tarjeta} ${ui.encendida}` : estilos.tarjeta}
+      style={encendida ? luzDeInteres(area) : undefined}>
       <span className={estilos.dia} aria-hidden="true">
         <b>{DIA.format(evento.iniciaEn)}</b>
         <span>{MES.format(evento.iniciaEn).replace('.', '')}</span>
