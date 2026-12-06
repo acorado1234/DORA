@@ -1,0 +1,155 @@
+/**
+ * FEED (estilos): "Para vos" a pantalla completa (como TikTok), el perfil de una comunidad (como Instagram)
+ * y la tarjeta de una persona (como Tinder). --c es el color de la comunidad: solo tiñe su luz, nunca botones.
+ */
+
+/* ===== "Para vos": una tarjeta por pantalla, se pasa con el dedo ===== */
+.feed {
+  display: flex; flex-direction: column; gap: 12px;
+  scroll-snap-type: y mandatory;
+}
+.tarjeta {
+  position: relative; overflow: hidden;
+  height: calc(100dvh - var(--alto-barras));
+  min-height: 420px;
+  border-radius: var(--radio-lg);
+  scroll-snap-align: start; scroll-margin-top: 82px;
+  background: radial-gradient(120% 80% at 50% 10%, color-mix(in srgb, var(--c) 55%, transparent), transparent 70%), var(--fondo-foto);
+  box-shadow: var(--luz-filo), var(--vidrio-sombra);
+  color: var(--tinta);
+}
+.tarjeta::after { content: ''; position: absolute; inset: 0; background: var(--sombra-foto-arriba), var(--sombra-foto); pointer-events: none; }
+
+/* fotos: se pasan de lado; cada una llena la tarjeta */
+.fotos {
+  position: absolute; inset: 0;
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.fotos::-webkit-scrollbar { display: none; }
+.fotos img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: center; }
+.cuantasFotos {
+  position: absolute; top: 14px; right: 14px; z-index: 2;
+  padding: 4px 10px; border-radius: var(--pildora); font-size: 12px; font-weight: 600;
+  background: var(--vidrio); box-shadow: var(--vidrio-filo);
+  backdrop-filter: var(--vidrio-desenfoque); -webkit-backdrop-filter: var(--vidrio-desenfoque);
+}
+
+.pie { position: absolute; left: 16px; right: 76px; bottom: 18px; z-index: 2; display: flex; flex-direction: column; gap: 10px; }
+.quien { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; min-height: var(--toque); }
+.quien b { font-weight: 600; font-size: 15.5px; letter-spacing: -0.01em; text-shadow: 0 1px 8px var(--fondo-foto); }
+.avatarChico {
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center; font-size: 13px; font-weight: 600;
+  background: radial-gradient(80% 70% at 30% 25%, color-mix(in srgb, var(--c) 70%, var(--blanco)), transparent 70%), var(--c);
+  box-shadow: 0 0 0 2px var(--halo-claro);
+}
+.texto { font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; text-shadow: 0 1px 8px var(--fondo-foto); }
+
+.acciones { position: absolute; right: 10px; bottom: 18px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.accion {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  min-width: var(--toque); border: 0; padding: 0; background: none; color: var(--tinta);
+  font: 600 12px var(--fuente-texto); text-decoration: none; cursor: pointer;
+}
+.accion span:first-child {
+  width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--vidrio); box-shadow: var(--vidrio-filo);
+  backdrop-filter: var(--vidrio-desenfoque); -webkit-backdrop-filter: var(--vidrio-desenfoque);
+  transition: transform 0.12s ease;
+}
+.accion:active span:first-child { transform: var(--presionado); }
+.accion[aria-pressed='true'] svg { color: var(--me-gusta); fill: var(--me-gusta); filter: drop-shadow(0 0 8px var(--me-gusta)); }
+
+.seguir {
+  min-height: 34px; padding: 0 14px; border-radius: var(--pildora); border: 0; cursor: pointer;
+  font: 600 13px var(--fuente-texto); color: var(--sobre-acento); background: var(--boton-luz);
+}
+.seguir[aria-pressed='true'] { color: var(--tinta); background: var(--vidrio); box-shadow: var(--vidrio-filo); }
+
+/* ===== el perfil de una comunidad ===== */
+.fondo {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  background: radial-gradient(70% 45% at 20% 5%, color-mix(in srgb, var(--c) 85%, transparent), transparent 70%),
+    radial-gradient(70% 40% at 95% 30%, color-mix(in srgb, var(--c) 45%, transparent), transparent 70%), var(--bg);
+}
+.fondo img { width: 100%; height: 100%; object-fit: cover; filter: blur(48px) saturate(160%); opacity: 0.55; transform: scale(1.2); }
+.fondo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent, var(--bg) 78%); }
+
+.cabecera { display: flex; flex-direction: column; gap: 12px; }
+.cabeceraFila { display: flex; align-items: center; gap: 18px; }
+.anillo {
+  flex: none; width: 88px; height: 88px; border-radius: 50%; padding: 3px;
+  background: conic-gradient(from 200deg, var(--blanco), color-mix(in srgb, var(--c) 60%, transparent), var(--halo-tenue), var(--blanco));
+}
+.anillo > * {
+  width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+  font: 500 24px var(--fuente-titulo); color: var(--tinta);
+  background: radial-gradient(80% 70% at 25% 20%, color-mix(in srgb, var(--c) 55%, var(--blanco)), transparent 60%), linear-gradient(160deg, var(--c), var(--bg));
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.anillo img { width: 100%; height: 100%; object-fit: cover; }
+.cifras { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; margin: 0; padding: 0; }
+.cifras li { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cifras b { font: 300 24px var(--fuente-titulo); letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.cifras span { font-size: 12px; color: var(--tenue); }
+.nombreComunidad { margin: 0; font: 500 22px var(--fuente-titulo); letter-spacing: -0.02em; line-height: 1.15; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.botones { display: flex; gap: 8px; }
+.botones > * { flex: 1; }
+
+.secciones {
+  position: sticky; top: 70px; z-index: 4;
+  display: flex; gap: 4px; padding: 4px; border-radius: var(--pildora);
+  background: var(--vidrio-barra); box-shadow: var(--vidrio-filo);
+  backdrop-filter: var(--vidrio-desenfoque); -webkit-backdrop-filter: var(--vidrio-desenfoque);
+}
+.secciones a {
+  flex: 1; min-height: 40px; display: grid; place-items: center; border-radius: var(--pildora);
+  font-size: 14px; color: var(--tenue); text-decoration: none;
+}
+.secciones a:first-child { color: var(--sobre-acento); background: var(--luz-llena); font-weight: 600; }
+
+/* la grilla de publicaciones */
+.grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; list-style: none; margin: 0; padding: 0; }
+.celda { position: relative; aspect-ratio: 3 / 4; border-radius: var(--radio-sm); overflow: hidden; display: block; background: var(--fondo-foto); box-shadow: inset 0 0 0 1px var(--linea); }
+.celda img { width: 100%; height: 100%; object-fit: cover; }
+.celdaTexto { padding: 10px; font-size: 12.5px; line-height: 1.35; color: var(--tinta); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.celdaMeGusta { position: absolute; left: 8px; bottom: 7px; display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; text-shadow: 0 1px 6px var(--fondo-foto); }
+.celdaVarias { position: absolute; top: 8px; right: 8px; }
+
+/* publicar fotos */
+.miniaturas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.miniaturas img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.barraDeAvance { width: 100%; height: 6px; accent-color: var(--acento); }
+
+/* ===== la tarjeta de una persona (como Tinder) ===== */
+.persona {
+  position: relative; overflow: hidden; height: min(480px, 64dvh); border-radius: 34px;
+  background: radial-gradient(60% 45% at 50% 32%, color-mix(in srgb, var(--acento) 30%, transparent), transparent 70%), linear-gradient(170deg, var(--acento-oscuro), var(--surface));
+  box-shadow: var(--luz-filo), var(--vidrio-sombra);
+}
+.persona::after { content: ''; position: absolute; inset: 0; background: var(--sombra-foto); pointer-events: none; }
+.personaIniciales { position: absolute; inset: 0; display: grid; place-items: center; font: 300 96px var(--fuente-titulo); letter-spacing: -0.04em; color: var(--halo-pleno); }
+.rayitas { position: absolute; top: 12px; left: 14px; right: 14px; z-index: 2; display: flex; gap: 5px; }
+.rayitas i { flex: 1; height: 3px; border-radius: 2px; background: var(--halo-tenue); }
+.rayitas i:first-child { background: var(--blanco); }
+.personaPie { position: absolute; left: 20px; right: 20px; bottom: 20px; z-index: 2; display: flex; flex-direction: column; gap: 8px; }
+.personaNombre { margin: 0; font: 500 36px var(--fuente-titulo); letter-spacing: -0.035em; line-height: 1; overflow-wrap: anywhere; }
+.personaDato { font-size: 15px; color: var(--tinta); opacity: 0.85; }
+.frase { font-size: 15px; line-height: 1.35; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 4px 0 0; padding: 0; }
+.chips li {
+  height: 32px; padding: 0 12px; border-radius: var(--pildora); display: flex; align-items: center;
+  font-size: 13px; background: var(--vidrio); box-shadow: var(--vidrio-filo);
+  backdrop-filter: var(--vidrio-desenfoque); -webkit-backdrop-filter: var(--vidrio-desenfoque);
+}
+
+/* editar fotos y frase */
+.fotosPropias { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.fotosPropias li { position: relative; aspect-ratio: 3 / 4; border-radius: var(--radio-sm); overflow: hidden; background: var(--surface-2); }
+.fotosPropias img { width: 100%; height: 100%; object-fit: cover; }
+.quitar {
+  position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; color: var(--tinta); background: var(--vidrio-barra);
+}
+.seguirGrande { min-height: var(--toque); font-size: 15px; width: 100%; }
+.quienFila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

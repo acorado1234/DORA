@@ -66,6 +66,13 @@
   --luz-centro: radial-gradient(90% 70% at 50% 62%, #0b0816f2 28%, #0b081600 84%);
   --luz-filo: inset 0 1.5px 1px #ffffff70, inset 0 0 0 1px #ffffff1a, inset 0 0 30px #ffffff12;
 
+  /* Feed ("Para vos" y perfiles): la sombra que deja leer el texto encima de una foto y el corazón lleno. */
+  --sombra-foto: linear-gradient(180deg, #08061000 38%, #080610b3 70%, #080610f2);
+  --sombra-foto-arriba: linear-gradient(180deg, #08061099, #08061000 24%);
+  --me-gusta: #ff4f7a;
+  --fondo-foto: #0b0912;
+  --alto-barras: 188px;       /* encabezado + barra flotante: lo que la tarjeta de "Para vos" deja libre */
+
   --radio-sm: 14px;
   --radio: 18px;
   --radio-lg: 28px;

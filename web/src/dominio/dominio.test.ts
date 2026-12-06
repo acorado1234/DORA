@@ -985,6 +985,11 @@ describe('volver a las ganas o a la comunidad después de entrar', () => {
     expect(destinoSeguro('//otro.com/ganas/nueva')).toBeNull();
     expect(entrarPara('/ganas/nueva')).toBe('/entrar?para=nuevas');
   });
+  it('y "Para vos" (la primera pantalla), nada más', () => {
+    expect(destinoSeguro('/')).toBe('/');
+    expect(entrarPara('/')).toBe('/entrar?para=feed');
+    expect(destinoSeguro('/?x=1')).toBeNull();
+  });
   it('la pantalla de entrar dice adónde vuelve', () => {
     expect(entrarPara(`${ganas}?de=abcd2345`)).toBe('/entrar?para=ganas');
     expect(entrarPara('/comunidades/club?de=abcd2345')).toBe('/entrar?para=comunidad');
@@ -1267,6 +1272,9 @@ describe('palabras de DORA (VISION.md)', () => {
 
   it('ve los "seguidores" y el número escrito a mano de cuántos hacen falta', () => {
     expect(palabrasQueNoVan('Tenés 40 seguidores')).toHaveLength(1);
+    expect(palabrasQueNoVan('Tus seguidores')).toHaveLength(1);
+    expect(palabrasQueNoVan('1.2 k followers')).toHaveLength(1);
+    expect(palabrasQueNoVan('Ajedrez Guate · 1.2 k seguidores')).toEqual([]);
     expect(palabrasQueNoVan('Ganá followers')).toHaveLength(1);
     expect(palabrasQueNoVan('Todo empieza con 5')).toHaveLength(1);
     expect(palabrasQueNoVan('Son 2 · nace con 5')).toHaveLength(1);

@@ -96,7 +96,7 @@ export type AvanceDelPerfil = { tieneFoto: boolean; intereses: readonly string[]
 export function logrosDeArranque(a: AvanceDelPerfil): Logro[] {
   const intereses = interesesDePortada(a.intereses).length;
   return [
-    { id: 'foto', titulo: 'Foto', pista: 'Llega sola al entrar con Google.', hecho: a.tieneFoto, enlace: null },
+    { id: 'foto', titulo: 'Foto', pista: 'Llega sola al entrar con Google, o subila aquí.', hecho: a.tieneFoto, enlace: '#titulo-tarjeta' },
     {
       id: 'intereses', titulo: `${INTERESES_PARA_PORTADA} intereses`, enlace: '#intereses',
       pista: intereses >= INTERESES_PARA_PORTADA ? 'Tu portada ya se armó.' : `Llevás ${intereses}. Con ${INTERESES_PARA_PORTADA} se arma la portada.`,

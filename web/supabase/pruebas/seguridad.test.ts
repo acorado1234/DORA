@@ -1704,3 +1704,110 @@ describe('Mis salidas (s26-1)', () => {
     expect(await db.query('select id from salida_fotos where salida_id = $1', [salidaDeAna])).toMatchObject({ rows: [] });
   });
 });
+
+describe('la comunidad es el feed; la persona, una tarjeta (5 dic)', () => {
+  let club: string;
+  let liceo: string;
+  let foto: string;
+  const SIN_PERFIL = '00000000-0000-0000-0000-0000000000f2';
+  async function comoSinPerfil(sql: string, params: unknown[] = []) {
+    await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${SIN_PERFIL}', false);`);
+    try {
+      return (await db.query(sql, params)).rows;
+    } finally {
+      await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false);`);
+    }
+  }
+  async function sinSesionCon(sql: string, params: unknown[] = []) {
+    await db.exec('set role anon;');
+    try {
+      return (await db.query(sql, params)).rows;
+    } finally {
+      await db.exec('reset role;');
+    }
+  }
+
+  beforeAll(async () => {
+    await db.query('insert into auth.users (id) values ($1) on conflict do nothing', [SIN_PERFIL]);
+    const tienen = (await db.query<{ id: string }>('select id from perfiles')).rows.map((r) => r.id);
+    for (const [p, n] of [['ana', 'Ana'], ['beto', 'Beto'], ['caro', 'Caro']] as const) if (!tienen.includes(PERSONAS[p])) await crearPerfil(p, n);
+    [{ id: club }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo) values ('feed-ajedrez', 'Ajedrez de prueba', 'abierta') returning id`);
+    [{ id: liceo }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo, subtipo) values ('feed-liceo', 'Liceo feed', 'institucion', 'Colegio') returning id`);
+  });
+
+  it('un miembro publica en el perfil de su comunidad, con fotos y sin texto', async () => {
+    const [{ id }] = await como<{ id: string }>('ana', `insert into publicaciones (comunidad_id, alcance, texto) values ($1, 'perfil', null) returning id`, [club]);
+    foto = `${club}/${id}/foto-1.jpg`;
+    await como('ana', `insert into storage.objects (bucket_id, name) values ('comunidades', $1)`, [foto]);
+    await como('ana', 'insert into publicacion_fotos (publicacion_id, comunidad_id, ruta) values ($1, $2, $3)', [id, club, foto]);
+    expect(await como('beto', 'select id from publicaciones where id = $1', [id])).toHaveLength(1);
+    expect(await como('beto', `select name from storage.objects where bucket_id = 'comunidades'`)).toHaveLength(1);
+  });
+
+  it('en el muro sigue haciendo falta texto, y quien no es miembro no publica en el perfil', async () => {
+    await expect(como('ana', `insert into publicaciones (comunidad_id, alcance, texto) values ($1, 'comunidad', null)`, [club])).rejects.toThrow(/texto_segun_alcance/);
+    await expect(como('beto', `insert into publicaciones (comunidad_id, alcance, texto) values ($1, 'perfil', 'hola')`, [club])).rejects.toThrow(/row-level security/);
+  });
+
+  it('una institución no tiene perfil público: ahí hay menores', async () => {
+    await expect(como('ana', `insert into publicaciones (comunidad_id, alcance, texto) values ($1, 'perfil', 'foto del grado')`, [liceo])).rejects.toThrow(/row-level security/);
+  });
+
+  it('nadie sube fotos a la publicación de otra persona', async () => {
+    const [{ id }] = await como<{ id: string }>('ana', `select id from publicaciones where comunidad_id = $1 and alcance = 'perfil'`, [club]);
+    await expect(como('beto', 'insert into publicacion_fotos (publicacion_id, comunidad_id, ruta) values ($1, $2, $3)', [id, club, `${club}/${id}/foto-9.jpg`])).rejects.toThrow(/row-level security/);
+    await expect(como('beto', `insert into storage.objects (bucket_id, name) values ('comunidades', $1)`, [`${club}/${id}/foto-9.jpg`])).rejects.toThrow(/row-level security/);
+  });
+
+  it('me gusta: uno por persona, el total lo lleva la base y nadie ve quién', async () => {
+    const [{ id }] = await como<{ id: string }>('ana', `select id from publicaciones where comunidad_id = $1 and alcance = 'perfil'`, [club]);
+    await como('beto', 'insert into me_gusta (publicacion_id) values ($1)', [id]);
+    await como('caro', 'insert into me_gusta (publicacion_id) values ($1)', [id]);
+    await expect(como('beto', 'insert into me_gusta (publicacion_id) values ($1)', [id])).rejects.toThrow(/duplicate|me_gusta_pkey/);
+    expect(await como('ana', 'select me_gusta from publicaciones where id = $1', [id])).toEqual([{ me_gusta: 2 }]);
+    expect(await como('ana', 'select perfil_id from me_gusta')).toEqual([]);
+    await expect(como('beto', 'update publicaciones set me_gusta = 100 where id = $1', [id])).rejects.toThrow(/permission denied/);
+    await como('caro', 'delete from me_gusta where publicacion_id = $1', [id]);
+    expect(await como('ana', 'select me_gusta from publicaciones where id = $1', [id])).toEqual([{ me_gusta: 1 }]);
+    await expect(comoSinPerfil('insert into me_gusta (publicacion_id) values ($1)', [id])).rejects.toThrow(/row-level security/);
+  });
+
+  it('seguir: solo comunidades abiertas, cada quien lo suyo, y cuenta en los números', async () => {
+    await como('beto', 'insert into seguidores (comunidad_id) values ($1)', [club]);
+    await expect(como('beto', 'insert into seguidores (comunidad_id) values ($1)', [liceo])).rejects.toThrow(/row-level security/);
+    await expect(como('beto', 'insert into seguidores (comunidad_id, perfil_id) values ($1, $2)', [club, PERSONAS.caro])).rejects.toThrow(/permission denied/);
+    expect(await como('ana', 'select perfil_id from seguidores where comunidad_id = $1', [club])).toEqual([]);
+    expect(await como('ana', 'select seguidores, miembros, encuentros, publicaciones from numeros_de_comunidad($1)', [club]))
+      .toEqual([{ seguidores: 1, miembros: 1, encuentros: 0, publicaciones: 1 }]);
+    await expect(sinSesion(`select * from numeros_de_comunidad('${club}')`)).rejects.toThrow(/permission denied/);
+  });
+
+  it('"Para vos" se ve sin cuenta, sin quién escribió y nunca de una institución', async () => {
+    const filas = await sinSesionCon('select slug, texto, me_gusta, fotos, mio_me_gusta, la_sigo from para_vos(20, null)');
+    expect(filas).toEqual([{ slug: 'feed-ajedrez', texto: null, me_gusta: 1, fotos: [foto], mio_me_gusta: false, la_sigo: false }]);
+    expect(await como('beto', 'select mio_me_gusta, la_sigo from para_vos(20, null)')).toEqual([{ mio_me_gusta: true, la_sigo: true }]);
+    expect(await sinSesionCon('select foto_en_para_vos($1) as si', [foto])).toEqual([{ si: true }]);
+    expect(await comoSinPerfil('select id from para_vos(20, null)')).toEqual([]);
+  });
+
+  it('lo oculto sale de "Para vos" y sus fotos dejan de bajarse sin cuenta', async () => {
+    const [{ id }] = await como<{ id: string }>('ana', `select id from publicaciones where comunidad_id = $1 and alcance = 'perfil'`, [club]);
+    await db.query('update publicaciones set oculta = true where id = $1', [id]);
+    expect(await sinSesionCon('select id from para_vos(20, null)')).toEqual([]);
+    expect(await sinSesionCon('select foto_en_para_vos($1) as si', [foto])).toEqual([{ si: false }]);
+    expect(await como('beto', 'select id from publicaciones where id = $1', [id])).toEqual([]);
+    await db.query('update publicaciones set oculta = false where id = $1', [id]);
+  });
+
+  it('la persona: frase y hasta 6 fotos que solo ve gente 18+', async () => {
+    await como('ana', `update perfiles set frase = 'Me late armar planes nuevos.' where id = $1`, [PERSONAS.ana]);
+    await expect(como('ana', `update perfiles set frase = $2 where id = $1`, [PERSONAS.ana, 'x'.repeat(141)])).rejects.toThrow(/frase/);
+    for (let i = 0; i < 6; i++) await como('ana', 'insert into perfil_fotos (ruta, orden) values ($1, $2)', [`${PERSONAS.ana}/cara-${i}.jpg`, i]);
+    await expect(como('ana', 'insert into perfil_fotos (ruta, orden) values ($1, 0)', [`${PERSONAS.ana}/cara-7.jpg`])).rejects.toThrow(/hasta 6 fotos/);
+    await expect(como('beto', 'insert into perfil_fotos (ruta) values ($1)', [`${PERSONAS.ana}/trampa.jpg`])).rejects.toThrow(/ruta_propia|row-level security/);
+    await expect(como('beto', `insert into storage.objects (bucket_id, name) values ('perfiles', $1)`, [`${PERSONAS.ana}/trampa.jpg`])).rejects.toThrow(/row-level security/);
+    expect(await como('beto', 'select ruta from perfil_fotos where perfil_id = $1', [PERSONAS.ana])).toHaveLength(6);
+    expect(await comoSinPerfil('select ruta from perfil_fotos')).toEqual([]);
+    await expect(sinSesion('select ruta from perfil_fotos')).rejects.toThrow(/permission denied/);
+  });
+});

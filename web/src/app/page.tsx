@@ -1,16 +1,24 @@
 /**
- * PORTADA: la cara pública de DORA. Es estática (carga al instante).
- * Cuenta la esencia en 5 segundos: unas ganas, se arma con gente real y se sale. Sin voseo y casi sin pronombres.
- * Si ya hay sesión, un componente aparte lleva directo a /inicio.
+ * PARA VOS: lo primero que se ve al abrir DORA, con o sin cuenta (decisión de Adrián, 5 dic: "como TikTok").
+ * Las publicaciones de las comunidades abiertas, una por pantalla. Sin cuenta se mira todo;
+ * al tocar me gusta o Seguir, se pide entrar y se vuelve aquí. Nunca dice quién escribió: habla la comunidad.
+ * Si todavía no hay publicaciones, cuenta la esencia en 5 segundos (unas ganas, se arma, se sale),
+ * sin voseo y casi sin pronombres.
  */
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
+import { TarjetaParaVos } from '@/componentes/feed/TarjetaParaVos';
 import { PieLegal } from '@/componentes/legal/PieLegal';
 import { Marca } from '@/componentes/marca/Marca';
+import { BarraInferior, BarraInferiorBase } from '@/componentes/navegacion/BarraInferior';
 import { AsiSeArma } from '@/componentes/portada/AsiSeArma';
+import { Esqueleto } from '@/componentes/ui/Esqueleto';
+import { direccionPublica } from '@/datos/direccion';
+import { paraVos } from '@/datos/feed';
 import { obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
+import feed from '@/componentes/feed/feed.module.css';
+import navegacion from '@/componentes/navegacion/navegacion.module.css';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './portada.module.css';
 
@@ -20,43 +28,91 @@ const PASOS = [
   { titulo: 'Se vuelve comunidad', texto: 'Las ganas que se repiten juntan a la misma gente cada semana.' },
 ] as const;
 
-async function SiYaEntraste() {
-  if (leerConfigSupabase() && (await obtenerUsuario())) redirect('/inicio');
-  return null;
+/** Arriba: la marca y "Para vos". A la derecha, Entrar (sin cuenta) o Cerca; mientras carga, nada. */
+function Encabezado({ conSesion }: { conSesion: boolean | null }) {
+  return (
+    <header className={navegacion.encabezado}>
+      <div>
+        <Marca tamano="chica" />
+        <span className={estilos.pestanaActiva} aria-current="page">Para vos</span>
+        {conSesion === true && <Link className={`${ui.boton} ${ui.suave}`} href="/inicio">Cerca</Link>}
+        {conSesion === false && <Link className={`${ui.boton} ${ui.primario}`} href="/entrar">Entrar</Link>}
+        {conSesion === null && <span className={estilos.lugarBoton} aria-hidden="true" />}
+      </div>
+    </header>
+  );
 }
 
-export default function Portada() {
+/** Cuando todavía no hay nada que ver: qué es DORA y cómo se arma. */
+function ComoFunciona({ conSesion }: { conSesion: boolean }) {
   return (
-    <main className={`${ui.pantalla} ${estilos.portada}`}>
-      <div className={ui.columna}>
-        <Suspense fallback={null}><SiYaEntraste /></Suspense>
-        <header className={estilos.hero}>
-          <h1 className="solo-lectores">DORA</h1>
-          <Marca tamano="grande" conBrillo />
-          <p className={estilos.lema}>Salir, juntarse y hacer lo que da ganas, con gente que se mueve igual.</p>
-        </header>
+    <>
+      <header className={estilos.hero}>
+        <Marca tamano="grande" conBrillo />
+        <p className={estilos.lema}>Salir, juntarse y hacer lo que da ganas, con gente que se mueve igual.</p>
+        <p className={ui.nota}>Aquí van a aparecer las fotos de lo que arman las comunidades.</p>
+      </header>
+      <section className={estilos.seccion} aria-labelledby="como-funciona">
+        <h2 id="como-funciona" className={estilos.subtitulo}>Ganas que se arman</h2>
+        <AsiSeArma />
+        <ol className={estilos.pasos}>
+          {PASOS.map((paso, i) => (
+            <li key={paso.titulo}>
+              <span className={estilos.numero} aria-hidden="true">{i + 1}</span>
+              <div><b>{paso.titulo}</b><span>{paso.texto}</span></div>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <div className={estilos.cierre}>
+        {conSesion
+          ? <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href="/ganas/nueva">Tengo ganas de…</Link>
+          : <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href="/entrar">Entrar a DORA</Link>}
+      </div>
+    </>
+  );
+}
 
-        <section className={estilos.seccion} aria-labelledby="como-funciona">
-          <h2 id="como-funciona" className={estilos.subtitulo}>Ganas que se arman</h2>
-          <AsiSeArma />
-          <ol className={estilos.pasos}>
-            {PASOS.map((paso, i) => (
-              <li key={paso.titulo}>
-                <span className={estilos.numero} aria-hidden="true">{i + 1}</span>
-                <div><b>{paso.titulo}</b><span>{paso.texto}</span></div>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <div className={estilos.cierre}>
-          <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href="/entrar">Entrar a DORA</Link>
-          <p className={ui.nota}>
+async function Contenido() {
+  const configurada = leerConfigSupabase();
+  const [usuario, publicaciones, direccion] = configurada
+    ? await Promise.all([obtenerUsuario(), paraVos(), direccionPublica('')])
+    : [null, [], ''];
+  const conSesion = Boolean(usuario);
+  return (
+    <>
+      <Encabezado conSesion={conSesion} />
+      <div className={`${navegacion.contenido} ${estilos.portada}`}>
+        {publicaciones.length === 0
+          ? <ComoFunciona conSesion={conSesion} />
+          : (
+            <section className={feed.feed} aria-label="Para vos">
+              {publicaciones.map((p) => <TarjetaParaVos key={p.id} p={p} direccion={direccion} />)}
+            </section>
+          )}
+        {!conSesion && (
+          <p className={ui.nota} style={{ textAlign: 'center' }}>
             Solo para mayores de 18. <Link href="/familias">Cómo cuida DORA</Link>
           </p>
-        </div>
+        )}
         <PieLegal />
       </div>
+      {conSesion && (
+        <Suspense fallback={<BarraInferiorBase ruta="/" />}>
+          <BarraInferior />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
+export default function ParaVos() {
+  return (
+    <main>
+      <h1 className="solo-lectores">DORA · Para vos</h1>
+      <Suspense fallback={<><Encabezado conSesion={null} /><div className={navegacion.contenido}><Esqueleto alto={520} /></div></>}>
+        <Contenido />
+      </Suspense>
     </main>
   );
 }
