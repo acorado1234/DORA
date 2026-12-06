@@ -115,7 +115,7 @@ export function PublicarFotos({ comunidadId }: { comunidadId: string }) {
   return (
     <div>
       <label className={`${ui.boton} ${ui.suave} ${ui.bloque} ${ui.botonArchivo}`} aria-disabled={fase === 'preparando'}>
-        {fase === 'preparando' ? 'Preparando fotos…' : 'Publicar fotos'}
+        {fase === 'preparando' ? 'Preparando fotos…' : 'Subir fotos'}
         <input type="file" accept="image/*" multiple className={ui.archivoOculto} onChange={alElegir} disabled={fase === 'preparando'} />
       </label>
       {error && <p className={ui.error} role="alert">{error}</p>}
