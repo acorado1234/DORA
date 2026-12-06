@@ -42,6 +42,10 @@
 /* "Noche viva" (unas ganas por armarse): título grande que se parte sin desbordar, cuándo y dónde en etiquetas de vidrio. */
 .partir { overflow-wrap: anywhere; }
 .enVidrio .dato { padding: 12px 14px; border-radius: var(--radio); background: var(--vidrio); box-shadow: var(--vidrio-filo); }
+/* "Noche viva" ya armada: la luz del interés sube y punto de encuentro, señas y "Cómo llegar" van en renglones de vidrio. */
+.armada { --luz-fuerza: var(--luz-fuerza-armada); }
+.armada .punto, .armada .teRecibe { padding: 12px 14px; border-radius: var(--radio); background: var(--vidrio); box-shadow: var(--vidrio-filo); }
+.enVidrioSeccion { padding: 16px; border-radius: var(--radio); background: var(--vidrio); box-shadow: var(--vidrio-filo); }
 .descripcion { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 .acciones { display: flex; flex-direction: column; gap: 10px; }
 .acciones > * { width: 100%; }

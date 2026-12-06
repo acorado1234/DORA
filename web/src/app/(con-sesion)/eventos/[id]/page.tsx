@@ -13,7 +13,7 @@ import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { misSellos } from '@/datos/sellos';
 import { numeroDeSello, textoLlegaste } from '@/dominio/sellos';
 import { BotonCompartir, BotonVoy, BotonYaLlegue, BotonYaNoVoy } from '@/componentes/eventos/BotonesEvento';
-import { dondeEs, EstadoDelEvento, portadaDeGanas, ProgresoEvento } from '@/componentes/eventos/PiezasEvento';
+import { dondeEs, EstadoDelEvento, momentoDeGanas, portadaDeGanas, ProgresoEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { datosParaInvitarAOrganizar, miCodigoDeComunidad, obtenerComunidadPorId, type Comunidad } from '@/datos/comunidades';
 import { tocaInvitarAOrganizar } from '@/dominio/comunidades';
@@ -221,8 +221,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
     : [[], [], null];
   const confirmeYo = confirmacionesEnCamino.some((c) => c.perfilId === perfil.id && c.confirmadoEn !== null);
   const puedoAvisarEnCamino = conEnCamino && puedeAvisarEnCamino(evento, { apuntada: voy, confirmada: confirmeYo }, new Date());
-  // "Noche viva": mientras se arman, la portada se enciende con la luz del interés de su comunidad.
-  const portada = portadaDeGanas(comunidad?.area ?? null, publicado && estadoEvento(evento) === 'despegando');
+  // "Noche viva": armándose o ya armadas, la portada se enciende con la luz del interés de su comunidad.
+  const portada = portadaDeGanas(comunidad?.area ?? null, momentoDeGanas(estadoEvento(evento), publicado));
 
   return (
     <>
@@ -392,7 +392,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
       </section>
 
       {publicado && (
-        <section className={com.seccion}>
+        <section className={`${com.seccion} ${portada.quienesVan}`}>
           <h2 className={com.seccionTitulo}>Quiénes van</h2>
           {evento.inscritos === 0 ? (
             <p className={ui.nota}>Todavía nadie. Sé la primera persona.</p>

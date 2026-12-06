@@ -65,6 +65,8 @@
   /* Tarjeta con luz: el color de la comunidad (--c) enciende el borde y el centro queda oscuro. */
   --luz-centro: radial-gradient(90% 70% at 50% 62%, #0b0816f2 28%, #0b081600 84%);
   --luz-filo: inset 0 1.5px 1px #ffffff70, inset 0 0 0 1px #ffffff1a, inset 0 0 30px #ffffff12;
+  --luz-fuerza: 42%;          /* cuánto se enciende una tarjeta con la luz de su interés (ui.encendida) */
+  --luz-fuerza-armada: 58%;   /* unas ganas ya armadas: la luz sube */
   --luz-neutra: #8f8ba8;      /* la luz de una tarjeta sin interés conocido (colorDeInteres en dominio/catalogos.ts) */
 
   /* Feed ("Para vos" y perfiles): la sombra que deja leer el texto encima de una foto y el corazón lleno. */
