@@ -57,7 +57,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
       {vieneDe && <input type="hidden" name="vieneDe" value={vieneDe} />}
       <div>
         <p className={ui.eyebrow}>Tengo ganas de… · {comunidad}</p>
-        <p className={ui.titulo} style={{ marginTop: 6 }}>¿Qué te gustaría hacer?</p>
+        <h1 className={ui.tituloGrande} style={{ marginTop: 6 }}>¿Qué te gustaría hacer?</h1>
         <p className={ui.nota} style={{ marginTop: 4 }}>Se arma si llegan a su mínimo. Si no, se apaga sola y nadie queda colgado.</p>
       </div>
 
@@ -214,7 +214,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
           ))}
         </section>
       ) : (
-        <button className={`${ui.boton} ${ui.primario} ${ui.bloque}`} type="submit" disabled={creando}>
+        <button className={`${ui.boton} ${ui.primario} ${ui.bloque} ${estilos.publicar}`} type="submit" disabled={creando}>
           {creando ? 'Publicando…' : 'Publicar'}
         </button>
       )}
