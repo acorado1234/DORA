@@ -74,6 +74,7 @@
   --sombra-foto-arriba: linear-gradient(180deg, #08061099, #08061000 24%);
   --me-gusta: #ff4f7a;
   --fondo-foto: #0b0912;
+  --sobre-la-barra: calc(96px + env(safe-area-inset-bottom, 0px)); /* lo que un botón fijo abajo sube para no quedar bajo la barra flotante */
   --alto-barras: 188px;       /* encabezado + barra flotante: lo que la tarjeta de "Para vos" deja libre */
 
   --radio-sm: 14px;

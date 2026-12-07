@@ -3,6 +3,7 @@
  * Primero se elige con qué comunidad (las ganas viven dentro de una) y después sigue el
  * formulario de siempre (comunidades/[slug]/eventos/nuevo). Sin comunidades, dice cómo empezar.
  * Con ?idea=<id> (desde "Ideas para esta semana"), la idea viaja al formulario para que arranque lleno.
+ * "Noche viva": cada comunidad se enciende con la luz de su interés (luzDeInteres + ui.encendida).
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -10,6 +11,7 @@ import { Suspense } from 'react';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
+import { luzDeInteres } from '@/componentes/ui/luz';
 import { misComunidades, type Comunidad } from '@/datos/comunidades';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -27,7 +29,7 @@ function Opcion({ comunidad, idea }: { comunidad: Comunidad; idea: string | null
   const detalle = lista ? `${comunidad.miembros} miembros` : faltan === 1 ? 'Falta 1 persona para que nazca' : `Faltan ${faltan} personas para que nazca`;
   return (
     <li>
-      <Link className={estilos.eleccion} data-lista={lista}
+      <Link className={`${estilos.eleccion} ${ui.encendida}`} data-lista={lista} style={luzDeInteres(comunidad.area)}
         href={lista ? `/comunidades/${comunidad.slug}/eventos/nuevo${idea ? `?idea=${idea}` : ''}` : `/comunidades/${comunidad.slug}`}>
         <i aria-hidden="true" style={{ background: comunidad.color ?? undefined }} />
         <span><b>{comunidad.nombre}</b><span>{detalle}</span></span>
@@ -54,7 +56,7 @@ async function Contenido({ busqueda }: { busqueda: Busqueda }) {
   return (
     <div className={ui.tarjeta}>
       <p className={ui.eyebrow}>Tengo ganas de…</p>
-      <p className={ui.titulo}>¿Con qué comunidad?</p>
+      <h1 className={ui.tituloGrande}>¿Con qué comunidad?</h1>
       {idea && <p className={ui.nota}>Idea: <b>{idea.titulo}</b></p>}
       <ul className={estilos.elecciones} aria-label="Tus comunidades">
         {comunidades.map((c) => <Opcion key={c.id} comunidad={c} idea={idea?.id ?? null} />)}

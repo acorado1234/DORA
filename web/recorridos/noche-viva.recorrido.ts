@@ -7,6 +7,8 @@
  *   3/5 Unas ganas (s44-3): Dos abre las ganas de Uno sin armar: la portada encendida, título grande, y "Yo también" de 44 px o más.
  *   4/5 Se armó (s44-4): unas ganas con las 5 personas de prueba apuntadas; Dos (que va) ve la portada más encendida,
  *   el punto de encuentro y quiénes van en vidrio; alguien sin sumarse (sin cuenta) sigue sin ver el punto de encuentro ni las señas.
+ *   5/5 Tengo ganas de… (s44-5): Uno abre "+" y ve su comunidad de Deporte encendida bajo el título grande; en el formulario,
+ *   "Publicar" queda a la vista arriba de la barra flotante, sin taparse.
  *   Al final, las ganas de prueba se cancelan: así queda todo como estaba.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas, su lugar y su comunidad de prueba.
  */
@@ -24,16 +26,23 @@ const enHoras = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString(
 
 type Persona = (typeof PERSONAS)[number];
 
-/** Unas ganas de prueba en la comunidad de Deporte 'redes-de-prueba' (quien organiza queda como miembro). Devuelve su id. */
-async function tirarGanasDePrueba(organiza: Persona, titulo: string): Promise<string> {
+/** Deja a la persona como miembro de la comunidad de Deporte 'redes-de-prueba'. Devuelve su perfil y la comunidad (si existe). */
+async function unirAComunidadDePrueba(persona: Persona) {
   const base = baseLocal();
-  const { data: perfil } = await base.from('perfiles').select('id').eq('nombre', organiza.nombre).limit(1).single();
-  const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).limit(1).single();
+  const { data: perfil } = await base.from('perfiles').select('id').eq('nombre', persona.nombre).limit(1).single();
   const { data: comunidad } = await base.from('comunidades').select('id').eq('slug', 'redes-de-prueba').maybeSingle();
   if (comunidad) {
     const fila = { comunidad_id: comunidad.id, perfil_id: perfil!.id };
     expect((await base.from('miembros').upsert(fila, { onConflict: 'comunidad_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
   }
+  return { perfil, comunidad };
+}
+
+/** Unas ganas de prueba en la comunidad de Deporte 'redes-de-prueba' (quien organiza queda como miembro). Devuelve su id. */
+async function tirarGanasDePrueba(organiza: Persona, titulo: string): Promise<string> {
+  const base = baseLocal();
+  const { perfil, comunidad } = await unirAComunidadDePrueba(organiza);
+  const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).limit(1).single();
   const { data: ganas, error } = await base.from('eventos').insert({
     titulo, modalidad: 'presencial', inicia_en: enHoras(30), cierra_en: enHoras(5), minimo: 5,
     duracion_min: 120, lugar_id: lugar!.id, organizador_id: perfil!.id, comunidad_id: comunidad?.id ?? null,
@@ -143,5 +152,28 @@ test('Noche viva · 4/5 El "Se armó" de unas ganas', async ({ browser }) => {
     await cancelar(id);
     await contexto.close();
     await contextoNuevo.close();
+  }
+});
+
+test('Noche viva · 5/5 "Tengo ganas de…" con la comunidad encendida y Publicar a la vista', async ({ browser }) => {
+  const [UNO] = PERSONAS;
+  await unirAComunidadDePrueba(UNO);
+  const contexto = await browser.newContext({ storageState: sesionDe(UNO) });
+  const uno = await contexto.newPage();
+  try {
+    await uno.goto('/ganas/nueva');
+    await expect(uno.getByRole('heading', { name: '¿Con qué comunidad?' })).toBeVisible();
+    const deporte = uno.getByRole('list', { name: 'Tus comunidades' }).locator('a[href*="redes-de-prueba"]');
+    expect(await deporte.evaluate((t) => (t as HTMLElement).style.getPropertyValue('--c'))).not.toBe('');
+    // El formulario, desde una comunidad que ya nació (la de Deporte puede no haber nacido todavía).
+    await uno.getByRole('list', { name: 'Tus comunidades' }).locator('a[href$="/eventos/nuevo"]').first().click();
+    await expect(uno.getByRole('heading', { name: '¿Qué te gustaría hacer?' })).toBeVisible();
+    const publicar = uno.getByRole('button', { name: 'Publicar', exact: true });
+    const barra = uno.getByRole('navigation', { name: 'Principal' });
+    const [boton, nav] = [await publicar.boundingBox(), await barra.boundingBox()];
+    expect(boton && nav && boton.y + boton.height <= nav.y, 'Publicar queda tapado por la barra').toBeTruthy();
+    await capturar(uno, 'tengo-ganas-noche-viva');
+  } finally {
+    await contexto.close();
   }
 });

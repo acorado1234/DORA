@@ -128,3 +128,6 @@
 .paraEmpezar { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .paraEmpezarTitulo { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--tenue); }
 .paraEmpezarFrase { margin: 0; color: var(--tinta); line-height: 1.4; overflow-wrap: anywhere; }
+
+/* "Tengo ganas de…" (Noche viva): Publicar se queda a la vista, arriba de la barra flotante, mientras se llena el formulario. */
+.publicar { position: sticky; bottom: var(--sobre-la-barra); z-index: 6; }
