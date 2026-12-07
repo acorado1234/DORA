@@ -62,6 +62,8 @@
   -webkit-backdrop-filter: var(--vidrio-desenfoque);
 }
 .bloque { width: 100%; }
+/* Lo que no se deshace (borrar la cuenta): color de alerta, nunca turquesa ni verde. */
+.peligroso { background: var(--peligro); color: var(--sobre-acento); }
 
 .campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .etiqueta { font-size: 12.5px; font-weight: 600; color: var(--tenue); letter-spacing: 0.02em; }

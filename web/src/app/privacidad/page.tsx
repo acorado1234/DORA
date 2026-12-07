@@ -44,11 +44,11 @@ export default function Privacidad() {
       </Seccion>
 
       <Seccion titulo="Cuánto tiempo los guardamos">
-        <p>Mientras tengas tu cuenta. Si pedís borrarla, borramos tu perfil y lo que publicaste en un máximo de 30 días.</p>
+        <p>Mientras tengas tu cuenta. Podés borrarla vos mismo desde Tu perfil → Borrar mi cuenta: se borran al momento tu perfil, tus fotos y lo que publicaste. Lo que ya pasó sigue contando, sin tu nombre.</p>
       </Seccion>
 
       <Seccion titulo="Tus derechos">
-        <p>Podés pedirnos ver tus datos, corregirlos o borrar tu cuenta. Escribinos a <Correo /> desde el correo con el que entrás y te respondemos.</p>
+        <p>Podés borrar tu cuenta desde Tu perfil cuando quieras. Para ver tus datos o corregirlos, escribinos a <Correo /> desde el correo con el que entrás y te respondemos.</p>
       </Seccion>
 
       <Seccion titulo="Cambios">

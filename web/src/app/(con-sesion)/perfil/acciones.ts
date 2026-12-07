@@ -3,12 +3,15 @@
  * EDITAR PERFIL (acción): cambia nombre, quién sos, intereses y tu zona (opcional). La confirmación de 18+ no se toca.
  * Valida con dominio/perfiles.ts y escribe vía datos/; al guardar vuelve a inicio con un aviso.
  * MIS SALIDAS (acciones): crear una salida y subirle fotos de a una (cada foto ya viene preparada del teléfono).
+ * BORRAR MI CUENTA (s45-2): solo si escribió BORRAR; al terminar, a Para vos sin sesión con el aviso.
  */
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { borrarMiCuenta } from '@/datos/cuenta';
 import { crearSalida, misLlegadasParaSalidas, subirFotoDeSalida } from '@/datos/mis-salidas';
 import { actualizarPerfil, guardarMiZona } from '@/datos/perfiles';
 import { exigirPerfil } from '@/datos/sesion';
+import { confirmoBorrar } from '@/dominio/cuenta';
 import { leerPerfilDelFormulario, validarCambiosPerfil, type EstadoFormularioPerfil } from '@/dominio/perfiles';
 import { esIdValido } from '@/dominio/ids';
 import { BYTES_MAXIMOS_RECUERDO, esTipoDeFoto } from '@/dominio/recuerdos';
@@ -70,4 +73,18 @@ export async function subirFotoDeSalidaAccion(formulario: FormData): Promise<Res
 export async function terminarSubidaDeSalidasAccion(): Promise<void> {
   await exigirPerfil();
   refresh();
+}
+
+export type EstadoBorrarCuenta = { error?: string };
+
+/** Borra la cuenta de quien la pide, para siempre. Vuelve a revisar la palabra aunque el botón ya lo hizo. */
+export async function borrarMiCuentaAccion(_previo: EstadoBorrarCuenta, formulario: FormData): Promise<EstadoBorrarCuenta> {
+  const { perfil } = await exigirPerfil();
+  if (!confirmoBorrar(formulario.get('palabra'))) return { error: 'Escribí BORRAR para confirmar.' };
+  try {
+    await borrarMiCuenta(perfil.id);
+  } catch {
+    return { error: 'No pudimos borrar tu cuenta. Probá otra vez en un momento.' };
+  }
+  redirect('/?cuenta=borrada');
 }
