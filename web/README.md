@@ -135,6 +135,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261203090000_cuanto_gasto.sql` | ⏳ la corre la fusión automática. Columna `eventos.costo` (gratis/poco/medio, null en ganas viejas): se pone al crear y nadie la cambia. Obligatoria en la app, no en la base. No toca datos |
 | `20261202090000_mis_salidas.sql` | ⏳ la corre la fusión automática. Tablas `salidas` y `salida_fotos`, bucket privado `salidas` (2 MB, jpg/webp) y funciones `es_adulto`, `puede_ver_salidas`, `salida_verificada`. Cada quien escribe solo lo suyo; las ven la persona y, si las dos son 18+, cualquiera con sesión. "Verificada" se calcula, nunca se escribe. No toca datos |
 | `20261205230000_comunidad_como_perfil.sql` | ⏳ la corre la fusión automática. Perfil de comunidad (publicaciones `alcance = 'perfil'` con `publicacion_fotos`, bucket privado `comunidades`), `me_gusta`, `seguidores`, `numeros_de_comunidad()`, `para_vos()` (se ve sin cuenta, sin autor, nunca de una institución), `perfiles.frase` y `perfil_fotos` (bucket privado `perfiles`, hasta 6). No toca datos |
+| `20261207090000_borrar_mi_cuenta.sql` | ⏳ la corre la fusión automática. Función `borrar_mi_cuenta()` (solo sobre `auth.uid()`): cancela sus ganas que vienen, suelta sus inscripciones que vienen, pasa lo pasado a una sombra "Alguien" y borra su fila de `auth.users`. `validar_inscripcion()` deja pasar ese cambio de `perfil_id`. No toca datos al correrse |
 
 ## Cambiar la base de datos
 
