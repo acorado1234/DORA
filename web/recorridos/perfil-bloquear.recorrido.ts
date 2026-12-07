@@ -3,7 +3,7 @@
  *   Uno ve "Bloqueaste a esta persona" con "Desbloquear"; Dos ya no ve el perfil de Uno (página de "no encontrado").
  *   En Tu perfil, Uno ve a Dos en "Personas que bloqueaste" (solo primer nombre), desbloquea y Dos vuelve a ver a Uno.
  *   Al final no queda ningún bloqueo: la base queda como estaba.
- *   Corre después de dora.recorrido.ts (orden alfabético no importa: solo usa perfiles que ya existen).
+ *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas, por eso se llama perfil-bloquear.
  */
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
