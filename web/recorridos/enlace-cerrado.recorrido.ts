@@ -50,7 +50,8 @@ test('El enlace nunca caduca · unas ganas canceladas llevan a lo siguiente', as
   }).select('id').single();
   expect(errorLugar).toBeNull();
   const { data: uno } = await base.from('perfiles').select('id').eq('nombre', UNO.nombre).single();
-  const enHoras = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const ahora = Date.now();
+  const enHoras = (h: number) => new Date(ahora + h * 3_600_000).toISOString();
   const { data: ganas, error } = await base.from('eventos').insert({
     titulo: TITULO, modalidad: 'presencial', inicia_en: enHoras(72), cierra_en: enHoras(48), minimo: 5,
     lugar_id: lugar!.id, organizador_id: uno!.id, cancelado: true,
