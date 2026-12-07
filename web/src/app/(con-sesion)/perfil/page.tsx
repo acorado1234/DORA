@@ -2,9 +2,10 @@
  * PÁGINA PERFIL: tu tarjeta, como Tinder (5 dic): tus fotos (o la de tu cuenta), nombre, salidas verificadas, frase
  * e intereses, sin seguidores; se arma sola con 3 intereses. Debajo, editar tus fotos y tu frase, la tarjeta "Tu perfil" con los 4 logros de arranque
  * (desaparece al completarlos, con una celebración una sola vez), los números de lo que ha vivido
- * (solo cifras de 3 o más), con 0 salidas la tarjeta suave "Subí lo que ya hiciste" (s26-3), "Mis salidas" (subir lo que ya hiciste, ✓ Verificada y "Ver más" con ?salidas=), las comunidades abiertas que creó (con su marca "Creador") y el formulario precargado.
+ * (solo cifras de 3 o más), con 0 salidas la tarjeta suave "Subí lo que ya hiciste" (s26-3), "Mis salidas" (subir lo que ya hiciste, ✓ Verificada y "Ver más" con ?salidas=), las comunidades abiertas que creó (con su marca "Creador"), el formulario precargado y, al final, "Borrar mi cuenta" (s45-2).
  */
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { FormularioPerfil } from '@/componentes/formularios/FormularioPerfil';
 import { ComunidadesQueCreaste } from '@/componentes/perfil/ComunidadesQueCreaste';
@@ -55,6 +56,7 @@ async function Contenido({ busqueda }: { busqueda: Busqueda }) {
       <EditarTarjeta fotos={fotos} frase={frase} />
       <ComunidadesQueCreaste comunidades={abiertasQueCreo(creadas, perfil.id)} />
       <FormularioPerfil actual={{ nombre: perfil.nombre, rol: perfil.rol, intereses: perfil.intereses, zona }} />
+      <Link className={estilos.borrarCuenta} href="/perfil/borrar">Borrar mi cuenta</Link>
     </div>
   );
 }

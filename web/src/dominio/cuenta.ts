@@ -1,7 +1,16 @@
 /**
  * CUENTA (s45-1): qué pasa al borrar la cuenta, dicho en simple para la
  * pantalla de confirmación. La base hace lo mismo en borrar_mi_cuenta().
+ * Para confirmar (s45-2), la persona escribe BORRAR: un toque por error no basta.
  */
+
+/** La palabra que hay que escribir para que se active el botón de borrar. */
+export const PALABRA_PARA_BORRAR = 'BORRAR';
+
+/** ¿Escribió BORRAR? Sin importar mayúsculas ni espacios de más. */
+export function confirmoBorrar(texto: unknown): boolean {
+  return typeof texto === 'string' && texto.trim().toUpperCase() === PALABRA_PARA_BORRAR;
+}
 
 /** Lo que la persona tiene hoy en DORA y cambia al borrar la cuenta. */
 export type ResumenDeCuenta = {

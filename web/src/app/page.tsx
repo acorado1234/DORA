@@ -3,7 +3,7 @@
  * Las publicaciones de las comunidades abiertas, una por pantalla. Sin cuenta se mira todo;
  * al tocar me gusta o Seguir, se pide entrar y se vuelve aquí. Nunca dice quién escribió: habla la comunidad.
  * Si todavía no hay publicaciones, cuenta la esencia en 5 segundos (unas ganas, se arma, se sale),
- * sin voseo y casi sin pronombres.
+ * sin voseo y casi sin pronombres. Después de borrar la cuenta (s45-2) llega aquí con "Tu cuenta se borró".
  */
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -73,16 +73,20 @@ function ComoFunciona({ conSesion }: { conSesion: boolean }) {
   );
 }
 
-async function Contenido() {
+type Busqueda = Promise<{ cuenta?: string | string[] }>;
+
+async function Contenido({ busqueda }: { busqueda: Busqueda }) {
   const configurada = leerConfigSupabase();
   const [usuario, publicaciones, direccion] = configurada
     ? await Promise.all([obtenerUsuario(), paraVos(), direccionPublica('')])
     : [null, [], ''];
   const conSesion = Boolean(usuario);
+  const cuentaBorrada = (await busqueda).cuenta === 'borrada';
   return (
     <>
       <Encabezado conSesion={conSesion} />
       <div className={`${navegacion.contenido} ${estilos.portada}`}>
+        {cuentaBorrada && <p className={ui.exito} role="status">Tu cuenta se borró. Gracias por haber sido parte de DORA.</p>}
         {publicaciones.length === 0
           ? <ComoFunciona conSesion={conSesion} />
           : (
@@ -106,12 +110,12 @@ async function Contenido() {
   );
 }
 
-export default function ParaVos() {
+export default function ParaVos({ searchParams }: { searchParams: Busqueda }) {
   return (
     <main>
       <h1 className="solo-lectores">DORA · Para vos</h1>
       <Suspense fallback={<><Encabezado conSesion={null} /><div className={navegacion.contenido}><Esqueleto alto={520} /></div></>}>
-        <Contenido />
+        <Contenido busqueda={searchParams} />
       </Suspense>
     </main>
   );

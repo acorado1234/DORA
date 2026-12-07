@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { queSeBorraAlBorrarCuenta } from './cuenta';
+import { confirmoBorrar, queSeBorraAlBorrarCuenta } from './cuenta';
 
 describe('queSeBorraAlBorrarCuenta', () => {
   it('sin nada en DORA: solo lo que se borra y que no se deshace', () => {
@@ -19,5 +19,16 @@ describe('queSeBorraAlBorrarCuenta', () => {
     ]);
     expect(queSeBorraAlBorrarCuenta({ ganasQueVienen: 0, encuentrosQueVienen: 1, encuentrosPasados: 6 })[1]).toBe('Dejás de ir a 1 encuentro que viene.');
     expect(queSeBorraAlBorrarCuenta({ ganasQueVienen: 0, encuentrosQueVienen: 0, encuentrosPasados: 6 })[1]).toBe('Los 6 encuentros donde ya estuviste siguen contando, sin tu nombre.');
+  });
+});
+
+describe('confirmoBorrar', () => {
+  it('acepta BORRAR aunque venga en minúsculas o con espacios', () => {
+    expect(confirmoBorrar('BORRAR')).toBe(true);
+    expect(confirmoBorrar('  borrar ')).toBe(true);
+  });
+
+  it('con otra palabra, vacío o algo que no es texto, no confirma', () => {
+    for (const texto of ['', 'BORRA', 'borrar mi cuenta', 'SÍ', null, undefined, 1]) expect(confirmoBorrar(texto)).toBe(false);
   });
 });
