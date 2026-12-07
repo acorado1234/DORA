@@ -7,7 +7,9 @@ import 'server-only';
 import { limpiarEnlace } from '@/dominio/enlaces';
 import { crearCodigoInvitacion } from '@/dominio/invitaciones';
 import { contarSinConfirmar, DIAS_PARA_TODO_BIEN, puedeDecirTodoBien, repartirDespuesDelEncuentro, yaPasaronLas12Horas } from '@/dominio/llegadas';
+import { sinBloqueadas } from '@/dominio/bloqueos';
 import { aFechaGuatemala, decisionPara, prepararPuntoEncuentro, type DatosEvento, type Modalidad } from '@/dominio/eventos';
+import { conBloqueo } from './bloqueos';
 import { fallo } from './fallo';
 import { misSalidasTempranas } from './salidas';
 import { crearClienteServidor } from './supabase/servidor';
@@ -261,7 +263,7 @@ export async function rechazarLugar(eventoId: string): Promise<void> {
 
 /**
  * Para Cerca: ganas publicadas que todavía no empiezan, sin las que organizás ni a las que ya
- * dijiste "Yo también" (esas viven en Mi semana). Trae el área de su comunidad para ordenar.
+ * dijiste "Yo también" (esas viven en Mi semana), ni las de alguien con quien hay un bloqueo (s46-2). Trae el área de su comunidad para ordenar.
  */
 export async function ganasParaCerca(perfilId: string, limite = 80): Promise<(Evento & { area: string | null; comunidad: string | null })[]> {
   const supabase = await crearClienteServidor();
@@ -274,7 +276,8 @@ export async function ganasParaCerca(perfilId: string, limite = 80): Promise<(Ev
     .gte('inicia_en', new Date().toISOString())
     .order('inicia_en', { ascending: true }).limit(limite);
   if (error) fallo('leer las ganas de Cerca', error);
-  const eventos = (data as Fila[]).map(aEvento).filter((e) => !apuntada.has(e.id));
+  const todas = (data as Fila[]).map(aEvento).filter((e) => !apuntada.has(e.id));
+  const eventos = sinBloqueadas(todas, await conBloqueo(todas.map((e) => e.organizadorId)), (e) => e.organizadorId);
   const ids = [...new Set(eventos.map((e) => e.comunidadId).filter((id): id is string => !!id))];
   if (ids.length === 0) return eventos.map((e) => ({ ...e, area: null, comunidad: null }));
   const { data: comunidades, error: e2 } = await supabase.from('comunidades_resumen').select('id, nombre, area').in('id', ids);

@@ -10,12 +10,14 @@ import { Suspense } from 'react';
 import { FormularioPerfil } from '@/componentes/formularios/FormularioPerfil';
 import { ComunidadesQueCreaste } from '@/componentes/perfil/ComunidadesQueCreaste';
 import { InvitarASubirSalidas } from '@/componentes/perfil/InvitarASubirSalidas';
+import { PersonasQueBloqueaste } from '@/componentes/perfil/PersonasQueBloqueaste';
 import { MisSalidas } from '@/componentes/perfil/MisSalidas';
 import { NumerosDelPerfil } from '@/componentes/perfil/NumerosDelPerfil';
 import { CelebracionPerfil } from '@/componentes/perfil/CelebracionPerfil';
 import { TarjetaTuPerfil } from '@/componentes/perfil/TarjetaTuPerfil';
 import { EditarTarjeta } from '@/componentes/feed/EditarTarjeta';
 import { TarjetaPersona } from '@/componentes/feed/TarjetaPersona';
+import { misBloqueadas } from '@/datos/bloqueos';
 import { fotosDePerfil, leerFrase } from '@/datos/feed';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
@@ -38,9 +40,9 @@ type Busqueda = Promise<{ salidas?: string | string[] }>;
 async function Contenido({ busqueda }: { busqueda: Busqueda }) {
   const { usuario, perfil } = await exigirPerfil();
   const cuantasSalidas = cuantasSalidasMostrar((await busqueda).salidas);
-  const [zona, comunidades, yoTambien, creadas, numeros, salidas, fotos, frase] = await Promise.all([
+  const [zona, comunidades, yoTambien, creadas, numeros, salidas, fotos, frase, bloqueadas] = await Promise.all([
     leerMiZona(perfil.id), idsDeMisComunidades(perfil.id), contarMisYoTambien(perfil.id), comunidadesCreadasPor(perfil.id),
-    leerNumerosDePerfil(perfil.id), salidasDe(perfil.id, cuantasSalidas), fotosDePerfil(perfil.id), leerFrase(perfil.id),
+    leerNumerosDePerfil(perfil.id), salidasDe(perfil.id, cuantasSalidas), fotosDePerfil(perfil.id), leerFrase(perfil.id), misBloqueadas(),
   ]);
   const fotosDeTarjeta = fotos.length > 0 ? fotos.map((f) => f.url) : usuario.foto ? [usuario.foto] : [];
   const logros = logrosDeArranque({ tieneFoto: fotosDeTarjeta.length > 0, intereses: perfil.intereses, comunidades: comunidades.size, yoTambien });
@@ -56,6 +58,7 @@ async function Contenido({ busqueda }: { busqueda: Busqueda }) {
       <EditarTarjeta fotos={fotos} frase={frase} />
       <ComunidadesQueCreaste comunidades={abiertasQueCreo(creadas, perfil.id)} />
       <FormularioPerfil actual={{ nombre: perfil.nombre, rol: perfil.rol, intereses: perfil.intereses, zona }} />
+      <PersonasQueBloqueaste personas={bloqueadas} />
       <Link className={estilos.borrarCuenta} href="/perfil/borrar">Borrar mi cuenta</Link>
     </div>
   );
