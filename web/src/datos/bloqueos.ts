@@ -1,6 +1,7 @@
 /**
  * BLOQUEOS (datos, s46-2): bloquear y desbloquear a una persona, saber si la bloqueaste vos,
- * si hay un bloqueo entre las dos (sin decir quién lo puso) y de una lista, con quiénes hay bloqueo.
+ * si hay un bloqueo entre las dos (sin decir quién lo puso), de una lista, con quiénes hay bloqueo,
+ * y de una lista, a quiénes bloqueaste vos (para la línea privada de un presencial, s46-3).
  * La base decide quién puede ver qué (tabla bloqueos y funciones hay_bloqueo y con_bloqueo, s46-1).
  * Regla de fuego: nada de esto se usa en "Quiénes van" ni saca a nadie de unas ganas.
  */
@@ -63,4 +64,13 @@ export async function conBloqueo(personas: string[]): Promise<Set<string>> {
   const { data, error } = await supabase.rpc('con_bloqueo', { p_personas: [...new Set(personas)] });
   if (error) fallo('leer los bloqueos', error);
   return new Set(data as string[]);
+}
+
+/** De esas personas, las que bloqueaste vos (la base solo te deja leer tus propios bloqueos). */
+export async function bloqueadasPorMiEntre(personas: string[]): Promise<Set<string>> {
+  if (personas.length === 0) return new Set();
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('bloqueos').select('bloqueada').in('bloqueada', [...new Set(personas)]);
+  if (error) fallo('leer tus bloqueos', error);
+  return new Set((data as { bloqueada: string }[]).map((f) => f.bloqueada));
 }
