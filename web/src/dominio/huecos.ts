@@ -5,6 +5,7 @@
  * el mínimo entre desconocidos (regla de fuego 1). La base (migración de s36-1) vuelve a revisar todo.
  */
 
+import { aFechaGuatemala } from './eventos';
 import type { EstadoLugar } from './lugares';
 import { MINIMO_DESCONOCIDOS } from './minimos';
 
@@ -40,4 +41,22 @@ export function huecoValido(h: HuecoParaRevisar, ahora: Date = new Date()): bool
 export function notaDelHueco(nota: string | null | undefined): string {
   const limpia = (nota ?? '').trim();
   return limpia || NOTA_HUECO_DE_SIEMPRE;
+}
+
+/** Lo que llega del formulario de /admin/lugares, tal cual (texto). */
+export type DatosHueco = { lugarId: string; fecha: string; hora: string; cupo: string; nota: string };
+
+export function leerHuecoDelFormulario(formulario: FormData): DatosHueco {
+  const texto = (campo: string) => String(formulario.get(campo) ?? '');
+  return { lugarId: texto('lugarId'), fecha: texto('fecha'), hora: texto('hora'), cupo: texto('cupo'), nota: texto('nota') };
+}
+
+/** El formulario vuelto hueco para revisar: día y hora de Guatemala; una fecha rota queda como fecha inválida. */
+export function huecoDelFormulario(d: DatosHueco, estadoLugar: EstadoLugar): HuecoParaRevisar {
+  return {
+    estadoLugar,
+    iniciaEn: aFechaGuatemala(d.fecha, d.hora) ?? new Date(Number.NaN),
+    cupo: Number(d.cupo),
+    nota: d.nota.replace(/\s+/g, ' ').trim(),
+  };
 }

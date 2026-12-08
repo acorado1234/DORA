@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CUPO_HUECO_MAX, NOTA_HUECO_DE_SIEMPRE, huecoValido, notaDelHueco, problemaDelHueco, type HuecoParaRevisar } from './huecos';
+import {
+  CUPO_HUECO_MAX, NOTA_HUECO_DE_SIEMPRE, huecoDelFormulario, huecoValido, leerHuecoDelFormulario, notaDelHueco, problemaDelHueco,
+  type HuecoParaRevisar,
+} from './huecos';
 import { MINIMO_DESCONOCIDOS } from './minimos';
 
 const ahora = new Date('2026-11-28T18:00:00Z');
@@ -46,5 +49,34 @@ describe('Hay mesa: notaDelHueco', () => {
     expect(notaDelHueco('')).toBe(NOTA_HUECO_DE_SIEMPRE);
     expect(notaDelHueco(null)).toBe(NOTA_HUECO_DE_SIEMPRE);
     expect(notaDelHueco('  Mesa del fondo  ')).toBe('Mesa del fondo');
+  });
+});
+
+describe('Hay mesa: del formulario de /admin/lugares al hueco', () => {
+  function formulario(campos: Record<string, string>): FormData {
+    const f = new FormData();
+    for (const [campo, valor] of Object.entries(campos)) f.set(campo, valor);
+    return f;
+  }
+
+  it('lee los campos tal cual y lo que falta queda vacío', () => {
+    expect(leerHuecoDelFormulario(formulario({ lugarId: 'abc', fecha: '2026-12-05', cupo: '6' }))).toEqual({
+      lugarId: 'abc', fecha: '2026-12-05', hora: '', cupo: '6', nota: '',
+    });
+  });
+
+  it('el día y la hora son de Guatemala (UTC-6) y la nota va sin espacios de más', () => {
+    const h = huecoDelFormulario({ lugarId: 'abc', fecha: '2026-12-05', hora: '18:30', cupo: '8', nota: '  Mesa   del fondo ' }, 'aprobado');
+    expect(h.iniciaEn.toISOString()).toBe('2026-12-06T00:30:00.000Z');
+    expect(h.cupo).toBe(8);
+    expect(h.nota).toBe('Mesa del fondo');
+    expect(huecoValido(h, ahora)).toBe(true);
+  });
+
+  it('sin hora, con cupo escrito raro o en un lugar en revisión, dice qué falta', () => {
+    const base = { lugarId: 'abc', fecha: '2026-12-05', hora: '18:30', cupo: '8', nota: '' };
+    expect(problemaDelHueco(huecoDelFormulario({ ...base, hora: '' }, 'aprobado'), ahora)).toMatch(/día y una hora/);
+    expect(problemaDelHueco(huecoDelFormulario({ ...base, cupo: 'seis' }, 'aprobado'), ahora)).toMatch(/cupo/);
+    expect(problemaDelHueco(huecoDelFormulario(base, 'en_revision'), ahora)).toMatch(/catálogo/);
   });
 });
