@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armarCalendario, armarIcs, claveDeLaRuta, doblarLinea, escaparTextoIcs, horaLocalIcs, nombreArchivoIcs, puedeGuardarEnCalendario } from './calendario';
+import { armarCalendario, armarIcs, claveDeLaRuta, doblarLinea, enlaceWebcal, escaparTextoIcs, horaLocalIcs, mostrarTodoEnCalendario, nombreArchivoIcs, puedeGuardarEnCalendario } from './calendario';
 import type { EventoParaReglas } from './eventos';
 
 const ahora = new Date('2026-11-20T12:00:00Z');
@@ -148,5 +148,26 @@ describe('La clave de calendario en la ruta', () => {
     expect(claveDeLaRuta(clave.toUpperCase())).toBeNull();
     expect(claveDeLaRuta(`${clave.slice(1)}z`)).toBeNull();
     expect(claveDeLaRuta(`${clave}.ics.ics`)).toBeNull();
+  });
+});
+
+describe('Todo en tu calendario (renglón en Mi semana)', () => {
+  it('no aparece con 0 o 1 "Yo también"', () => {
+    expect(mostrarTodoEnCalendario({ yoTambien: 0, esAdulta: true })).toBe(false);
+    expect(mostrarTodoEnCalendario({ yoTambien: 1, esAdulta: true })).toBe(false);
+  });
+
+  it('aparece a una cuenta 18+ desde su 2.º "Yo también"', () => {
+    expect(mostrarTodoEnCalendario({ yoTambien: 2, esAdulta: true })).toBe(true);
+    expect(mostrarTodoEnCalendario({ yoTambien: 9, esAdulta: true })).toBe(true);
+  });
+
+  it('nunca a un estudiante, aunque tenga muchos', () => {
+    expect(mostrarTodoEnCalendario({ yoTambien: 9, esAdulta: false })).toBe(false);
+  });
+
+  it('el enlace para suscribirse empieza con webcal://', () => {
+    expect(enlaceWebcal('https://dora.gt/calendario/abc.ics')).toBe('webcal://dora.gt/calendario/abc.ics');
+    expect(enlaceWebcal('http://localhost:3000/calendario/abc.ics')).toBe('webcal://localhost:3000/calendario/abc.ics');
   });
 });

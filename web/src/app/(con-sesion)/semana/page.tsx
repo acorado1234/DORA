@@ -1,6 +1,6 @@
 /**
  * PÁGINA MI SEMANA: las ganas de la persona desde hoy (las que organiza y a las que dijo
- * "Yo también"), en dos grupos (cada una en la tarjeta encendida con la luz de su interés, diseño "Noche viva"): "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba de todo, "Ahora" (AhoraDeHoy, la misma de Inicio: el encuentro que está por pasar, con Cómo llegar, Voy en camino o Ya llegué; cerca del final, "¿Se quedan más?" con "Me quiero ir"; después, "¿Ya estás en casa?"). Luego, "¿Ya estás en casa?" y el
+ * "Yo también"), en dos grupos (cada una en la tarjeta encendida con la luz de su interés, diseño "Noche viva"): "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba de todo, "Ahora" (AhoraDeHoy, la misma de Inicio: el encuentro que está por pasar, con Cómo llegar, Voy en camino o Ya llegué; cerca del final, "¿Se quedan más?" con "Me quiero ir"; después, "¿Ya estás en casa?"). Debajo de los grupos, desde el 2.º "Yo también", "Todo en tu calendario" (s39-2). Luego, "¿Ya estás en casa?" y el
  * "¿Todo bien?" privado de los encuentros recientes, si varias personas quieren repetir unas ganas suyas, la
  * propuesta de armarlas otra vez y, en las comunidades donde ya llegó varias veces y nunca organizó, "¿Armás el próximo?". Al final, "Tus sellos" (uno por cada "Ya llegué"), con 0 salidas la tarjeta suave "Subí lo que ya hiciste" y, a quien ya hizo algo, la invitación discreta a instalar DORA. Nunca queda vacía.
  */
@@ -12,6 +12,7 @@ import { ArmarElProximo } from '@/componentes/eventos/ArmarElProximo';
 import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { TodoBien } from '@/componentes/eventos/TodoBien';
+import { TodoEnCalendario } from '@/componentes/eventos/TodoEnCalendario';
 import { TusSellos } from '@/componentes/eventos/TusSellos';
 import { InvitarASubirSalidas } from '@/componentes/perfil/InvitarASubirSalidas';
 import { InvitarAInstalar } from '@/componentes/instalable/InvitarAInstalar';
@@ -20,15 +21,17 @@ import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 import { pedirConfirmaciones } from '@/datos/avisos';
+import { miClaveCalendario } from '@/datos/calendario';
 import { candidatasParaArmarElProximo, comunidadesPorIds, idsDeMisComunidades, type Comunidad } from '@/datos/comunidades';
 import { contarMisYoTambien, ganasParaRepetir, misGanas, pendientesDespuesDelEncuentro, vanJuntos, type Evento } from '@/datos/eventos';
 import { salidasDe } from '@/datos/mis-salidas';
 import { lugaresDeEventos, type Lugar } from '@/datos/lugares';
 import { misSellos } from '@/datos/sellos';
 import { exigirPerfil } from '@/datos/sesion';
+import { direccionPublica } from '@/datos/direccion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { textoVanJuntos } from '@/dominio/avisos';
-import { puedeGuardarEnCalendario } from '@/dominio/calendario';
+import { enlaceWebcal, mostrarTodoEnCalendario, puedeGuardarEnCalendario } from '@/dominio/calendario';
 import { elegirParaArmarElProximo, type CandidataArmarElProximo } from '@/dominio/comunidades';
 import { agruparMiSemana, cuandoEs, debeProponerRepetir, estaPublicada, textoPropuestaRepetir } from '@/dominio/eventos';
 import ui from '@/componentes/ui/ui.module.css';
@@ -132,20 +135,28 @@ async function TodoBienPendientes({ perfilId, enAhora }: { perfilId: string; enA
   );
 }
 
-/** Ya hay algo a qué volver: al menos un "Yo también" o una comunidad. */
-async function yaHizoAlgo(perfilId: string): Promise<boolean> {
+/** Cuántos "Yo también" lleva y si ya hay algo a qué volver (al menos un "Yo también" o una comunidad). */
+async function loQueYaHizo(perfilId: string): Promise<{ yoTambien: number; hizoAlgo: boolean }> {
   const [yoTambien, comunidades] = await Promise.all([contarMisYoTambien(perfilId), idsDeMisComunidades(perfilId)]);
-  return yoTambien > 0 || comunidades.size > 0;
+  return { yoTambien, hizoAlgo: yoTambien > 0 || comunidades.size > 0 };
+}
+
+/** "Todo en tu calendario": el enlace webcal:// con su clave privada. Todo perfil es 18+ (se confirma al crearlo). */
+async function RenglonCalendario({ yoTambien }: { yoTambien: number }) {
+  if (!mostrarTodoEnCalendario({ yoTambien, esAdulta: true })) return null;
+  const enlace = enlaceWebcal(await direccionPublica(`/calendario/${await miClaveCalendario()}.ics`));
+  return <TodoEnCalendario enlace={enlace} />;
 }
 
 async function Contenido() {
   const { perfil } = await exigirPerfil();
   await pedirConfirmaciones();
-  const [eventos, hizoAlgo, sellos, salidas] = await Promise.all([
-    misGanas(perfil.id), yaHizoAlgo(perfil.id), misSellos(perfil.id), salidasDe(perfil.id, 1),
+  const [eventos, { yoTambien, hizoAlgo }, sellos, salidas] = await Promise.all([
+    misGanas(perfil.id), loQueYaHizo(perfil.id), misSellos(perfil.id), salidasDe(perfil.id, 1),
   ]);
   const instalar = (
     <>
+      <RenglonCalendario yoTambien={yoTambien} />
       <TusSellos sellos={sellos} />
       <InvitarASubirSalidas perfilId={perfil.id} salidas={salidas.salidas.length} />
       <InvitarAInstalar yaHizoAlgo={hizoAlgo} />
