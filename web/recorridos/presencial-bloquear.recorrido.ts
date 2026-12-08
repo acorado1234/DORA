@@ -8,7 +8,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
 import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
-import { primerNombre } from '../src/dominio/perfiles';
 
 async function sinDesborde(pagina: Page) {
   const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
@@ -50,7 +49,8 @@ test('Bloquear en un presencial · solo quien bloqueó ve la línea y "Quiénes 
     await expect(linea(uno).getByRole('button', { name: 'Ya no voy' })).toBeVisible();
     await expect(linea(uno).getByRole('link', { name: 'Contarle a DORA' })).toHaveAttribute('href', /^mailto:/);
     await expect(uno.getByRole('button', { name: 'Ya no voy' })).toHaveCount(1); // no se repite abajo
-    await expect(uno.getByRole('list', { name: 'Quiénes van' }).getByRole('link', { name: `Ver a ${primerNombre(DOS.nombre)}` })).toBeVisible();
+    // Dos sigue en "Quiénes van" (las personas de prueba comparten primer nombre: se busca su enlace).
+    await expect(uno.getByRole('list', { name: 'Quiénes van' }).locator(`a[href="/personas/${idDe(DOS.nombre)}"]`)).toBeVisible();
     await uno.screenshot({ path: path.join(CARPETA_CAPTURAS, 'bloquear-presencial.png'), fullPage: true });
     await sinDesborde(uno);
 
