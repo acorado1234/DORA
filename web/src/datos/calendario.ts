@@ -3,9 +3,11 @@
  * Se pide con la clave secreta, sin sesión (el teléfono no tiene cookies de DORA): la base
  * (encuentros_de_calendario) devuelve solo los encuentros armados de la dueña de esa clave,
  * de ayer a 60 días, sin seña, punto de encuentro ni quiénes van. Clave inválida o vieja = lista vacía.
+ * miClaveCalendario y cambiarClaveCalendario son para la propia persona, con su sesión (s39-2).
  */
 import 'server-only';
 import type { EventoParaCalendario, LugarParaCalendario } from '@/dominio/calendario';
+import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
 type FilaDelCalendario = {
@@ -35,4 +37,20 @@ export async function encuentrosDeLaClave(clave: string): Promise<EncuentroGuard
   ]);
   if (error || !existe) return null;
   return ((filas as FilaDelCalendario[] | null) ?? []).map(aEncuentro);
+}
+
+/** Tu clave de calendario (la base la crea la primera vez). */
+export async function miClaveCalendario(): Promise<string> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('mi_clave_calendario');
+  if (error) fallo('leer tu enlace de calendario', error);
+  if (typeof data !== 'string') fallo('leer tu enlace de calendario', { message: 'la base no devolvió la clave' });
+  return data;
+}
+
+/** Te da una clave nueva: la vieja deja de servir en ese momento. */
+export async function cambiarClaveCalendario(): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc('cambiar_clave_calendario');
+  if (error) fallo('cambiar tu enlace de calendario', error);
 }

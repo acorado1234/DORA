@@ -3,7 +3,8 @@
  * Solo quien está apuntada (o organiza) y solo cuando ya se armó. El archivo lleva lo justo:
  * qué, cuándo, el lugar público del catálogo, con cuántas se arma y el enlace a DORA.
  * Nunca la seña, el punto de encuentro, nombres de otras personas ni el contacto de confianza.
- * armarCalendario junta todos los encuentros de una persona en un calendario al que se suscribe (s39-1).
+ * armarCalendario junta todos los encuentros de una persona en un calendario al que se suscribe (s39-1);
+ * mostrarTodoEnCalendario decide quién ve el renglón para suscribirse en Mi semana (s39-2).
  */
 import { costoParaCalendario } from './costo';
 import { estadoEvento, terminaEn, type EventoParaReglas } from './eventos';
@@ -178,6 +179,28 @@ export function armarCalendario(encuentros: EncuentroDelCalendario[], ahora: Dat
 export function claveDeLaRuta(segmento: string): string | null {
   const clave = segmento.replace(/\.ics$/i, '');
   return /^[0-9a-f]{64}$/.test(clave) ? clave : null;
+}
+
+/** "Todo en tu calendario" aparece después del 2.º "Yo también": a la persona nueva no le cargamos la pantalla. */
+export const YO_TAMBIEN_PARA_TODO_EN_CALENDARIO = 2;
+export const TEXTOS_TODO_EN_CALENDARIO = {
+  titulo: 'Todo en tu calendario',
+  texto: 'Tus encuentros armados aparecen solos en el calendario de tu teléfono.',
+  agregar: 'Agregar',
+  cambiar: 'Cambiar enlace',
+  nota: 'Es tuyo: no lo compartás.',
+  cambiado: 'Listo: el enlace viejo ya no sirve. Tocá «Agregar» otra vez.',
+  error: 'No pudimos cambiar el enlace. Probá otra vez en un momento.',
+} as const;
+
+/** true solo a cuentas adultas (18+) con 2 o más "Yo también". Estudiantes, nunca: su calendario lo maneja su institución. */
+export function mostrarTodoEnCalendario({ yoTambien, esAdulta }: { yoTambien: number; esAdulta: boolean }): boolean {
+  return esAdulta && yoTambien >= YO_TAMBIEN_PARA_TODO_EN_CALENDARIO;
+}
+
+/** El enlace para suscribirse: el teléfono abre webcal:// en su app de calendario (http(s):// → webcal://). */
+export function enlaceWebcal(direccion: string): string {
+  return direccion.replace(/^https?:\/\//, 'webcal://');
 }
 
 /** Nombre del archivo: dora-<id corto>.ics. */
