@@ -1,12 +1,15 @@
 'use server';
 /**
- * ADMIN · LUGARES (acciones): agregar un lugar al catálogo y apagarlo o encenderlo.
+ * ADMIN · LUGARES (acciones): agregar un lugar al catálogo y apagarlo o encenderlo;
+ * y "Hay mesa": cargar una mesa guardada en un lugar aprobado y quitarla.
  * Antes de escribir se revisa que quien pide sea admin; la base lo vuelve a revisar (RLS).
  */
 import { refresh } from 'next/cache';
-import { agregarLugar, cambiarActivoLugar, soyAdmin } from '@/datos/lugares';
+import { agregarHueco, quitarHueco } from '@/datos/huecos';
+import { agregarLugar, cambiarActivoLugar, obtenerLugar, soyAdmin } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerLugarDelFormulario, prepararLugar, validarLugar, type DatosLugar, type ErroresLugar } from '@/dominio/lugares';
+import { huecoDelFormulario, leerHuecoDelFormulario, problemaDelHueco, type DatosHueco } from '@/dominio/huecos';
 import { esIdValido } from '@/dominio/ids';
 
 export type EstadoAgregarLugar = { errores: ErroresLugar; datos?: DatosLugar; general?: string; agregado?: string };
@@ -39,6 +42,36 @@ export async function cambiarLugarAccion(_previo: EstadoCambiarLugar, formulario
     await cambiarActivoLugar(id, formulario.get('activo') === 'si');
   } catch {
     return { error: 'No pudimos cambiar el lugar. Probá otra vez.' };
+  }
+  refresh();
+  return {};
+}
+
+export type EstadoAgregarHueco = { datos?: DatosHueco; error?: string; agregado?: string };
+
+export async function agregarHuecoAccion(_previo: EstadoAgregarHueco, formulario: FormData): Promise<EstadoAgregarHueco> {
+  await exigirPerfil();
+  const datos = leerHuecoDelFormulario(formulario);
+  if (!(await soyAdmin())) return { datos, error: NO_DISPONIBLE };
+  const lugar = esIdValido(datos.lugarId) ? await obtenerLugar(datos.lugarId) : null;
+  const hueco = huecoDelFormulario(datos, lugar?.estado ?? 'rechazado');
+  const problema = problemaDelHueco(hueco);
+  if (problema || !lugar) return { datos, error: problema ?? 'Elegí un lugar que ya esté en el catálogo.' };
+  const { error } = await agregarHueco({ lugarId: lugar.id, iniciaEn: hueco.iniciaEn, cupo: hueco.cupo, nota: hueco.nota });
+  if (error) return { datos, error };
+  refresh();
+  return { agregado: lugar.nombre };
+}
+
+export async function quitarHuecoAccion(_previo: EstadoCambiarLugar, formulario: FormData): Promise<EstadoCambiarLugar> {
+  await exigirPerfil();
+  if (!(await soyAdmin())) return { error: NO_DISPONIBLE };
+  const id = String(formulario.get('huecoId') ?? '');
+  if (!esIdValido(id)) return { error: 'Esa mesa no existe.' };
+  try {
+    await quitarHueco(id);
+  } catch {
+    return { error: 'No pudimos quitar la mesa. Probá otra vez.' };
   }
   refresh();
   return {};
