@@ -171,6 +171,15 @@ export function armarCalendario(encuentros: EncuentroDelCalendario[], ahora: Dat
   ]);
 }
 
+/**
+ * La clave de calendario que viene en /calendario/<clave>.ics (el ".ics" es opcional).
+ * Igual a la base: 64 letras hexadecimales. Cualquier otra cosa = null (y la ruta responde 404).
+ */
+export function claveDeLaRuta(segmento: string): string | null {
+  const clave = segmento.replace(/\.ics$/i, '');
+  return /^[0-9a-f]{64}$/.test(clave) ? clave : null;
+}
+
 /** Nombre del archivo: dora-<id corto>.ics. */
 export function nombreArchivoIcs(eventoId: string): string {
   return `dora-${eventoId.slice(0, 8)}.ics`;

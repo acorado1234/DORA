@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armarCalendario, armarIcs, doblarLinea, escaparTextoIcs, horaLocalIcs, nombreArchivoIcs, puedeGuardarEnCalendario } from './calendario';
+import { armarCalendario, armarIcs, claveDeLaRuta, doblarLinea, escaparTextoIcs, horaLocalIcs, nombreArchivoIcs, puedeGuardarEnCalendario } from './calendario';
 import type { EventoParaReglas } from './eventos';
 
 const ahora = new Date('2026-11-20T12:00:00Z');
@@ -132,5 +132,21 @@ describe('Todo en tu calendario (s39-1)', () => {
     expect(vacio).toContain('BEGIN:VCALENDAR');
     expect(vacio).not.toContain('BEGIN:VEVENT');
     expect(vacio.endsWith('END:VCALENDAR\r\n')).toBe(true);
+  });
+});
+
+describe('La clave de calendario en la ruta', () => {
+  const clave = 'a1'.repeat(32);
+
+  it('acepta la clave con o sin .ics', () => {
+    expect(claveDeLaRuta(clave)).toBe(clave);
+    expect(claveDeLaRuta(`${clave}.ics`)).toBe(clave);
+  });
+
+  it('rechaza claves cortas, con mayúsculas o con otras letras', () => {
+    expect(claveDeLaRuta('a1b2.ics')).toBeNull();
+    expect(claveDeLaRuta(clave.toUpperCase())).toBeNull();
+    expect(claveDeLaRuta(`${clave.slice(1)}z`)).toBeNull();
+    expect(claveDeLaRuta(`${clave}.ics.ics`)).toBeNull();
   });
 });
