@@ -35,6 +35,9 @@ import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { ComoLlegar } from '@/componentes/eventos/ComoLlegar';
 import { EnCamino } from '@/componentes/eventos/EnCamino';
 import { MeQuieroIr } from '@/componentes/eventos/MeQuieroIr';
+import { AlguienQueBloqueaste } from '@/componentes/eventos/AlguienQueBloqueaste';
+import { bloqueadasPorMiEntre } from '@/datos/bloqueos';
+import { vaAlguienQueBloqueaste } from '@/dominio/bloqueos';
 import { cuandoMeFuiTemprano } from '@/datos/salidas';
 import { puedeSalir } from '@/dominio/me-quiero-ir';
 import { textoDeDuracion } from '@/dominio/duracion';
@@ -166,6 +169,10 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const enlaceContacto = enlaceParaContactoDeConfianza(evento, lugar, new URL(RUTA_FAMILIAS, url).toString());
   // "Me quiero ir": en persona, para quien está apuntada, de 30 min antes hasta que termina. La salida es privada.
   const conMeQuieroIr = publicado && puedeSalir(new Date(), evento, voy);
+  // "Va a estar alguien que bloqueaste": privado para quien bloqueó; "Quiénes van" no cambia (regla de fuego).
+  const inscritas = asistentes.map((a) => a.perfilId);
+  const conAlguienBloqueado = conSena
+    && vaAlguienQueBloqueaste({ modalidad: evento.modalidad, voy }, inscritas, await bloqueadasPorMiEntre(inscritas));
   // Si me fui temprano, a qué hora: de ahí arranca el "¿Ya estás en casa?".
   const salidaTemprana = publicado && voy && evento.modalidad === 'presencial' ? await cuandoMeFuiTemprano(evento.id, perfil.id) : null;
   const yaMeFui = conMeQuieroIr && salidaTemprana !== null;
@@ -384,9 +391,11 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         )}
         {conMeQuieroIr && <MeQuieroIr eventoId={evento.id} yaMeFui={yaMeFui} enlaceContacto={enlaceContacto} />}
 
+        {conAlguienBloqueado && <AlguienQueBloqueaste eventoId={evento.id} url={url} puedeIrse={!horaDeLlegar} />}
+
         <div className={estilos.acciones}>
           {puedeApuntarse && <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} contador={{ minimo: evento.minimo, van: evento.inscritos }} />}
-          {voy && !horaDeLlegar && <BotonYaNoVoy eventoId={evento.id} />}
+          {voy && !horaDeLlegar && !conAlguienBloqueado && <BotonYaNoVoy eventoId={evento.id} />}
           {publicado && <BotonCompartir texto={textoParaCompartir(evento, lugar, urlParaCompartir)} />}
         </div>
       </section>
