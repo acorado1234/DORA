@@ -23,9 +23,10 @@ export function FormularioHueco({ lugares }: { lugares: Lugar[] }) {
       </div>
     );
   }
-  // Al guardar, el formulario vuelve a empezar vacío (la key cambia).
+  // Al guardar, el formulario vuelve a empezar vacío; con un aviso, vuelve con el lugar elegido
+  // (React limpia el formulario tras la acción y un <select> solo toma su valor al montarse).
   return (
-    <form key={agregado ?? 'nueva'} action={accion} className={ui.tarjeta} aria-label="Guardar una mesa" noValidate>
+    <form key={agregado ?? `nueva-${datos?.lugarId ?? ''}`} action={accion} className={ui.tarjeta} aria-label="Guardar una mesa" noValidate>
       <div>
         <p className={ui.titulo}>Hay mesa</p>
         <p className={ui.nota} style={{ marginTop: 4 }}>Una mesa que un lugar te guardó para DORA. Va a salir como idea para esa semana.</p>
