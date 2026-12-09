@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CUPO_HUECO_MAX, NOTA_HUECO_DE_SIEMPRE, huecoDelFormulario, huecoValido, leerHuecoDelFormulario, notaDelHueco, problemaDelHueco,
+  CUPO_HUECO_MAX, NOTA_HUECO_DE_SIEMPRE, huecoDelFormulario, huecoValido, leerHuecoDelFormulario, notaDelHueco, problemaDelHueco, queHacerConElHueco,
   type HuecoParaRevisar,
 } from './huecos';
 import { MINIMO_DESCONOCIDOS } from './minimos';
@@ -78,5 +78,19 @@ describe('Hay mesa: del formulario de /admin/lugares al hueco', () => {
     expect(problemaDelHueco(huecoDelFormulario({ ...base, hora: '' }, 'aprobado'), ahora)).toMatch(/día y una hora/);
     expect(problemaDelHueco(huecoDelFormulario({ ...base, cupo: 'seis' }, 'aprobado'), ahora)).toMatch(/cupo/);
     expect(problemaDelHueco(huecoDelFormulario(base, 'en_revision'), ahora)).toMatch(/catálogo/);
+  });
+});
+
+describe('Hay mesa: queHacerConElHueco (s36-2)', () => {
+  it('un hueco libre se arma con un toque', () => {
+    expect(queHacerConElHueco({ eventoId: null, eventoCancelado: false })).toEqual({ tipo: 'armar' });
+  });
+
+  it('un hueco ya tomado lleva a sumarse a esas ganas, no a duplicarlas', () => {
+    expect(queHacerConElHueco({ eventoId: 'ganas-de-ana', eventoCancelado: false })).toEqual({ tipo: 'sumarse', eventoId: 'ganas-de-ana' });
+  });
+
+  it('si las ganas que lo tomaron se cancelaron, vuelve a estar libre', () => {
+    expect(queHacerConElHueco({ eventoId: 'ganas-de-ana', eventoCancelado: true })).toEqual({ tipo: 'armar' });
   });
 });

@@ -60,3 +60,16 @@ export function huecoDelFormulario(d: DatosHueco, estadoLugar: EstadoLugar): Hue
     nota: d.nota.replace(/\s+/g, ' ').trim(),
   };
 }
+
+/**
+ * En "Ideas para esta semana" (s36-2): un hueco libre invita a armarlo ("Lo armo"); uno ya tomado por
+ * unas ganas vivas lleva a sumarse a esas ganas, para que no haya dos iguales. Si las ganas que lo
+ * tomaron se cancelaron, el hueco vuelve a estar libre (igual que en tomar_hueco de la base).
+ */
+export type HuecoEnIdeas = { eventoId: string | null; eventoCancelado: boolean };
+export type QueHacerConElHueco = { tipo: 'armar' } | { tipo: 'sumarse'; eventoId: string };
+
+export function queHacerConElHueco(h: HuecoEnIdeas): QueHacerConElHueco {
+  if (h.eventoId && !h.eventoCancelado) return { tipo: 'sumarse', eventoId: h.eventoId };
+  return { tipo: 'armar' };
+}
