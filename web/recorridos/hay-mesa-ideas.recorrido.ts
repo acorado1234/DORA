@@ -27,9 +27,11 @@ function pasadoMananaALas1830(): { iso: string; fecha: string } {
 test('Hay mesa en Ideas: "Lo armo" llena el formulario y una mesa tomada lleva a sumarse', async ({ browser }) => {
   const base = baseLocal();
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
+  const { data: uno } = await base.from('perfiles').select('id').eq('nombre', UNO.nombre).single();
   const cuando = pasadoMananaALas1830();
+  // En la app la guarda una admin (creado_por = auth.uid()); con la llave local se dice quién.
   const { data: mesa, error } = await base.from('huecos_lugar')
-    .insert({ lugar_id: lugar!.id, inicia_en: cuando.iso, cupo: 8, nota: NOTA }).select('id').single();
+    .insert({ lugar_id: lugar!.id, inicia_en: cuando.iso, cupo: 8, nota: NOTA, creado_por: uno!.id }).select('id').single();
   expect(error).toBeNull();
 
   const dos = await (await browser.newContext({ storageState: sesionDe(DOS) })).newPage();
@@ -65,7 +67,6 @@ test('Hay mesa en Ideas: "Lo armo" llena el formulario y una mesa tomada lleva a
   }
 
   // Unas ganas de Uno ya tomaron la mesa (en la base local, como lo deja tomar_hueco).
-  const { data: uno } = await base.from('perfiles').select('id').eq('nombre', UNO.nombre).single();
   const { data: ganas, error: errorGanas } = await base.from('eventos').insert({
     titulo: 'Ajedrez en la mesa de prueba', modalidad: 'presencial', inicia_en: cuando.iso,
     cierra_en: new Date(Date.parse(cuando.iso) - 24 * 3_600_000).toISOString(), minimo: 5, lugar_id: lugar!.id, organizador_id: uno!.id,
