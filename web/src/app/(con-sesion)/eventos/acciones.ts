@@ -12,6 +12,7 @@ import {
   marcarLlegada, tienePresencialAprobado, votarRepetir,
 } from '@/datos/eventos';
 import { avisarEnCamino } from '@/datos/en-camino';
+import { guardarLoQueHaceFalta, llevarLoQueHaceFalta, soltarLoQueHaceFalta } from '@/datos/hace-falta';
 import { salirTemprano } from '@/datos/salidas';
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
 import { reportarRecuerdo, subirRecuerdo } from '@/datos/recuerdos';
@@ -25,6 +26,7 @@ import {
   validarQueYDeQue, type DatosEvento, type ErroresEvento, type ErroresQueYDeQue,
 } from '@/dominio/eventos';
 import { esEstadoEnCamino } from '@/dominio/en-camino';
+import { errorEnLoQueHaceFalta, prepararLoQueHaceFalta } from '@/dominio/hace-falta';
 import { codigoInvitacionValido } from '@/dominio/invitaciones';
 import { prepararDetalleTodoBien, validarSena } from '@/dominio/llegadas';
 import { ocultarNumeros } from '@/dominio/contacto';
@@ -47,7 +49,7 @@ export async function buscarLugaresAccion(texto: string): Promise<BusquedaEnMapa
 }
 
 const CAMPOS: (keyof DatosEvento)[] = [
-  'titulo', 'descripcion', 'modalidad', 'fecha', 'hora', 'duracionMin', 'minimo', 'maximo', 'lugarId', 'puntoEncuentro', 'enlace', 'proposito', 'costo',
+  'titulo', 'descripcion', 'modalidad', 'fecha', 'hora', 'duracionMin', 'minimo', 'maximo', 'lugarId', 'puntoEncuentro', 'enlace', 'haceFalta', 'proposito', 'costo',
 ];
 
 function leerEvento(formulario: FormData): DatosEvento {
@@ -165,6 +167,40 @@ export async function guardarPuntoAccion(_previo: EstadoPunto, formulario: FormD
   }
   refresh();
   return { guardado: true };
+}
+
+export type EstadoHaceFalta = { error?: string; guardado?: boolean };
+
+/** Quien organiza pone, cambia o quita lo que hace falta (si cambia, nadie lo lleva todavía). La base revisa que organice. */
+export async function guardarHaceFaltaAccion(_previo: EstadoHaceFalta, formulario: FormData): Promise<EstadoHaceFalta> {
+  await exigirPerfil();
+  const texto = String(formulario.get('haceFalta') ?? '');
+  const error = errorEnLoQueHaceFalta(texto);
+  if (error) return { error };
+  try {
+    await guardarLoQueHaceFalta(idDelFormulario(formulario), prepararLoQueHaceFalta(texto));
+  } catch {
+    return { error: 'No se pudo guardar. Probá otra vez.' };
+  }
+  refresh();
+  return { guardado: true };
+}
+
+/** "Yo lo llevo" / "Ya no lo llevo": quien va toma o suelta la cosa. La base revisa que vaya y que sea una sola persona. */
+export async function yoLoLlevoAccion(_previo: EstadoHaceFalta, formulario: FormData): Promise<EstadoHaceFalta> {
+  await exigirPerfil();
+  const eventoId = idDelFormulario(formulario);
+  try {
+    if (formulario.get('soltar') === 'si') await soltarLoQueHaceFalta(eventoId);
+    else {
+      const error = await llevarLoQueHaceFalta(eventoId);
+      if (error) return { error };
+    }
+  } catch {
+    return { error: 'No se pudo. Probá otra vez.' };
+  }
+  refresh();
+  return {};
 }
 
 export type EstadoEditarGanas = { errores?: ErroresQueYDeQue; general?: string; guardado?: boolean };

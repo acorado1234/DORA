@@ -351,7 +351,7 @@ describe('crear un evento', () => {
   const LUGAR = '11111111-1111-1111-1111-111111111111';
   const base: DatosEvento = {
     titulo: 'Práctica de guitarra', descripcion: '', modalidad: 'presencial', fecha: '2026-10-24', hora: '10:00',
-    duracionMin: '120', minimo: '5', maximo: '', lugarId: LUGAR, puntoEncuentro: '', enlace: '', proposito: '', costo: 'gratis',
+    duracionMin: '120', minimo: '5', maximo: '', lugarId: LUGAR, puntoEncuentro: '', enlace: '', haceFalta: '', proposito: '', costo: 'gratis',
   };
   const validar = (d: Partial<DatosEvento>, pideProposito = false) => validarEvento({ ...base, ...d }, { pideProposito, ahora });
 
@@ -365,6 +365,11 @@ describe('crear un evento', () => {
   it('un evento bien armado pasa', () => {
     expect(validar({})).toEqual({});
     expect(validar({ modalidad: 'virtual', lugarId: '', enlace: 'meet.google.com/abc-defg-hij' })).toEqual({});
+  });
+  it('"¿Hace falta algo?" es opcional; si se escribe, va corto y sin números ni enlaces', () => {
+    expect(validar({ haceFalta: 'balón' })).toEqual({});
+    expect(validar({ haceFalta: '2 balones' }).haceFalta).toBe('Sin números: solo qué hace falta, como "balón".');
+    expect(validar({ haceFalta: 'un balón de fútbol número cinco' }).haceFalta).toBe('Máximo 24 letras.');
   });
   it('¿Cuánto gasto? es obligatorio: sin elegir o con un valor inventado no publica', () => {
     expect(validar({ costo: '' }).costo).toBe('Elegí cuánto se gasta más o menos.');

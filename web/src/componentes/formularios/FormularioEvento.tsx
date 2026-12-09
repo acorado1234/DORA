@@ -14,6 +14,7 @@ import { crearEventoAccion, sumarmeAParecidaAccion, type EstadoCrearEvento } fro
 import type { Lugar } from '@/datos/lugares';
 import { DURACIONES_DE_RATO, duracionPorDefecto, nombreDeChip } from '@/dominio/duracion';
 import { opcionesDeCosto, PREGUNTA_COSTO } from '@/dominio/costo';
+import { HACE_FALTA_MAX } from '@/dominio/hace-falta';
 import {
   DESCRIPCION_EVENTO_MAX, DURACIONES, PUNTO_ENCUENTRO_MAX, type DatosEvento, HORAS_DECISION_PRESENCIAL, HORAS_DECISION_VIRTUAL, MINIMO_EVENTO, PROPOSITO_MAX, TITULO_EVENTO_MAX,
 } from '@/dominio/eventos';
@@ -195,6 +196,14 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
           onChange={(e) => setDescripcion(e.target.value)} style={{ resize: 'vertical' }} />
         <AvisoContacto texto={descripcion} conError={!!errores.descripcion} />
         <Fallo texto={errores.descripcion} />
+      </div>
+
+      <div className={ui.campo}>
+        <label className={ui.etiqueta} htmlFor="haceFalta">¿Hace falta algo? (opcional)</label>
+        <input className={ui.entrada} id="haceFalta" name="haceFalta" maxLength={HACE_FALTA_MAX}
+          placeholder="Ej. balón" defaultValue={datos?.haceFalta} aria-invalid={!!errores.haceFalta} />
+        <p className={ui.nota}>Alguien que va puede decir “Yo lo llevo”. Ir no cuesta nada: nadie tiene que llevar algo.</p>
+        <Fallo texto={errores.haceFalta} />
       </div>
 
       {general && <p className={ui.error} role="alert">{general}</p>}

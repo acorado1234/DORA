@@ -20,6 +20,8 @@ import { tocaInvitarAOrganizar } from '@/dominio/comunidades';
 import { direccionPublica } from '@/datos/direccion';
 import { EditarGanas } from '@/componentes/eventos/EditarGanas';
 import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
+import { EditarHaceFalta, YoLoLlevo } from '@/componentes/eventos/HaceFalta';
+import { haceFaltaDe } from '@/datos/hace-falta';
 import { GanasNoDisponibles, VistaPublicaDeGanas } from '@/componentes/eventos/VistaPublica';
 import { Repetimos } from '@/componentes/eventos/Repetimos';
 import { ArmarElProximo } from '@/componentes/eventos/ArmarElProximo';
@@ -131,18 +133,20 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const evento = await obtenerEvento(id);
   if (!evento) return <GanasNoDisponibles />;
 
-  const [asistentes, lugar, enlace, url, comunidad, punto] = await Promise.all([
+  const [asistentes, lugar, enlace, url, comunidad, punto, haceFalta] = await Promise.all([
     asistentesDe(evento.id),
     evento.lugarId ? obtenerLugar(evento.lugarId) : Promise.resolve(null),
     evento.modalidad === 'virtual' ? enlaceDe(evento.id) : Promise.resolve(null),
     direccionPublica(`/eventos/${evento.id}`),
     evento.comunidadId ? obtenerComunidadPorId(evento.comunidadId) : Promise.resolve(null),
     evento.modalidad === 'presencial' ? puntoDeEncuentro(evento.id) : Promise.resolve(null),
+    haceFaltaDe(evento.id),
   ]);
   const voy = asistentes.some((a) => a.perfilId === perfil.id);
   const organizo = evento.organizadorId === perfil.id;
   if (ganasCerradasParaMi(evento, voy, organizo)) return <GanasNoDisponibles />;
   const publicado = estaPublicada(evento.revision);
+  const sigueAbierta = !evento.cancelado && new Date() < terminaEn(evento);
   const puedeApuntarse = publicado && !voy && aceptaInscripciones(evento);
   // "Te invitó Ana": quien llega por un enlace con código ve quién ya está dentro.
   const teInvito = codigoQueTrae && !voy && publicado ? await quienInvita(codigoQueTrae, evento.id) : null;
@@ -256,10 +260,12 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {textoDelCosto(evento.costo) && <p className={ui.nota}>{PREGUNTA_COSTO}: {textoDelCosto(evento.costo)}</p>}
         {evento.descripcion && <p className={estilos.descripcion}>{evento.descripcion}</p>}
 
-        {organizo && !evento.cancelado && new Date() < terminaEn(evento) && (
+        {organizo && sigueAbierta && (
           <EditarGanas eventoId={evento.id} titulo={evento.titulo} descripcion={evento.descripcion} />
         )}
         {organizo && evento.modalidad === 'presencial' && !evento.cancelado && <EditarPuntoDeEncuentro eventoId={evento.id} actual={punto} />}
+        {organizo && sigueAbierta && <EditarHaceFalta eventoId={evento.id} actual={haceFalta?.cosa ?? null} />}
+        {voy && sigueAbierta && haceFalta && <YoLoLlevo eventoId={evento.id} haceFalta={haceFalta} miId={perfil.id} />}
         {conComoLlegar && lugar && <ComoLlegar lugar={lugar} />}
         {conSena && <MiSena eventoId={evento.id} actual={miSena} />}
         {conCalendario && <BotonCalendario eventoId={evento.id} />}
