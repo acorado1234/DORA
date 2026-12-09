@@ -19,6 +19,7 @@ import { avisoEnEnlace, avisoEnTexto, ocultarNumeros } from './contacto';
 import { esEnlaceValido, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
 import { errorDelCosto, esCostoValido } from './costo';
+import { errorEnLoQueHaceFalta } from './hace-falta';
 
 /** Mínimo al crear unas ganas: el de presencial entre desconocidos (dominio/minimos.ts, igual a la base). */
 export const MINIMO_EVENTO = MINIMO_DESCONOCIDOS;
@@ -118,6 +119,7 @@ export type DatosEvento = {
   lugarId: string;     // presencial
   puntoEncuentro: string; // presencial, opcional: "En la entrada, mesa del fondo". Solo lo ven quienes se suman.
   enlace: string;      // virtual, opcional
+  haceFalta: string;   // opcional: "balón" (dominio/hace-falta.ts). Solo lo ven quienes se suman.
   proposito: string;   // solo el primer presencial
   costo: string;       // gratis | poco | medio (dominio/costo.ts); hay que elegir
 };
@@ -229,6 +231,8 @@ export function validarEvento(d: DatosEvento, opciones: { pideProposito: boolean
     const maximo = aEntero(d.maximo);
     if (maximo === null || (minimo !== null && maximo < minimo)) e.maximo = 'El cupo tiene que ser igual o mayor que el mínimo.';
   }
+
+  agregar(e, 'haceFalta', errorEnLoQueHaceFalta(d.haceFalta));
 
   if (modalidad === 'virtual') {
     const enlace = limpiarEnlace(d.enlace);

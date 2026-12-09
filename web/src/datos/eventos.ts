@@ -5,6 +5,7 @@
  */
 import 'server-only';
 import { limpiarEnlace } from '@/dominio/enlaces';
+import { prepararLoQueHaceFalta } from '@/dominio/hace-falta';
 import { crearCodigoInvitacion } from '@/dominio/invitaciones';
 import { contarSinConfirmar, DIAS_PARA_TODO_BIEN, puedeDecirTodoBien, repartirDespuesDelEncuentro, yaPasaronLas12Horas } from '@/dominio/llegadas';
 import { sinBloqueadas } from '@/dominio/bloqueos';
@@ -172,6 +173,10 @@ export async function crearEvento(comunidadId: string, d: DatosEvento, vieneDe: 
     const { error: e } = await supabase.from('eventos_enlaces').insert({ evento_id: id, url: enlace });
     if (e) fallo('guardar el enlace', e);
   }
+
+  // Lo que hace falta tampoco frena: quien organiza lo puede poner después en la página.
+  const cosa = prepararLoQueHaceFalta(d.haceFalta);
+  if (cosa) await supabase.from('eventos_hace_falta').insert({ evento_id: id, cosa });
   return id;
 }
 
