@@ -61,9 +61,18 @@ export function semanasSinArmar(ultimaVez: Date, modalidad: EventoParaReglas['mo
   return semanas;
 }
 
-/** Con 2 semanas seguidas sin armarse, el ritmo se pausa (nunca se vuelve obligación). */
-export function estadoDelRitmo(ultimaVez: Date, modalidad: EventoParaReglas['modalidad'], ahora: Date = new Date()): EstadoRitmo {
-  return semanasSinArmar(ultimaVez, modalidad, ahora) >= SEMANAS_PARA_PAUSAR ? 'pausado' : 'semanal';
+/**
+ * Con 2 semanas seguidas sin armarse, el ritmo se pausa (nunca se vuelve obligación). Las semanas
+ * saltadas con "Esta semana no" fueron una decisión, no un olvido: no cuentan para la pausa.
+ */
+export function estadoDelRitmo(
+  ultimaVez: Date,
+  modalidad: EventoParaReglas['modalidad'],
+  ahora: Date = new Date(),
+  saltadas = 0,
+): EstadoRitmo {
+  const olvidadas = semanasSinArmar(ultimaVez, modalidad, ahora) - Math.max(0, saltadas);
+  return olvidadas >= SEMANAS_PARA_PAUSAR ? 'pausado' : 'semanal';
 }
 
 export type BorradorDelRitmo = { datos: Partial<DatosEvento>; fecha: Date; elegirOtroLugar: boolean };
