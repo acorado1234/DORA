@@ -451,8 +451,8 @@ export function debeProponerRepetir(quierenRepetir: number | null): boolean {
 }
 
 const DIA_SEMANA = new Intl.DateTimeFormat('es-GT', { weekday: 'long', timeZone: 'America/Guatemala' });
-const FECHA_GT = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/Guatemala' });
-const HORA_GT = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Guatemala' });
+export const FECHA_GT = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/Guatemala' });
+export const HORA_GT = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Guatemala' });
 
 /** "Varios quieren repetir. ¿Lo armamos el próximo sábado a la misma hora?" */
 export function textoPropuestaRepetir(iniciaEn: Date): string {

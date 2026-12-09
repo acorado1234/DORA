@@ -5,7 +5,7 @@
  * el mínimo entre desconocidos (regla de fuego 1). La base (migración de s36-1) vuelve a revisar todo.
  */
 
-import { aFechaGuatemala } from './eventos';
+import { aFechaGuatemala, DURACIONES, FECHA_GT, HORA_GT, type DatosEvento } from './eventos';
 import type { EstadoLugar } from './lugares';
 import { MINIMO_DESCONOCIDOS } from './minimos';
 
@@ -72,4 +72,29 @@ export type QueHacerConElHueco = { tipo: 'armar' } | { tipo: 'sumarse'; eventoId
 export function queHacerConElHueco(h: HuecoEnIdeas): QueHacerConElHueco {
   if (h.eventoId && !h.eventoCancelado) return { tipo: 'sumarse', eventoId: h.eventoId };
   return { tipo: 'armar' };
+}
+
+/** Cuántas mesas salen arriba de las ideas: pocas, para que se sientan especiales. */
+export const MESAS_EN_IDEAS = 3;
+
+/** Las mesas de la semana para una persona: las de su zona primero, después las demás, hasta MESAS_EN_IDEAS. */
+export function mesasParaIdeas<T extends { zona: string | null; iniciaEn: Date }>(huecos: T[], zona: string | null): T[] {
+  const deMiZona = (h: T) => (zona !== null && h.zona === zona ? 0 : 1);
+  return [...huecos].sort((a, b) => deMiZona(a) - deMiZona(b) || a.iniciaEn.getTime() - b.iniciaEn.getTime()).slice(0, MESAS_EN_IDEAS);
+}
+
+/**
+ * "Lo armo": "Tengo ganas de…" arranca con el lugar, día, hora y duración de la mesa, en persona y con
+ * el cupo de la mesa como máximo. El qué lo escribe la persona; todo pasa por las reglas de siempre.
+ */
+export function llenarDesdeHueco(h: { lugarId: string; iniciaEn: Date; duracionMin: number; cupo: number }): Partial<DatosEvento> {
+  const duracion = DURACIONES.some((d) => d.minutos === h.duracionMin) ? h.duracionMin : DURACIONES[0].minutos;
+  return {
+    modalidad: 'presencial',
+    lugarId: h.lugarId,
+    fecha: FECHA_GT.format(h.iniciaEn),
+    hora: HORA_GT.format(h.iniciaEn),
+    duracionMin: String(duracion),
+    maximo: String(h.cupo),
+  };
 }
