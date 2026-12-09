@@ -49,6 +49,13 @@ describe('Todos los jueves: la pausa', () => {
     expect(semanasSinArmar(jueves, 'presencial', despuesDeDos)).toBe(2);
     expect(estadoDelRitmo(jueves, 'presencial', despuesDeDos)).toBe('pausado');
   });
+
+  it('las semanas saltadas con "Esta semana no" no cuentan para la pausa', () => {
+    const despuesDeDos = new Date('2026-12-11T12:00:00Z');
+    expect(estadoDelRitmo(jueves, 'presencial', despuesDeDos, 1)).toBe('semanal');
+    const despuesDeTres = new Date('2026-12-18T12:00:00Z');
+    expect(estadoDelRitmo(jueves, 'presencial', despuesDeTres, 1)).toBe('pausado');
+  });
 });
 
 describe('Todos los jueves: el borrador', () => {
