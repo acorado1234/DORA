@@ -18,3 +18,4 @@
   padding: 3px 9px; border-radius: 999px; color: var(--tenue); box-shadow: inset 0 0 0 1px var(--linea);
 }
 .pregunta { font-size: 15px; font-weight: 600; color: var(--tinta); line-height: 1.3; }
+.mesa { color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }

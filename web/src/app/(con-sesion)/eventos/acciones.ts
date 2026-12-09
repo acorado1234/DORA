@@ -11,6 +11,7 @@ import {
   cancelarInscripcion, confirmarAsistencia, crearEvento, darBienvenida, decirTodoBien, editarQueYDeQue, ganasDeLaComunidadSinMi, guardarPuntoDeEncuentro, guardarSena, inscribirme,
   marcarLlegada, tienePresencialAprobado, votarRepetir,
 } from '@/datos/eventos';
+import { tomarHueco } from '@/datos/huecos';
 import { avisarEnCamino } from '@/datos/en-camino';
 import { guardarLoQueHaceFalta, llevarLoQueHaceFalta, soltarLoQueHaceFalta } from '@/datos/hace-falta';
 import { salirTemprano } from '@/datos/salidas';
@@ -91,6 +92,9 @@ export async function crearEventoAccion(_previo: EstadoCrearEvento, formulario: 
   }
   // Quien organiza va. Si el evento espera revisión, la base no deja apuntarse todavía: la base lo apunta al aprobarse.
   await inscribirme(id);
+  // "Hay mesa": la mesa queda tomada por estas ganas. Si alguien la tomó primero, las ganas siguen igual.
+  const hueco = String(formulario.get('hueco') ?? '');
+  if (esIdValido(hueco)) await tomarHueco(hueco, id);
   redirect(`/eventos/${id}`);
 }
 

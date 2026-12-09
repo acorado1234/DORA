@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CUPO_HUECO_MAX, NOTA_HUECO_DE_SIEMPRE, huecoDelFormulario, huecoValido, leerHuecoDelFormulario, notaDelHueco, problemaDelHueco, queHacerConElHueco,
-  type HuecoParaRevisar,
-} from './huecos';
+  type HuecoParaRevisar, llenarDesdeHueco, MESAS_EN_IDEAS, mesasParaIdeas } from './huecos';
 import { MINIMO_DESCONOCIDOS } from './minimos';
 
 const ahora = new Date('2026-11-28T18:00:00Z');
@@ -92,5 +91,28 @@ describe('Hay mesa: queHacerConElHueco (s36-2)', () => {
 
   it('si las ganas que lo tomaron se cancelaron, vuelve a estar libre', () => {
     expect(queHacerConElHueco({ eventoId: 'ganas-de-ana', eventoCancelado: true })).toEqual({ tipo: 'armar' });
+  });
+});
+
+describe('Hay mesa en Ideas: mesasParaIdeas y llenarDesdeHueco (s36-2)', () => {
+  const dia = (h: number) => new Date(Date.UTC(2026, 11, 10, h));
+
+  it('las mesas de tu zona salen primero y nunca más de MESAS_EN_IDEAS', () => {
+    const mesas = [
+      { id: 'a', zona: 'Zona 4', iniciaEn: dia(1) }, { id: 'b', zona: 'Zona 10', iniciaEn: dia(5) },
+      { id: 'c', zona: 'Zona 1', iniciaEn: dia(2) }, { id: 'd', zona: 'Zona 10', iniciaEn: dia(3) },
+    ];
+    expect(mesasParaIdeas(mesas, 'Zona 10').map((m) => m.id)).toEqual(['d', 'b', 'a']);
+    expect(mesasParaIdeas(mesas, null)).toHaveLength(MESAS_EN_IDEAS);
+    expect(mesasParaIdeas(mesas, null)[0].id).toBe('a');
+  });
+
+  it('"Lo armo" llena lugar, día y hora de Guatemala, duración y el cupo de la mesa como máximo', () => {
+    const datos = llenarDesdeHueco({ lugarId: 'biblio', iniciaEn: new Date('2026-12-11T00:30:00Z'), duracionMin: 90, cupo: 8 });
+    expect(datos).toEqual({ modalidad: 'presencial', lugarId: 'biblio', fecha: '2026-12-10', hora: '18:30', duracionMin: '90', maximo: '8' });
+  });
+
+  it('una duración que el formulario no ofrece arranca en la más corta', () => {
+    expect(llenarDesdeHueco({ lugarId: 'x', iniciaEn: dia(20), duracionMin: 45, cupo: 5 }).duracionMin).toBe('60');
   });
 });

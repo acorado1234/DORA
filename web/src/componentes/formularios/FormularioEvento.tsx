@@ -3,7 +3,7 @@
  * FORMULARIO NUEVO ENCUENTRO: qué, cuándo, dónde y desde cuántos se hace.
  * Las reglas de fuego se explican en el momento, no como prohibiciones:
  * el mínimo arranca en MINIMO_EVENTO (la base lo baja según riesgo), el presencial va en un lugar público (se busca en el mapa) y el primero se revisa.
- * Para repetir unas ganas, arranca lleno con `inicial`.
+ * Para repetir unas ganas, arranca lleno con `inicial`. Desde "Hay mesa", `hueco` viaja escondido y al publicar la mesa queda tomada.
  * En persona, la duración se elige con 3 chips y nace en "Un rato (1 h)": con desconocidos se empieza corto.
  */
 import Link from 'next/link';
@@ -27,12 +27,14 @@ function Fallo({ texto }: { texto?: string }) {
   return texto ? <p className={ui.error}>{texto}</p> : null;
 }
 
-export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inicial, vieneDe }: {
+export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inicial, vieneDe, hueco }: {
   slug: string; comunidad: string; lugares: Lugar[]; pideProposito: boolean;
   /** Para repetir unas ganas: el formulario arranca lleno (editable). */
   inicial?: Partial<DatosEvento>;
   /** Las ganas de las que vienen estas: a quienes dijeron "Yo también" les llega "Otra vez". */
   vieneDe?: string;
+  /** La mesa de "Hay mesa" que estas ganas toman al publicarse. */
+  hueco?: string;
 }) {
   const [{ errores, datos: enviados, lugarDelMapa, general, parecidas }, accion, creando] = useActionState(crearEventoAccion, INICIAL);
   const datos = enviados ?? inicial;
@@ -56,6 +58,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
     <form action={accion} className={ui.tarjeta} noValidate>
       <input type="hidden" name="slug" value={slug} />
       {vieneDe && <input type="hidden" name="vieneDe" value={vieneDe} />}
+      {hueco && <input type="hidden" name="hueco" value={hueco} />}
       <div>
         <p className={ui.eyebrow}>Tengo ganas de… · {comunidad}</p>
         <h1 className={ui.tituloGrande} style={{ marginTop: 6 }}>¿Qué te gustaría hacer?</h1>
