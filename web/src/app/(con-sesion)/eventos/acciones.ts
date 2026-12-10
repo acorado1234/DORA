@@ -292,7 +292,7 @@ const CAMBIOS_DEL_RITMO = { poner: ponerRitmo, saltar: saltarSemanaDelRitmo, pau
 export async function ritmoAccion(_previo: EstadoRitmo, formulario: FormData): Promise<EstadoRitmo> {
   await exigirPerfil();
   const que = String(formulario.get('que') ?? '');
-  if (!(que in CAMBIOS_DEL_RITMO)) return { error: 'No entendimos qué querías hacer con el ritmo.' };
+  if (!Object.hasOwn(CAMBIOS_DEL_RITMO, que)) return { error: 'No entendimos qué querías hacer con el ritmo.' };
   const error = await CAMBIOS_DEL_RITMO[que as keyof typeof CAMBIOS_DEL_RITMO](idDelFormulario(formulario));
   if (error) return { error: 'No se pudo cambiar el ritmo. Probá otra vez en un rato.' };
   refresh();
