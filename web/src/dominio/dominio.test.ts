@@ -170,6 +170,23 @@ describe('eventos', () => {
     expect(aceptaInscripciones({ ...base, modalidad: 'virtual', inscritos: 7 }, mediaHoraAntes)).toBe(true);
     expect(ultimaInscripcion(base)).toEqual(new Date(base.iniciaEn.getTime() - hora));
   });
+  it('se liberó un lugar: si ya se armó y alguien se bajó tras la decisión, falta uno hasta la última inscripción', () => {
+    const despuesDeDecidir = new Date(base.cierraEn.getTime() + 1);
+    const seBajoUno = { ...base, inscritos: 4, seArmo: true };
+    expect(estadoEvento(seBajoUno, despuesDeDecidir)).toBe('falta_uno');
+    expect(aceptaInscripciones(seBajoUno, despuesDeDecidir)).toBe(true);
+    expect(estaVivo('falta_uno')).toBe(true);
+    expect(agruparMiSemana([seBajoUno], despuesDeDecidir).porArmarse).toEqual([seBajoUno]);
+    const mediaHoraAntes = new Date(base.iniciaEn.getTime() - 30 * 60_000);
+    expect(estadoEvento(seBajoUno, mediaHoraAntes)).toBe('apagado');
+    expect(aceptaInscripciones(seBajoUno, mediaHoraAntes)).toBe(false);
+  });
+  it('unas ganas que nunca se armaron siguen apagadas tras la decisión', () => {
+    const despuesDeDecidir = new Date(base.cierraEn.getTime() + 1);
+    expect(estadoEvento({ ...base, inscritos: 4, seArmo: false }, despuesDeDecidir)).toBe('apagado');
+    expect(estadoEvento({ ...base, inscritos: 4 }, despuesDeDecidir)).toBe('apagado');
+    expect(estadoEvento({ ...base, inscritos: 5, seArmo: true }, despuesDeDecidir)).toBe('confirmado');
+  });
   it('reglas de fuego: mínimo de 5 y presencial decide 24 h antes', () => {
     expect(MINIMO_EVENTO).toBe(MINIMO_DESCONOCIDOS);
     expect(decisionMasTardePresencial(new Date('2026-11-20T18:00:00-06:00'))).toEqual(new Date('2026-11-19T18:00:00-06:00'));

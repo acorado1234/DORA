@@ -23,6 +23,7 @@ function textoDelEstado(e: Evento, estado: EstadoEvento): { texto: string; tono:
     case 'despegando': return { texto: textoFaltanPersonas(e.minimo, e.inscritos), tono: 'tenue' };
     case 'confirmado': return { texto: 'Se armó', tono: 'luz' };
     case 'lleno': return { texto: 'Lleno', tono: 'luz' };
+    case 'falta_uno': return { texto: textoFaltanPersonas(e.minimo, e.inscritos), tono: 'aviso' };
     case 'realizado': return { texto: 'Se hizo', tono: 'tenue' };
     case 'apagado': return { texto: 'Todavía no se armó', tono: 'tenue' };
     case 'cancelado': return { texto: 'Cancelado', tono: 'tenue' };
