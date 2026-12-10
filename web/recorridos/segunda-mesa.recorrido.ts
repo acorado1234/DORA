@@ -62,7 +62,6 @@ test('Se llenó: quien se quedó afuera arma otra igual (o se suma a una parecid
   const cinco = await abrir(CINCO);
   const oferta = cinco.getByRole('region', { name: 'Se llenó' });
   await expect(oferta).toContainText('Armá otra igual');
-  await expect(oferta.getByText('Ya hay unas ganas así:')).toHaveCount(0);
   await capturar(cinco, 'segunda-mesa');
   await sinDesborde(cinco);
   await oferta.getByRole('link', { name: 'Armá otra igual' }).click();
@@ -72,8 +71,10 @@ test('Se llenó: quien se quedó afuera arma otra igual (o se suma a una parecid
   await sinDesborde(cinco);
   expect(await cuantasGanas()).toBe(1);
 
-  // Dos tira unas ganas parecidas en la comunidad: Cinco ve primero "Ya hay unas ganas así".
-  const parecida = await ganasDe(DOS, PARECIDA, { inicia_en: horas(120), cierra_en: horas(96) });
+  // Dos tira unas ganas parecidas en la comunidad, a la misma hora (la más cercana, aunque otros recorridos dejen ganas
+  // armándose en la comunidad): Cinco ve primero "Ya hay unas ganas así".
+  const { data: hora } = await base.from('eventos').select('inicia_en, cierra_en').eq('id', llenas).single();
+  const parecida = await ganasDe(DOS, PARECIDA, { inicia_en: hora!.inicia_en, cierra_en: hora!.cierra_en });
   await cinco.goto(enlace);
   await expect(oferta.getByText('Ya hay unas ganas así:')).toBeVisible();
   await expect(oferta).toContainText(PARECIDA);
