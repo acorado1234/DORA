@@ -8,6 +8,8 @@
  * Con ?idea=<id> ("Ideas para esta semana"), arranca con el título, día y hora de la idea; el lugar lo elegís vos.
  * Con ?hueco=<id> ("Hay mesa" → "Lo armo"), arranca con el lugar, día, hora y cupo de la mesa; el qué lo escribís vos.
  * Al publicar, la mesa queda tomada por estas ganas. Si otras ganas ya la tomaron, lleva a esas (sumarse, no duplicar).
+ * Con ?otra=<id> ("Se llenó. Armá otra igual" en unas ganas llenas de esta comunidad), arranca con lo mismo, el mismo día
+ * y a la misma hora: la segunda mesa. Son unas ganas nuevas, con su propio mínimo, lugar del catálogo y revisión.
  * Con ?ritmo=<id> ("Todos los jueves" → "Sí, armalo"), arranca con el borrador de la semana: lo mismo que repetir, en la
  * próxima fecha del ritmo; si el lugar salió del catálogo, va sin lugar. Al publicar, el ritmo pasa a las ganas nuevas.
  */
@@ -26,7 +28,7 @@ import { ritmoDe } from '@/datos/ritmo';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { nacio } from '@/dominio/comunidades';
-import { comoLlenarDesde, copiarGanasParaRepetir } from '@/dominio/eventos';
+import { borradorDeOtraMesa, comoLlenarDesde, copiarGanasParaRepetir, puedeArmarOtraIgual } from '@/dominio/eventos';
 import { llenarDesdeHueco, queHacerConElHueco } from '@/dominio/huecos';
 import { esIdValido } from '@/dominio/ids';
 import { buscarIdea, llenarDesdeIdea } from '@/dominio/ideas';
@@ -36,13 +38,13 @@ import { NACE } from '@/dominio/catalogos';
 
 export const metadata: Metadata = { title: 'Tengo ganas de…' };
 
-type Busqueda = Promise<{ repetir?: string | string[]; armar?: string | string[]; idea?: string | string[]; hueco?: string | string[]; ritmo?: string | string[] }>;
+type Busqueda = Promise<{ repetir?: string | string[]; armar?: string | string[]; idea?: string | string[]; hueco?: string | string[]; ritmo?: string | string[]; otra?: string | string[] }>;
 
 const idDeLaBusqueda = (valor: string | string[] | undefined) => (typeof valor === 'string' && esIdValido(valor) ? valor : null);
 
 async function Contenido({ params, busqueda }: { params: Promise<{ slug: string }>; busqueda: Busqueda }) {
   const { slug } = await params;
-  const { repetir, armar, idea: pedida, hueco: huecoPedido, ritmo } = await busqueda;
+  const { repetir, armar, idea: pedida, hueco: huecoPedido, ritmo, otra } = await busqueda;
   const { perfil } = await exigirPerfil();
   const comunidad = await obtenerComunidad(slug);
   if (!comunidad) notFound();
@@ -60,12 +62,14 @@ async function Contenido({ params, busqueda }: { params: Promise<{ slug: string 
   const idDelRitmo = idDeLaBusqueda(ritmo);
   const idAnterior = idDelRitmo ?? idDeLaBusqueda(repetir) ?? idDeLaBusqueda(armar);
   const idHueco = idDeLaBusqueda(huecoPedido);
-  const [lugares, aprobado, anterior, llego, mesa, ritmoAnterior] = await Promise.all([
+  const idLlenas = idAnterior ? null : idDeLaBusqueda(otra);
+  const [lugares, aprobado, anterior, llego, mesa, ritmoAnterior, llenas] = await Promise.all([
     lugaresActivos(), tienePresencialAprobado(perfil.id),
     idAnterior ? obtenerEvento(idAnterior) : Promise.resolve(null),
     idAnterior ? llegue(idAnterior, perfil.id) : Promise.resolve(false),
     idHueco ? obtenerHueco(idHueco) : Promise.resolve(null),
     idDelRitmo ? ritmoDe(idDelRitmo) : Promise.resolve(null),
+    idLlenas ? obtenerEvento(idLlenas) : Promise.resolve(null),
   ]);
   const conMesa = mesa ? queHacerConElHueco(mesa) : null;
   if (conMesa?.tipo === 'sumarse') redirect(`/eventos/${conMesa.eventoId}`);
@@ -74,7 +78,10 @@ async function Contenido({ params, busqueda }: { params: Promise<{ slug: string 
   // Todos los jueves: el borrador de la semana (próxima fecha del ritmo, contando las saltadas).
   const delRitmo = anterior && como === 'repetir' && ritmoAnterior?.estado === 'semanal'
     ? borradorDelRitmo(anterior, new Set(lugares.map((l) => l.id)), new Date(), ritmoAnterior.saltadas).datos : null;
-  const inicial = delRitmo ?? (anterior && como ? copiarGanasParaRepetir(anterior) : mesa ? llenarDesdeHueco(mesa) : idea ? llenarDesdeIdea(idea) : undefined);
+  // La segunda mesa: solo desde unas ganas llenas de esta comunidad a las que no vas (lo vuelve a revisar la regla).
+  const deLasLlenas = llenas && llenas.comunidadId === comunidad.id && puedeArmarOtraIgual(llenas, { voy: false, organizo: llenas.organizadorId === perfil.id })
+    ? borradorDeOtraMesa(llenas, new Set(lugares.map((l) => l.id))) : null;
+  const inicial = delRitmo ?? deLasLlenas ?? (anterior && como ? copiarGanasParaRepetir(anterior) : mesa ? llenarDesdeHueco(mesa) : idea ? llenarDesdeIdea(idea) : undefined);
   return <FormularioEvento slug={slug} comunidad={comunidad.nombre} lugares={lugares} pideProposito={!aprobado} inicial={inicial} vieneDe={anterior && como === 'repetir' ? anterior.id : undefined} hueco={!anterior && mesa ? mesa.id : undefined} />;
 }
 

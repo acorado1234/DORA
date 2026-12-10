@@ -13,7 +13,7 @@ import { palabrasQueNoVan, textosVisibles } from './palabras';
 import { AVISO_CHAT_PRIVADO, enlaceDeRed, limpiarRed, limpiarRedes, textoDeRed } from './redes';
 import { DURACIONES_DE_RATO } from './duracion';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
-import { ganasCerradasParaMi, horaCorta, lugarLiberado, textoSeLiberoUnLugar, textoSiNoSeCompleta } from './eventos';
+import { borradorDeOtraMesa, ganasCerradasParaMi, horaCorta, lugarLiberado, puedeArmarOtraIgual, textoSeLiberoUnLugar, textoSiNoSeCompleta } from './eventos';
 import { destinoSeguro, entrarPara, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
@@ -932,6 +932,39 @@ describe('"Te recibe Luis"', () => {
   it('dice quién recibe, con nombre e inicial, y avisa la primera vez', () => {
     expect(textoTeRecibe('Luis Rivas')).toBe('Te recibe Luis R.');
     expect(textoPrimeraVez('Luis Rivas')).toBe('Es tu primera vez: Luis sabe que venís.');
+  });
+});
+
+describe('"Se llenó. Armá otra igual"', () => {
+  const ahora = new Date('2026-11-02T09:00:00-06:00');
+  const sabado = new Date('2026-11-07T10:00:00-06:00');
+  const llenas = {
+    titulo: 'Ajedrez en el parque', descripcion: 'Traé tablero', comunidadId: 'ajedrez', revision: 'no_requiere', lugarId: 'parque',
+    modalidad: 'presencial' as const, iniciaEn: sabado, duracionMin: 120, cierraEn: new Date(sabado.getTime() - 86_400_000),
+    minimo: 5, maximo: 6, cancelado: false, inscritos: 6, costo: null,
+  };
+  const afuera = { voy: false, organizo: false };
+
+  it('se ofrece a quien se quedó afuera de unas ganas llenas de una comunidad', () => {
+    expect(puedeArmarOtraIgual(llenas, afuera, ahora)).toBe(true);
+  });
+
+  it('no a quien va u organiza, ni si no están llenas, sin comunidad o sin publicar', () => {
+    expect(puedeArmarOtraIgual(llenas, { voy: true, organizo: false }, ahora)).toBe(false);
+    expect(puedeArmarOtraIgual(llenas, { voy: false, organizo: true }, ahora)).toBe(false);
+    expect(puedeArmarOtraIgual({ ...llenas, inscritos: 5 }, afuera, ahora)).toBe(false);
+    expect(puedeArmarOtraIgual({ ...llenas, comunidadId: null }, afuera, ahora)).toBe(false);
+    expect(puedeArmarOtraIgual({ ...llenas, revision: 'pendiente' }, afuera, ahora)).toBe(false);
+  });
+
+  it('no si ya no da tiempo de que las nuevas junten su mínimo antes de decidir', () => {
+    expect(puedeArmarOtraIgual(llenas, afuera, new Date(sabado.getTime() - 3_600_000))).toBe(false);
+  });
+
+  it('el borrador es lo mismo, el mismo día y a la misma hora; sin lugar si salió del catálogo', () => {
+    const borrador = borradorDeOtraMesa(llenas, new Set(['parque']));
+    expect(borrador).toMatchObject({ titulo: 'Ajedrez en el parque', fecha: '2026-11-07', hora: '10:00', minimo: '5', maximo: '6', lugarId: 'parque' });
+    expect(borradorDeOtraMesa(llenas, new Set()).lugarId).toBe('');
   });
 });
 
