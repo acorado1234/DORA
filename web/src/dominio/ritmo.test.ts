@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  borradorDelRitmo, estadoDelRitmo, queMostrarDelRitmo, proximaFechaDelRitmo, puedeHacerloCadaSemana, semanasSinArmar,
+  borradorDelRitmo, estadoDelRitmo, queMostrarDelRitmo, seRepitenParaMi, proximaFechaDelRitmo, puedeHacerloCadaSemana, semanasSinArmar,
   SEMANA_MS, TEXTOS_RITMO, textoArmamos, textoSeRepite, veSeRepite,
 } from './ritmo';
 
@@ -112,5 +112,26 @@ describe('Todos los jueves: qué ve quien organizó en el encuentro pasado', () 
   });
   it('las semanas saltadas con "Esta semana no" no pausan el ritmo', () => {
     expect(queMostrarDelRitmo(enc, salioBien, { estado: 'semanal', saltadas: 2 }, tresSemanas)).toBe('semanal');
+  });
+});
+
+describe('Se repite el jueves: ¿vas? (Mi semana de quien llegó la vez anterior)', () => {
+  const ahora = new Date('2026-11-30T18:00:00Z'); // lunes 30 nov
+  const proxima = {
+    id: 'g2', organizadorId: 'uno', revision: 'aprobada', modalidad: 'presencial' as const,
+    iniciaEn: new Date('2026-12-04T01:00:00Z'), duracionMin: 120, cierraEn: new Date('2026-12-03T01:00:00Z'),
+    minimo: 5, maximo: null, cancelado: false, inscritos: 1,
+  };
+  it('le sale a quien fue, si ya se publicó y todavía acepta "Voy"', () => {
+    expect(seRepitenParaMi([proxima], 'dos', new Set(), ahora).map((e) => e.id)).toEqual(['g2']);
+  });
+  it('no le sale a quien organiza, ni si ya está apuntada, ni si espera revisión', () => {
+    expect(seRepitenParaMi([proxima], 'uno', new Set(), ahora)).toEqual([]);
+    expect(seRepitenParaMi([proxima], 'dos', new Set(['g2']), ahora)).toEqual([]);
+    expect(seRepitenParaMi([{ ...proxima, revision: 'pendiente' }], 'dos', new Set(), ahora)).toEqual([]);
+  });
+  it('no le sale si ya no se puede decir "Voy" (cancelada o pasó la decisión sin armarse)', () => {
+    expect(seRepitenParaMi([{ ...proxima, cancelado: true }], 'dos', new Set(), ahora)).toEqual([]);
+    expect(seRepitenParaMi([proxima], 'dos', new Set(), new Date('2026-12-03T06:00:00Z'))).toEqual([]);
   });
 });

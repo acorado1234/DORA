@@ -121,6 +121,24 @@ export async function misGanas(perfilId: string, limite = 40): Promise<Evento[]>
   return (data as Fila[]).map(aEvento);
 }
 
+/**
+ * Las próximas ganas con ritmo semanal que vienen de unas a las que esta persona llegó ("Se repite el jueves").
+ * Quién las ve de verdad (publicadas, que no organice, que acepten "Voy") lo decide dominio/ritmo.ts.
+ */
+export async function seRepitenDeMisLlegadas(perfilId: string): Promise<Evento[]> {
+  const supabase = await crearClienteServidor();
+  const { data: llegadas } = await supabase.from('llegadas').select('evento_id').eq('perfil_id', perfilId).order('creada', { ascending: false }).limit(30);
+  const anteriores = (llegadas ?? []).map((l) => l.evento_id as string);
+  if (anteriores.length === 0) return [];
+  const { data: nuevas } = await supabase.from('eventos').select('id')
+    .in('viene_de', anteriores).not('ritmo', 'is', null).eq('cancelado', false).gte('inicia_en', new Date().toISOString()).limit(10);
+  const ids = (nuevas ?? []).map((n) => n.id as string);
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase.from('eventos_resumen').select(CAMPOS).in('id', ids).order('inicia_en', { ascending: true });
+  if (error) return [];
+  return (data as Fila[]).map(aEvento);
+}
+
 /** Cuántas veces dijo "Yo también" esta persona (en cualquier momento, terminadas incluidas). */
 export async function contarMisYoTambien(perfilId: string): Promise<number> {
   const supabase = await crearClienteServidor();

@@ -1,7 +1,7 @@
 /**
  * PÁGINA MI SEMANA: las ganas de la persona desde hoy (las que organiza y a las que dijo
  * "Yo también"), en dos grupos (cada una en la tarjeta encendida con la luz de su interés, diseño "Noche viva"): "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba de todo, "Ahora" (AhoraDeHoy, la misma de Inicio: el encuentro que está por pasar, con Cómo llegar, Voy en camino o Ya llegué; cerca del final, "¿Se quedan más?" con "Me quiero ir"; después, "¿Ya estás en casa?"). Debajo de los grupos, desde el 2.º "Yo también", "Todo en tu calendario" (s39-2). Luego, "¿Ya estás en casa?" y el
- * "¿Todo bien?" privado de los encuentros recientes, si varias personas quieren repetir unas ganas suyas, la
+ * "¿Todo bien?" privado de los encuentros recientes, "Se repite el jueves: ¿vas?" (ganas semanales que vienen de unas a las que llegó, con "Voy"), si varias personas quieren repetir unas ganas suyas, la
  * propuesta de armarlas otra vez y, en las comunidades donde ya llegó varias veces y nunca organizó, "¿Armás el próximo?". Al final, "Tus sellos" (uno por cada "Ya llegué"), con 0 salidas la tarjeta suave "Subí lo que ya hiciste" y, a quien ya hizo algo, la invitación discreta a instalar DORA. Nunca queda vacía.
  */
 import type { Metadata } from 'next';
@@ -11,6 +11,7 @@ import { AhoraDeHoy, deAhoraEntre } from '@/componentes/eventos/AhoraDeHoy';
 import { ArmarElProximo } from '@/componentes/eventos/ArmarElProximo';
 import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
+import { SeRepite } from '@/componentes/eventos/SeRepite';
 import { TodoBien } from '@/componentes/eventos/TodoBien';
 import { TodoEnCalendario } from '@/componentes/eventos/TodoEnCalendario';
 import { TusSellos } from '@/componentes/eventos/TusSellos';
@@ -23,7 +24,7 @@ import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 import { pedirConfirmaciones } from '@/datos/avisos';
 import { miClaveCalendario } from '@/datos/calendario';
 import { candidatasParaArmarElProximo, comunidadesPorIds, idsDeMisComunidades, type Comunidad } from '@/datos/comunidades';
-import { contarMisYoTambien, ganasParaRepetir, misGanas, pendientesDespuesDelEncuentro, vanJuntos, type Evento } from '@/datos/eventos';
+import { contarMisYoTambien, ganasParaRepetir, misGanas, pendientesDespuesDelEncuentro, seRepitenDeMisLlegadas, vanJuntos, type Evento } from '@/datos/eventos';
 import { salidasDe } from '@/datos/mis-salidas';
 import { lugaresDeEventos, type Lugar } from '@/datos/lugares';
 import { misSellos } from '@/datos/sellos';
@@ -33,6 +34,7 @@ import { leerConfigSupabase } from '@/datos/supabase/config';
 import { textoVanJuntos } from '@/dominio/avisos';
 import { enlaceWebcal, mostrarTodoEnCalendario, puedeGuardarEnCalendario } from '@/dominio/calendario';
 import { elegirParaArmarElProximo, type CandidataArmarElProximo } from '@/dominio/comunidades';
+import { seRepitenParaMi } from '@/dominio/ritmo';
 import { agruparMiSemana, cuandoEs, debeProponerRepetir, estaPublicada, textoPropuestaRepetir } from '@/dominio/eventos';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
@@ -103,6 +105,12 @@ function ParaArmar({ elegidas, comunidades }: { elegidas: CandidataArmarElProxim
   );
 }
 
+/** "Se repite el jueves: ¿vas?": las ganas semanales que vienen de unas a las que llegó y donde aún no está. */
+async function SeRepitenParaMi({ perfilId, yaEstoy, ahora }: { perfilId: string; yaEstoy: Set<string>; ahora: Date }) {
+  const ganas = seRepitenParaMi(await seRepitenDeMisLlegadas(perfilId), perfilId, yaEstoy, ahora);
+  return <SeRepite ganas={ganas} ahora={ahora} />;
+}
+
 /** Lo que DORA le propone volver a hacer: "Para repetir" (sus ganas) y, debajo, "Para armar" (sin repetir comunidad). */
 async function Propuestas({ perfilId }: { perfilId: string }) {
   const [repetir, armar] = await Promise.all([ganasParaRepetir(perfilId), candidatasParaArmarElProximo(perfilId)]);
@@ -168,7 +176,13 @@ async function Contenido() {
   // Con la semana vacía no hay tarjeta "Ahora": su "¿Ya estás en casa?" queda abajo, como siempre.
   const deAhora = visibles.length > 0 ? deAhoraEntre(eventos, ahora) : null;
   const enAhora = deAhora?.momento === 'después' ? deAhora.encuentro.id : undefined;
-  const paraRepetir = <><TodoBienPendientes perfilId={perfil.id} enAhora={enAhora} /><Propuestas perfilId={perfil.id} /></>;
+  const paraRepetir = (
+    <>
+      <TodoBienPendientes perfilId={perfil.id} enAhora={enAhora} />
+      <SeRepitenParaMi perfilId={perfil.id} yaEstoy={new Set(eventos.map((e) => e.id))} ahora={ahora} />
+      <Propuestas perfilId={perfil.id} />
+    </>
+  );
 
   if (visibles.length === 0) {
     return (
