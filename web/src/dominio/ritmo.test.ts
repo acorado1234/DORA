@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  borradorDelRitmo, estadoDelRitmo, proximaFechaDelRitmo, puedeHacerloCadaSemana, semanasSinArmar,
+  borradorDelRitmo, estadoDelRitmo, queMostrarDelRitmo, proximaFechaDelRitmo, puedeHacerloCadaSemana, semanasSinArmar,
   SEMANA_MS, TEXTOS_RITMO, textoArmamos, textoSeRepite, veSeRepite,
 } from './ritmo';
 
@@ -90,5 +90,27 @@ describe('Todos los jueves: textos y quién ve "Se repite"', () => {
   });
   it('ningún texto lleva lema', () => {
     expect(Object.values(TEXTOS_RITMO).join(' ')).not.toMatch(/Libera tu potencial/i);
+  });
+});
+
+describe('Todos los jueves: qué ve quien organizó en el encuentro pasado', () => {
+  const salioBien = { organizo: true, llegadasVerificadas: 3 };
+  const enc = { ...pasado, modalidad: 'presencial' as const };
+  const tresSemanas = new Date(jueves.getTime() + 3 * SEMANA_MS);
+  it('sin ritmo y salió bien: se le ofrece; con pocas llegadas, nada', () => {
+    expect(queMostrarDelRitmo(enc, salioBien, null, viernes)).toBe('ofrecer');
+    expect(queMostrarDelRitmo(enc, { organizo: true, llegadasVerificadas: 2 }, null, viernes)).toBeNull();
+  });
+  it('nunca a quien no organizó ni antes de terminar', () => {
+    expect(queMostrarDelRitmo(enc, { organizo: false, llegadasVerificadas: 9 }, { estado: 'semanal', saltadas: 0 }, viernes)).toBeNull();
+    expect(queMostrarDelRitmo(enc, salioBien, { estado: 'semanal', saltadas: 0 }, new Date('2026-11-27T02:00:00Z'))).toBeNull();
+  });
+  it('con ritmo semanal ve la pregunta; con dos semanas olvidadas se muestra pausado', () => {
+    expect(queMostrarDelRitmo(enc, salioBien, { estado: 'semanal', saltadas: 0 }, viernes)).toBe('semanal');
+    expect(queMostrarDelRitmo(enc, salioBien, { estado: 'semanal', saltadas: 0 }, tresSemanas)).toBe('pausado');
+    expect(queMostrarDelRitmo(enc, salioBien, { estado: 'pausado', saltadas: 0 }, viernes)).toBe('pausado');
+  });
+  it('las semanas saltadas con "Esta semana no" no pausan el ritmo', () => {
+    expect(queMostrarDelRitmo(enc, salioBien, { estado: 'semanal', saltadas: 2 }, tresSemanas)).toBe('semanal');
   });
 });

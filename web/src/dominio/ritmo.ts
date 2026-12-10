@@ -118,3 +118,20 @@ export function textoSeRepite(fecha: Date): string {
 export function veSeRepite(persona: { llegoLaVezAnterior: boolean; organiza: boolean }, publicado: boolean): boolean {
   return publicado && persona.llegoLaVezAnterior && !persona.organiza;
 }
+
+/**
+ * Qué le toca ver a quien organizó en unas ganas ya pasadas: ofrecer el ritmo, la pregunta de la
+ * semana o el aviso de pausa. Si la base dice "semanal" pero ya van dos semanas olvidadas, se
+ * muestra pausado (retomarlo es un toque). Nada para quien no organizó ni si todavía no termina.
+ */
+export function queMostrarDelRitmo(
+  e: Pick<EventoParaReglas, 'iniciaEn' | 'duracionMin' | 'cancelado' | 'modalidad'>,
+  quien: { organizo: boolean; llegadasVerificadas: number },
+  ritmo: { estado: EstadoRitmo; saltadas: number } | null,
+  ahora: Date = new Date(),
+): 'ofrecer' | EstadoRitmo | null {
+  if (!quien.organizo || e.cancelado || ahora < terminaEn(e)) return null;
+  if (!ritmo) return puedeHacerloCadaSemana(e, quien, ahora) ? 'ofrecer' : null;
+  if (ritmo.estado === 'pausado') return 'pausado';
+  return estadoDelRitmo(e.iniciaEn, e.modalidad, ahora, ritmo.saltadas);
+}
