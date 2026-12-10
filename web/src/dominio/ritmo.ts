@@ -8,7 +8,7 @@
  * borrador pasa por validarEvento y los mínimos según riesgo (dominio/minimos.ts).
  * Guatemala no cambia de horario, así que "una semana" son siempre 7 × 24 h.
  */
-import { copiarGanasParaRepetir, decisionPara, terminaEn, type DatosEvento, type EventoParaReglas } from './eventos';
+import { aceptaInscripciones, copiarGanasParaRepetir, decisionPara, estaPublicada, terminaEn, type DatosEvento, type EventoParaReglas } from './eventos';
 
 export const SEMANA_MS = 7 * 24 * 3_600_000;
 /** Llegadas verificadas ("Ya llegué") que hacen falta para ofrecer "Hacerlo cada semana". */
@@ -117,6 +117,18 @@ export function textoSeRepite(fecha: Date): string {
 /** "Se repite el jueves" se le muestra a quien llegó la vez anterior, si el borrador ya se publicó y no es quien organiza. */
 export function veSeRepite(persona: { llegoLaVezAnterior: boolean; organiza: boolean }, publicado: boolean): boolean {
   return publicado && persona.llegoLaVezAnterior && !persona.organiza;
+}
+
+/**
+ * De las ganas nuevas que vienen de unas a las que la persona llegó, cuáles le muestran "Se repite el …: ¿vas?"
+ * en Mi semana: publicadas, que no organice ella, que todavía acepten "Voy" y donde aún no esté apuntada.
+ */
+export function seRepitenParaMi<T extends EventoParaReglas & { id: string; organizadorId: string; revision: string }>(
+  candidatas: T[], perfilId: string, yaEstoy: Set<string>, ahora: Date = new Date(),
+): T[] {
+  return candidatas.filter((e) =>
+    veSeRepite({ llegoLaVezAnterior: true, organiza: e.organizadorId === perfilId }, estaPublicada(e.revision))
+    && aceptaInscripciones(e, ahora) && !yaEstoy.has(e.id));
 }
 
 /**
