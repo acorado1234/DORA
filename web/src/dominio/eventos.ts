@@ -5,7 +5,9 @@
  *   despegando → todavía no llega al mínimo y falta para la decisión
  *   confirmado → llegó al mínimo: se hace (y acepta tardíos hasta ultimaInscripcion)
  *   lleno      → llegó al máximo de cupos
- *   apagado    → llegó la hora de la decisión (cierraEn) o terminó sin llegar al mínimo
+ *   falta_uno  → ya se había armado, alguien dijo "No puedo" después de la decisión y quedó bajo el mínimo:
+ *                otra persona puede tomar el lugar hasta ultimaInscripcion (s47-1, igual a la base)
+ *   apagado    → llegó la hora de la decisión (cierraEn) sin haberse armado, o se quedó corto al cerrar la inscripción
  *   realizado  → terminó habiendo llegado al mínimo
  *   cancelado  → lo canceló quien organiza
  *
@@ -30,7 +32,7 @@ export const HORAS_DECISION_PRESENCIAL = 24;
 /** Si ya llegó al mínimo, a un presencial se suma gente hasta esta cantidad de minutos antes (a un virtual, hasta que empieza). */
 export const MINUTOS_ULTIMA_INSCRIPCION_PRESENCIAL = 60;
 
-export type EstadoEvento = 'despegando' | 'confirmado' | 'lleno' | 'apagado' | 'realizado' | 'cancelado';
+export type EstadoEvento = 'despegando' | 'confirmado' | 'lleno' | 'falta_uno' | 'apagado' | 'realizado' | 'cancelado';
 
 export type EventoParaReglas = {
   modalidad: 'presencial' | 'virtual';
@@ -44,6 +46,8 @@ export type EventoParaReglas = {
   cancelado: boolean;
   /** Suma de cupos de todas las inscripciones (una persona puede apartar varios). */
   inscritos: number;
+  /** ¿Ya hubo "Se armó" alguna vez? (la base: se_armo(), por el aviso). Ausente = no. */
+  seArmo?: boolean;
 };
 
 export function terminaEn(e: Pick<EventoParaReglas, 'iniciaEn' | 'duracionMin'>): Date {
@@ -55,13 +59,13 @@ export function estadoEvento(e: EventoParaReglas, ahora: Date = new Date()): Est
   const llegoAlMinimo = e.inscritos >= e.minimo;
   if (ahora > terminaEn(e)) return llegoAlMinimo ? 'realizado' : 'apagado';
   if (llegoAlMinimo) return e.maximo !== null && e.inscritos >= e.maximo ? 'lleno' : 'confirmado';
-  if (ahora > e.cierraEn) return 'apagado';
+  if (ahora > e.cierraEn) return e.seArmo && ahora <= ultimaInscripcion(e) ? 'falta_uno' : 'apagado';
   return 'despegando';
 }
 
 /** Un evento "vivo" todavía acepta o espera gente. */
 export function estaVivo(estado: EstadoEvento): boolean {
-  return estado === 'despegando' || estado === 'confirmado' || estado === 'lleno';
+  return estado === 'despegando' || estado === 'confirmado' || estado === 'lleno' || estado === 'falta_uno';
 }
 
 /** Hasta qué hora se puede sumar alguien a un evento que ya llegó a su mínimo (igual a la base). */
@@ -70,10 +74,10 @@ export function ultimaInscripcion(e: Pick<EventoParaReglas, 'modalidad' | 'inici
   return new Date(e.iniciaEn.getTime() - margen);
 }
 
-/** ¿Se puede inscribir alguien más? Antes de la decisión, sí; después, solo si ya llegó al mínimo. */
+/** ¿Se puede inscribir alguien más? Antes de la decisión, sí; después, solo si ya se armó (aunque falte uno). */
 export function aceptaInscripciones(e: EventoParaReglas, ahora: Date = new Date()): boolean {
   const estado = estadoEvento(e, ahora);
-  if (estado === 'despegando') return true;
+  if (estado === 'despegando' || estado === 'falta_uno') return true;
   return estado === 'confirmado' && ahora <= ultimaInscripcion(e);
 }
 
@@ -326,7 +330,7 @@ export function agruparMiSemana<T extends EventoParaReglas>(eventos: T[], ahora:
   for (const e of enOrden) {
     const estado = estadoEvento(e, ahora);
     if (estado === 'confirmado' || estado === 'lleno') seArmo.push(e);
-    else if (estado === 'despegando') porArmarse.push(e);
+    else if (estado === 'despegando' || estado === 'falta_uno') porArmarse.push(e);
   }
   return { seArmo, porArmarse };
 }
