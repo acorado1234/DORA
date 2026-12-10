@@ -13,7 +13,7 @@ import { palabrasQueNoVan, textosVisibles } from './palabras';
 import { AVISO_CHAT_PRIVADO, enlaceDeRed, limpiarRed, limpiarRedes, textoDeRed } from './redes';
 import { DURACIONES_DE_RATO } from './duracion';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
-import { ganasCerradasParaMi } from './eventos';
+import { ganasCerradasParaMi, horaCorta, lugarLiberado, textoSeLiberoUnLugar, textoSiNoSeCompleta } from './eventos';
 import { destinoSeguro, entrarPara, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
@@ -769,6 +769,12 @@ describe('cuando faltan pocas', () => {
     expect(tarjetaFaltanPocas(ganas(2), true, ahora)).toBeNull();
     expect(tarjetaFaltanPocas(ganas(5), true, ahora)).toBeNull();
     expect(tarjetaFaltanPocas(ganas(3, { cierraEn: enHoras(-1) }), true, ahora)).toBeNull();
+  });
+
+  it('si ya se armó y alguien dijo "No puedo" después de la decisión, también sale (falta 1)', () => {
+    const corta = ganas(4, { cierraEn: enHoras(-1), seArmo: true });
+    expect(tarjetaFaltanPocas(corta, true, ahora)).toBe(1);
+    expect(tarjetaFaltanPocas(corta, false, ahora)).toBeNull();
   });
 
   it('el mensaje dice la zona, nunca el lugar exacto, y trae el enlace', () => {
@@ -1725,5 +1731,32 @@ describe('enlace que nunca caduca (s42-1)', () => {
     expect(ganasCerradasParaMi({ cancelado: true }, true, false)).toBe(false);
     expect(ganasCerradasParaMi({ cancelado: true }, false, true)).toBe(false);
     expect(ganasCerradasParaMi({ cancelado: false }, false, false)).toBe(false);
+  });
+});
+
+describe('se liberó un lugar (s47-2)', () => {
+  const ahora = new Date('2026-12-10T09:00:00-06:00');
+  const enHoras = (h: number) => new Date(ahora.getTime() + h * 3_600_000);
+  const ganas = (inscritos: number, cambios: Partial<EventoParaReglas> = {}): EventoParaReglas => ({
+    modalidad: 'presencial', iniciaEn: enHoras(20), duracionMin: 120, cierraEn: enHoras(-4), minimo: 5, maximo: null,
+    cancelado: false, inscritos, seArmo: true, ...cambios,
+  });
+
+  it('ya armada y corta tras la decisión: cuántos faltan y hasta la última inscripción (1 h antes)', () => {
+    expect(lugarLiberado(ganas(4), ahora)).toEqual({ faltan: 1, hasta: enHoras(19) });
+    expect(lugarLiberado(ganas(3), ahora)?.faltan).toBe(2);
+  });
+
+  it('no aplica si está completa, si nunca se armó, si todavía no se decide o si ya pasó la última inscripción', () => {
+    expect(lugarLiberado(ganas(5), ahora)).toBeNull();
+    expect(lugarLiberado(ganas(4, { seArmo: false }), ahora)).toBeNull();
+    expect(lugarLiberado(ganas(4, { cierraEn: enHoras(2) }), ahora)).toBeNull();
+    expect(lugarLiberado(ganas(4, { iniciaEn: enHoras(0.5) }), ahora)).toBeNull();
+  });
+
+  it('los textos dicen cuántos faltan y la hora límite, nunca quién se bajó', () => {
+    expect(textoSeLiberoUnLugar(1)).toBe('Falta 1: se liberó un lugar');
+    expect(textoSeLiberoUnLugar(2)).toBe('Faltan 2: se liberaron 2 lugares');
+    expect(textoSiNoSeCompleta(new Date('2026-12-11T04:00:00-06:00'))).toBe(`Si no se completa antes de las ${horaCorta(new Date('2026-12-11T04:00:00-06:00'))}, no se hace.`);
   });
 });

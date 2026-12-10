@@ -16,8 +16,9 @@ import ui from '@/componentes/ui/ui.module.css';
  * antes de que responda el servidor. El servidor manda: si no deja (cerró, sin cupo…), vuelve atrás
  * y dice por qué. El contador va solo donde no hay tarjeta que ya lo diga. Si llegó por un enlace de invitación, lleva su código para que quede quién invitó.
  */
-export function BotonVoy({ eventoId, codigoInvitacion, contador }: {
-  eventoId: string; codigoInvitacion?: string | null; contador?: { minimo: number; van: number };
+/** "Yo también" (o "Yo voy" cuando se liberó un lugar en unas ganas ya armadas). */
+export function BotonVoy({ eventoId, codigoInvitacion, contador, texto = 'Yo también' }: {
+  eventoId: string; codigoInvitacion?: string | null; contador?: { minimo: number; van: number }; texto?: string;
 }) {
   const [error, setError] = useState<string>();
   const [sumada, marcarSumada] = useOptimistic(false, () => true);
@@ -32,7 +33,7 @@ export function BotonVoy({ eventoId, codigoInvitacion, contador }: {
       <input type="hidden" name="eventoId" value={eventoId} />
       {codigoInvitacion && <input type="hidden" name="de" value={codigoInvitacion} />}
       <button type="submit" className={`${ui.boton} ${ui.primario} ${ui.bloque}`} disabled={sumada} data-hecho={sumada || undefined}>
-        {sumada ? 'Te sumaste' : 'Yo también'}
+        {sumada ? 'Te sumaste' : texto}
       </button>
       {contador && (
         <p className={ui.nota} aria-live="polite" style={{ textAlign: 'center' }}>{contadorAlSumarte(contador.minimo, contador.van, sumada)}</p>

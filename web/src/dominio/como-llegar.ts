@@ -1,10 +1,10 @@
 /**
  * CÓMO LLEGAR (reglas): quién ve los botones que abren Maps o Waze y cómo se arman esos enlaces.
  * Solo quien está apuntada (u organiza) a unas ganas presenciales en un lugar aprobado del catálogo,
- * mientras el encuentro no haya terminado. El enlace lleva solo el lugar público: nunca la seña,
+ * mientras el encuentro no haya terminado (y no si se liberó un lugar y falta completarlo). El enlace lleva solo el lugar público: nunca la seña,
  * el punto de encuentro ni datos de personas. DORA no pide la ubicación de nadie ni calcula la salida.
  */
-import { terminaEn, type EventoParaReglas } from './eventos';
+import { estadoEvento, terminaEn, type EventoParaReglas } from './eventos';
 
 export const TEXTO_ABRIR_EN_MAPS = 'Abrir en Maps';
 export const TEXTO_ABRIR_EN_WAZE = 'Abrir en Waze';
@@ -20,15 +20,16 @@ export type LugarParaLlegar = {
 
 export type EnlacesParaLlegar = { maps: string; waze: string | null };
 
-/** true solo si la persona va (u organiza), es presencial en un lugar aprobado del catálogo y no ha terminado. */
+/** true solo si la persona va (u organiza), es presencial en un lugar aprobado del catálogo, no ha terminado y no le falta gente tras un "No puedo". */
 export function puedeVerComoLlegar(
-  e: Pick<EventoParaReglas, 'modalidad' | 'iniciaEn' | 'duracionMin' | 'cancelado'>,
+  e: EventoParaReglas,
   lugar: Pick<LugarParaLlegar, 'estado'> | null,
   apuntada: boolean,
   ahora: Date = new Date(),
 ): boolean {
   if (!apuntada || !lugar || e.modalidad !== 'presencial' || e.cancelado) return false;
-  return lugar.estado === 'aprobado' && ahora < terminaEn(e);
+  // Si se liberó un lugar, todavía no es seguro que se haga: nadie sale de su casa hasta que se complete.
+  return lugar.estado === 'aprobado' && ahora < terminaEn(e) && estadoEvento(e, ahora) !== 'falta_uno';
 }
 
 function tieneCoordenadas(l: LugarParaLlegar): boolean {

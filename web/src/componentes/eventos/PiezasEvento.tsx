@@ -7,7 +7,7 @@ import type { CSSProperties } from 'react';
 import type { Evento } from '@/datos/eventos';
 import type { Lugar } from '@/datos/lugares';
 import { conDuracion, textoDeDuracion } from '@/dominio/duracion';
-import { estadoEvento, textoFaltanPersonas, type EstadoEvento } from '@/dominio/eventos';
+import { estadoEvento, faltanParaDespegar, textoFaltanPersonas, textoSeLiberoUnLugar, type EstadoEvento } from '@/dominio/eventos';
 import { textoDelCosto } from '@/dominio/costo';
 import { luzDeInteres } from '@/componentes/ui/luz';
 import ui from '@/componentes/ui/ui.module.css';
@@ -23,7 +23,7 @@ function textoDelEstado(e: Evento, estado: EstadoEvento): { texto: string; tono:
     case 'despegando': return { texto: textoFaltanPersonas(e.minimo, e.inscritos), tono: 'tenue' };
     case 'confirmado': return { texto: 'Se armó', tono: 'luz' };
     case 'lleno': return { texto: 'Lleno', tono: 'luz' };
-    case 'falta_uno': return { texto: textoFaltanPersonas(e.minimo, e.inscritos), tono: 'aviso' };
+    case 'falta_uno': return { texto: textoSeLiberoUnLugar(faltanParaDespegar(e)), tono: 'aviso' };
     case 'realizado': return { texto: 'Se hizo', tono: 'tenue' };
     case 'apagado': return { texto: 'Todavía no se armó', tono: 'tenue' };
     case 'cancelado': return { texto: 'Cancelado', tono: 'tenue' };

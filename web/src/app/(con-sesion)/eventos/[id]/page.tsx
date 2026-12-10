@@ -66,7 +66,7 @@ import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe, enlaceWhatsApp } from '@/dominio/enlaces';
 import {
-  aceptaInscripciones, debeProponerRepetir, ganasCerradasParaMi, descripcionParaCompartir, diaDeFecha, estadoEvento, estaPublicada, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
+  aceptaInscripciones, debeProponerRepetir, ganasCerradasParaMi, descripcionParaCompartir, diaDeFecha, estadoEvento, estaPublicada, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, lugarLiberado, textoSeLiberoUnLugar, textoSiNoSeCompleta, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
   estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, enlaceParaContactoDeConfianza, tocaPreguntarSiYaEnCasa, textoPrimeraVez, textoTeRecibe,
@@ -173,6 +173,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   // "Tu sello": quien ya llegó ve "Llegaste. Sello n.º N" en vez del botón.
   const selloDeHoy = yaLlegue ? numeroDeSello(await misSellos(perfil.id), evento.id) : null;
   const faltanPocas = publicado ? tarjetaFaltanPocas(evento, voy) : null;
+  // "Se liberó un lugar": ya se había armado y alguien dijo "No puedo" después de la decisión (nunca se dice quién).
+  const liberado = publicado ? lugarLiberado(evento) : null;
   // "Te recibe Luis": cerca de la hora, en ganas en persona.
   const cercaDeLaHora = publicado && evento.modalidad === 'presencial' && !evento.cancelado && (voy || organizo)
     && estaCercaDeLaHora(evento.iniciaEn, evento.duracionMin);
@@ -305,6 +307,9 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
             : 'Este encuentro no se publicó. Si tenés dudas, escribinos desde tu perfil.'}</p>
         )}
 
+        {liberado && (
+          <p className={estilos.aviso} role="status"><b>{textoSeLiberoUnLugar(liberado.faltan)}.</b> {textoSiNoSeCompleta(liberado.hasta)}</p>
+        )}
         {publicado && <ProgresoEvento evento={evento} fina={portada.encendida} />}
         {cuantosApuntar && (
           <div className={estilos.cuantosApuntar}>
@@ -320,7 +325,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
 
         {faltanPocas && (
           <div className={estilos.traeAAlguien}>
-            <p><b>{faltanPocas === 1 ? 'Falta 1 para armarla.' : `Faltan ${faltanPocas} para armarla.`}</b> Traé a alguien.</p>
+            <p><b>{liberado ? 'Se liberó un lugar.' : faltanPocas === 1 ? 'Falta 1 para armarla.' : `Faltan ${faltanPocas} para armarla.`}</b> Traé a alguien.</p>
             <a className={`${ui.boton} ${ui.primario} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
               href={enlaceWhatsApp(textoTraeAAlguien({ titulo: evento.titulo, iniciaEn: evento.iniciaEn, zona: lugar?.zona ?? null, faltan: faltanPocas, url: urlParaCompartir }))}>
               Invitar por WhatsApp
@@ -416,7 +421,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {conAlguienBloqueado && <AlguienQueBloqueaste eventoId={evento.id} url={url} puedeIrse={!horaDeLlegar} />}
 
         <div className={estilos.acciones}>
-          {puedeApuntarse && <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} contador={{ minimo: evento.minimo, van: evento.inscritos }} />}
+          {puedeApuntarse && <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} contador={{ minimo: evento.minimo, van: evento.inscritos }}
+            texto={liberado ? 'Yo voy' : undefined} />}
           {voy && !horaDeLlegar && !conAlguienBloqueado && <BotonYaNoVoy eventoId={evento.id} />}
           {publicado && <BotonCompartir texto={textoParaCompartir(evento, lugar, urlParaCompartir)} />}
         </div>

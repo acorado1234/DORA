@@ -403,9 +403,10 @@ export function primerasDeTuZona<T extends GanasParaCerca>(ganas: T[], zona: str
 
 // ===== Cuando faltan pocas =====
 
-/** Si a quien ya va le conviene traer a alguien: faltan 1 o 2 y todavía se puede sumar gente. Devuelve cuántas faltan. */
+/** Si a quien ya va le conviene traer a alguien: faltan 1 o 2 (armándose o tras un "No puedo") y todavía se puede sumar gente. Devuelve cuántas faltan. */
 export function tarjetaFaltanPocas(e: EventoParaReglas, inscrito: boolean, ahora: Date = new Date()): number | null {
-  if (!inscrito || estadoEvento(e, ahora) !== 'despegando' || !aceptaInscripciones(e, ahora)) return null;
+  const estado = estadoEvento(e, ahora);
+  if (!inscrito || (estado !== 'despegando' && estado !== 'falta_uno') || !aceptaInscripciones(e, ahora)) return null;
   const faltan = faltanParaDespegar(e);
   return faltan === 1 || faltan === 2 ? faltan : null;
 }
@@ -415,6 +416,27 @@ export function textoTraeAAlguien(datos: { titulo: string; iniciaEn: Date; zona:
   const donde = datos.zona ? ` en ${datos.zona}` : '';
   const faltan = datos.faltan === 1 ? 'Falta 1' : `Faltan ${datos.faltan}`;
   return `${faltan} para armar ${datos.titulo} el ${fechaCorta(datos.iniciaEn)}${donde}. ¿Te sumás? ${datos.url}`;
+}
+
+// ===== Se liberó un lugar (s47-2) =====
+
+/**
+ * Unas ganas que ya se armaron y quedaron cortas por un "No puedo" después de la decisión: cuántos lugares
+ * hay que tomar y hasta qué hora (la última inscripción). Nunca dice quién se bajó: solo recibe el evento.
+ */
+export function lugarLiberado(e: EventoParaReglas, ahora: Date = new Date()): { faltan: number; hasta: Date } | null {
+  if (estadoEvento(e, ahora) !== 'falta_uno') return null;
+  return { faltan: faltanParaDespegar(e), hasta: ultimaInscripcion(e) };
+}
+
+/** "Falta 1: se liberó un lugar" o "Faltan 2: se liberaron 2 lugares". */
+export function textoSeLiberoUnLugar(faltan: number): string {
+  return faltan === 1 ? 'Falta 1: se liberó un lugar' : `Faltan ${faltan}: se liberaron ${faltan} lugares`;
+}
+
+/** La hora límite, clara y sin rodeos: así nadie sale de su casa a unas ganas que todavía no son seguras. */
+export function textoSiNoSeCompleta(hasta: Date): string {
+  return `Si no se completa antes de las ${horaCorta(hasta)}, no se hace.`;
 }
 
 // ===== Avisale al lugar =====
