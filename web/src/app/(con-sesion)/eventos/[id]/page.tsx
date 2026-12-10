@@ -28,6 +28,7 @@ import { TodosLosJueves, type VistaDelRitmo } from '@/componentes/eventos/TodosL
 import { ritmoDe } from '@/datos/ritmo';
 import { borradorDelRitmo, queMostrarDelRitmo, textoArmamos } from '@/dominio/ritmo';
 import { ArmarElProximo } from '@/componentes/eventos/ArmarElProximo';
+import { OtraMesa, type ParecidaAbierta } from '@/componentes/eventos/OtraMesa';
 import { TodoBien } from '@/componentes/eventos/TodoBien';
 import { YaEnCasa } from '@/componentes/eventos/YaEnCasa';
 import { MiSena } from '@/componentes/eventos/MiSena';
@@ -57,7 +58,7 @@ import { recuerdosDe } from '@/datos/recuerdos';
 import { puedeGuardarEnCalendario } from '@/dominio/calendario';
 import { destinoDeFuimos, puedeCompartirLoQueFue, puedeSubirRecuerdo, recuerdosQueQuedan, textoFuimos } from '@/dominio/recuerdos';
 import {
-  asistentesDe, bienvenidasDe, confirmacionesDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miCodigoDeInvitacion, misGanas, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
+  asistentesDe, bienvenidasDe, confirmacionesDe, contarRepetimos, enlaceDe, ganasDeLaComunidadSinMi, llegadasDe, llegue, miCodigoDeInvitacion, misGanas, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
   puntoDeEncuentro, quienInvita, senasDe, type Evento,
 } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
@@ -66,7 +67,7 @@ import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe, enlaceWhatsApp } from '@/dominio/enlaces';
 import {
-  aceptaInscripciones, debeProponerRepetir, ganasCerradasParaMi, descripcionParaCompartir, diaDeFecha, estadoEvento, estaPublicada, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, lugarLiberado, textoSeLiberoUnLugar, textoSiNoSeCompleta, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
+  aceptaInscripciones, debeProponerRepetir, ganasCerradasParaMi, ganasParecidas, puedeArmarOtraIgual, descripcionParaCompartir, diaDeFecha, estadoEvento, estaPublicada, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, lugarLiberado, textoSeLiberoUnLugar, textoSiNoSeCompleta, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
   estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, enlaceParaContactoDeConfianza, tocaPreguntarSiYaEnCasa, textoPrimeraVez, textoTeRecibe,
@@ -116,6 +117,12 @@ async function textoDeLoQueFue(e: Evento, comunidad: Comunidad | null, lugar: Lu
 }
 
 /** Todos los jueves: qué ve quien organizó unas ganas ya pasadas (la base vuelve a revisar quién y cuándo). */
+/** "Ya hay unas ganas así" antes de armar la segunda mesa: la parecida más cercana que todavía se arma en la comunidad. */
+async function parecidaAbierta(e: Evento, comunidadId: string, perfilId: string): Promise<ParecidaAbierta | null> {
+  const [parecida] = ganasParecidas(await ganasDeLaComunidadSinMi(comunidadId, perfilId), comunidadId, e.iniciaEn);
+  return parecida ? { id: parecida.id, titulo: parecida.titulo, cuando: fechaCorta(parecida.iniciaEn) } : null;
+}
+
 async function vistaDelRitmo(e: Evento, slug: string): Promise<VistaDelRitmo | null> {
   const [ritmo, llegadas] = await Promise.all([ritmoDe(e.id), llegadasDe(e.id)]);
   const llegadasVerificadas = llegadas.filter((l) => l.verificada).length;
@@ -175,6 +182,9 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const faltanPocas = publicado ? tarjetaFaltanPocas(evento, voy) : null;
   // "Se liberó un lugar": ya se había armado y alguien dijo "No puedo" después de la decisión (nunca se dice quién).
   const liberado = publicado ? lugarLiberado(evento) : null;
+  // Se llenó: a quien se quedó afuera, la segunda mesa (o sumarse a unas parecidas que ya se arman).
+  const conOtraMesa = comunidad !== null && puedeArmarOtraIgual(evento, { voy, organizo });
+  const parecida = conOtraMesa ? await parecidaAbierta(evento, comunidad.id, perfil.id) : null;
   // "Te recibe Luis": cerca de la hora, en ganas en persona.
   const cercaDeLaHora = publicado && evento.modalidad === 'presencial' && !evento.cancelado && (voy || organizo)
     && estaCercaDeLaHora(evento.iniciaEn, evento.duracionMin);
@@ -419,6 +429,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {conMeQuieroIr && <MeQuieroIr eventoId={evento.id} yaMeFui={yaMeFui} enlaceContacto={enlaceContacto} />}
 
         {conAlguienBloqueado && <AlguienQueBloqueaste eventoId={evento.id} url={url} puedeIrse={!horaDeLlegar} />}
+
+        {conOtraMesa && <OtraMesa eventoId={evento.id} slug={comunidad.slug} parecida={parecida} />}
 
         <div className={estilos.acciones}>
           {puedeApuntarse && <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} contador={{ minimo: evento.minimo, van: evento.inscritos }}

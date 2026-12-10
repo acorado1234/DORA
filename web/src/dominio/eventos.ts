@@ -489,13 +489,18 @@ export function textoPropuestaRepetir(iniciaEn: Date): string {
  * Lo que se copia para repetir: qué, dónde, cuánto dura, desde cuántos y la misma hora, una semana
  * después (o la siguiente semana que deje tiempo para decidir). Pasa por las reglas de fuego de siempre.
  */
-export function copiarGanasParaRepetir(
-  e: Pick<EventoParaReglas, 'modalidad' | 'iniciaEn' | 'duracionMin' | 'minimo' | 'maximo'> & { titulo: string; descripcion: string | null; lugarId: string | null; costo?: string | null },
-  ahora: Date = new Date(),
-): Partial<DatosEvento> {
+export function copiarGanasParaRepetir(e: GanasParaCopiar, ahora: Date = new Date()): Partial<DatosEvento> {
   const semana = 7 * 24 * 3_600_000;
   let nueva = new Date(e.iniciaEn.getTime() + semana);
   while (decisionPara(e.modalidad, nueva) <= ahora) nueva = new Date(nueva.getTime() + semana);
+  return copiarGanasEn(e, nueva);
+}
+
+/** Lo que se copia de unas ganas: todo lo de ellas, en la fecha y hora que se le pida. */
+type GanasParaCopiar = Pick<EventoParaReglas, 'modalidad' | 'iniciaEn' | 'duracionMin' | 'minimo' | 'maximo'>
+  & { titulo: string; descripcion: string | null; lugarId: string | null; costo?: string | null };
+
+function copiarGanasEn(e: GanasParaCopiar, nueva: Date): Partial<DatosEvento> {
   return {
     titulo: e.titulo,
     descripcion: e.descripcion ?? '',
@@ -510,6 +515,31 @@ export function copiarGanasParaRepetir(
     ...(esCostoValido(e.costo) ? { costo: e.costo } : {}),
     lugarId: e.lugarId ?? '',
   };
+}
+
+// ===== "Se llenó. Armá otra igual" (la segunda mesa) =====
+
+/**
+ * Unas ganas llenas ofrecen armar otras iguales a quien se quedó afuera: publicadas, de una comunidad, llenas,
+ * y con tiempo para que las nuevas junten su propio mínimo antes de su decisión. Quien va u organiza no lo ve.
+ */
+export function puedeArmarOtraIgual(
+  e: EventoParaReglas & { revision: string; comunidadId: string | null },
+  persona: { voy: boolean; organizo: boolean },
+  ahora: Date = new Date(),
+): boolean {
+  if (persona.voy || persona.organizo || !e.comunidadId || !estaPublicada(e.revision)) return false;
+  return estadoEvento(e, ahora) === 'lleno' && decisionPara(e.modalidad, e.iniciaEn) > ahora;
+}
+
+/**
+ * El borrador de la segunda mesa: lo mismo, el mismo día y a la misma hora. Son unas ganas nuevas (su propio mínimo,
+ * lugar del catálogo y revisión del primer presencial de quien las arma). Si el lugar ya no está en el catálogo, va sin lugar.
+ */
+export function borradorDeOtraMesa(e: GanasParaCopiar, lugaresDelCatalogo: ReadonlySet<string>): Partial<DatosEvento> {
+  const datos = copiarGanasEn(e, e.iniciaEn);
+  if (e.lugarId && !lugaresDelCatalogo.has(e.lugarId)) datos.lugarId = '';
+  return datos;
 }
 
 /**
