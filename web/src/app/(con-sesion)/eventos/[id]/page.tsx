@@ -3,7 +3,7 @@
  * "Con 8 llegan 5" (quien organiza ve a cuántas conviene apuntar, antes de que empiece), "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Voy en camino" de 2 h antes a 1 h después (quien confirmó; quien organiza ve la lista), "Avisale al lugar" (quien organiza, ya armadas), "Cómo llegar" (Maps o Waze, para quien va), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
  * (a quien organiza y a inscritos, cuando llegó al mínimo). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron,
  * y "Compartir lo que fue" ("Fuimos 6…") para quien llegó, con el enlace al próximo encuentro; "Armar el próximo" (pasar la batuta)
- * a quien ya llegó varias veces y nunca organizó en esa comunidad.
+ * a quien ya llegó varias veces y nunca organizó en esa comunidad; "Todos los jueves" (hacerlo cada semana) a quien organizó y le llegaron 3+.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -24,6 +24,9 @@ import { EditarHaceFalta, YoLoLlevo } from '@/componentes/eventos/HaceFalta';
 import { haceFaltaDe } from '@/datos/hace-falta';
 import { GanasNoDisponibles, VistaPublicaDeGanas } from '@/componentes/eventos/VistaPublica';
 import { Repetimos } from '@/componentes/eventos/Repetimos';
+import { TodosLosJueves, type VistaDelRitmo } from '@/componentes/eventos/TodosLosJueves';
+import { ritmoDe } from '@/datos/ritmo';
+import { borradorDelRitmo, queMostrarDelRitmo, textoArmamos } from '@/dominio/ritmo';
 import { ArmarElProximo } from '@/componentes/eventos/ArmarElProximo';
 import { TodoBien } from '@/componentes/eventos/TodoBien';
 import { YaEnCasa } from '@/componentes/eventos/YaEnCasa';
@@ -57,7 +60,7 @@ import {
   asistentesDe, bienvenidasDe, confirmacionesDe, contarRepetimos, enlaceDe, llegadasDe, llegue, miCodigoDeInvitacion, misGanas, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
   puntoDeEncuentro, quienInvita, senasDe, type Evento,
 } from '@/datos/eventos';
-import { obtenerLugar, type Lugar } from '@/datos/lugares';
+import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
 import { vistaPublicaDeGanas } from '@/datos/publico';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -110,6 +113,17 @@ async function textoDeLoQueFue(e: Evento, comunidad: Comunidad | null, lugar: Lu
   ]);
   const url = enlaceConInvitacion(direccion, codigo);
   return textoFuimos({ cantidad: llegaron.length, que: e.titulo, lugar: lugar?.nombre ?? null, iniciaEn: e.iniciaEn, url });
+}
+
+/** Todos los jueves: qué ve quien organizó unas ganas ya pasadas (la base vuelve a revisar quién y cuándo). */
+async function vistaDelRitmo(e: Evento, slug: string): Promise<VistaDelRitmo | null> {
+  const [ritmo, llegadas] = await Promise.all([ritmoDe(e.id), llegadasDe(e.id)]);
+  const llegadasVerificadas = llegadas.filter((l) => l.verificada).length;
+  const tipo = queMostrarDelRitmo(e, { organizo: true, llegadasVerificadas }, ritmo);
+  if (tipo !== 'semanal') return tipo ? { tipo } : null;
+  const catalogo = new Set((await lugaresActivos()).map((l) => l.id));
+  const { fecha, elegirOtroLugar } = borradorDelRitmo(e, catalogo, new Date(), ritmo?.saltadas ?? 0);
+  return { tipo, pregunta: textoArmamos(fecha), enlaceBorrador: `/comunidades/${slug}/eventos/nuevo?ritmo=${e.id}`, elegirOtroLugar };
 }
 
 function IconoReloj() {
@@ -196,6 +210,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   // Pasar la batuta: a quien llegó y nunca organizó en esta comunidad (nunca en una institución).
   const invitarAOrganizar = yaTermino && llegueYo && !organizo && !evento.cancelado && comunidad !== null && comunidad.tipo !== 'institucion'
     && tocaInvitarAOrganizar({ ...(await datosParaInvitarAOrganizar(perfil.id, comunidad.id)), ahora: new Date() });
+  const ritmo = yaTermino && organizo && comunidad ? await vistaDelRitmo(evento, comunidad.slug) : null;
   // "¿Todo bien?" privado: desde que empiezan hasta 7 días después (lo revisa también la base).
   const respuestaTodoBien = puedeDecirTodoBien(evento, voy || organizo) ? await miTodoBien(evento.id) : undefined;
   const preguntarSiYaEnCasa = respuestaTodoBien !== undefined
@@ -313,6 +328,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           </div>
         )}
         {votoRepetir !== undefined && <Repetimos eventoId={evento.id} voto={votoRepetir} />}
+        {ritmo && <TodosLosJueves eventoId={evento.id} vista={ritmo} />}
         {invitarAOrganizar && comunidad && <ArmarElProximo eventoId={evento.id} comunidadId={comunidad.id} slug={comunidad.slug} />}
         {loQueFue && (
           <div className={estilos.traeAAlguien} role="group" aria-label="Lo que fue">

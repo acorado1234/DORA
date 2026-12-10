@@ -15,6 +15,7 @@ import { tomarHueco } from '@/datos/huecos';
 import { avisarEnCamino } from '@/datos/en-camino';
 import { guardarLoQueHaceFalta, llevarLoQueHaceFalta, soltarLoQueHaceFalta } from '@/datos/hace-falta';
 import { salirTemprano } from '@/datos/salidas';
+import { pausarRitmo, ponerRitmo, saltarSemanaDelRitmo } from '@/datos/ritmo';
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
 import { reportarRecuerdo, subirRecuerdo } from '@/datos/recuerdos';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
@@ -279,6 +280,21 @@ export async function repetirAccion(_previo: EstadoRepetir, formulario: FormData
   if (quiere !== 'si' && quiere !== 'no') return { error: 'No entendimos tu respuesta.' };
   const error = await votarRepetir(idDelFormulario(formulario), quiere === 'si');
   if (error) return { error };
+  refresh();
+  return {};
+}
+
+export type EstadoRitmo = { error?: string };
+
+const CAMBIOS_DEL_RITMO = { poner: ponerRitmo, saltar: saltarSemanaDelRitmo, pausar: pausarRitmo } as const;
+
+/** Todos los jueves: "Hacerlo cada semana" / retomarlo, "Esta semana no" o pausar. La base revisa quién y cuándo. */
+export async function ritmoAccion(_previo: EstadoRitmo, formulario: FormData): Promise<EstadoRitmo> {
+  await exigirPerfil();
+  const que = String(formulario.get('que') ?? '');
+  if (!(que in CAMBIOS_DEL_RITMO)) return { error: 'No entendimos qué querías hacer con el ritmo.' };
+  const error = await CAMBIOS_DEL_RITMO[que as keyof typeof CAMBIOS_DEL_RITMO](idDelFormulario(formulario));
+  if (error) return { error: 'No se pudo cambiar el ritmo. Probá otra vez en un rato.' };
   refresh();
   return {};
 }

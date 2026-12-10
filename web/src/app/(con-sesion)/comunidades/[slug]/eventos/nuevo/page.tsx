@@ -8,6 +8,8 @@
  * Con ?idea=<id> ("Ideas para esta semana"), arranca con el título, día y hora de la idea; el lugar lo elegís vos.
  * Con ?hueco=<id> ("Hay mesa" → "Lo armo"), arranca con el lugar, día, hora y cupo de la mesa; el qué lo escribís vos.
  * Al publicar, la mesa queda tomada por estas ganas. Si otras ganas ya la tomaron, lleva a esas (sumarse, no duplicar).
+ * Con ?ritmo=<id> ("Todos los jueves" → "Sí, armalo"), arranca con el borrador de la semana: lo mismo que repetir, en la
+ * próxima fecha del ritmo; si el lugar salió del catálogo, va sin lugar. Al publicar, el ritmo pasa a las ganas nuevas.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -20,6 +22,7 @@ import { obtenerComunidad } from '@/datos/comunidades';
 import { obtenerHueco } from '@/datos/huecos';
 import { llegue, obtenerEvento, tienePresencialAprobado } from '@/datos/eventos';
 import { lugaresActivos } from '@/datos/lugares';
+import { ritmoDe } from '@/datos/ritmo';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { nacio } from '@/dominio/comunidades';
@@ -27,18 +30,19 @@ import { comoLlenarDesde, copiarGanasParaRepetir } from '@/dominio/eventos';
 import { llenarDesdeHueco, queHacerConElHueco } from '@/dominio/huecos';
 import { esIdValido } from '@/dominio/ids';
 import { buscarIdea, llenarDesdeIdea } from '@/dominio/ideas';
+import { borradorDelRitmo } from '@/dominio/ritmo';
 import ui from '@/componentes/ui/ui.module.css';
 import { NACE } from '@/dominio/catalogos';
 
 export const metadata: Metadata = { title: 'Tengo ganas de…' };
 
-type Busqueda = Promise<{ repetir?: string | string[]; armar?: string | string[]; idea?: string | string[]; hueco?: string | string[] }>;
+type Busqueda = Promise<{ repetir?: string | string[]; armar?: string | string[]; idea?: string | string[]; hueco?: string | string[]; ritmo?: string | string[] }>;
 
 const idDeLaBusqueda = (valor: string | string[] | undefined) => (typeof valor === 'string' && esIdValido(valor) ? valor : null);
 
 async function Contenido({ params, busqueda }: { params: Promise<{ slug: string }>; busqueda: Busqueda }) {
   const { slug } = await params;
-  const { repetir, armar, idea: pedida, hueco: huecoPedido } = await busqueda;
+  const { repetir, armar, idea: pedida, hueco: huecoPedido, ritmo } = await busqueda;
   const { perfil } = await exigirPerfil();
   const comunidad = await obtenerComunidad(slug);
   if (!comunidad) notFound();
@@ -53,19 +57,24 @@ async function Contenido({ params, busqueda }: { params: Promise<{ slug: string 
     );
   }
 
-  const idAnterior = idDeLaBusqueda(repetir) ?? idDeLaBusqueda(armar);
+  const idDelRitmo = idDeLaBusqueda(ritmo);
+  const idAnterior = idDelRitmo ?? idDeLaBusqueda(repetir) ?? idDeLaBusqueda(armar);
   const idHueco = idDeLaBusqueda(huecoPedido);
-  const [lugares, aprobado, anterior, llego, mesa] = await Promise.all([
+  const [lugares, aprobado, anterior, llego, mesa, ritmoAnterior] = await Promise.all([
     lugaresActivos(), tienePresencialAprobado(perfil.id),
     idAnterior ? obtenerEvento(idAnterior) : Promise.resolve(null),
     idAnterior ? llegue(idAnterior, perfil.id) : Promise.resolve(false),
     idHueco ? obtenerHueco(idHueco) : Promise.resolve(null),
+    idDelRitmo ? ritmoDe(idDelRitmo) : Promise.resolve(null),
   ]);
   const conMesa = mesa ? queHacerConElHueco(mesa) : null;
   if (conMesa?.tipo === 'sumarse') redirect(`/eventos/${conMesa.eventoId}`);
   const como = anterior ? comoLlenarDesde(anterior, { perfilId: perfil.id, comunidadId: comunidad.id, llego }) : null;
   const idea = typeof pedida === 'string' ? buscarIdea(pedida) : undefined;
-  const inicial = anterior && como ? copiarGanasParaRepetir(anterior) : mesa ? llenarDesdeHueco(mesa) : idea ? llenarDesdeIdea(idea) : undefined;
+  // Todos los jueves: el borrador de la semana (próxima fecha del ritmo, contando las saltadas).
+  const delRitmo = anterior && como === 'repetir' && ritmoAnterior?.estado === 'semanal'
+    ? borradorDelRitmo(anterior, new Set(lugares.map((l) => l.id)), new Date(), ritmoAnterior.saltadas).datos : null;
+  const inicial = delRitmo ?? (anterior && como ? copiarGanasParaRepetir(anterior) : mesa ? llenarDesdeHueco(mesa) : idea ? llenarDesdeIdea(idea) : undefined);
   return <FormularioEvento slug={slug} comunidad={comunidad.nombre} lugares={lugares} pideProposito={!aprobado} inicial={inicial} vieneDe={anterior && como === 'repetir' ? anterior.id : undefined} hueco={!anterior && mesa ? mesa.id : undefined} />;
 }
 
