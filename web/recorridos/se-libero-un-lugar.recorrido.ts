@@ -55,7 +55,7 @@ test('Se liberó un lugar: otra persona toma el lugar de quien se bajó y nunca 
   // Uno (va y organiza) ve que se liberó un lugar, "Traé a alguien" y todavía no "Cómo llegar".
   const uno = await abrir(UNO);
   await expect(uno.getByRole('status').filter({ hasText: TEXTO_LIBERADO })).toContainText('Si no se completa antes de las');
-  await expect(uno.getByText('Se liberó un lugar.')).toBeVisible();
+  await expect(uno.getByText('Se liberó un lugar.', { exact: true })).toBeVisible();
   await expect(uno.getByRole('link', { name: 'Invitar por WhatsApp' })).toBeVisible();
   await expect(uno.getByText('Abrir en Maps')).toHaveCount(0);
 
