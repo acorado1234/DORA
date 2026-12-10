@@ -5,8 +5,10 @@ import type { EventoParaReglas } from './eventos';
 const ahora = new Date('2026-11-20T12:00:00Z');
 const inicia = new Date('2026-11-22T00:30:00Z');
 
-const encuentro = (extra: Partial<EventoParaReglas> = {}) =>
-  ({ modalidad: 'presencial' as const, iniciaEn: inicia, duracionMin: 120, cancelado: false, ...extra });
+const encuentro = (extra: Partial<EventoParaReglas> = {}): EventoParaReglas => ({
+  modalidad: 'presencial', iniciaEn: inicia, duracionMin: 120, cancelado: false,
+  cierraEn: new Date(inicia.getTime() - 24 * 3_600_000), minimo: 5, maximo: null, inscritos: 5, ...extra,
+});
 const lugar = (extra: Partial<LugarParaLlegar> = {}): LugarParaLlegar =>
   ({ nombre: 'Café Zona 4', direccion: '4a Avenida 1-23, Zona 4', estado: 'aprobado', latitud: 14.6201, longitud: -90.5101, ...extra });
 
@@ -26,6 +28,12 @@ describe('Cómo llegar: quién ve los botones', () => {
     expect(puedeVerComoLlegar(encuentro(), lugar({ estado: 'rechazado' }), true, ahora)).toBe(false);
     expect(puedeVerComoLlegar(encuentro({ cancelado: true }), lugar(), true, ahora)).toBe(false);
     expect(puedeVerComoLlegar(encuentro(), lugar(), true, new Date('2026-11-23T00:00:00Z'))).toBe(false);
+  });
+
+  it('si se liberó un lugar (ya armada, falta 1 tras la decisión), todavía no: no es seguro que se haga', () => {
+    const despuesDeLaDecision = new Date(inicia.getTime() - 5 * 3_600_000);
+    expect(puedeVerComoLlegar(encuentro({ inscritos: 4, seArmo: true }), lugar(), true, despuesDeLaDecision)).toBe(false);
+    expect(puedeVerComoLlegar(encuentro({ inscritos: 5, seArmo: true }), lugar(), true, despuesDeLaDecision)).toBe(true);
   });
 });
 
