@@ -93,10 +93,13 @@ test('Compartir nativo: la hoja del teléfono en ganas y comunidades; sin hoja, 
     // Uno cierra la hoja: no se abre WhatsApp ni sale un error.
     await uno.goto(`/eventos/${ganas}`);
     await uno.evaluate(() => { window.cerrarHoja = true; });
+    // Next deja siempre su anunciador de rutas con role="alert": se compara antes y después.
+    const avisosAntes = await uno.getByRole('alert').count();
     await uno.getByRole('link', { name: 'Compartir', exact: true }).click();
     await uno.waitForTimeout(500);
     expect(ventanas, 'con la hoja nunca se abre otra ventana').toEqual([]);
-    await expect(uno.getByRole('alert')).toHaveCount(0);
+    await expect(uno.getByRole('alert')).toHaveCount(avisosAntes);
+    await expect(uno.getByText(/error|algo salió mal/i)).toHaveCount(0);
 
     // Sin hoja: el mismo botón abre WhatsApp con el mensaje entero (texto + enlace).
     const sinHoja = await (await browser.newContext({ storageState: sesionDe(UNO), viewport: { width: 390, height: 844 } })).newPage();
