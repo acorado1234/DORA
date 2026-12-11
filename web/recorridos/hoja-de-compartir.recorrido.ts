@@ -68,7 +68,7 @@ test('Compartir nativo: la hoja del teléfono en ganas y comunidades; sin hoja, 
     await uno.goto(`/eventos/${ganas}`);
     const compartir = uno.getByRole('link', { name: 'Compartir', exact: true });
     await compartir.scrollIntoViewIfNeeded();
-    await capturar(uno, 'compartir-nativo-ganas');
+    await capturar(uno, 'hoja-de-compartir-ganas');
     await sinDesborde(uno);
     await compartir.click();
     await expect.poll(() => uno.evaluate(() => window.compartidos.length)).toBe(1);
