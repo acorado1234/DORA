@@ -47,7 +47,8 @@ test('Compartir nativo: la hoja del teléfono en ganas y comunidades; sin hoja, 
   const base = baseLocal();
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).limit(1).single();
   const { data: comunidad } = await base.from('comunidades').select('id, slug').eq('tipo', 'abierta').limit(1).single();
-  const { data: perfil } = await base.from('perfiles').select('id').eq('nombre', UNO.nombre).single();
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO.nombre]);
+  const idDeUno = perfiles!.find((f) => f.nombre === UNO.nombre)!.id as string;
   const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
 
   const uno = await unoConHoja(browser);
@@ -57,7 +58,7 @@ test('Compartir nativo: la hoja del teléfono en ganas y comunidades; sin hoja, 
   try {
     const { data, error } = await base.from('eventos').insert({
       titulo: TITULO, modalidad: 'presencial', inicia_en: horas(30), cierra_en: horas(4), minimo: 5, duracion_min: 120,
-      lugar_id: lugar!.id, organizador_id: perfil!.id, comunidad_id: comunidad!.id,
+      lugar_id: lugar!.id, organizador_id: idDeUno, comunidad_id: comunidad!.id,
     }).select('id').single();
     expect(error).toBeNull();
     ganas = data!.id as string;
