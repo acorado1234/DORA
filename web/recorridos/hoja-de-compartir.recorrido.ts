@@ -81,6 +81,8 @@ test('Compartir nativo: la hoja del teléfono en ganas y comunidades; sin hoja, 
 
     // Una comunidad: "Invitar" usa la misma hoja.
     await uno.goto(`/comunidades/${comunidad!.slug}`);
+    // Si es la primera vez que Uno la ve nacida, sale la celebración: se cierra como en los demás recorridos.
+    await uno.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 3_000 }).catch(() => {});
     await uno.getByRole('link', { name: 'Invitar', exact: true }).click();
     await expect.poll(() => uno.evaluate(() => window.compartidos.length)).toBe(1);
     const enComunidad = await uno.evaluate(() => window.compartidos[0]);
