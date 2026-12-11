@@ -46,7 +46,8 @@ async function unoConHoja(browser: Browser): Promise<Page> {
 test('Compartir nativo: la hoja del teléfono en ganas y comunidades; sin hoja, WhatsApp', async ({ browser }) => {
   const base = baseLocal();
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).limit(1).single();
-  const { data: comunidad } = await base.from('comunidades').select('id, slug').eq('tipo', 'abierta').limit(1).single();
+  const { data: comunidad } = await base.from('comunidades').select('id, slug')
+    .eq('tipo', 'abierta').neq('forma_de_entrar', 'invitacion').limit(1).single(); // "Invitar" sale aunque Uno no sea miembro
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO.nombre]);
   const idDeUno = perfiles!.find((f) => f.nombre === UNO.nombre)!.id as string;
   const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
