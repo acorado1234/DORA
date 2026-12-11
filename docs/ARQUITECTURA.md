@@ -13,6 +13,8 @@ Al día: 25 oct 2026 (turno de domingo del Arquitecto).
 | Cuentas | Propias: Google o código por correo | Las de Claude |
 | Seguridad | Reglas en la base (RLS) probadas en cada PR | La del prototipo |
 
+La app de Android (`movil/`, Capacitor) no es una tercera app: es un envoltorio que abre la plataforma real (ver "Instalable (PWA) y tiendas").
+
 El paso a paso para conectar Supabase y Vercel está en `web/README.md`.
 
 ## Plataforma real: las capas
@@ -157,6 +159,8 @@ Funciones clave: `vista_publica_ganas` (lo único que ve alguien sin cuenta: la 
 - Service worker propio (`web/public/sw.js`), sin librerías: solo guarda archivos estáticos (`/_next/static`, íconos) y la página `/sin-internet`. **Nunca** guarda páginas con sesión, respuestas de Supabase ni fotos de recuerdos: lo de una persona no se queda en un teléfono prestado.
 - La invitación a instalar es una regla en `dominio/` (`tocaInvitarAInstalar`) y una pieza en `componentes/`; no sale si DORA ya abre instalada.
 - **Compartir nativo (s49-1, sin datos nuevos):** un solo botón, `componentes/compartir/BotonCompartir.tsx`, en las ganas ("Compartir", "Invitar" cuando faltan pocas, "Compartir lo que fue"), las comunidades ("Invitar") y "Para vos". Con `navigator.share` abre la hoja del teléfono con título "DORA", el texto y el enlace aparte; si la persona la cierra (AbortError) no pasa nada; sin hoja, o con otro error, es un enlace normal a WhatsApp con el mensaje entero. Reglas en `dominio/compartir.ts` (`datosParaCompartir`, `formaDeCompartir`, `debeIrAWhatsApp`); recorrido `hoja-de-compartir.recorrido.ts` (corre después de `dora`, que crea los perfiles). "Avisale al lugar" sigue yendo directo a WhatsApp a propósito.
+
+**DORA en Android (s49-2, sin datos nuevos):** carpeta `movil/` en la raíz, paquete aparte (no toca el build de `web/`). Capacitor 9 (necesita Node 24 y Java 21): `movil/capacitor.config.ts` abre la DORA real en vivo (`server.url`), así que cada PR de `web/` llega a la app sin pasar por la tienda; `movil/www/index.html` es solo la página "Sin internet" que se ve si no logra abrirla. `appId` = `gt.dora.app`, en una sola constante: **se puede cambiar hasta el primer envío a Google Play; después queda fijo para siempre.** `movil/android/` lo generó `cap add android`; su ícono y pantalla de arranque los arma `python3 movil/iconos.py` desde `marca/app/` (el logo no se redibuja). `.github/workflows/android.yml` arma el APK de prueba (debug) cuando cambia `movil/` o a mano, y lo deja como artifact `dora-android-prueba`. Dentro de la app, `esAppNativa` (`dominio/instalable.ts`) cuenta como "ya instalada": no se invita a instalar (recorrido `instalar-en-app-nativa`). Sin claves ni keystore en el repo; la firma para la tienda espera las cuentas (ad07). iOS, después de ad07.
 
 **Después de la beta (dic 2026 – ene 2027):** App Store y Google Play envolviendo `web/` con Capacitor (la app nativa abre la web real, así cada PR sigue llegando sin pasar por las tiendas). Para que Apple no la rechace por ser "solo una web" suma lo nativo: avisos push, "Ya llegué" con el GPS del teléfono y compartir nativo. Las tiendas exigen además: borrar la cuenta desde la app, reportar contenido (ya existe) y, si se entra con Google, también "Entrar con Apple". Plan y fechas en el Centro (`config/arquitectura` → `tiendas`).
 

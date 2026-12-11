@@ -1,0 +1,47 @@
+# DORA en Android (s49-2): arma el APK de prueba de la app (movil/, Capacitor) y lo deja en el run como
+# artifact "dora-android-prueba". La app abre la DORA real en vivo, así que cada PR de web/ llega sin pasar por la tienda;
+# esto solo corre si cambia movil/ (o a mano, desde Actions → Android → Run workflow).
+# APK "debug": se instala en cualquier Android para probar, pero no sirve para Google Play (esa firma es aparte, ad07).
+# Sin secretos: ninguna clave ni keystore en el repo.
+name: Android
+
+on:
+  pull_request:
+    paths: ['movil/**', '.github/workflows/android.yml']
+  push:
+    branches: [main]
+    paths: ['movil/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+jobs:
+  apk:
+    name: APK de prueba (Android)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: movil
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: movil/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - name: Copiar la configuración al proyecto Android
+        run: npx cap sync android
+      - name: Armar el APK
+        working-directory: movil/android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dora-android-prueba
+          path: movil/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

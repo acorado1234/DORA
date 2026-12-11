@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COLOR_FONDO } from '../estilos/tema';
 import manifest from '../app/manifest';
-import { formaDeInstalar, leerFechaOculta, tocaInvitarAInstalar } from './instalable';
+import { esAppNativa, formaDeInstalar, leerFechaOculta, tocaInvitarAInstalar } from './instalable';
 import { FRASES_QUE_CUIDAN, PASOS_DE_UN_ENCUENTRO, RUTA_FAMILIAS } from './familias';
 import { minimoDeGanas, MINIMO_DESCONOCIDOS, TEXTO_SOMOS_EN_PERSONA, yaCoincidieron } from './minimos';
 import { palabrasQueNoVan, textosVisibles } from './palabras';
@@ -1661,6 +1661,24 @@ describe('DORA instalable', () => {
   it('los íconos salen de marca/app (nunca dibujados aparte)', () => {
     const copiar = readFileSync(new URL('../../scripts/copiar-marca.mjs', import.meta.url), 'utf8');
     for (const icono of manifest().icons ?? []) expect(copiar).toContain(`'${icono.src.replace('/marca/', '')}'`);
+  });
+});
+
+describe('DORA en la app de la tienda (Capacitor)', () => {
+  it('reconoce la app nativa solo si Capacitor dice que es nativa', () => {
+    expect(esAppNativa({ isNativePlatform: () => true })).toBe(true);
+    expect(esAppNativa({ isNativePlatform: () => false })).toBe(false);
+  });
+
+  it('en el navegador (sin Capacitor o con algo raro) no es app nativa', () => {
+    expect(esAppNativa(undefined)).toBe(false);
+    expect(esAppNativa(null)).toBe(false);
+    expect(esAppNativa({ isNativePlatform: true })).toBe(false);
+  });
+
+  it('en la app nativa nunca se invita a instalar', () => {
+    const instalada = esAppNativa({ isNativePlatform: () => true });
+    expect(tocaInvitarAInstalar({ instalada, ultimaVezOculta: null, ahora: new Date(), yaHizoAlgo: true })).toBe(false);
   });
 });
 

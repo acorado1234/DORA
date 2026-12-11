@@ -7,7 +7,7 @@
  */
 import { useState, useSyncExternalStore } from 'react';
 import { escucharAlmacenamiento, guardar, leerGuardado } from '@/componentes/ui/almacenamiento';
-import { formaDeInstalar, leerFechaOculta, tocaInvitarAInstalar } from '@/dominio/instalable';
+import { esAppNativa, formaDeInstalar, leerFechaOculta, tocaInvitarAInstalar } from '@/dominio/instalable';
 import { hayOfertaDeInstalar, instalarConOferta, suscribirOferta } from './ofertaDeInstalar';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './instalable.module.css';
@@ -18,8 +18,9 @@ const leerOculta = () => leerGuardado(CLAVE_OCULTA);
 
 const sinCambios = () => () => {};
 
-/** Ya se abre desde el ícono: pantalla completa (Android) o navigator.standalone (iPhone). */
+/** Ya se abre instalada: app de la tienda, pantalla completa (Android) o navigator.standalone (iPhone). */
 function abreInstalada(): boolean {
+  if (esAppNativa((window as Window & { Capacitor?: unknown }).Capacitor)) return true;
   const iphone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
   return iphone || window.matchMedia('(display-mode: standalone)').matches;
 }

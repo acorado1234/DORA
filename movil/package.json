@@ -1,0 +1,16 @@
+{
+  "name": "dora-movil",
+  "private": true,
+  "description": "DORA en Android: envoltorio Capacitor que abre la DORA real (docs/ARQUITECTURA.md, Instalable y tiendas).",
+  "scripts": {
+    "sincronizar": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/core": "9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.1",
+    "typescript": "5.9.3"
+  }
+}
