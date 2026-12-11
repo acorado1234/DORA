@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sin internet · DORA</title>
+<!-- Lo que ve la app de Android si no logra abrir la DORA real. Mismo texto que web/src/app/sin-internet. -->
+<style>
+  :root { --fondo: #05060b; --texto: #f5f7ff; --suave: #a9afc4; --boton: #ffffff; --boton-texto: #05060b; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--fondo); color: var(--texto); font-family: system-ui, sans-serif; text-align: center; padding: 0 24px; box-sizing: border-box; }
+  h1 { font-weight: 300; font-size: 28px; margin: 0 0 12px; }
+  p { color: var(--suave); margin: 0 0 28px; line-height: 1.5; }
+  button { min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--boton); color: var(--boton-texto); font-size: 16px; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sin internet</h1>
+  <p>Sin internet por ahora. Cuando vuelva, seguís donde estabas.</p>
+  <button type="button" onclick="location.href='https://dora-eight-sable.vercel.app'">Reintentar</button>
+</main>
+</body>
+</html>

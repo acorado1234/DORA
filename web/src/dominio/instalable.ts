@@ -1,6 +1,6 @@
 /**
  * INSTALABLE (reglas): cuándo invitar a poner DORA en la pantalla de inicio y de qué forma.
- * Nunca a quien ya la abre instalada ni a quien todavía no hizo nada (sin "Yo también" ni comunidad),
+ * Nunca a quien ya la abre instalada (ícono o app de la tienda) ni a quien todavía no hizo nada (sin "Yo también" ni comunidad),
  * y nunca otra vez antes de 14 días si dijo "Ahora no". Sin React ni navegador: lo que pasa aquí se prueba.
  */
 
@@ -21,6 +21,15 @@ export function tocaInvitarAInstalar({ instalada, ultimaVezOculta, ahora, yaHizo
   if (instalada || !yaHizoAlgo) return false;
   if (!ultimaVezOculta) return true;
   return ahora.getTime() - ultimaVezOculta.getTime() >= DIAS_SIN_INVITAR_A_INSTALAR * MS_POR_DIA;
+}
+
+/** Lo que deja Capacitor en window cuando DORA corre dentro de la app de Android. */
+type PuenteNativo = { isNativePlatform?: () => boolean };
+
+/** DORA abierta desde la app de la tienda (Capacitor): ahí ya está instalada, no se ofrece instalar. */
+export function esAppNativa(puente: unknown): boolean {
+  const nativo = (puente ?? {}) as PuenteNativo;
+  return typeof nativo.isNativePlatform === 'function' && nativo.isNativePlatform() === true;
 }
 
 /**

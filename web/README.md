@@ -41,6 +41,7 @@ web/
 - `public/sw.js` (lo registra `componentes/instalable/RegistrarServiceWorker.tsx`, solo en producción): guarda **solo** `/_next/static`, la marca y `/sin-internet`. Nunca páginas, respuestas de Supabase, avisos ni fotos. Sin red, una página muestra `/sin-internet`.
 - Invitación a instalar: tarjeta discreta abajo en Mi semana (`componentes/instalable/InvitarAInstalar.tsx`). Cuándo y de qué forma lo decide `dominio/instalable.ts` (nunca si ya abre instalada, si todavía no hizo nada o si dijo "Ahora no" hace menos de 14 días). Android usa la oferta de Chrome (`ofertaDeInstalar.ts`, se escucha desde el arranque); iPhone, 3 pasos. Recorrido 36.
 - Invitación a subir salidas (s26-3): con 0 salidas, tarjeta suave en el perfil propio y en Mi semana (`componentes/perfil/InvitarASubirSalidas.tsx`); "Ahora no" la cierra en ese teléfono hasta la semana siguiente de Guatemala (`dominio/invitar-salidas.ts`). Recorrido `invitar-salidas`.
+- **App de Android** (`movil/` en la raíz, Capacitor): abre esta misma web en vivo; ahí no sale la invitación a instalar. Para probarla en un teléfono Android: en GitHub abrí el PR → pestaña **Checks** → **Android** → abajo, en *Artifacts*, bajá **dora-android-prueba** (un .zip con `app-debug.apk`), pasalo al teléfono y abrilo (Android pide permitir "instalar apps desconocidas"). También se arma a mano en Actions → Android → *Run workflow*.
 - Si cambiás qué guarda `sw.js`, subí `CACHE` (`dora-v1` → `dora-v2`) para que los teléfonos borren lo viejo. Recorrido 34.
 
 ## Conectar Supabase (una vez)
