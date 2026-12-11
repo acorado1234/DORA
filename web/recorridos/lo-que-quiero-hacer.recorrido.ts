@@ -65,7 +65,7 @@ test('Lo que quiero hacer: Uno ve sus ganas en su perfil y Dos se suma desde ah√
     await expect(fila.getByRole('button', { name: 'Te sumaste' })).toBeVisible();
     await expect.poll(async () => (await base.from('inscripciones').select('perfil_id').eq('evento_id', ganas!).eq('perfil_id', idDe(DOS))).data?.length).toBe(1);
     await dos.reload();
-    await expect(dos.getByRole('region', { name: 'Lo que quiere hacer' }).getByText('Ya vas')).toBeVisible();
+    await expect(fila.getByText('Ya vas')).toBeVisible(); // Dos ya va a otras ganas de Uno: se mira solo esta fila
 
     // Sin sesi√≥n: a entrar, sin ver las ganas.
     const visita = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
