@@ -47,6 +47,7 @@ next-env.d.ts
 # Recorridos (se generan al correr)
 /recorridos/.sesiones/
 /recorridos/capturas/
+/recorridos/capturas-tienda/
 /recorridos/reporte/
 /recorridos/resultados/
 /supabase/.temp/

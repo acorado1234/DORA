@@ -68,6 +68,16 @@ jobs:
           # Pesan ~100 MB por corrida y la cuota gratis es de 500 MB: QA las mira el mismo día.
           retention-days: 1
           if-no-files-found: ignore
+      - name: Subir capturas de tienda
+        if: always()
+        # Las 10 capturas de la ficha de App Store y Google Play (recorrido ficha-tienda, docs/TIENDAS.md).
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-tienda
+          path: web/recorridos/capturas-tienda/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Subir reporte
         if: always()
         # Si se llena la cuota de artifacts, las capturas no suben pero los recorridos ya dijeron si pasaron.
