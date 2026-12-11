@@ -38,15 +38,16 @@ test('Lo que quiero hacer: Uno ve sus ganas en su perfil y Dos se suma desde ah�
     await mia.getByRole('link', { name: 'Agregar' }).click();
     await expect(uno).toHaveURL(/\/ganas\/nueva$/);
 
-    // Las ganas de Uno (como si las hubiera publicado desde ahí) aparecen en su perfil.
+    // Las ganas de Uno (como si las hubiera publicado desde ahí, las más cercanas de todas) aparecen en su perfil.
     const { data, error } = await base.from('eventos').insert({
-      titulo: TITULO, modalidad: 'presencial', inicia_en: horas(120), cierra_en: horas(96), minimo: 5, duracion_min: 120,
+      titulo: TITULO, modalidad: 'presencial', inicia_en: horas(26), cierra_en: horas(2), minimo: 5, duracion_min: 120,
       lugar_id: lugar!.id, organizador_id: idDe(UNO), comunidad_id: comunidad!.id,
     }).select('id').single();
     expect(error).toBeNull();
     ganas = data!.id as string;
     expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas).neq('revision', 'no_requiere')).error).toBeNull();
-    await uno.goto('/perfil');
+    // Otros recorridos dejan ganas de Uno: con "todas" se ve la lista entera (hasta 30), de la más cercana a la más lejana.
+    await uno.goto('/perfil?ganas=todas');
     await expect(mia.getByText(TITULO)).toBeVisible();
     await expect(mia.getByRole('button', { name: 'Yo también' })).toHaveCount(0);
     await mia.scrollIntoViewIfNeeded();
@@ -54,7 +55,7 @@ test('Lo que quiero hacer: Uno ve sus ganas en su perfil y Dos se suma desde ah�
     await sinDesborde(uno);
 
     // Dos las ve en el perfil de Uno y se suma con "Yo también".
-    await dos.goto(`/personas/${idDe(UNO)}`);
+    await dos.goto(`/personas/${idDe(UNO)}?ganas=todas`);
     const suya = dos.getByRole('region', { name: 'Lo que quiere hacer' });
     const fila = suya.getByRole('listitem').filter({ hasText: TITULO });
     await expect(fila).toBeVisible();
