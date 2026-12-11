@@ -1,14 +1,14 @@
 'use client';
 /**
  * BOTONES DE COMUNIDAD: unirme / salir (con estado "cargando"), unirme con el enlace de un miembro,
- * invitar por WhatsApp y, para quien la creó, cambiar cómo se entra.
+ * invitar (hoja del teléfono o WhatsApp) y, para quien la creó, cambiar cómo se entra.
  */
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { cambiarFormaAccion, salirAccion, unirmeAccion, unirmeConInvitacionAccion, type EstadoForma } from '@/app/(con-sesion)/comunidades/acciones';
 import { FORMAS_DE_ENTRAR } from '@/dominio/comunidades';
 import { NACE } from '@/dominio/catalogos';
-import { enlaceWhatsApp } from '@/dominio/enlaces';
+import { BotonCompartir } from '@/componentes/compartir/BotonCompartir';
 import ui from '@/componentes/ui/ui.module.css';
 
 function BotonEnvio({ texto, cargando, suave }: { texto: string; cargando: string; suave?: boolean }) {
@@ -43,9 +43,7 @@ export function BotonInvitar({ nombre, url, faltan }: { nombre: string; url: str
     ? `Estoy armando "${nombre}" en DORA y nace cuando llegamos a ${NACE}. Faltan ${faltan}, ¿te sumás? ${url}`
     : `Sumate a "${nombre}" en DORA: ${url}`;
   return (
-    <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={enlaceWhatsApp(texto)} target="_blank" rel="noopener noreferrer">
-      Invitar por WhatsApp
-    </a>
+    <BotonCompartir className={`${ui.boton} ${ui.suave} ${ui.bloque}`} texto={texto}>Invitar</BotonCompartir>
   );
 }
 
