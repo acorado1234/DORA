@@ -122,6 +122,20 @@ export async function misGanas(perfilId: string, limite = 40): Promise<Evento[]>
 }
 
 /**
+ * "Lo que quiero hacer" (s26-4): las ganas que tiró esta persona y todavía no empiezan, de la más cercana a la más lejana.
+ * La base solo entrega las que quien mira puede leer; qué se muestra en el perfil lo decide dominio/lo-que-quiero-hacer.ts.
+ */
+export async function ganasQueTiro(perfilId: string, limite = 31): Promise<Evento[]> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase
+    .from('eventos_resumen').select(CAMPOS)
+    .eq('organizador_id', perfilId).eq('cancelado', false).gte('inicia_en', new Date().toISOString())
+    .order('inicia_en', { ascending: true }).limit(limite);
+  if (error) fallo('leer lo que quiere hacer', error);
+  return (data as Fila[]).map(aEvento);
+}
+
+/**
  * Las próximas ganas con ritmo semanal que vienen de unas a las que esta persona llegó ("Se repite el jueves").
  * Quién las ve de verdad (publicadas, que no organice, que acepten "Voy") lo decide dominio/ritmo.ts.
  */

@@ -68,3 +68,5 @@ a.logro:active { transform: scale(0.99); }
 /* ===== bloquear (s46-2) ===== */
 .fraseBloquear { margin: 0 0 12px; line-height: 1.45; }
 .botonesBloquear { display: flex; flex-wrap: wrap; gap: 8px; }
+.ganasDelPerfil { display: flex; flex-direction: column; gap: 8px; }
+.agregarGanas { margin-top: 10px; }
