@@ -350,7 +350,7 @@ test('4 · tira unas ganas en persona, se revisan y se arman', async ({ browser 
     if (persona === PERSONAS[2]) {
       // Van 3 de 5: a quien ya va le sale "Traé a alguien".
       await expect(p.getByText('Faltan 2 para armarla.')).toBeVisible();
-      await expect(p.getByRole('link', { name: 'Invitar por WhatsApp' })).toHaveAttribute('href', /wa\.me/);
+      await expect(p.getByRole('link', { name: 'Invitar', exact: true })).toHaveAttribute('href', /wa\.me/);
       await capturar(p, 'trae-a-alguien');
       await sinDesborde(p);
     }
@@ -793,7 +793,7 @@ test('13 · "Te invitó Ana": el enlace lleva el código de quien comparte', asy
   // Tres ya va: lo que comparte lleva su código (nunca su id).
   const tres = await abrirComo(browser, TRES);
   await tres.goto(`/eventos/${ganas!.id}`);
-  const href = await tres.getByRole('link', { name: 'Compartir por WhatsApp' }).getAttribute('href');
+  const href = await tres.getByRole('link', { name: 'Compartir', exact: true }).getAttribute('href');
   const texto = decodeURIComponent(new URL(href!).searchParams.get('text') ?? '');
   const enlace = texto.match(/\/eventos\/[0-9a-f-]{36}\?de=([a-z0-9]{8})/);
   expect(enlace, 'el enlace compartido lleva ?de=<código>').not.toBeNull();
@@ -897,7 +897,7 @@ test('16 · una comunidad "Con invitación": sin cuenta se ve la vista previa y 
   await uno.getByRole('button', { name: 'Guardar' }).click();
   await expect(uno.getByText('Listo.')).toBeVisible();
   await uno.reload();
-  const href = await uno.getByRole('link', { name: 'Invitar por WhatsApp' }).getAttribute('href');
+  const href = await uno.getByRole('link', { name: 'Invitar', exact: true }).getAttribute('href');
   const texto = decodeURIComponent(new URL(href!).searchParams.get('text') ?? '');
   const enlace = texto.match(/\/comunidades\/[a-z0-9-]+\?de=[a-z0-9]{8}/);
   expect(enlace, 'el enlace de la comunidad lleva ?de=<código>').not.toBeNull();
@@ -927,7 +927,7 @@ test('16 · una comunidad "Con invitación": sin cuenta se ve la vista previa y 
   await cinco.goto(pagina);
   await expect(cinco.getByText('Entrás con el enlace de alguien que ya está.')).toBeVisible();
   await expect(cinco.getByRole('button', { name: 'Unirme' })).toHaveCount(0);
-  await expect(cinco.getByRole('link', { name: 'Invitar por WhatsApp' })).toHaveCount(0);
+  await expect(cinco.getByRole('link', { name: 'Invitar', exact: true })).toHaveCount(0);
   await cinco.goto(enlace![0]);
   await expect(cinco.getByText('Te invitó Prueba U. · ya está dentro')).toBeVisible();
   await capturar(cinco, 'comunidad-con-invitacion');
@@ -1289,7 +1289,7 @@ test('25 · de punta a punta: Siete llega por WhatsApp sin cuenta y termina dici
   const id = new URL(uno.url()).pathname.split('/').pop()!;
   // Quien la armó ya va.
   await expect(uno.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
-  const href = await uno.getByRole('link', { name: 'Compartir por WhatsApp' }).getAttribute('href');
+  const href = await uno.getByRole('link', { name: 'Compartir', exact: true }).getAttribute('href');
   const enlace = decodeURIComponent(new URL(href!).searchParams.get('text') ?? '').match(/\/eventos\/[0-9a-f-]{36}\?de=[a-z0-9]{8}/)?.[0];
   expect(enlace, 'lo que comparte Uno lleva su código').toBeTruthy();
   await uno.context().close();

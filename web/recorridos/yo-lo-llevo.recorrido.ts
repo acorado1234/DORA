@@ -24,7 +24,7 @@ test('Yo lo llevo: una sola persona que va lleva el balón, lo puede soltar y nu
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
   const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
   const { data: ganas, error } = await base.from('eventos').insert({
-    titulo: TITULO, modalidad: 'presencial', inicia_en: horas(96), cierra_en: horas(72), minimo: 5,
+    titulo: TITULO, modalidad: 'presencial', inicia_en: horas(96), cierra_en: horas(71), minimo: 5,
     lugar_id: lugar!.id, organizador_id: idDe(UNO),
   }).select('id').single();
   expect(error).toBeNull();

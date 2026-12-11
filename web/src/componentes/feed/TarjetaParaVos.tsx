@@ -6,7 +6,7 @@ import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import type { PublicacionDeFeed } from '@/datos/feed';
 import { inicialesComunidad } from '@/dominio/comunidades';
-import { enlaceWhatsApp } from '@/dominio/enlaces';
+import { BotonCompartir } from '@/componentes/compartir/BotonCompartir';
 import { BotonMeGusta, BotonSeguir } from './BotonesFeed';
 import { Fotos } from './Fotos';
 import { Compartir } from './Iconos';
@@ -30,10 +30,10 @@ export function TarjetaParaVos({ p, direccion }: { p: PublicacionDeFeed; direcci
       </div>
       <div className={estilos.acciones}>
         <BotonMeGusta publicacionId={p.id} marcado={p.mioMeGusta} total={p.meGusta} />
-        <a className={estilos.accion} href={enlaceWhatsApp(`Mirá ${p.comunidad.nombre} en DORA: ${enlace}`)} target="_blank" rel="noopener noreferrer">
+        <BotonCompartir className={estilos.accion} texto={`Mirá ${p.comunidad.nombre} en DORA: ${enlace}`}>
           <span><Compartir tamano={24} /></span>
           <span>Compartir</span>
-        </a>
+        </BotonCompartir>
       </div>
     </article>
   );

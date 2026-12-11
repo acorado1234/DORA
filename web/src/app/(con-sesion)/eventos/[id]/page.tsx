@@ -12,7 +12,7 @@ import { Suspense } from 'react';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { misSellos } from '@/datos/sellos';
 import { numeroDeSello, textoLlegaste } from '@/dominio/sellos';
-import { BotonCompartir, BotonVoy, BotonYaLlegue, BotonYaNoVoy } from '@/componentes/eventos/BotonesEvento';
+import { BotonVoy, BotonYaLlegue, BotonYaNoVoy } from '@/componentes/eventos/BotonesEvento';
 import { dondeEs, EstadoDelEvento, momentoDeGanas, portadaDeGanas, ProgresoEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { datosParaInvitarAOrganizar, miCodigoDeComunidad, obtenerComunidadPorId, type Comunidad } from '@/datos/comunidades';
@@ -65,7 +65,8 @@ import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
 import { vistaPublicaDeGanas } from '@/datos/publico';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { dominioDe, enlaceWhatsApp } from '@/dominio/enlaces';
+import { dominioDe } from '@/dominio/enlaces';
+import { BotonCompartir } from '@/componentes/compartir/BotonCompartir';
 import {
   aceptaInscripciones, debeProponerRepetir, ganasCerradasParaMi, ganasParecidas, puedeArmarOtraIgual, descripcionParaCompartir, diaDeFecha, estadoEvento, estaPublicada, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, lugarLiberado, textoSeLiberoUnLugar, textoSiNoSeCompleta, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
 } from '@/dominio/eventos';
@@ -336,10 +337,10 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {faltanPocas && (
           <div className={estilos.traeAAlguien}>
             <p><b>{liberado ? 'Se liberó un lugar.' : faltanPocas === 1 ? 'Falta 1 para armarla.' : `Faltan ${faltanPocas} para armarla.`}</b> Traé a alguien.</p>
-            <a className={`${ui.boton} ${ui.primario} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
-              href={enlaceWhatsApp(textoTraeAAlguien({ titulo: evento.titulo, iniciaEn: evento.iniciaEn, zona: lugar?.zona ?? null, faltan: faltanPocas, url: urlParaCompartir }))}>
-              Invitar por WhatsApp
-            </a>
+            <BotonCompartir className={`${ui.boton} ${ui.primario} ${ui.bloque}`}
+              texto={textoTraeAAlguien({ titulo: evento.titulo, iniciaEn: evento.iniciaEn, zona: lugar?.zona ?? null, faltan: faltanPocas, url: urlParaCompartir })}>
+              Invitar
+            </BotonCompartir>
           </div>
         )}
         {votoRepetir !== undefined && <Repetimos eventoId={evento.id} voto={votoRepetir} />}
@@ -348,10 +349,9 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {loQueFue && (
           <div className={estilos.traeAAlguien} role="group" aria-label="Lo que fue">
             <p><b>¿Contás cómo estuvo?</b> Sale cuántos fueron y el enlace al próximo, sin nombres ni fotos.</p>
-            <a className={`${ui.boton} ${ui.primario} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
-              href={enlaceWhatsApp(loQueFue)}>
+            <BotonCompartir className={`${ui.boton} ${ui.primario} ${ui.bloque}`} texto={loQueFue}>
               Compartir lo que fue
-            </a>
+            </BotonCompartir>
           </div>
         )}
         {preguntarSiYaEnCasa && <YaEnCasa eventoId={evento.id} titulo={evento.titulo} />}
@@ -436,7 +436,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           {puedeApuntarse && <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} contador={{ minimo: evento.minimo, van: evento.inscritos }}
             texto={liberado ? 'Yo voy' : undefined} />}
           {voy && !horaDeLlegar && !conAlguienBloqueado && <BotonYaNoVoy eventoId={evento.id} />}
-          {publicado && <BotonCompartir texto={textoParaCompartir(evento, lugar, urlParaCompartir)} />}
+          {publicado && <BotonCompartir className={`${ui.boton} ${ui.suave} ${ui.bloque}`} texto={textoParaCompartir(evento, lugar, urlParaCompartir)}>Compartir</BotonCompartir>}
         </div>
       </section>
 
