@@ -49,7 +49,10 @@ async function ganasDePrueba() {
 async function primeraQueMuestra(pagina: Page, rutas: string[], estado: RegExp): Promise<string> {
   for (const ruta of rutas) {
     await pagina.goto(ruta);
-    if (await pagina.getByText(estado).first().isVisible().catch(() => false)) return ruta;
+    await pagina.waitForLoadState('networkidle');
+    // La página llega por partes (Suspense): se espera un rato a que aparezca el estado.
+    const muestra = await pagina.getByText(estado).first().waitFor({ timeout: 4_000 }).then(() => true, () => false);
+    if (muestra) return ruta;
   }
   throw new Error(`Ninguna de las ${rutas.length} ganas de prueba muestra ${estado}`);
 }
