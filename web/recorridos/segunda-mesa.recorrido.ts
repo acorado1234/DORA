@@ -8,7 +8,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO, DOS, TRES, CUATRO, CINCO] = PERSONAS;
@@ -28,7 +28,7 @@ test('Se llenó: quien se quedó afuera arma otra igual (o se suma a una parecid
   const { data: comunidad } = await base.from('comunidades').select('id').limit(1).single();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const ganasDe = async (p: Persona, titulo: string, extra: Record<string, unknown>) => {
     const { data, error } = await base.from('eventos').insert({
       titulo, modalidad: 'presencial', inicia_en: horas(96), cierra_en: horas(72), minimo: 5, duracion_min: 120,

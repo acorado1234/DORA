@@ -8,7 +8,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 import { primerNombre } from '../src/dominio/perfiles';
 
@@ -29,7 +29,7 @@ test('Para vos con ganas · sin cuenta solo números y entrar; con cuenta "Yo ta
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO.nombre, DOS.nombre, TRES.nombre, CUATRO.nombre]);
   const idDe = (nombre: string) => perfiles!.find((p) => p.nombre === nombre)!.id as string;
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const slug = `para-vos-ganas-${Date.now().toString(36)}`;
   const { data: comunidad, error } = await base.from('comunidades')
     .insert({ slug, nombre: 'Ajedrez de prueba', tipo: 'abierta', creada_por: idDe(UNO.nombre) }).select('id').single();

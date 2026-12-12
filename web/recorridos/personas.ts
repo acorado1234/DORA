@@ -13,6 +13,15 @@ export const CONTRASENA = 'prueba-dora-local';
 export const CARPETA_SESIONES = path.join(__dirname, '.sesiones');
 export const CARPETA_CAPTURAS = path.join(__dirname, 'capturas');
 
+/**
+ * Las horas de prueba, todas contadas desde un mismo "ahora". Si cada hora tomara su propio
+ * Date.now(), inicia (96 h) y cierra (72 h) podían quedar a 24 h menos 1 ms y la base las
+ * rechazaba (eventos_presencial_decide_24h). Se llama una vez por recorrido.
+ */
+export function horasDesdeAhora(ahora = Date.now()): (h: number) => string {
+  return (h) => new Date(ahora + h * 3_600_000).toISOString();
+}
+
 export type Persona = { numero: number; nombre: string; correo: string };
 
 export const PERSONAS: Persona[] = [1, 2, 3, 4, 5].map((numero) => ({
