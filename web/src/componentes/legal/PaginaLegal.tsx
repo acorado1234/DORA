@@ -1,6 +1,7 @@
 /**
- * PÁGINA LEGAL: el molde de /privacidad y /condiciones (título, fecha, secciones y pie).
- * El contacto y la fecha viven aquí, en un solo lugar, para que las dos páginas digan lo mismo.
+ * PÁGINA LEGAL: el molde de /privacidad, /condiciones y /soporte (título, fecha, secciones y pie).
+ * El contacto vive aquí, en un solo lugar. La fecha de privacidad y condiciones también (dicen lo mismo);
+ * una página que se escribió otro día pasa la suya en `actualizada`.
  */
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -25,7 +26,9 @@ export function Seccion({ titulo, children }: { titulo: string; children: ReactN
   );
 }
 
-export function PaginaLegal({ titulo, intro, children }: { titulo: string; intro: ReactNode; children: ReactNode }) {
+type Props = { titulo: string; intro: ReactNode; children: ReactNode; actualizada?: string };
+
+export function PaginaLegal({ titulo, intro, children, actualizada = ACTUALIZADA }: Props) {
   return (
     <main className={ui.pantalla}>
       <article className={`${ui.columna} ${estilos.legal}`}>
@@ -34,7 +37,7 @@ export function PaginaLegal({ titulo, intro, children }: { titulo: string; intro
         </Link>
         <header>
           <h1 className={ui.titulo}>{titulo}</h1>
-          <p className={ui.nota}>Actualizada el {ACTUALIZADA}</p>
+          <p className={ui.nota}>Actualizada el {actualizada}</p>
         </header>
         <p>{intro}</p>
         {children}

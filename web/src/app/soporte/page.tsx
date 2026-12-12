@@ -13,6 +13,7 @@ export default function Soporte() {
   return (
     <PaginaLegal
       titulo="Soporte"
+      actualizada="11 de diciembre de 2026"
       intro={<>¿Algo no funciona o tenés una duda? Aquí están las preguntas que más nos hacen. Si no encontrás lo tuyo, escribinos a <Correo /> y te respondemos.</>}
     >
       <Seccion titulo="¿Cómo borro mi cuenta?">
