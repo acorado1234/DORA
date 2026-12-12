@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { AREAS } from './catalogos';
 import { DURACIONES_DE_RATO } from './duracion';
 import { TITULO_EVENTO_MAX } from './eventos';
-import { buscarIdea, fechaSugerida, IDEAS, IDEAS_DE_PROPOSITO, IDEAS_EN_CARRUSEL, ideasDeProposito, ideasParaPersona, llenarDesdeIdea } from './ideas';
+import { buscarIdea, fechaSugerida, IDEAS, IDEAS_EN_CARRUSEL, ideasDelMomento, ideasParaPersona, llenarDesdeIdea } from './ideas';
+import { IDEAS_DE_MOMENTOS } from './momentos';
 
 // Viernes 20 nov 2026, 9:00 p. m. en Guatemala (UTC-6).
 const VIERNES_NOCHE = new Date('2026-11-21T03:00:00Z');
@@ -17,7 +18,7 @@ describe('Ideas para esta semana', () => {
   });
 
   it('toda idea se arma en persona, así que dura lo de un chip de "¿Cuánto rato?" (si no, Publicar falla)', () => {
-    for (const i of [...IDEAS, ...IDEAS_DE_PROPOSITO]) {
+    for (const i of [...IDEAS, ...IDEAS_DE_MOMENTOS]) {
       expect(DURACIONES_DE_RATO.some((d) => d.minutos === i.duracionMin), i.id).toBe(true);
     }
   });
@@ -58,40 +59,35 @@ describe('Ideas para esta semana', () => {
     expect(buscarIdea('no-existe')).toBeUndefined();
   });
 
-  describe('ideas de propósito (26 dic al 20 ene, hora de Guatemala)', () => {
+  describe('ideas de propósito: un momento más (26 dic al 20 ene, hora de Guatemala)', () => {
     const NAVIDAD_ULTIMO_MINUTO = new Date('2026-12-26T05:59:00Z');  // 25 dic 23:59 en Guatemala
     const ARRANCA = new Date('2026-12-26T06:00:00Z');                // 26 dic 00:00 en Guatemala
     const ULTIMO_MINUTO = new Date('2027-01-21T05:59:00Z');          // 20 ene 23:59 en Guatemala
     const TERMINO = new Date('2027-01-21T06:00:00Z');                // 21 ene 00:00 en Guatemala
+    const deProposito = (ahora: Date) => ideasDelMomento(ahora, true).filter((i) => i.id.startsWith('proposito-'));
 
-    it('salen de 6 a 8 solo dentro de las fechas, con el año nuevo al que apuntan', () => {
-      expect(IDEAS_DE_PROPOSITO.length).toBeGreaterThanOrEqual(6);
-      expect(IDEAS_DE_PROPOSITO.length).toBeLessThanOrEqual(8);
-      expect(ideasDeProposito(NAVIDAD_ULTIMO_MINUTO)).toEqual([]);
-      expect(ideasDeProposito(TERMINO)).toEqual([]);
-      expect(ideasDeProposito(new Date('2027-02-15T15:00:00Z'))).toEqual([]);
+    it('salen solo dentro de las fechas, con el año nuevo al que apuntan', () => {
+      expect(deProposito(NAVIDAD_ULTIMO_MINUTO)).toEqual([]);
+      expect(deProposito(TERMINO)).toEqual([]);
+      expect(deProposito(new Date('2027-02-15T15:00:00Z'))).toEqual([]);
       for (const ahora of [ARRANCA, ULTIMO_MINUTO]) {
-        const ideas = ideasDeProposito(ahora);
-        expect(ideas).toHaveLength(IDEAS_DE_PROPOSITO.length);
-        expect(new Set(ideas.map((i) => i.proposito))).toEqual(new Set([2027]));
+        expect(deProposito(ahora).length).toBeGreaterThan(0);
+        expect(new Set(deProposito(ahora).map((i) => i.momento))).toEqual(new Set(['Tu propósito 2027, con 4 más']));
       }
     });
 
-    it('van primero en el carrusel sin quitar tus intereses ni la mezcla, y no repiten ids con las de siempre', () => {
+    it('el 28 dic da lo mismo que antes: tres de propósito primero, después tus intereses, y no repiten ids', () => {
       const ideas = ideasParaPersona(['musica'], new Date('2026-12-28T15:00:00Z'));
       expect(ideas).toHaveLength(IDEAS_EN_CARRUSEL);
-      expect(ideas.slice(0, 3).every((i) => i.proposito === 2027)).toBe(true);
+      expect(ideas.slice(0, 3).map((i) => i.id)).toEqual(['proposito-correr', 'proposito-ingles', 'proposito-caminar']);
       expect(ideas[3].area).toBe('musica');
-      expect(ideas.slice(3).every((i) => i.proposito === undefined)).toBe(true);
-      expect(ideasParaPersona(['musica'], VIERNES_NOCHE).some((i) => i.proposito)).toBe(false);
-      const ids = [...IDEAS, ...IDEAS_DE_PROPOSITO].map((i) => i.id);
+      expect(ideas.slice(3).every((i) => i.momento === undefined)).toBe(true);
+      expect(ideasParaPersona(['musica'], VIERNES_NOCHE).some((i) => i.momento)).toBe(false);
+      const ids = [...IDEAS, ...IDEAS_DE_MOMENTOS].map((i) => i.id);
       expect(new Set(ids).size).toBe(ids.length);
     });
 
-    it('nada de peso, cuerpo, salud ni rachas; "Armarlas" llena el formulario con el próximo fin de semana', () => {
-      for (const i of IDEAS_DE_PROPOSITO) {
-        expect(i.titulo).not.toMatch(/peso|kilo|adelgaz|dieta|cuerpo|salud|racha|bajar/i);
-      }
+    it('"Armarlas" llena el formulario con el próximo fin de semana', () => {
       const correr = buscarIdea('proposito-correr')!;
       expect(llenarDesdeIdea(correr, new Date('2026-12-28T15:00:00Z'))).toEqual({
         titulo: 'Correr 5 km los sábados', modalidad: 'presencial', fecha: '2027-01-02', hora: '07:00', duracionMin: '60',

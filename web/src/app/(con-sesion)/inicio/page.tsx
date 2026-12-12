@@ -93,7 +93,7 @@ function EsperandoEnTuZona({ ganas, lugarDe, ahora }: { ganas: GanasDeCerca[]; l
   );
 }
 
-async function Cerca({ perfilId, intereses }: { perfilId: string; intereses: string[] }) {
+async function Cerca({ perfilId, intereses, esAdulto }: { perfilId: string; intereses: string[]; esAdulto: boolean }) {
   const [ganas, mias, lugares, zona, propias, huecos] = await Promise.all([
     ganasParaCerca(perfilId), idsDeMisComunidades(perfilId), lugaresActivos(), leerMiZona(perfilId), misGanas(perfilId, 1), huecosDeLaSemana(),
   ]);
@@ -103,7 +103,7 @@ async function Cerca({ perfilId, intereses }: { perfilId: string; intereses: str
   const primeras = propias.length === 0 ? primerasDeTuZona(conZona, zona, ahora) : [];
   const enElBloque = new Set(primeras.map((e) => e.id));
   const elegidas = elegirCerca(conZona.filter((e) => !enElBloque.has(e.id)), { misComunidades: mias, intereses, zona }, ahora);
-  const ideas = <IdeasParaEstaSemana ideas={ideasParaPersona(intereses, ahora)} mesas={mesasParaIdeas(huecos, zona)} ahora={ahora} />;
+  const ideas = <IdeasParaEstaSemana ideas={ideasParaPersona(intereses, ahora, esAdulto)} mesas={mesasParaIdeas(huecos, zona)} ahora={ahora} />;
   const pocas = primeras.length + elegidas.length < POCAS_GANAS;
   return (
     <section className={estilos.cerca} aria-label="Cerca">
@@ -138,7 +138,7 @@ async function Saludo({ busqueda }: { busqueda: Busqueda }) {
       <Suspense fallback={null}>
         <AhoraEnInicio perfilId={perfil.id} />
       </Suspense>
-      <Cerca perfilId={perfil.id} intereses={perfil.intereses} />
+      <Cerca perfilId={perfil.id} intereses={perfil.intereses} esAdulto={perfil.esAdulto} />
       <section className={ui.tarjeta}>
         {recienGuardado && <p className={ui.exito} role="status">Listo, guardamos tu perfil.</p>}
         <div className={estilos.persona}>
