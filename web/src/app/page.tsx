@@ -1,12 +1,13 @@
 /**
  * PARA VOS: lo primero que se ve al abrir DORA, con o sin cuenta (decisión de Adrián, 5 dic: "como TikTok").
- * Las publicaciones de las comunidades abiertas, una por pantalla. Sin cuenta se mira todo;
+ * Las publicaciones de las comunidades abiertas, una por pantalla, con unas ganas abiertas cada 2 (s50-1). Sin cuenta se mira todo;
  * al tocar me gusta o Seguir, se pide entrar y se vuelve aquí. Nunca dice quién escribió: habla la comunidad.
  * Si todavía no hay publicaciones, cuenta la esencia en 5 segundos (unas ganas, se arma, se sale),
  * sin voseo y casi sin pronombres. Después de borrar la cuenta (s45-2) llega aquí con "Tu cuenta se borró".
  */
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { TarjetaGanas } from '@/componentes/feed/TarjetaGanas';
 import { TarjetaParaVos } from '@/componentes/feed/TarjetaParaVos';
 import { PieLegal } from '@/componentes/legal/PieLegal';
 import { Marca } from '@/componentes/marca/Marca';
@@ -14,8 +15,9 @@ import { BarraInferior, BarraInferiorBase } from '@/componentes/navegacion/Barra
 import { AsiSeArma } from '@/componentes/portada/AsiSeArma';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { direccionPublica } from '@/datos/direccion';
-import { paraVos } from '@/datos/feed';
+import { ganasParaVos, paraVos } from '@/datos/feed';
 import { obtenerUsuario } from '@/datos/sesion';
+import { mezclarParaVos } from '@/dominio/para-vos';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import feed from '@/componentes/feed/feed.module.css';
 import navegacion from '@/componentes/navegacion/navegacion.module.css';
@@ -81,17 +83,21 @@ async function Contenido({ busqueda }: { busqueda: Busqueda }) {
     ? await Promise.all([obtenerUsuario(), paraVos(), direccionPublica('')])
     : [null, [], ''];
   const conSesion = Boolean(usuario);
+  const ganas = configurada ? await ganasParaVos(usuario?.id ?? null, publicaciones) : [];
+  const piezas = mezclarParaVos(publicaciones, ganas);
   const cuentaBorrada = (await busqueda).cuenta === 'borrada';
   return (
     <>
       <Encabezado conSesion={conSesion} />
       <div className={`${navegacion.contenido} ${estilos.portada}`}>
         {cuentaBorrada && <p className={ui.exito} role="status">Tu cuenta se borró. Gracias por haber sido parte de DORA.</p>}
-        {publicaciones.length === 0
+        {piezas.length === 0
           ? <ComoFunciona conSesion={conSesion} />
           : (
             <section className={feed.feed} aria-label="Para vos">
-              {publicaciones.map((p) => <TarjetaParaVos key={p.id} p={p} direccion={direccion} />)}
+              {piezas.map((pieza) => (pieza.tipo === 'ganas'
+                ? <TarjetaGanas key={`g-${pieza.ganas.id}`} g={pieza.ganas} conSesion={conSesion} />
+                : <TarjetaParaVos key={pieza.publicacion.id} p={pieza.publicacion} direccion={direccion} />))}
             </section>
           )}
         {!conSesion && (

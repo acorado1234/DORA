@@ -6,8 +6,11 @@
  */
 import 'server-only';
 import type { TipoDeFoto } from '@/dominio/recuerdos';
+import { aceptaInscripciones, fechaCorta } from '@/dominio/eventos';
 import { rutaDeFotoDePerfil, rutaDeFotoDePublicacion } from '@/dominio/feed';
+import { ganasParaCerca } from './eventos';
 import { fallo } from './fallo';
+import { ganasPublicasDeComunidad } from './publico';
 import { crearClienteServidor } from './supabase/servidor';
 
 const BUCKET_COMUNIDADES = 'comunidades';
@@ -46,6 +49,37 @@ export async function paraVos(limite = 20): Promise<PublicacionDeFeed[]> {
     fotos: f.fotos.map((r) => urlDe.get(r)).filter((u): u is string => Boolean(u)),
     mioMeGusta: f.mio_me_gusta, laSigo: f.la_sigo,
   }));
+}
+
+/** Unas ganas para la tarjeta de Para vos: qué, cuándo, dónde (zona, nunca dónde está alguien) y cuántos van. */
+export type GanasDeParaVos = {
+  id: string; titulo: string; cuando: string; zona: string | null; virtual: boolean;
+  comunidad: string | null; minimo: number; van: number;
+};
+
+const COMUNIDADES_SIN_CUENTA = 5;
+
+/**
+ * Las ganas que se mezclan en Para vos (s50-1). Con cuenta, las mismas de Cerca que todavía aceptan gente
+ * (la base ya filtra lo que cada quien puede ver: estudiantes solo su institución). Sin cuenta, solo lo público
+ * de las comunidades que ya salen en el feed: qué, día, zona y cuántos van. Nunca quiénes son.
+ */
+export async function ganasParaVos(perfilId: string | null, publicaciones: PublicacionDeFeed[]): Promise<GanasDeParaVos[]> {
+  if (perfilId) {
+    const ahora = new Date();
+    const ganas = await ganasParaCerca(perfilId, 30);
+    return ganas.filter((e) => aceptaInscripciones(e, ahora)).map((e) => ({
+      id: e.id, titulo: e.titulo, cuando: fechaCorta(e.iniciaEn), zona: e.area, virtual: e.modalidad === 'virtual',
+      comunidad: e.comunidad, minimo: e.minimo, van: e.inscritos,
+    }));
+  }
+  const comunidades = [...new Map(publicaciones.map((p) => [p.comunidad.slug, p.comunidad.nombre])).entries()].slice(0, COMUNIDADES_SIN_CUENTA);
+  const porComunidad = await Promise.all(comunidades.map(async ([slug, nombre]) =>
+    (await ganasPublicasDeComunidad(slug)).map((g) => ({
+      id: g.id, titulo: g.titulo, cuando: g.dia, zona: g.zona, virtual: g.modalidad === 'virtual',
+      comunidad: nombre, minimo: g.minimo, van: g.van,
+    }))));
+  return porComunidad.flat();
 }
 
 export type PublicacionDePerfil = { id: string; texto: string | null; meGusta: number; creada: string; fotos: string[]; mioMeGusta: boolean; autorId: string };
