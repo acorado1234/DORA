@@ -1,6 +1,6 @@
 /**
  * PÁGINA DE UN ENCUENTRO: cuándo y dónde (quien organiza edita el nombre y la descripción), si ya se hace, quién va, "Voy" / "Ya no voy",
- * "Con 8 llegan 5" (quien organiza ve a cuántas conviene apuntar, antes de que empiece), "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Voy en camino" de 2 h antes a 1 h después (quien confirmó; quien organiza ve la lista), "Avisale al lugar" (quien organiza, ya armadas), "Cómo llegar" (Maps o Waze, para quien va), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
+ * "Con 8 llegan 5" (quien organiza ve a cuántas conviene apuntar, antes de que empiece), "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Avisame cuando se arme" (quien va, s24-2), "Voy en camino" de 2 h antes a 1 h después (quien confirmó; quien organiza ve la lista), "Avisale al lugar" (quien organiza, ya armadas), "Cómo llegar" (Maps o Waze, para quien va), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
  * (a quien organiza y a inscritos, cuando llegó al mínimo). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron,
  * y "Compartir lo que fue" ("Fuimos 6…") para quien llegó, con el enlace al próximo encuentro; "Armar el próximo" (pasar la batuta)
  * a quien ya llegó varias veces y nunca organizó en esa comunidad; "Todos los jueves" (hacerlo cada semana) a quien organizó y le llegaron 3+.
@@ -36,6 +36,7 @@ import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
 import { Recuerdos } from '@/componentes/eventos/Recuerdos';
 import { CarasDePersonas } from '@/componentes/perfil/CarasDePersonas';
 import { SeguisYendo } from '@/componentes/eventos/SeguisYendo';
+import { AvisameCuandoSeArme } from '@/componentes/eventos/AvisameCuandoSeArme';
 import { AvisaleAlLugar } from '@/componentes/eventos/AvisaleAlLugar';
 import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { ComoLlegar } from '@/componentes/eventos/ComoLlegar';
@@ -293,6 +294,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         )}
         {organizo && evento.modalidad === 'presencial' && !evento.cancelado && <EditarPuntoDeEncuentro eventoId={evento.id} actual={punto} />}
         {organizo && sigueAbierta && <EditarHaceFalta eventoId={evento.id} actual={haceFalta?.cosa ?? null} />}
+        {voy && publicado && sigueAbierta && <AvisameCuandoSeArme />}
         {voy && sigueAbierta && haceFalta && <YoLoLlevo eventoId={evento.id} haceFalta={haceFalta} miId={perfil.id} />}
         {conComoLlegar && lugar && <ComoLlegar lugar={lugar} />}
         {conSena && <MiSena eventoId={evento.id} actual={miSena} />}

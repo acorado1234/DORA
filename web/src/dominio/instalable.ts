@@ -43,9 +43,14 @@ export type FormaDeInstalar = 'boton' | 'pasos-iphone' | 'abrir-en-safari';
 const ES_IPHONE = /iPhone|iPad|iPod/i;
 const OTRO_NAVEGADOR_EN_IPHONE = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|Instagram|FBAN|FBAV|TikTok|musical_ly|Line\//i;
 
+/** iPhone, iPad o iPod: ahí solo hay avisos si DORA está instalada. */
+export function esIphone(navegador: string): boolean {
+  return ES_IPHONE.test(navegador);
+}
+
 export function formaDeInstalar(navegador: string, ofreceInstalar: boolean): FormaDeInstalar | null {
   if (ofreceInstalar) return 'boton';
-  if (!ES_IPHONE.test(navegador)) return null;
+  if (!esIphone(navegador)) return null;
   return OTRO_NAVEGADOR_EN_IPHONE.test(navegador) ? 'abrir-en-safari' : 'pasos-iphone';
 }
 

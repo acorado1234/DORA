@@ -52,6 +52,8 @@ jobs:
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(sed -nE 's/^ANON_KEY="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
           echo "SUPABASE_LOCAL_SECRET=$(sed -nE 's/^SERVICE_ROLE_KEY="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
           rm .local.env
+      - name: Clave pública de aviso de prueba (s24-2; se genera al vuelo, la privada se tira)
+        run: echo "NEXT_PUBLIC_VAPID_PUBLIC_KEY=$(node -e "const c=require('crypto').createECDH('prime256v1');c.generateKeys();console.log(c.getPublicKey().toString('base64url'))")" >> "$GITHUB_ENV"
       - run: npm ci
       - run: scripts/instalar-chromium.sh
       - run: npm run build

@@ -3,10 +3,12 @@
  * Guarda SOLO lo que es igual para todas las personas: las piezas de /_next/static, la marca y la página /sin-internet.
  * NUNCA guarda páginas (pueden traer datos de la sesión), respuestas de Supabase, avisos ni fotos de Recuerdos.
  * Sin red, una página que se abre muestra /sin-internet en vez del error del navegador.
+ * Te avisamos (s24-2): muestra el aviso que llega al teléfono y, al tocarlo, abre esa página de DORA.
  */
 const CACHE = 'dora-v1';
 const SIN_INTERNET = '/sin-internet';
 const ESTATICO = ['/_next/static/', '/marca/'];
+const ICONO_AVISO = '/marca/app/icono-192.png';
 const LOGOS = ['/marca/isotipo-original.png', '/marca/dora-palabra-actual.svg'];
 
 /** Solo piezas fijas del mismo sitio: lo de /_next/static, la marca y la imagen optimizada del logo. */
@@ -76,4 +78,34 @@ self.addEventListener('fetch', (evento) => {
   if (pedido.method !== 'GET') return;
   if (pedido.mode === 'navigate') return evento.respondWith(paginaOSinInternet(pedido));
   if (esEstatico(new URL(pedido.url))) evento.respondWith(primeroGuardado(pedido));
+});
+
+/** El aviso que manda el servidor (s24-3): solo texto y una ruta de DORA; si viene raro, uno genérico. */
+function leerAviso(evento) {
+  let datos = {};
+  try {
+    datos = evento.data ? evento.data.json() : {};
+  } catch {
+    datos = {};
+  }
+  const texto = typeof datos.texto === 'string' && datos.texto ? datos.texto : 'Tenés un aviso nuevo en DORA.';
+  const url = typeof datos.url === 'string' && /^\/(?!\/)/.test(datos.url) ? datos.url : '/semana';
+  return { texto, url };
+}
+
+/** Si DORA ya está abierta en esa página, la trae al frente; si no, la abre. */
+async function abrirEnDora(url) {
+  const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const misma = ventanas.find((ventana) => new URL(ventana.url).pathname === url);
+  return misma ? misma.focus() : self.clients.openWindow(url);
+}
+
+self.addEventListener('push', (evento) => {
+  const { texto, url } = leerAviso(evento);
+  evento.waitUntil(self.registration.showNotification('DORA', { body: texto, icon: ICONO_AVISO, data: { url } }));
+});
+
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close();
+  evento.waitUntil(abrirEnDora((evento.notification.data && evento.notification.data.url) || '/semana'));
 });
