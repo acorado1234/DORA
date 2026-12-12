@@ -6,7 +6,7 @@
  */
 import 'server-only';
 import type { TipoDeFoto } from '@/dominio/recuerdos';
-import { aceptaInscripciones, fechaCorta } from '@/dominio/eventos';
+import { aceptaInscripciones, diaCorto, fechaCorta } from '@/dominio/eventos';
 import { rutaDeFotoDePerfil, rutaDeFotoDePublicacion } from '@/dominio/feed';
 import { ganasParaCerca } from './eventos';
 import { fallo } from './fallo';
@@ -76,7 +76,7 @@ export async function ganasParaVos(perfilId: string | null, publicaciones: Publi
   const comunidades = [...new Map(publicaciones.map((p) => [p.comunidad.slug, p.comunidad.nombre])).entries()].slice(0, COMUNIDADES_SIN_CUENTA);
   const porComunidad = await Promise.all(comunidades.map(async ([slug, nombre]) =>
     (await ganasPublicasDeComunidad(slug)).map((g) => ({
-      id: g.id, titulo: g.titulo, cuando: g.dia, zona: g.zona, virtual: g.modalidad === 'virtual',
+      id: g.id, titulo: g.titulo, cuando: diaCorto(g.dia), zona: g.zona, virtual: g.modalidad === 'virtual',
       comunidad: nombre, minimo: g.minimo, van: g.van,
     }))));
   return porComunidad.flat();

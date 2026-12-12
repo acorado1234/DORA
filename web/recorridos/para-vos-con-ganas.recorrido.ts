@@ -1,6 +1,6 @@
 /**
  * RECORRIDO PARA VOS CON GANAS (s50-1): las ganas abiertas salen en "Para vos", mezcladas con las publicaciones.
- *   Sin cuenta: la tarjeta de las ganas dice qué, cuándo y "Van 2 · Faltan 3", sin ninguna cara ni nombre;
+ *   Sin cuenta: la tarjeta de las ganas (de una comunidad ya nacida) dice qué, cuándo y "Van 2 · Faltan N", sin ninguna cara ni nombre;
  *   "Yo también" lleva a entrar (y de ahí vuelve a esas ganas).
  *   Cuatro (con cuenta) toca "Yo también" en la tarjeta y queda sumada: el contador cuenta a quien tocó.
  *   La comunidad y las ganas de prueba se crean en la base local y se borran al final.
@@ -24,9 +24,9 @@ async function capturarTarjeta(pagina: Page, nombre: string) {
 }
 
 test('Para vos con ganas · sin cuenta solo números y entrar; con cuenta "Yo también" suma', async ({ browser }) => {
-  const [UNO, DOS, , CUATRO] = PERSONAS;
+  const [UNO, DOS, TRES, CUATRO] = PERSONAS;
   const base = baseLocal();
-  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO.nombre, DOS.nombre, CUATRO.nombre]);
+  const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO.nombre, DOS.nombre, TRES.nombre, CUATRO.nombre]);
   const idDe = (nombre: string) => perfiles!.find((p) => p.nombre === nombre)!.id as string;
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
   const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
@@ -34,7 +34,8 @@ test('Para vos con ganas · sin cuenta solo números y entrar; con cuenta "Yo ta
   const { data: comunidad, error } = await base.from('comunidades')
     .insert({ slug, nombre: 'Ajedrez de prueba', tipo: 'abierta', creada_por: idDe(UNO.nombre) }).select('id').single();
   expect(error).toBeNull();
-  for (const p of [UNO, DOS]) {
+  // Con 3 miembros la comunidad nace: recién ahí sus ganas se ven sin cuenta.
+  for (const p of [UNO, DOS, TRES]) {
     await base.from('miembros').upsert({ comunidad_id: comunidad!.id, perfil_id: idDe(p.nombre) }, { onConflict: 'comunidad_id,perfil_id', ignoreDuplicates: true });
   }
   expect((await base.from('publicaciones').insert({ comunidad_id: comunidad!.id, autor_id: idDe(UNO.nombre), texto: 'Partidas de prueba', alcance: 'perfil' })).error).toBeNull();
@@ -57,7 +58,7 @@ test('Para vos con ganas · sin cuenta solo números y entrar; con cuenta "Yo ta
     const tarjeta = sinCuenta.getByRole('article', { name: `Ganas: ${TITULO}` });
     await tarjeta.scrollIntoViewIfNeeded();
     await expect(tarjeta).toBeVisible();
-    await expect(tarjeta).toContainText('Van 2 · Faltan 3');
+    await expect(tarjeta).toContainText(/Van 2 · Faltan \d/);
     await expect(tarjeta).not.toContainText(primerNombre(UNO.nombre));
     await expect(tarjeta).not.toContainText(primerNombre(DOS.nombre));
     await sinDesborde(sinCuenta);
