@@ -24,7 +24,10 @@ test('Se repite: quien llegó la vez anterior ve "¿vas?" en Mi semana y se suma
   const { data: comunidad } = await base.from('comunidades').select('id').limit(1).single();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  // Un solo "ahora" para todo el recorrido: si cada hora tomara su propio Date.now(), 96 h y 72 h podían
+  // quedar a 24 h menos 1 ms y la base (eventos_presencial_decide_24h) rechazaba las ganas.
+  const ahora = Date.now();
+  const horas = (h: number) => new Date(ahora + h * 3_600_000).toISOString();
   const ganasDeUno = (extra: Record<string, unknown>) => base.from('eventos').insert({
     titulo: TITULO, modalidad: 'presencial', inicia_en: horas(96), cierra_en: horas(72), minimo: 5, duracion_min: 120,
     lugar_id: lugar!.id, organizador_id: idDe(UNO), comunidad_id: comunidad!.id, ...extra,
