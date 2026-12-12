@@ -1,5 +1,5 @@
 /**
- * RECORRIDO "AVISAME CUANDO SE ARME" (s24-2): en el CI, la clave pública de prueba se genera al vuelo (revisar.yml).
+ * RECORRIDO "AVISAME CUANDO SE ARME" (s24-2). Corre después de dora.recorrido.ts (usa sus perfiles). En el CI, la clave pública de prueba se genera al vuelo (revisar.yml).
  *   Dos dice "Yo también" en unas ganas y aparece "Avisame cuando se arme"; "Ahora no" lo esconde y al recargar no vuelve ese día.
  *   En un iPhone sin instalar se invita a instalar y no hay botón de aviso. Capturas a 390 px sin desbordes.
  *   Sin la clave el renglón no aparece: eso lo prueba dominio (queOfrecerDeAviso).
