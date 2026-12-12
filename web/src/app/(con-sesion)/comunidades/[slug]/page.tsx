@@ -30,7 +30,7 @@ import { direccionPublica } from '@/datos/direccion';
 import { eventosDeComunidad } from '@/datos/eventos';
 import { lugaresActivos } from '@/datos/lugares';
 import { muroDe } from '@/datos/publicaciones';
-import { fondoDeComunidad, laSigo, numerosDeComunidad, publicacionesDePerfil } from '@/datos/feed';
+import { conFotos, fondoDeComunidad, laSigo, numerosDeComunidad, publicacionesDePerfil } from '@/datos/feed';
 import { BotonSeguir } from '@/componentes/feed/BotonesFeed';
 import { CabeceraDeComunidad, FondoDeComunidad, GrillaDePublicaciones, SeccionesDeComunidad } from '@/componentes/feed/PerfilDeComunidad';
 import { PublicarFotos } from '@/componentes/feed/PublicarFotos';
@@ -93,7 +93,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
 
   const esAbierta = comunidad.tipo === 'abierta';
   const [miembros, direccion, numeros, fondo, sigo] = await Promise.all([
-    miembrosDe(comunidad.id), direccionPublica(`/comunidades/${comunidad.slug}`), numerosDeComunidad(comunidad.id),
+    miembrosDe(comunidad.id).then(conFotos), direccionPublica(`/comunidades/${comunidad.slug}`), numerosDeComunidad(comunidad.id),
     esAbierta ? fondoDeComunidad(comunidad.id) : Promise.resolve(null), esAbierta ? laSigo(comunidad.id, perfil.id) : Promise.resolve(false),
   ]);
   const soyMiembro = miembros.some((m) => m.perfilId === perfil.id);

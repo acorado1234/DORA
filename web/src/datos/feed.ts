@@ -7,7 +7,7 @@
 import 'server-only';
 import type { TipoDeFoto } from '@/dominio/recuerdos';
 import { aceptaInscripciones, diaCorto, fechaCorta } from '@/dominio/eventos';
-import { rutaDeFotoDePerfil, rutaDeFotoDePublicacion } from '@/dominio/feed';
+import { fotoDeAdelantePorPerfil, rutaDeFotoDePerfil, rutaDeFotoDePublicacion } from '@/dominio/feed';
 import { ganasParaCerca } from './eventos';
 import { fallo } from './fallo';
 import { ganasPublicasDeComunidad } from './publico';
@@ -214,6 +214,22 @@ export async function fotosDePerfil(perfilId: string): Promise<FotoDePerfil[]> {
   if (error || !data) return [];
   const urlDe = await enlacesFirmados(BUCKET_PERFILES, data.map((f) => f.ruta));
   return data.flatMap((f) => (urlDe.get(f.ruta) ? [{ id: f.id, url: urlDe.get(f.ruta)! }] : []));
+}
+
+/** La foto de adelante de cada persona, con enlace firmado. La base solo la entrega con sesión y si las dos son 18+. */
+async function fotoDeAdelanteDe(perfilIds: string[]): Promise<Map<string, string>> {
+  if (perfilIds.length === 0) return new Map();
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from('perfil_fotos').select('perfil_id, ruta, orden').in('perfil_id', [...new Set(perfilIds)]);
+  const adelante = fotoDeAdelantePorPerfil((data ?? []).map((f) => ({ perfilId: f.perfil_id, ruta: f.ruta, orden: f.orden })));
+  const urlDe = await enlacesFirmados(BUCKET_PERFILES, [...adelante.values()]);
+  return new Map([...adelante].flatMap(([id, ruta]) => (urlDe.get(ruta) ? [[id, urlDe.get(ruta)!] as const] : [])));
+}
+
+/** Les pone su foto a las caras ("Quiénes van", "Quiénes están"); quien no tiene, o no se puede ver, va con iniciales. */
+export async function conFotos<T extends { perfilId: string }>(personas: T[]): Promise<(T & { foto: string | null })[]> {
+  const fotos = await fotoDeAdelanteDe(personas.map((p) => p.perfilId));
+  return personas.map((p) => ({ ...p, foto: fotos.get(p.perfilId) ?? null }));
 }
 
 export async function subirFotoDePerfil(perfilId: string, foto: Blob, tipo: TipoDeFoto, orden: number): Promise<void> {

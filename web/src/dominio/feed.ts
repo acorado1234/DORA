@@ -73,3 +73,15 @@ export function textoSeguidores(n: number): string {
 export function textoSalidasVerificadas(n: number): string | null {
   return n >= 3 ? `${n} salidas verificadas` : null;
 }
+
+export type FilaDeFotoDePerfil = { perfilId: string; ruta: string; orden: number };
+
+/** La foto de adelante de cada persona (la de menor orden): la que sale en sus caras. Quien no tiene, no aparece. */
+export function fotoDeAdelantePorPerfil(filas: readonly FilaDeFotoDePerfil[]): Map<string, string> {
+  const adelante = new Map<string, FilaDeFotoDePerfil>();
+  for (const f of filas) {
+    const actual = adelante.get(f.perfilId);
+    if (!actual || f.orden < actual.orden) adelante.set(f.perfilId, f);
+  }
+  return new Map([...adelante].map(([id, f]) => [id, f.ruta]));
+}

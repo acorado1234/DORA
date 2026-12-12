@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  cifraCorta, errorAlPublicarFotos, prepararFrase, prepararTextoDeFoto, rutaDeFotoDePerfil, rutaDeFotoDePublicacion,
+  cifraCorta, errorAlPublicarFotos, fotoDeAdelantePorPerfil, prepararFrase, prepararTextoDeFoto, rutaDeFotoDePerfil, rutaDeFotoDePublicacion,
   textoMeGusta, textoSalidasVerificadas, textoSeguidores,
 } from './feed';
 
@@ -52,5 +52,21 @@ describe('feed: números como en las apps grandes', () => {
   it('las salidas verificadas solo con 3 o más', () => {
     expect(textoSalidasVerificadas(2)).toBeNull();
     expect(textoSalidasVerificadas(12)).toBe('12 salidas verificadas');
+  });
+});
+
+describe('feed: la foto de adelante de cada cara (s50-3)', () => {
+  it('toma la de menor orden de cada persona, sin importar cómo llegan', () => {
+    const fotos = fotoDeAdelantePorPerfil([
+      { perfilId: 'ana', ruta: 'ana/2.jpg', orden: 2 },
+      { perfilId: 'beto', ruta: 'beto/1.jpg', orden: 1 },
+      { perfilId: 'ana', ruta: 'ana/0.jpg', orden: 0 },
+    ]);
+    expect(fotos.get('ana')).toBe('ana/0.jpg');
+    expect(fotos.get('beto')).toBe('beto/1.jpg');
+  });
+
+  it('quien no tiene foto no aparece: sus caras van con iniciales', () => {
+    expect(fotoDeAdelantePorPerfil([]).size).toBe(0);
   });
 });
