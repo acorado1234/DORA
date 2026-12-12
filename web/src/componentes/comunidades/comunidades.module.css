@@ -97,6 +97,7 @@
   width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 14px;
   background: var(--surface-3); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--linea);
 }
+.cara b img, .collage b img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 .cara span { font-size: 11.5px; color: var(--tenue); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 
 .seccion { display: flex; flex-direction: column; gap: 10px; }
@@ -137,3 +138,12 @@
 .camino { margin: 0; padding: 12px 14px; border-radius: var(--radio); font-size: 14px; font-weight: 600; text-align: center; box-shadow: inset 0 0 0 1px var(--acento); }
 .enlaceBio { margin: 0; padding: 12px 14px; border-radius: var(--radio); background: var(--bg); font-size: 14px; overflow-wrap: anywhere; box-shadow: inset 0 0 0 1px var(--linea); }
 .qr { display: block; margin: 4px auto; border-radius: var(--radio); box-shadow: inset 0 0 0 1px var(--linea); }
+
+/* collage de caras en la tarjeta de ganas de "Para vos" (s50-3): círculos montados, como en las apps grandes */
+.collage { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; }
+.collage li + li { margin-left: -10px; }
+.collage b, .collageMas {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600;
+  background: var(--surface-3); color: var(--tinta); box-shadow: 0 0 0 2px var(--vidrio-barra);
+}
+.collageMas { background: var(--vidrio); }

@@ -35,6 +35,7 @@ import { MiSena } from '@/componentes/eventos/MiSena';
 import { BotonBienvenida } from '@/componentes/eventos/BotonBienvenida';
 import { Recuerdos } from '@/componentes/eventos/Recuerdos';
 import { CarasDePersonas } from '@/componentes/perfil/CarasDePersonas';
+import { conFotos } from '@/datos/feed';
 import { SeguisYendo } from '@/componentes/eventos/SeguisYendo';
 import { AvisameCuandoSeArme } from '@/componentes/eventos/AvisameCuandoSeArme';
 import { AvisaleAlLugar } from '@/componentes/eventos/AvisaleAlLugar';
@@ -157,7 +158,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   if (!evento) return <GanasNoDisponibles />;
 
   const [asistentes, lugar, enlace, url, comunidad, punto, haceFalta] = await Promise.all([
-    asistentesDe(evento.id),
+    asistentesDe(evento.id).then(conFotos),
     evento.lugarId ? obtenerLugar(evento.lugarId) : Promise.resolve(null),
     evento.modalidad === 'virtual' ? enlaceDe(evento.id) : Promise.resolve(null),
     direccionPublica(`/eventos/${evento.id}`),

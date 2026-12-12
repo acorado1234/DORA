@@ -42,7 +42,7 @@ export function EditarTarjeta({ fotos, frase }: { fotos: FotoDePerfil[]; frase: 
   return (
     <section className={ui.tarjeta} aria-labelledby="titulo-tarjeta">
       <h2 className={ui.titulo} id="titulo-tarjeta">Tus fotos y tu frase</h2>
-      <p className={ui.nota}>Lo primero que ve la gente de DORA. Hasta {FOTOS_DE_PERFIL} fotos; la primera va adelante.</p>
+      <p className={ui.nota}>Que te reconozcan cuando llegués. Hasta {FOTOS_DE_PERFIL} fotos; la primera va adelante.</p>
       {fotos.length > 0 && (
         <ul className={estilos.fotosPropias} aria-label="Tus fotos">
           {fotos.map((f, i) => (

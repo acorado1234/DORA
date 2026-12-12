@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { faltanParaArmarse, mezclarParaVos, numerosDeGanas, ordenarPorCercaDeArmarse, sinIgualesSeguidas } from './para-vos';
+import { collageDeCaras, faltanParaArmarse, mezclarParaVos, numerosDeGanas, ordenarPorCercaDeArmarse, sinIgualesSeguidas } from './para-vos';
 
 const ganas = (id: string, titulo: string, minimo: number, van: number) => ({ id, titulo, minimo, van });
 const tipos = (piezas: { tipo: string }[]) => piezas.map((p) => (p.tipo === 'ganas' ? 'G' : 'P')).join('');
@@ -36,5 +36,20 @@ describe('Para vos con ganas (s50-1)', () => {
     expect(orden.map((g) => g.id)).toEqual(['a', 'c', 'b']);
     const soloIguales = sinIgualesSeguidas([ganas('a', 'Ajedrez', 5, 4), ganas('b', 'Ajedrez', 5, 3)]);
     expect(soloIguales.map((g) => g.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('Collage de caras en la tarjeta de ganas (s50-3)', () => {
+  it('muestra hasta 5 caras y cuenta las demás', () => {
+    expect(collageDeCaras(['a', 'b', 'c', 'd', 'e', 'f', 'g'], 9)).toEqual({ caras: ['a', 'b', 'c', 'd', 'e'], mas: 4 });
+  });
+
+  it('sin caras visibles (sin cuenta, o la base no las deja ver) no inventa un "+N"', () => {
+    expect(collageDeCaras([], 6)).toEqual({ caras: [], mas: 0 });
+  });
+
+  it('con menos caras que el tope, el resto lo cuenta "van"', () => {
+    expect(collageDeCaras(['a', 'b'], 2)).toEqual({ caras: ['a', 'b'], mas: 0 });
+    expect(collageDeCaras(['a', 'b'], 3)).toEqual({ caras: ['a', 'b'], mas: 1 });
   });
 });

@@ -54,3 +54,11 @@ export function mezclarParaVos<P, G extends GanasParaMezclar>(publicaciones: P[]
   });
   return [...piezas, ...ordenadas.slice(g).map((ganas) => ({ tipo: 'ganas' as const, ganas }))];
 }
+
+export const CARAS_EN_TARJETA = 5;
+
+/** El collage de una tarjeta de ganas: las primeras caras y cuántas más van (s50-3). Sin caras visibles, nada. */
+export function collageDeCaras<C>(caras: readonly C[], van: number, tope = CARAS_EN_TARJETA): { caras: C[]; mas: number } {
+  const visibles = caras.slice(0, tope);
+  return { caras: visibles, mas: visibles.length === 0 ? 0 : Math.max(0, van - visibles.length) };
+}
