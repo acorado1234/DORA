@@ -18,6 +18,7 @@ export type Perfil = {
   rol: string;
   intereses: string[];
   institucionId: string | null;
+  esAdulto: boolean;  // confirmó que es mayor de 18; si no, es estudiante de su institución
 };
 
 /** Quién está conectado, o null. Verifica la firma del token (no confía en la cookie a ciegas). */
@@ -40,12 +41,12 @@ export async function obtenerPerfil(usuarioId: string): Promise<Perfil | null> {
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
     .from('perfiles')
-    .select('id, nombre, rol, intereses, institucion_id')
+    .select('id, nombre, rol, intereses, institucion_id, confirmo_mayoria_en')
     .eq('id', usuarioId)
     .maybeSingle();
   if (error) fallo('leer el perfil', error);
   if (!data) return null;
-  return { id: data.id, nombre: data.nombre, rol: data.rol, intereses: data.intereses ?? [], institucionId: data.institucion_id };
+  return { id: data.id, nombre: data.nombre, rol: data.rol, intereses: data.intereses ?? [], institucionId: data.institucion_id, esAdulto: data.confirmo_mayoria_en !== null };
 }
 
 /** Para páginas que exigen sesión: si no hay, manda a /entrar. */

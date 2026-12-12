@@ -2,7 +2,8 @@
  * IDEAS PARA ESTA SEMANA: carrusel en Cerca con sugerencias de DORA (dominio/ideas.ts), marcadas "Idea".
  * Nunca llevan persona, foto, "Faltan N" ni "Yo también": no son ganas de nadie todavía.
  * "Armarlas" abre "Tengo ganas de…" ya lleno (?idea=<id>); nada se crea hasta que la persona envía.
- * Del 26 dic al 20 ene, las de propósito dicen a qué año nuevo apuntan.
+ * Con un momento de Guatemala activo (quincena, puente, propósito de año nuevo… dominio/momentos.ts), sus ideas van
+ * primero y dicen de qué momento son.
  * "Hay mesa" (s36-2) va primero: una mesa que un lugar del catálogo le guarda a DORA. "Lo armo" abre
  * "Tengo ganas de…" con lugar, día y hora puestos (?hueco=<id>); si otras ganas ya la tomaron, lleva a sumarse.
  */
@@ -48,7 +49,7 @@ export function IdeasParaEstaSemana({ ideas, mesas = [], ahora = new Date() }: {
           <li key={idea.id} className={estilos.tarjeta}>
             <span className={estilos.marca}>Idea</span>
             <p className={estilos.pregunta}>¿{idea.titulo}?</p>
-            {idea.proposito && <p className={ui.nota}>Tu propósito {idea.proposito}, con 4 más</p>}
+            {idea.momento && <p className={ui.nota}>{idea.momento}</p>}
             <p className={ui.nota}>{cuandoLaIdea(idea)}</p>
             <Link className={`${ui.boton} ${ui.primario}`} href={`/ganas/nueva?idea=${idea.id}`}
               aria-label={`Armarlas: ${idea.titulo}`}>Armarlas</Link>

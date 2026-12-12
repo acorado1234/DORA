@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { TITULO_EVENTO_MAX } from './eventos';
+import { ideasDelMomento, ideasParaPersona } from './ideas';
+import { FECHAS_DEL_ANIO, IDEAS_DE_MOMENTOS, MOMENTOS, momentosActivos } from './momentos';
+
+/** Una hora de Guatemala (UTC-6) como instante real. */
+const gt = (fechaHora: string) => new Date(`${fechaHora}:00-06:00`);
+const ids = (ahora: Date, esAdulto = true) => momentosActivos(ahora, esAdulto).map((m) => m.id);
+
+describe('Momentos de Guatemala', () => {
+  it('la tabla tiene de 8 a 10 momentos, máximo 3 ideas cada uno, ids únicos y títulos que caben', () => {
+    expect(MOMENTOS.length).toBeGreaterThanOrEqual(8);
+    expect(MOMENTOS.length).toBeLessThanOrEqual(10);
+    expect(new Set(MOMENTOS.map((m) => m.id)).size).toBe(MOMENTOS.length);
+    for (const m of MOMENTOS.filter((m) => m.id !== 'proposito')) expect(m.ideas.length, m.id).toBeLessThanOrEqual(3);
+    for (const i of IDEAS_DE_MOMENTOS) expect(i.titulo.length, i.id).toBeLessThanOrEqual(TITULO_EVENTO_MAX);
+  });
+
+  it('ninguna idea sugiere quedar a solas ni habla de peso, cuerpo o dinero', () => {
+    for (const i of IDEAS_DE_MOMENTOS) {
+      expect(i.titulo, i.id).not.toMatch(/a solas|solo con|cita|pareja|peso|kilo|adelgaz|dieta|cuerpo|salud|racha|dinero|pisto|Q\d|gastar|comprar|pagar/i);
+    }
+  });
+
+  it('quincena: el 15 y el último día del mes, con sus bordes a las 23:59 y 00:00 de Guatemala', () => {
+    expect(ids(gt('2027-03-14T23:59'))).not.toContain('quincena');
+    expect(ids(gt('2027-03-15T00:00'))).toContain('quincena');
+    expect(ids(gt('2027-03-17T23:59'))).toContain('quincena');
+    expect(ids(gt('2027-03-18T00:00'))).not.toContain('quincena');
+    expect(ids(gt('2027-03-30T23:59'))).not.toContain('quincena');
+    expect(ids(gt('2027-03-31T00:00'))).toContain('quincena');
+    expect(ids(gt('2027-02-28T09:00'))).toContain('quincena');  // febrero termina el 28
+    expect(ids(gt('2027-04-02T23:59'))).toContain('quincena');
+    expect(ids(gt('2027-04-03T00:00'))).not.toContain('quincena');
+  });
+
+  it('Semana Santa y puentes salen de la lista del año, con sus bordes', () => {
+    for (const [tipo, fechas] of Object.entries(FECHAS_DEL_ANIO)) {
+      for (const { desde, hasta } of fechas) {
+        const antes = new Date(gt(`${desde}T00:00`).getTime() - 60_000);
+        const despues = new Date(gt(`${hasta}T23:59`).getTime() + 60_000);
+        expect(ids(antes), `${tipo} antes`).not.toContain(tipo);
+        expect(ids(gt(`${desde}T00:00`)), tipo).toContain(tipo);
+        expect(ids(gt(`${hasta}T23:59`)), tipo).toContain(tipo);
+        expect(ids(despues), `${tipo} después`).not.toContain(tipo);
+      }
+    }
+    expect(momentosActivos(gt('2027-10-31T10:00'), true).find((m) => m.id === 'puente')?.nota).toBe('Puente de Todos los Santos');
+    expect(ids(gt('2026-03-28T10:00'))).not.toContain('semana-santa');  // otro año: no está en la lista
+  });
+
+  it('fuera de toda ventana no hay momento y el carrusel queda como siempre', () => {
+    const sinMomento = gt('2026-11-20T21:00');
+    expect(ids(sinMomento)).toEqual([]);
+    expect(ideasParaPersona(['musica'], sinMomento).some((i) => i.momento)).toBe(false);
+  });
+
+  it('con un momento activo sus ideas van primero (máximo 3), marcadas con su nota y turnándose entre momentos', () => {
+    const quincenaDeDiciembre = gt('2026-12-15T10:00');  // Diciembre y quincena a la vez
+    expect(ids(quincenaDeDiciembre)).toEqual(['quincena', 'diciembre']);
+    const ideas = ideasParaPersona(['musica'], quincenaDeDiciembre);
+    expect(ideas.slice(0, 3).map((i) => i.momento)).toEqual(['Es quincena', 'Diciembre', 'Es quincena']);
+    expect(ideas[3].area).toBe('musica');
+    for (const i of ideas) expect([0, 6]).toContain(new Date(`${i.fecha}T12:00:00Z`).getUTCDay());
+  });
+
+  it('un estudiante no ve momentos de adulto y solo él ve los de colegio', () => {
+    const quincena = gt('2027-03-15T10:00');
+    expect(ids(quincena, false)).not.toContain('quincena');
+    expect(ideasDelMomento(quincena, false)).toEqual([]);
+    const enero = gt('2027-01-10T10:00');
+    expect(ids(enero, false)).toContain('vuelta-a-clases');
+    expect(ids(enero, true)).not.toContain('vuelta-a-clases');
+  });
+});
