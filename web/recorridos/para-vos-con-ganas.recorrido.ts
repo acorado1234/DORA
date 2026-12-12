@@ -1,7 +1,7 @@
 /**
  * RECORRIDO PARA VOS CON GANAS (s50-1): las ganas abiertas salen en "Para vos", mezcladas con las publicaciones.
  *   Sin cuenta: la tarjeta de las ganas (de una comunidad ya nacida) dice qué, cuándo y "Van 2 · Faltan N", sin ninguna cara ni nombre;
- *   "Yo también" lleva a entrar (y de ahí vuelve a esas ganas).
+ *   "Yo también" abre la vista previa de esas ganas, y desde ahí se entra y se vuelve a ellas.
  *   Cuatro (con cuenta) toca "Yo también" en la tarjeta y queda sumada: el contador cuenta a quien tocó.
  *   La comunidad y las ganas de prueba se crean en la base local y se borran al final.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas y su lugar del catálogo.
@@ -63,7 +63,10 @@ test('Para vos con ganas · sin cuenta solo números y entrar; con cuenta "Yo ta
     await expect(tarjeta).not.toContainText(primerNombre(DOS.nombre));
     await sinDesborde(sinCuenta);
     await capturarTarjeta(sinCuenta, 'para-vos-ganas-sin-cuenta');
+    // "Yo también" abre la vista previa de esas ganas; su "Yo también" pide entrar y vuelve ahí.
     await tarjeta.getByRole('link', { name: 'Yo también' }).click();
+    await expect(sinCuenta).toHaveURL(new RegExp(`/eventos/${ganas!.id}`));
+    await sinCuenta.getByRole('button', { name: 'Yo también' }).click();
     await expect(sinCuenta).toHaveURL(/\/entrar/);
 
     // Con cuenta: "Yo también" desde la tarjeta suma a Cuatro.
