@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { esDeNoche, horaEnGuatemala, quePushSeEnvia, TIPOS_QUE_LLEGAN_AL_TELEFONO } from './te-avisamos';
+import {
+  esDeNoche, esSuscripcionValida, horaEnGuatemala, queOfrecerDeAviso, quePushSeEnvia, seOcultoHoy, TIPOS_QUE_LLEGAN_AL_TELEFONO,
+} from './te-avisamos';
 
 /** Una hora de Guatemala (UTC−6) del viernes 11 dic 2026. */
 const enGuatemala = (hhmm: string) => new Date(`2026-12-11T${hhmm}:00-06:00`);
@@ -58,5 +60,52 @@ describe('Te avisamos: estudiantes de 13 a 17', () => {
     const deSuColegio = { tipo: 'seguis_yendo', esDeSuInstitucion: true };
     expect(quePushSeEnvia(deSuColegio, estudiante, enGuatemala('23:00'))).toBe(false);
     expect(quePushSeEnvia(deSuColegio, { ...estudiante, enviadosHoy: 2 }, mediodia)).toBe(false);
+  });
+});
+
+describe('Te avisamos: qué se ofrece después de "Yo también" (s24-2)', () => {
+  const android = { hayClave: true, soportaAvisos: true, esIphone: false, instalada: false, permiso: 'default', yaSuscrita: false, ocultoHoy: false } as const;
+
+  it('en Android con la clave puesta ofrece "Avisame cuando se arme"', () => {
+    expect(queOfrecerDeAviso(android)).toBe('avisar');
+  });
+  it('sin la clave de Adrián no ofrece nada (nadie queda esperando)', () => {
+    expect(queOfrecerDeAviso({ ...android, hayClave: false })).toBeNull();
+  });
+  it('en iPhone sin instalar invita a instalar; instalada, ofrece el aviso', () => {
+    expect(queOfrecerDeAviso({ ...android, esIphone: true })).toBe('instalar');
+    expect(queOfrecerDeAviso({ ...android, esIphone: true, instalada: true })).toBe('avisar');
+  });
+  it('no insiste: ni con "Ahora no" hoy, ni ya suscrita, ni con el permiso negado', () => {
+    expect(queOfrecerDeAviso({ ...android, ocultoHoy: true })).toBeNull();
+    expect(queOfrecerDeAviso({ ...android, yaSuscrita: true })).toBeNull();
+    expect(queOfrecerDeAviso({ ...android, permiso: 'denied' })).toBeNull();
+  });
+  it('si el navegador no sabe recibir avisos, no ofrece nada', () => {
+    expect(queOfrecerDeAviso({ ...android, soportaAvisos: false })).toBeNull();
+  });
+});
+
+describe('Te avisamos: "Ahora no" dura el día de Guatemala', () => {
+  it('es de hoy si se tocó hoy en Guatemala, aunque en UTC ya sea otro día', () => {
+    expect(seOcultoHoy(enGuatemala('08:00').toISOString(), enGuatemala('21:30'))).toBe(true);
+  });
+  it('mañana vuelve a ofrecerse; lo raro o vacío cuenta como "no"', () => {
+    expect(seOcultoHoy(new Date('2026-12-10T12:00:00-06:00').toISOString(), mediodia)).toBe(false);
+    expect(seOcultoHoy('cualquier cosa', mediodia)).toBe(false);
+    expect(seOcultoHoy(null, mediodia)).toBe(false);
+  });
+});
+
+describe('Te avisamos: la suscripción se revisa antes de ir a la base', () => {
+  const buena = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc123', p256dh: 'BNc-x_1=', auth: 'a_B-9' };
+  it('acepta una suscripción normal', () => {
+    expect(esSuscripcionValida(buena)).toBe(true);
+  });
+  it('rechaza endpoint sin https, muy corto y llaves con caracteres raros', () => {
+    expect(esSuscripcionValida({ ...buena, endpoint: 'http://fcm.googleapis.com/fcm/send/abc' })).toBe(false);
+    expect(esSuscripcionValida({ ...buena, endpoint: 'https://x.y' })).toBe(false);
+    expect(esSuscripcionValida({ ...buena, p256dh: 'con espacio' })).toBe(false);
+    expect(esSuscripcionValida({ ...buena, auth: '' })).toBe(false);
   });
 });
