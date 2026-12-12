@@ -11,7 +11,7 @@
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appendFile } from 'node:fs/promises';
-import { baseLocal, PERSONAS, sesionDe } from './personas';
+import { baseLocal, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const PRESUPUESTO = {
@@ -80,7 +80,7 @@ async function crearGanasDePrueba(): Promise<string> {
   const [UNO] = PERSONAS;
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
   const { data: uno } = await base.from('perfiles').select('id').eq('nombre', UNO.nombre).single();
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const { data: ganas, error } = await base.from('eventos').insert({
     titulo: 'Velocidad de prueba', modalidad: 'presencial', inicia_en: horas(96), cierra_en: horas(47), minimo: 5,
     lugar_id: lugar!.id, organizador_id: uno!.id,

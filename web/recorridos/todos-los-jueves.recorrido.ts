@@ -7,7 +7,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO, DOS, TRES, CUATRO] = PERSONAS;
@@ -26,7 +26,7 @@ test('Todos los jueves: quien organizó lo vuelve semanal, salta una semana y ab
   const { data: comunidad } = await base.from('comunidades').select('id, slug').limit(1).single();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
 
   // La comunidad tiene que haber nacido para abrir el formulario: los cuatro son miembros.
   for (const p of [UNO, DOS, TRES, CUATRO]) {

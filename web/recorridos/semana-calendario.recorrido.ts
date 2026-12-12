@@ -9,7 +9,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, leerEntorno, PERSONAS, sesionDe } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, leerEntorno, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
 
 const [UNO] = PERSONAS;
 
@@ -50,8 +50,6 @@ async function sinDesborde(pagina: Page) {
   expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
 }
 
-const enHoras = (horas: number) => new Date(Date.now() + horas * 3_600_000).toISOString();
-
 test('Mi semana · "Todo en tu calendario" desde el 2.º "Yo también", con "Agregar" y "Cambiar enlace"', async ({ browser, request }) => {
   const [UNO, DOS] = PERSONAS;
   const base = baseLocal();
@@ -62,6 +60,7 @@ test('Mi semana · "Todo en tu calendario" desde el 2.º "Yo también", con "Agr
     latitud: 14.6349, longitud: -90.5069,
   }).select('id').single();
   const ids: string[] = [];
+  const enHoras = horasDesdeAhora();
   for (const horas of [48, 72]) {
     const { data: ganas, error } = await base.from('eventos').insert({
       titulo: `Calendario de prueba ${horas}`, modalidad: 'presencial', inicia_en: enHoras(horas), cierra_en: enHoras(horas - 24),

@@ -44,6 +44,14 @@ export function primerNombre(nombre: string, siNoHay = 'Alguien'): string {
   return limpiarNombre(nombre).split(' ')[0] || siNoHay;
 }
 
+/**
+ * ¿Esta persona puede tener foto de perfil? Solo si es 18+ (docs/SEGURIDAD.md: sin rostros de menores).
+ * La base lo exige igual al subir (migración 20261212150000); aquí se usa para nunca mostrar una cara que no toca.
+ */
+export function puedeTenerFoto(perfil: { esAdulto: boolean }): boolean {
+  return perfil.esAdulto;
+}
+
 export function validarPerfil(d: DatosPerfil): ErroresPerfil {
   const errores: ErroresPerfil = {};
   const nombre = limpiarNombre(d.nombre);

@@ -8,7 +8,7 @@
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO] = PERSONAS;
@@ -50,7 +50,7 @@ test('Compartir nativo: la hoja del teléfono en ganas y comunidades; sin hoja, 
     .eq('tipo', 'abierta').neq('forma_de_entrar', 'invitacion').limit(1).single(); // "Invitar" sale aunque Uno no sea miembro
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO.nombre]);
   const idDeUno = perfiles!.find((f) => f.nombre === UNO.nombre)!.id as string;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
 
   const uno = await unoConHoja(browser);
   const ventanas: string[] = [];

@@ -58,7 +58,7 @@
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, PERSONA_NUEVA, PERSONAS, sesionDe, ultimoCorreoDe, type Persona } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, PERSONA_NUEVA, PERSONAS, sesionDe, ultimoCorreoDe, type Persona, horasDesdeAhora } from './personas';
 import { CORREO_TRAE_CODIGO } from '../src/dominio/acceso';
 import { LUGAR_DE_PRUEBA } from './preparar';
 import { FRASES_QUE_CUIDAN, PASOS_DE_UN_ENCUENTRO } from '../src/dominio/familias';
@@ -1387,7 +1387,7 @@ test('26 · ¿Seguís yendo?: el día antes, Dos dice "Sí, voy" en la campana, 
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const { data: ganas, error } = await base.from('eventos').insert({
     titulo: 'Caminata de prueba de mañana', modalidad: 'presencial', inicia_en: horas(96), cierra_en: horas(47), minimo: 5,
     lugar_id: lugar!.id, organizador_id: idDe(UNO_),
@@ -1449,7 +1449,7 @@ test('27 · Sin confirmar a las 12 h: la admin ve cuántos llegaron y no contest
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const { data: ganas, error } = await base.from('eventos').insert({
     titulo: 'Caminata de prueba de anoche', modalidad: 'presencial', inicia_en: horas(96), cierra_en: horas(47), minimo: 5,
     duracion_min: 120, lugar_id: lugar!.id, organizador_id: idDe(UNO_),
@@ -1493,7 +1493,7 @@ test('28 · ¿Ya estás en casa?: Dos dice "Sí, ya estoy" y sale WhatsApp; Tres
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const { data: ganas, error } = await base.from('eventos').insert({
     titulo: TITULO, modalidad: 'presencial', inicia_en: horas(96), cierra_en: horas(47), minimo: 5,
     duracion_min: 120, lugar_id: lugar!.id, organizador_id: idDe(UNO_),
@@ -1594,7 +1594,7 @@ test('30 · Primeras ganas de tu zona: Ocho, sin ganas, elige su zona y se suma 
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const crear = async (titulo: string, inicia: number, sumadas: Persona[]) => {
     const { data: ganas, error } = await base.from('eventos').insert({
       titulo, modalidad: 'presencial', inicia_en: horas(inicia), cierra_en: horas(inicia - 49), minimo: 5,
@@ -1676,7 +1676,7 @@ test('32 · Avisale al lugar: Uno, que organiza, le pide una mesa al lugar cuand
   const { data: lugar } = await base.from('lugares').select('id, nombre').eq('nombre', LUGAR_DE_PRUEBA).single();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const { data: ganas, error } = await base.from('eventos').insert({
     titulo: 'Café para avisar al lugar', modalidad: 'presencial', inicia_en: horas(72), cierra_en: horas(47), minimo: 5,
     lugar_id: lugar!.id, organizador_id: idDe(UNO_),
@@ -1731,7 +1731,7 @@ test('33 · Mínimos según riesgo: virtual con 2, desconocidos con 5 (quien org
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const sumar = async (eventoId: string, personas: Persona[]) => {
     for (const p of personas) {
       const fila = { evento_id: eventoId, perfil_id: idDe(p) };
@@ -2011,7 +2011,7 @@ test('37 · Ensayo de la beta: Catorce llega por el enlace de una comunidad y te
   const base = baseLocal();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
 
   // Una comunidad abierta ya nacida (3), con unas ganas en persona entre desconocidos: se arma con 5 y Uno ya va.
   const { data: comunidad, error: errorComunidad } = await base.from('comunidades')
@@ -2207,7 +2207,7 @@ test('38 · Pasar la batuta: quien ya llegó 2 veces arma el próximo; "Ahora no
   const base = baseLocal();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
 
   // Una comunidad abierta de Uno con dos encuentros ya pasados (hace una semana y anoche).
   const { data: comunidad, error: errorComunidad } = await base.from('comunidades')
@@ -2385,7 +2385,7 @@ test('40 · Panel de la comunidad: quien la creó ve se apuntaron, llegaron y vo
   const base = baseLocal();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   // Las cuentas de menos de 7 días no cuentan: las de prueba pasan a tener un mes.
   const haceUnMes = new Date(Date.now() - 30 * 86_400_000).toISOString();
   expect((await base.from('perfiles').update({ creado: haceUnMes }).in('id', [DOS, TRES, CUATRO, CINCO].map(idDe))).error).toBeNull();
@@ -2450,7 +2450,7 @@ test('41 · Enlace para la bio: quien la creó copia el enlace y baja el QR; sin
   const base = baseLocal();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO_.nombre, DOS.nombre, TRES.nombre]);
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const { data: comunidad, error } = await base.from('comunidades')
     .insert({ slug: 'bio-de-prueba', nombre: 'Bio de prueba', tipo: 'abierta', area: 'deporte', creada_por: idDe(UNO_) }).select('id, slug').single();
   expect(error).toBeNull();
@@ -2508,7 +2508,7 @@ test('42 · Guardar en mi calendario: Dos (apuntada, ya armadas) baja el .ics; C
   const { data: lugar } = await base.from('lugares').select('id, nombre').eq('nombre', LUGAR_DE_PRUEBA).single();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const crearGanas = async (titulo: string) => {
     const { data, error } = await base.from('eventos').insert({
       titulo, modalidad: 'presencial', inicia_en: horas(72), cierra_en: horas(47), minimo: 5, lugar_id: lugar!.id, organizador_id: idDe(UNO_),
@@ -2570,7 +2570,7 @@ test('43 · Cómo llegar: Dos (apuntada) abre el lugar en Maps o Waze; Cuatro, s
   expect(errorLugar).toBeNull();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO_.nombre, DOS.nombre]);
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const { data: ganas, error } = await base.from('eventos').insert({
     titulo: 'Café para saber cómo llegar', modalidad: 'presencial', inicia_en: horas(72), cierra_en: horas(47), minimo: 5,
     lugar_id: lugar!.id, organizador_id: idDe(UNO_),
@@ -2638,7 +2638,7 @@ test('45 · Para armar en Mi semana: Dos (llegó 2 veces) arma el próximo desde
   const base = baseLocal();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
 
   // Una comunidad abierta de Uno con dos encuentros ya pasados; Dos llegó a los dos (verificado).
   const { data: comunidad, error: errorComunidad } = await base.from('comunidades')
@@ -2806,7 +2806,7 @@ test('49 · Toque inmediato: "Yo también" cambia antes de que responda el servi
   const base = baseLocal();
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
   const { data: uno } = await base.from('perfiles').select('id').eq('nombre', UNO.nombre).single();
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const crear = async (titulo: string) => {
     const { data: ganas, error } = await base.from('eventos').insert({
       titulo, modalidad: 'presencial', inicia_en: horas(90), cierra_en: horas(41), minimo: 5,

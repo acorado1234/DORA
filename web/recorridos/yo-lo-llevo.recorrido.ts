@@ -6,7 +6,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO, DOS, TRES] = PERSONAS;
@@ -22,7 +22,7 @@ test('Yo lo llevo: una sola persona que va lleva el balón, lo puede soltar y nu
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).single();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
   const { data: ganas, error } = await base.from('eventos').insert({
     titulo: TITULO, modalidad: 'presencial', inicia_en: horas(96), cierra_en: horas(71), minimo: 5,
     lugar_id: lugar!.id, organizador_id: idDe(UNO),

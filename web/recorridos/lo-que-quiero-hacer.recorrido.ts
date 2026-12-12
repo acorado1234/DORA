@@ -6,7 +6,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO, DOS] = PERSONAS;
@@ -26,7 +26,7 @@ test('Lo que quiero hacer: Uno ve sus ganas en su perfil y Dos se suma desde ahÃ
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', [UNO.nombre, DOS.nombre]);
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id as string;
   const abrir = async (p: Persona) => (await browser.newContext({ storageState: sesionDe(p), viewport: { width: 390, height: 844 } })).newPage();
-  const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const horas = horasDesdeAhora();
 
   const uno = await abrir(UNO);
   const dos = await abrir(DOS);
