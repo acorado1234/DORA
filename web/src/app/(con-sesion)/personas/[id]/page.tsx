@@ -29,6 +29,7 @@ import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { cuantasGanasMostrar, ganasDelPerfil, tandaDeGanas } from '@/dominio/lo-que-quiero-hacer';
 import { cifrasParaMostrar } from '@/dominio/numeros-perfil';
+import { puedeTenerFoto } from '@/dominio/perfiles';
 import { cuantasSalidasMostrar, vistaDePersona } from '@/dominio/salidas';
 import estilos from '@/componentes/perfil/perfil.module.css';
 
@@ -59,7 +60,7 @@ async function Contenido({ parametros, busqueda }: { parametros: Parametros; bus
   const lugares = await lugaresDeEventos(quiero.ganas);
   return (
     <div className={estilos.pila}>
-      <TarjetaPersona nombre={nombre} fotos={fotos.map((f) => f.url)} frase={persona.frase} intereses={persona.intereses}
+      <TarjetaPersona nombre={nombre} fotos={puedeTenerFoto(persona) ? fotos.map((f) => f.url) : []} frase={persona.frase} intereses={persona.intereses}
         salidasVerificadas={esAdulto ? numeros.encuentros : 0} esMia={false} />
       <NumerosDelPerfil cifras={cifrasParaMostrar(numeros, { esLaMismaPersona: false, perfilEsEstudiante: !esAdulto })} />
       <SalidasDeOtraPersona nombre={nombre} salidas={salidas.salidas} hayMas={salidas.hayMas} rutaBase={`/personas/${id}`} />
