@@ -8,8 +8,7 @@ import 'server-only';
 import type { TipoDeFoto } from '@/dominio/recuerdos';
 import { aceptaInscripciones, diaCorto, fechaCorta } from '@/dominio/eventos';
 import { fotoDeAdelantePorPerfil, rutaDeFotoDePerfil, rutaDeFotoDePublicacion } from '@/dominio/feed';
-import { CARAS_EN_TARJETA } from '@/dominio/para-vos';
-import { ganasParaCerca, unido, type Unido } from './eventos';
+import { ganasParaCerca } from './eventos';
 import { fallo } from './fallo';
 import { ganasPublicasDeComunidad } from './publico';
 import { crearClienteServidor } from './supabase/servidor';
@@ -55,7 +54,7 @@ export async function paraVos(limite = 20): Promise<PublicacionDeFeed[]> {
 /** Unas ganas para la tarjeta de Para vos: qué, cuándo, dónde (zona, nunca dónde está alguien) y cuántos van. */
 export type GanasDeParaVos = {
   id: string; titulo: string; cuando: string; zona: string | null; virtual: boolean;
-  comunidad: string | null; minimo: number; van: number; caras: CaraConFoto[];
+  comunidad: string | null; minimo: number; van: number;
 };
 
 const COMUNIDADES_SIN_CUENTA = 5;
@@ -68,18 +67,17 @@ const COMUNIDADES_SIN_CUENTA = 5;
 export async function ganasParaVos(perfilId: string | null, publicaciones: PublicacionDeFeed[]): Promise<GanasDeParaVos[]> {
   if (perfilId) {
     const ahora = new Date();
-    const ganas = (await ganasParaCerca(perfilId, 30)).filter((e) => aceptaInscripciones(e, ahora));
-    const carasDe = await carasQueVan(ganas.map((e) => e.id));
-    return ganas.map((e) => ({
+    const ganas = await ganasParaCerca(perfilId, 30);
+    return ganas.filter((e) => aceptaInscripciones(e, ahora)).map((e) => ({
       id: e.id, titulo: e.titulo, cuando: fechaCorta(e.iniciaEn), zona: e.area, virtual: e.modalidad === 'virtual',
-      comunidad: e.comunidad, minimo: e.minimo, van: e.inscritos, caras: carasDe.get(e.id) ?? [],
+      comunidad: e.comunidad, minimo: e.minimo, van: e.inscritos,
     }));
   }
   const comunidades = [...new Map(publicaciones.map((p) => [p.comunidad.slug, p.comunidad.nombre])).entries()].slice(0, COMUNIDADES_SIN_CUENTA);
   const porComunidad = await Promise.all(comunidades.map(async ([slug, nombre]) =>
     (await ganasPublicasDeComunidad(slug)).map((g) => ({
       id: g.id, titulo: g.titulo, cuando: diaCorto(g.dia), zona: g.zona, virtual: g.modalidad === 'virtual',
-      comunidad: nombre, minimo: g.minimo, van: g.van, caras: [],
+      comunidad: nombre, minimo: g.minimo, van: g.van,
     }))));
   return porComunidad.flat();
 }
@@ -218,8 +216,6 @@ export async function fotosDePerfil(perfilId: string): Promise<FotoDePerfil[]> {
   return data.flatMap((f) => (urlDe.get(f.ruta) ? [{ id: f.id, url: urlDe.get(f.ruta)! }] : []));
 }
 
-export type CaraConFoto = { perfilId: string; nombre: string; foto: string | null };
-
 /** La foto de adelante de cada persona, con enlace firmado. La base solo la entrega con sesión y si las dos son 18+. */
 async function fotoDeAdelanteDe(perfilIds: string[]): Promise<Map<string, string>> {
   if (perfilIds.length === 0) return new Map();
@@ -234,23 +230,6 @@ async function fotoDeAdelanteDe(perfilIds: string[]): Promise<Map<string, string
 export async function conFotos<T extends { perfilId: string }>(personas: T[]): Promise<(T & { foto: string | null })[]> {
   const fotos = await fotoDeAdelanteDe(personas.map((p) => p.perfilId));
   return personas.map((p) => ({ ...p, foto: fotos.get(p.perfilId) ?? null }));
-}
-
-/** Las primeras caras de quienes van a cada ganas (s50-3). La base solo muestra quién va a quien va o organiza. */
-async function carasQueVan(eventoIds: string[]): Promise<Map<string, CaraConFoto[]>> {
-  if (eventoIds.length === 0) return new Map();
-  const supabase = await crearClienteServidor();
-  const { data } = await supabase.from('inscripciones').select('evento_id, perfil_id, perfiles!perfil_id(nombre)')
-    .in('evento_id', eventoIds).order('creada', { ascending: true });
-  type F = { evento_id: string; perfil_id: string; perfiles: Unido<{ nombre: string }> };
-  const porGanas = new Map<string, { perfilId: string; nombre: string }[]>();
-  for (const f of (data ?? []) as F[]) {
-    const lista = porGanas.get(f.evento_id) ?? [];
-    if (lista.length < CARAS_EN_TARJETA) lista.push({ perfilId: f.perfil_id, nombre: unido(f.perfiles)?.nombre ?? 'Alguien' });
-    porGanas.set(f.evento_id, lista);
-  }
-  const fotos = await fotoDeAdelanteDe([...porGanas.values()].flat().map((c) => c.perfilId));
-  return new Map([...porGanas].map(([id, caras]) => [id, caras.map((c) => ({ ...c, foto: fotos.get(c.perfilId) ?? null }))]));
 }
 
 export async function subirFotoDePerfil(perfilId: string, foto: Blob, tipo: TipoDeFoto, orden: number): Promise<void> {
