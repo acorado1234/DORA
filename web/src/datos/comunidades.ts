@@ -7,8 +7,10 @@ import 'server-only';
 import { crearSlug, slugConCola, type CandidataArmarElProximo, type DatosComunidad, type TipoComunidad } from '@/dominio/comunidades';
 import { crearCodigoInvitacion } from '@/dominio/invitaciones';
 import type { ComunidadParaVecinas } from '@/dominio/comunidades-vecinas';
+import { cortarPagina, TAMANO_PAGINA, type Cursor, type Pagina } from '@/dominio/paginas';
 import type { RedesDeComunidad } from '@/dominio/redes';
 import { fallo } from './fallo';
+import { despuesDe } from './paginas';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Comunidad = {
@@ -51,12 +53,16 @@ function aComunidad(f: FilaComunidad): Comunidad {
   };
 }
 
-/** Las comunidades más nuevas primero. */
-export async function listarComunidades(limite = 100): Promise<Comunidad[]> {
+/** Una página de comunidades, las más nuevas primero (dominio/paginas.ts). Sin cursor, la primera. */
+export async function paginaDeComunidades(desde: Cursor | null = null): Promise<Pagina<Comunidad>> {
   const supabase = await crearClienteServidor();
-  const { data, error } = await supabase.from('comunidades_resumen').select(CAMPOS).order('creada', { ascending: false }).limit(limite);
+  let consulta = supabase.from('comunidades_resumen').select(CAMPOS)
+    .order('creada', { ascending: false }).order('id', { ascending: false }).limit(TAMANO_PAGINA + 1);
+  if (desde) consulta = consulta.or(despuesDe(desde, 'creada'));
+  const { data, error } = await consulta;
   if (error) fallo('leer las comunidades', error);
-  return (data as FilaComunidad[]).map(aComunidad);
+  const { filas, siguiente } = cortarPagina((data as FilaComunidad[]).map((f) => ({ ...f, creado: f.creada })));
+  return { filas: filas.map(aComunidad), siguiente };
 }
 
 export async function obtenerComunidad(slug: string): Promise<Comunidad | null> {
