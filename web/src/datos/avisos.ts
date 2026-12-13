@@ -6,6 +6,7 @@ import 'server-only';
 import { nombreConInicial } from '@/dominio/llegadas';
 import { cortarPagina, TAMANO_PAGINA, type Cursor, type Pagina } from '@/dominio/paginas';
 import { fallo } from './fallo';
+import { despuesDe } from './paginas';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Aviso = {
@@ -18,11 +19,6 @@ export async function contarSinLeer(): Promise<number> {
   const { count, error } = await supabase.from('avisos').select('id', { count: 'exact', head: true }).is('leido_en', null);
   if (error) return 0;
   return count ?? 0;
-}
-
-/** Lo que va después del cursor (más nuevo primero; con la misma fecha, id mayor primero), en el idioma de la base. */
-function despuesDe({ creado, id }: Cursor): string {
-  return `creado.lt."${creado}",and(creado.eq."${creado}",id.lt.${id})`;
 }
 
 /** Una página de avisos, los más nuevos primero, con el nombre de sus ganas. Sin cursor, la primera. */

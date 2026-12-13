@@ -101,6 +101,7 @@
 .cara span { font-size: 11.5px; color: var(--tenue); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 
 .seccion { display: flex; flex-direction: column; gap: 10px; }
+.fin { font-size: 14px; color: var(--tenue); text-align: center; }
 .seccionTitulo { font-size: 11.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--titulo-seccion); }
 .lista { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 420px) { .lista { grid-template-columns: 1fr 1fr; } }
