@@ -69,6 +69,7 @@ test('Comunidades · se ven 30 y "Ver más" trae las 5 que faltan, sin repetir n
     expect([...primera, ...segunda].sort(), 'cada comunidad una sola vez').toEqual(todas);
 
     await veintidos.goto('/comunidades?antes=cualquier-cosa');
+    await expect(veintidos.getByText(nombre(1), { exact: true })).toBeVisible();
     expect(await dePruebaVisibles(veintidos)).toHaveLength(30);
 
     await veintidos.goto(`/comunidades?antes=${encodeURIComponent(`2000-01-01T00:00:00Z_${ids[0]}`)}`);
