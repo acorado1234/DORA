@@ -7,7 +7,8 @@
  * En una comunidad "Con invitación", el enlace de cada miembro lleva su código (?de=):
  * quien lo abre ve "Te invitó Ana M." y entra con él.
  * Antes de nacer muestra la sala de espera (lo que se abre); al nacer, la celebración
- * (una vez por miembro), lo que viene (las ganas de la comunidad) y el muro, que solo ven y usan sus miembros.
+ * (una vez por miembro), lo que viene (las ganas de la comunidad) y el muro, que solo ven y usan sus miembros:
+ * de a 30, lo más nuevo primero; "Ver más" trae lo anterior (?antes=<cursor>#muro, ver dominio/paginas.ts).
  * Quien creó una comunidad abierta tiene su "Enlace para la bio" (copiar y QR descargable).
  * Sin cuenta: la vista previa para compartir (cuántos son, nunca quiénes) y la tarjeta de WhatsApp. Nunca de una institución.
  */
@@ -41,11 +42,12 @@ import { leerConfigSupabase } from '@/datos/supabase/config';
 import { descripcionDeComunidadParaCompartir, faltanParaNacer, nombreArchivoQr, puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, textoFormaDeEntrar } from '@/dominio/comunidades';
 import { codigoInvitacionValido, enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
 import { CarasDePersonas } from '@/componentes/perfil/CarasDePersonas';
+import { leerCursor } from '@/dominio/paginas';
 import { muroAbierto } from '@/dominio/publicaciones';
 import estilos from '@/componentes/comunidades/comunidades.module.css';
 import ui from '@/componentes/ui/ui.module.css';
 
-type Busqueda = Promise<{ de?: string | string[] }>;
+type Busqueda = Promise<{ de?: string | string[]; antes?: string | string[] }>;
 
 /** La tarjeta que sale al pegar el enlace en WhatsApp: nombre, cuántos son, de qué se trata y quién invita. Nunca quiénes son. */
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Busqueda }): Promise<Metadata> {
@@ -85,7 +87,8 @@ async function ComoEntrar({ comunidad, codigo }: { comunidad: Comunidad; codigo:
 
 async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>; busqueda: Busqueda }) {
   const { slug } = await params;
-  const { de } = await busqueda;
+  const { de, antes } = await busqueda;
+  const desde = leerCursor(antes);
   if (!(await obtenerUsuario())) return <VistaSinCuenta slug={slug} codigo={codigoInvitacionValido(de) ? de : null} />;
   const { perfil } = await exigirPerfil();
   const comunidad = await obtenerComunidad(slug);
@@ -105,10 +108,10 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
   const abierta = muroAbierto(comunidad);
   const [publicaciones, eventos, lugares, delPerfil] = abierta
     ? await Promise.all([
-      soyMiembro ? muroDe(comunidad.id) : Promise.resolve([]), eventosDeComunidad(comunidad.id), lugaresActivos(),
+      soyMiembro ? muroDe(comunidad.id, desde) : Promise.resolve({ filas: [], siguiente: null }), eventosDeComunidad(comunidad.id), lugaresActivos(),
       esAbierta ? publicacionesDePerfil(comunidad.id) : Promise.resolve([]),
     ])
-    : [[], [], [], []];
+    : [{ filas: [], siguiente: null }, [], [], []];
   const lugarDe = (id: string | null) => lugares.find((l) => l.id === id) ?? null;
   const qr = puedeLlevarEnlaceABio(comunidad, perfil.id) ? await qrDeEnlace(url) : null;
   const color = colorDe(comunidad);
@@ -174,7 +177,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
         </section>
       )}
 
-      {abierta && soyMiembro && <Muro slug={comunidad.slug} publicaciones={publicaciones} miPerfilId={perfil.id} puedoOcultar={soyQuienLaCreo} />}
+      {abierta && soyMiembro && <Muro slug={comunidad.slug} pagina={publicaciones} desdeElPrincipio={!desde} miPerfilId={perfil.id} puedoOcultar={soyQuienLaCreo} />}
       {abierta && !soyMiembro && <p className={ui.nota} style={{ textAlign: 'center' }}>Unite para ver y escribir en el muro.</p>}
 
       <section className={estilos.seccion} id="miembros">

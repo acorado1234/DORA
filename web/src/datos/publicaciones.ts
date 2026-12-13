@@ -6,8 +6,10 @@
  */
 import 'server-only';
 import { limpiarEnlace } from '@/dominio/enlaces';
+import { cortarPagina, TAMANO_PAGINA, type Cursor, type Pagina } from '@/dominio/paginas';
 import { limpiarTexto, type DatosPublicacion } from '@/dominio/publicaciones';
 import { fallo } from './fallo';
+import { despuesDe } from './paginas';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Publicacion = {
@@ -32,18 +34,21 @@ function aPublicacion(f: Fila): Publicacion {
   return { id: f.id, autorId: f.autor_id, autorNombre: autor?.nombre ?? 'Alguien', texto: f.texto, enlace: f.enlace, creada: f.creada, oculta: f.oculta };
 }
 
-/** Lo último del muro de una comunidad, lo más nuevo primero. */
-export async function muroDe(comunidadId: string, limite = 30): Promise<Publicacion[]> {
+/** El muro de una comunidad de a TAMANO_PAGINA, lo más nuevo primero; `desde` = dónde quedó la página anterior. */
+export async function muroDe(comunidadId: string, desde: Cursor | null = null): Promise<Pagina<Publicacion>> {
   const supabase = await crearClienteServidor();
-  const { data, error } = await supabase
+  let consulta = supabase
     .from('publicaciones')
     .select(CAMPOS)
     .eq('comunidad_id', comunidadId)
     .eq('alcance', 'comunidad')
-    .order('creada', { ascending: false })
-    .limit(limite);
+    .order('creada', { ascending: false }).order('id', { ascending: false })
+    .limit(TAMANO_PAGINA + 1);
+  if (desde) consulta = consulta.or(despuesDe(desde, 'creada'));
+  const { data, error } = await consulta;
   if (error) fallo('leer el muro', error);
-  return (data as Fila[]).map(aPublicacion);
+  const { filas, siguiente } = cortarPagina((data as Fila[]).map((f) => ({ ...f, creado: f.creada })));
+  return { filas: filas.map(aPublicacion), siguiente };
 }
 
 export async function publicarEnMuro(comunidadId: string, datos: DatosPublicacion): Promise<void> {
