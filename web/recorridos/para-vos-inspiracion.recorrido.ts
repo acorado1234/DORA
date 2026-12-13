@@ -13,7 +13,7 @@ import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, horasDesdeAhora } from
 import { primerNombre } from '../src/dominio/perfiles';
 
 const TITULO = 'Frisbee de prueba en otra zona';
-const LUGAR_LEJOS = 'Parque de prueba en Zona 10';
+const LUGAR_LEJOS = 'Biblioteca de prueba en Zona 10';
 
 async function sinDesborde(pagina: Page) {
   const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
@@ -27,7 +27,7 @@ test('Para vos que nunca se acaba · ganas de otros lugares con "Armalas aquí" 
   const idDe = (nombre: string) => perfiles!.find((p) => p.nombre === nombre)!.id as string;
   const horas = horasDesdeAhora();
   const { data: lugar, error: e0 } = await base.from('lugares')
-    .insert({ nombre: LUGAR_LEJOS, tipo: 'parque', direccion: 'Dirección de prueba, zona 10', zona: 'Zona 10' }).select('id').single();
+    .insert({ nombre: LUGAR_LEJOS, tipo: 'biblioteca', direccion: 'Dirección de prueba, zona 10', zona: 'Zona 10' }).select('id').single();
   expect(e0).toBeNull();
   const slug = `para-vos-inspiracion-${Date.now().toString(36)}`;
   const { data: comunidad, error } = await base.from('comunidades')
