@@ -4,6 +4,7 @@
  */
 import 'server-only';
 import { nombreConInicial } from '@/dominio/llegadas';
+import { cortarPagina, TAMANO_PAGINA, type Cursor, type Pagina } from '@/dominio/paginas';
 import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
@@ -19,16 +20,24 @@ export async function contarSinLeer(): Promise<number> {
   return count ?? 0;
 }
 
-/** Los más nuevos primero, con el nombre de sus ganas. */
-export async function misAvisos(limite = 40): Promise<Aviso[]> {
+/** Lo que va después del cursor (más nuevo primero; con la misma fecha, id mayor primero), en el idioma de la base. */
+function despuesDe({ creado, id }: Cursor): string {
+  return `creado.lt."${creado}",and(creado.eq."${creado}",id.lt.${id})`;
+}
+
+/** Una página de avisos, los más nuevos primero, con el nombre de sus ganas. Sin cursor, la primera. */
+export async function misAvisos(desde: Cursor | null = null): Promise<Pagina<Aviso>> {
   const supabase = await crearClienteServidor();
-  const { data, error } = await supabase
+  let consulta = supabase
     .from('avisos').select('id, tipo, evento_id, creado, leido_en, eventos(titulo, inicia_en, cancelado), perfiles!sobre_perfil(nombre)')
-    .order('creado', { ascending: false }).limit(limite);
+    .order('creado', { ascending: false }).order('id', { ascending: false }).limit(TAMANO_PAGINA + 1);
+  if (desde) consulta = consulta.or(despuesDe(desde));
+  const { data, error } = await consulta;
   if (error) fallo('leer tus avisos', error);
   type Uno<T> = T | T[] | null;
   type F = { id: string; tipo: string; evento_id: string; creado: string; leido_en: string | null; eventos: Uno<{ titulo: string; inicia_en: string; cancelado: boolean }>; perfiles: Uno<{ nombre: string }> };
-  return (data as F[]).map((f) => {
+  const { filas, siguiente } = cortarPagina(data as F[]);
+  const avisos = filas.map((f) => {
     const ev = Array.isArray(f.eventos) ? f.eventos[0] : f.eventos;
     const sobre = Array.isArray(f.perfiles) ? f.perfiles[0] : f.perfiles;
     return {
@@ -37,6 +46,7 @@ export async function misAvisos(limite = 40): Promise<Aviso[]> {
       iniciaEn: ev ? new Date(ev.inicia_en) : null, cancelado: ev?.cancelado ?? false,
     };
   });
+  return { filas: avisos, siguiente };
 }
 
 export async function marcarTodosLeidos(): Promise<void> {

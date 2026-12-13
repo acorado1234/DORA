@@ -2,6 +2,7 @@
  * PÁGINA AVISOS: lo que pasó con tus ganas (faltan 2, se armó, aprobadas, no publicadas).
  * "¿Seguís yendo?" se contesta aquí mismo con un toque mientras no empiecen.
  * Cada aviso lleva a sus ganas (o, para el equipo de DORA, a Cuidado). Al abrir la página, los nuevos se marcan como leídos.
+ * Se ven de a 30; "Ver más" trae los siguientes (?antes=<cursor>, ver dominio/paginas.ts).
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -16,6 +17,7 @@ import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { enlaceDeAviso, textoDeAviso } from '@/dominio/avisos';
 import { haceCuanto } from '@/dominio/publicaciones';
+import { cursorATexto, leerCursor } from '@/dominio/paginas';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './avisos.module.css';
 import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
@@ -33,10 +35,16 @@ async function respuestasPendientes(avisos: Aviso[], perfilId: string, ahora: Da
   return new Map(respuestas);
 }
 
-async function Lista() {
+type Parametros = Promise<{ antes?: string | string[] }>;
+
+async function Lista({ parametros }: { parametros: Parametros }) {
   const { perfil } = await exigirPerfil();
-  const avisos = await misAvisos();
+  const desde = leerCursor((await parametros).antes);
+  const { filas: avisos, siguiente } = await misAvisos(desde);
   if (avisos.some((a) => !a.leido)) await marcarTodosLeidos();
+  if (avisos.length === 0 && desde) {
+    return <EstadoVacio titulo="Ya viste todos tus avisos" texto="No hay más para atrás." accion={{ texto: 'Volver a los más nuevos', href: '/avisos' }} />;
+  }
   if (avisos.length === 0) {
     return (
       <EstadoVacio titulo="Nada nuevo por ahora" texto="Cuando a tus ganas les falten 2 o se armen, aparece aquí."
@@ -46,6 +54,7 @@ async function Lista() {
   const ahora = new Date();
   const respuestas = await respuestasPendientes(avisos, perfil.id, ahora);
   return (
+    <>
     <ul className={estilos.lista} aria-label="Avisos">
       {avisos.map((a) => (
         <li key={a.id}>
@@ -57,6 +66,8 @@ async function Lista() {
         </li>
       ))}
     </ul>
+    {siguiente && <Link href={`/avisos?antes=${encodeURIComponent(cursorATexto(siguiente))}`} className={`${ui.boton} ${ui.suave}`}>Ver más</Link>}
+    </>
   );
 }
 
@@ -65,13 +76,13 @@ function PreguntaDelAviso({ eventoId, respuesta }: { eventoId: string; respuesta
   return <div className={estilos.pregunta}><SeguisYendo eventoId={eventoId} respuesta={respuesta} /></div>;
 }
 
-export default function PaginaAvisos() {
+export default function PaginaAvisos({ searchParams }: { searchParams: Parametros }) {
   if (!leerConfigSupabase()) return <AvisoSinConfig />;
   return (
     <div className={ui.columna}>
       <h1 className={ui.titulo} style={{ fontSize: 22 }}>Avisos</h1>
       <Suspense fallback={<Esqueleto alto={200} />}>
-        <Lista />
+        <Lista parametros={searchParams} />
       </Suspense>
     </div>
   );
