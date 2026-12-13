@@ -2,7 +2,7 @@
  * RECORRIDO AVISOS CON "VER MÁS" (s5-11, primera lista): una persona de prueba creada aquí tiene 35 avisos
  *   (de dos en dos con la misma hora, también justo en el corte). Ve 30, toca "Ver más" y ve los 5 que faltan:
  *   entre las dos páginas, cada aviso una sola vez. Al final ya no hay "Ver más".
- *   No toca a las demás personas de prueba: la cuenta y sus ganas (canceladas) nacen y se borran aquí.
+ *   No toca a las demás personas de prueba: la cuenta y sus ganas (canceladas y en revisión, como todo primer presencial) nacen y se borran aquí.
  */
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
@@ -40,7 +40,7 @@ test('Avisos · se ven 30 y "Ver más" trae los 5 que faltan, sin repetir ni sal
   const { data: ganas, error: errorGanas } = await base.from('eventos').insert(
     Array.from({ length: CUANTOS }, (_, i) => ({
       titulo: titulo(i + 1), modalidad: 'presencial', inicia_en: enHoras(72), cierra_en: enHoras(48), minimo: 5,
-      lugar_id: lugar!.id, organizador_id: perfilId, cancelado: true,
+      lugar_id: lugar!.id, organizador_id: perfilId, cancelado: true, proposito: 'Ganas de prueba para llenar la lista de avisos.',
     })),
   ).select('id, titulo');
   expect(errorGanas).toBeNull();
