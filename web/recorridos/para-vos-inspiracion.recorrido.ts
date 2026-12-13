@@ -1,5 +1,5 @@
 /**
- * RECORRIDO PARA VOS QUE NUNCA SE ACABA (s50-4): Cuatro vive en una zona sin ganas cerca (Zona 21).
+ * RECORRIDO PARA VOS QUE NUNCA SE ACABA (s50-4): Cuatro vive en una zona sin ganas cerca (Antigua).
  *   En Para vos, unas ganas de la Zona 10 no se mezclan arriba: salen al final en "Ganas de otros lugares",
  *   con la zona y "Faltan N", sin caras ni nombres y sin el lugar exacto. Después, "Por ahora es todo".
  *   "Armalas aquí" lleva a "Tengo ganas de…" y, al elegir comunidad, el formulario arranca con el título
@@ -47,7 +47,7 @@ test('Para vos que nunca se acaba · ganas de otros lugares con "Armalas aquí" 
     await base.from('inscripciones').upsert({ evento_id: ganas!.id, perfil_id: idDe(p.nombre) }, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true });
   }
   await base.from('zonas_de_perfil').delete().eq('perfil_id', idDe(CUATRO.nombre));
-  expect((await base.from('zonas_de_perfil').insert({ perfil_id: idDe(CUATRO.nombre), zona: 'Zona 21' })).error).toBeNull();
+  expect((await base.from('zonas_de_perfil').insert({ perfil_id: idDe(CUATRO.nombre), zona: 'Antigua' })).error).toBeNull();
 
   const anonimo = await browser.newContext();
   const cuatro = await browser.newContext({ storageState: sesionDe(CUATRO) });
@@ -72,8 +72,8 @@ test('Para vos que nunca se acaba · ganas de otros lugares con "Armalas aquí" 
     await expect(pagina.getByText(`Armalas aquí: ${TITULO}`)).toBeVisible();
     await pagina.getByRole('list', { name: 'Tus comunidades' }).getByRole('link', { name: /Frisbee de prueba/ }).click();
     await expect(pagina).toHaveURL(new RegExp(`/comunidades/${slug}/eventos/nuevo\\?inspirada=${ganas!.id}`));
-    await expect(pagina.getByLabel('Nombre')).toHaveValue(TITULO);
-    await expect(pagina.getByText(LUGAR_LEJOS)).toHaveCount(0);
+    await expect(pagina.getByLabel('Nombre', { exact: true })).toHaveValue(TITULO);
+    await expect(pagina.locator('input[name="lugarId"]')).toHaveCount(0);
     await sinDesborde(pagina);
     await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, 'para-vos-inspiracion-armalas.png') });
 
