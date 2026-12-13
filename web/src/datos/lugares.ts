@@ -6,7 +6,9 @@
  */
 import 'server-only';
 import type { DatosLugar, EstadoLugar, LugarDelMapa } from '@/dominio/lugares';
+import { cortarPagina, TAMANO_PAGINA, type Cursor, type Pagina } from '@/dominio/paginas';
 import { fallo } from './fallo';
+import { despuesDe } from './paginas';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Lugar = {
@@ -62,12 +64,20 @@ export async function soyAdmin(): Promise<boolean> {
   return data === true;
 }
 
-/** Para el panel de admin: todos, también los apagados (la base solo se los da a un admin). */
-export async function todosLosLugares(): Promise<LugarConEstado[]> {
+/**
+ * Para el panel de admin: todos, también los apagados (la base solo se los da a un admin),
+ * de a TAMANO_PAGINA, el más nuevo primero; `desde` = dónde quedó la página anterior.
+ */
+export async function paginaDeLugares(desde: Cursor | null = null): Promise<Pagina<LugarConEstado>> {
   const supabase = await crearClienteServidor();
-  const { data, error } = await supabase.from('lugares').select(CAMPOS_LUGAR).order('activo', { ascending: false }).order('nombre');
+  let consulta = supabase.from('lugares').select(`${CAMPOS_LUGAR}, creado`)
+    .order('creado', { ascending: false }).order('id', { ascending: false })
+    .limit(TAMANO_PAGINA + 1);
+  if (desde) consulta = consulta.or(despuesDe(desde));
+  const { data, error } = await consulta;
   if (error) fallo('leer los lugares', error);
-  return (data as FilaLugar[]).map(aLugar);
+  const { filas, siguiente } = cortarPagina(data as (FilaLugar & { creado: string })[]);
+  return { filas: filas.map(aLugar), siguiente };
 }
 
 /** Agrega un lugar (ya validado con dominio/). */
