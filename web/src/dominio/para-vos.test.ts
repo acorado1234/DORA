@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { faltanParaArmarse, mezclarParaVos, numerosDeGanas, ordenarPorCercaDeArmarse, sinIgualesSeguidas } from './para-vos';
+import { esDeOtroLugar, faltanParaArmarse, GANAS_DE_OTROS_LUGARES, inspiracionDespuesDeCerca, mezclarParaVos, prellenadoDeGanas, numerosDeGanas, ordenarPorCercaDeArmarse, sinIgualesSeguidas } from './para-vos';
 
 const ganas = (id: string, titulo: string, minimo: number, van: number) => ({ id, titulo, minimo, van });
 const tipos = (piezas: { tipo: string }[]) => piezas.map((p) => (p.tipo === 'ganas' ? 'G' : 'P')).join('');
@@ -36,5 +36,46 @@ describe('Para vos con ganas (s50-1)', () => {
     expect(orden.map((g) => g.id)).toEqual(['a', 'c', 'b']);
     const soloIguales = sinIgualesSeguidas([ganas('a', 'Ajedrez', 5, 4), ganas('b', 'Ajedrez', 5, 3)]);
     expect(soloIguales.map((g) => g.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('Para vos que nunca se acaba (s50-4)', () => {
+  const g = (id: string, zonaDelLugar: string | null, extra: Partial<{ titulo: string; van: number; virtual: boolean }> = {}) =>
+    ({ id, titulo: extra.titulo ?? `Ganas ${id}`, minimo: 5, van: extra.van ?? 1, virtual: extra.virtual ?? false, zonaDelLugar });
+
+  it('sin tu zona, nada es de otro lugar: todo queda arriba como antes', () => {
+    const r = inspiracionDespuesDeCerca([g('a', 'Zona 10'), g('b', 'Zona 1')], null);
+    expect(r.cerca.map((x) => x.id)).toEqual(['a', 'b']);
+    expect(r.deOtrosLugares).toEqual([]);
+  });
+
+  it('las presenciales de otra zona bajan a inspiración; en línea y sin zona se quedan arriba', () => {
+    expect(esDeOtroLugar(g('a', 'Zona 10'), 'Zona 1')).toBe(true);
+    expect(esDeOtroLugar(g('b', 'Zona 1'), 'Zona 1')).toBe(false);
+    expect(esDeOtroLugar(g('c', 'Zona 10', { virtual: true }), 'Zona 1')).toBe(false);
+    expect(esDeOtroLugar(g('d', null), 'Zona 1')).toBe(false);
+  });
+
+  it('una zona sin ganas cerca igual tiene qué ver: las de otros lugares, las más cerca de armarse primero', () => {
+    const r = inspiracionDespuesDeCerca([g('a', 'Zona 10', { van: 1 }), g('b', 'Zona 4', { van: 4 })], 'Zona 1');
+    expect(r.cerca).toEqual([]);
+    expect(r.deOtrosLugares.map((x) => x.id)).toEqual(['b', 'a']);
+  });
+
+  it('sin títulos repetidos (tampoco los que ya salen arriba) y solo unas pocas', () => {
+    const muchas = Array.from({ length: 10 }, (_, i) => g(`o${i}`, 'Zona 10'));
+    const r = inspiracionDespuesDeCerca([g('c', 'Zona 1', { titulo: 'Fútbol' }), g('x', 'Zona 10', { titulo: ' fútbol ' }), g('y', 'Zona 4', { titulo: 'Ganas o1' }), ...muchas], 'Zona 1');
+    const titulos = r.deOtrosLugares.map((x) => x.titulo.trim().toLowerCase());
+    expect(titulos).not.toContain('fútbol');
+    expect(new Set(titulos).size).toBe(titulos.length);
+    expect(r.deOtrosLugares).toHaveLength(GANAS_DE_OTROS_LUGARES);
+  });
+
+  it('"Armalas aquí" lleva qué y cómo, nunca lugar, fecha ni descripción', () => {
+    const p = prellenadoDeGanas({ titulo: 'Caminata', modalidad: 'presencial', duracionMin: 90 });
+    expect(p).toEqual({ titulo: 'Caminata', modalidad: 'presencial', duracionMin: '90' });
+    expect(p).not.toHaveProperty('lugarId');
+    expect(p).not.toHaveProperty('fecha');
+    expect(p).not.toHaveProperty('descripcion');
   });
 });

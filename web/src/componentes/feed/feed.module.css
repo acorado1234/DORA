@@ -163,3 +163,7 @@
 }
 .tituloGanas { font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; text-shadow: 0 1px 8px var(--fondo-foto); }
 .numerosGanas { font-size: 17px; font-weight: 600; text-shadow: 0 1px 8px var(--fondo-foto); }
+
+/* ===== Ganas de otros lugares (s50-4): después de lo cercano, compactas, para inspirar ===== */
+.inspiraciones { display: flex; flex-direction: column; gap: 12px; scroll-snap-align: start; scroll-margin-top: 82px; }
+.inspiracion { display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; }
