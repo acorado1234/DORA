@@ -9,6 +9,7 @@ import type { TipoDeFoto } from '@/dominio/recuerdos';
 import { aceptaInscripciones, diaCorto, fechaCorta } from '@/dominio/eventos';
 import { fotoDeAdelantePorPerfil, rutaDeFotoDePerfil, rutaDeFotoDePublicacion } from '@/dominio/feed';
 import { ganasParaCerca } from './eventos';
+import { lugaresActivos } from './lugares';
 import { fallo } from './fallo';
 import { ganasPublicasDeComunidad } from './publico';
 import { crearClienteServidor } from './supabase/servidor';
@@ -55,6 +56,8 @@ export async function paraVos(limite = 20): Promise<PublicacionDeFeed[]> {
 export type GanasDeParaVos = {
   id: string; titulo: string; cuando: string; zona: string | null; virtual: boolean;
   comunidad: string | null; minimo: number; van: number;
+  /** Zona del lugar del catálogo (no el lugar): sirve para separar lo cercano de las "Ganas de otros lugares". */
+  zonaDelLugar: string | null;
 };
 
 const COMUNIDADES_SIN_CUENTA = 5;
@@ -67,17 +70,18 @@ const COMUNIDADES_SIN_CUENTA = 5;
 export async function ganasParaVos(perfilId: string | null, publicaciones: PublicacionDeFeed[]): Promise<GanasDeParaVos[]> {
   if (perfilId) {
     const ahora = new Date();
-    const ganas = await ganasParaCerca(perfilId, 30);
+    const [ganas, lugares] = await Promise.all([ganasParaCerca(perfilId, 30), lugaresActivos()]);
+    const zonaDe = new Map(lugares.map((l) => [l.id, l.zona]));
     return ganas.filter((e) => aceptaInscripciones(e, ahora)).map((e) => ({
       id: e.id, titulo: e.titulo, cuando: fechaCorta(e.iniciaEn), zona: e.area, virtual: e.modalidad === 'virtual',
-      comunidad: e.comunidad, minimo: e.minimo, van: e.inscritos,
+      comunidad: e.comunidad, minimo: e.minimo, van: e.inscritos, zonaDelLugar: (e.lugarId && zonaDe.get(e.lugarId)) || null,
     }));
   }
   const comunidades = [...new Map(publicaciones.map((p) => [p.comunidad.slug, p.comunidad.nombre])).entries()].slice(0, COMUNIDADES_SIN_CUENTA);
   const porComunidad = await Promise.all(comunidades.map(async ([slug, nombre]) =>
     (await ganasPublicasDeComunidad(slug)).map((g) => ({
       id: g.id, titulo: g.titulo, cuando: diaCorto(g.dia), zona: g.zona, virtual: g.modalidad === 'virtual',
-      comunidad: nombre, minimo: g.minimo, van: g.van,
+      comunidad: nombre, minimo: g.minimo, van: g.van, zonaDelLugar: null,
     }))));
   return porComunidad.flat();
 }

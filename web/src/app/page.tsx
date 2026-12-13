@@ -4,9 +4,12 @@
  * al tocar me gusta o Seguir, se pide entrar y se vuelve aquí. Nunca dice quién escribió: habla la comunidad.
  * Si todavía no hay publicaciones, cuenta la esencia en 5 segundos (unas ganas, se arma, se sale),
  * sin voseo y casi sin pronombres. Después de borrar la cuenta (s45-2) llega aquí con "Tu cuenta se borró".
+ * Con cuenta y zona elegida, las ganas de otras zonas no se mezclan: van al final como "Ganas de otros lugares",
+ * con "Armalas aquí", y todo cierra con "Por ahora es todo" en vez de pantalla en blanco (s50-4).
  */
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { GanasDeOtrosLugares } from '@/componentes/feed/GanasDeOtrosLugares';
 import { TarjetaGanas } from '@/componentes/feed/TarjetaGanas';
 import { TarjetaParaVos } from '@/componentes/feed/TarjetaParaVos';
 import { PieLegal } from '@/componentes/legal/PieLegal';
@@ -16,8 +19,9 @@ import { AsiSeArma } from '@/componentes/portada/AsiSeArma';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { direccionPublica } from '@/datos/direccion';
 import { ganasParaVos, paraVos } from '@/datos/feed';
+import { leerMiZona } from '@/datos/perfiles';
 import { obtenerUsuario } from '@/datos/sesion';
-import { mezclarParaVos } from '@/dominio/para-vos';
+import { inspiracionDespuesDeCerca, mezclarParaVos } from '@/dominio/para-vos';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import feed from '@/componentes/feed/feed.module.css';
 import navegacion from '@/componentes/navegacion/navegacion.module.css';
@@ -83,15 +87,18 @@ async function Contenido({ busqueda }: { busqueda: Busqueda }) {
     ? await Promise.all([obtenerUsuario(), paraVos(), direccionPublica('')])
     : [null, [], ''];
   const conSesion = Boolean(usuario);
-  const ganas = configurada ? await ganasParaVos(usuario?.id ?? null, publicaciones) : [];
-  const piezas = mezclarParaVos(publicaciones, ganas);
+  const [ganas, miZona] = configurada
+    ? await Promise.all([ganasParaVos(usuario?.id ?? null, publicaciones), usuario ? leerMiZona(usuario.id) : null])
+    : [[], null];
+  const { cerca, deOtrosLugares } = inspiracionDespuesDeCerca(ganas, miZona);
+  const piezas = mezclarParaVos(publicaciones, cerca);
   const cuentaBorrada = (await busqueda).cuenta === 'borrada';
   return (
     <>
       <Encabezado conSesion={conSesion} />
       <div className={`${navegacion.contenido} ${estilos.portada}`}>
         {cuentaBorrada && <p className={ui.exito} role="status">Tu cuenta se borró. Gracias por haber sido parte de DORA.</p>}
-        {piezas.length === 0
+        {piezas.length === 0 && deOtrosLugares.length === 0
           ? <ComoFunciona conSesion={conSesion} />
           : (
             <section className={feed.feed} aria-label="Para vos">
@@ -100,6 +107,7 @@ async function Contenido({ busqueda }: { busqueda: Busqueda }) {
                 : <TarjetaParaVos key={pieza.publicacion.id} p={pieza.publicacion} direccion={direccion} />))}
             </section>
           )}
+        {conSesion && (piezas.length > 0 || deOtrosLugares.length > 0) && <GanasDeOtrosLugares ganas={deOtrosLugares} />}
         {!conSesion && (
           <p className={ui.nota} style={{ textAlign: 'center' }}>
             Solo para mayores de 18. <Link href="/familias">Cómo cuida DORA</Link>
