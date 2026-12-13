@@ -2,13 +2,17 @@
  * MURO DE LA COMUNIDAD: lo que los miembros se cuentan entre ellos.
  * Se abre al nacer. Cada publicación ajena se puede reportar, y quien creó la comunidad
  * la puede ocultar. Una oculta la ven solo quien la escribió y el equipo de DORA, con un aviso.
+ * Se ve de a 30, lo más nuevo primero; "Ver más" trae lo anterior y vuelve directo al muro.
  * Solo dibuja: los datos los trae la página desde datos/.
  */
+import Link from 'next/link';
 import { FormularioPublicar } from '@/componentes/formularios/FormularioPublicar';
 import type { Publicacion } from '@/datos/publicaciones';
 import { iniciales, primerNombre } from '@/dominio/perfiles';
 import { dominioDe } from '@/dominio/enlaces';
+import { cursorATexto, type Pagina } from '@/dominio/paginas';
 import { haceCuanto } from '@/dominio/publicaciones';
+import ui from '@/componentes/ui/ui.module.css';
 import { OcultarPublicacion } from './OcultarPublicacion';
 import { Reportar } from './Reportar';
 import com from './comunidades.module.css';
@@ -42,17 +46,23 @@ function TarjetaPublicacion({ p, soyYo, puedoOcultar }: { p: Publicacion; soyYo:
   );
 }
 
-export function Muro({ slug, publicaciones, miPerfilId, puedoOcultar }: {
-  slug: string; publicaciones: Publicacion[]; miPerfilId: string; puedoOcultar: boolean;
+export function Muro({ slug, pagina, desdeElPrincipio, miPerfilId, puedoOcultar }: {
+  slug: string; pagina: Pagina<Publicacion>; desdeElPrincipio: boolean; miPerfilId: string; puedoOcultar: boolean;
 }) {
+  const { filas, siguiente } = pagina;
   return (
-    <section className={com.seccion}>
+    <section className={com.seccion} id="muro">
       <h2 className={com.seccionTitulo}>El muro</h2>
       <div className={estilos.muro}>
-        <FormularioPublicar slug={slug} />
-        {publicaciones.length === 0
+        {desdeElPrincipio && <FormularioPublicar slug={slug} />}
+        {filas.length === 0 && desdeElPrincipio
           ? <p className={estilos.muroVacio}>Todavía no hay nada. Sé quien rompa el hielo.</p>
-          : publicaciones.map((p) => <TarjetaPublicacion key={p.id} p={p} soyYo={p.autorId === miPerfilId} puedoOcultar={puedoOcultar} />)}
+          : filas.map((p) => <TarjetaPublicacion key={p.id} p={p} soyYo={p.autorId === miPerfilId} puedoOcultar={puedoOcultar} />)}
+        {siguiente ? (
+          <Link href={`/comunidades/${slug}?antes=${encodeURIComponent(cursorATexto(siguiente))}#muro`} className={`${ui.boton} ${ui.suave}`}>Ver más</Link>
+        ) : !desdeElPrincipio && (
+          <p className={com.fin}>Ya viste todo el muro.</p>
+        )}
       </div>
     </section>
   );
