@@ -14,7 +14,7 @@ import { AVISO_CHAT_PRIVADO, enlaceDeRed, limpiarRed, limpiarRedes, textoDeRed }
 import { DURACIONES_DE_RATO } from './duracion';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { borradorDeOtraMesa, ganasCerradasParaMi, horaCorta, lugarLiberado, puedeArmarOtraIgual, textoSeLiberoUnLugar, textoSiNoSeCompleta } from './eventos';
-import { destinoSeguro, entrarPara, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
+import { destinoParaSumarme, destinoSeguro, entrarPara, tocaConfirmarSumarme, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import {
@@ -1045,6 +1045,25 @@ describe('volver a las ganas o a la comunidad después de entrar', () => {
     expect(destinoSeguro('https://otro.com/ganas/nueva')).toBeNull();
     expect(destinoSeguro('//otro.com/ganas/nueva')).toBeNull();
     expect(entrarPara('/ganas/nueva')).toBe('/entrar?para=nuevas');
+  });
+  it('y las ganas con "sumarme=1" (el "Yo también" que tocó sin cuenta), nada más', () => {
+    expect(destinoParaSumarme(ganas.slice(9), null)).toBe(`${ganas}?sumarme=1`);
+    expect(destinoParaSumarme(ganas.slice(9), 'abcd2345')).toBe(`${ganas}?de=abcd2345&sumarme=1`);
+    expect(destinoSeguro(`${ganas}?sumarme=1`)).toBe(`${ganas}?sumarme=1`);
+    expect(destinoSeguro(`${ganas}?de=abcd2345&sumarme=1`)).toBe(`${ganas}?de=abcd2345&sumarme=1`);
+    expect(destinoSeguro(`${ganas}?sumarme=2`)).toBeNull();
+    expect(destinoSeguro(`${ganas}?sumarme=1&de=abcd2345`)).toBeNull();
+    expect(destinoSeguro('/comunidades/club?sumarme=1')).toBeNull();
+    expect(destinoSeguro(`https://otro.com${ganas}?sumarme=1`)).toBeNull();
+    expect(destinoSeguro(`//otro.com${ganas}?sumarme=1`)).toBeNull();
+    expect(entrarPara(`${ganas}?de=abcd2345&sumarme=1`)).toBe('/entrar?para=ganas');
+  });
+  it('"Te estás sumando a…" solo sale si volvió con sumarme=1 y todavía se puede sumar', () => {
+    expect(tocaConfirmarSumarme('1', true)).toBe(true);
+    // Ya inscrita, o ganas llenas, cerradas o sin publicar: puedeApuntarse es false y no sale.
+    expect(tocaConfirmarSumarme('1', false)).toBe(false);
+    expect(tocaConfirmarSumarme(undefined, true)).toBe(false);
+    expect(tocaConfirmarSumarme(['1', '1'], true)).toBe(false);
   });
   it('y "Para vos" (la primera pantalla), nada más', () => {
     expect(destinoSeguro('/')).toBe('/');

@@ -21,8 +21,8 @@
  *  22. Tres entra con su correo: le llega "Tu código para entrar a DORA" (con la cara de DORA) y entra.
  *  23. Ya terminadas, Dos (llegó) sube una foto a Recuerdos; Tres (apuntada) recibe el aviso, la ve y la reporta; Uno (no fue) no ve la sección.
  *  24. Un correo mal escrito, un enlace vencido y una página que no existe: cada aviso dice qué hacer, nunca un "404" pelado.
- *  25. De punta a punta: Uno comparte sus ganas por WhatsApp; Siete, sin cuenta, abre el enlace, entra con su correo,
- *      completa su perfil, dice "Yo también" (es la quinta: se arma), llega, cuenta que todo bien y dice "Repetimos".
+ *  25. De punta a punta: Uno comparte sus ganas por WhatsApp; Siete, sin cuenta, abre el enlace, toca "Yo también", entra con su correo,
+ *      completa su perfil, vuelve con "Te estás sumando a…" y dice "Sí, me sumo" (es la quinta: se arma), llega, cuenta que todo bien y dice "Repetimos".
  *  26. ¿Seguís yendo?: el día antes, Dos dice "Sí, voy" en la campana; Tres dice "No puedo" y recibe un gracias;
  *      Uno (organiza) ve "1 confirmado · N sin responder" y Cuatro recibe "Quedaron pocos". Dos no ve el contador.
  *  27. Sin confirmar a las 12 h: Dos y Tres llegaron, solo Tres contestó "¿Todo bien?"; la admin ve "1 sin confirmar" y Dos no ve la página.
@@ -858,7 +858,7 @@ test('14 · sin cuenta, el enlace muestra la vista previa y "Yo también" lleva 
   await expect(visita).toHaveURL(/\/entrar\?para=ganas$/);
   await expect(visita.getByText('Al entrar, se vuelve directo a esas ganas.')).toBeVisible();
   const volver = (await contexto.cookies()).find((c) => c.name === 'dora_volver');
-  expect(decodeURIComponent(volver?.value ?? '')).toBe(destino);
+  expect(decodeURIComponent(volver?.value ?? '')).toBe(`${destino}&sumarme=1`);
   await capturar(visita, 'entrar-para-sumarte');
   await contexto.close();
 });
@@ -1336,10 +1336,16 @@ test('25 · de punta a punta: Siete llega por WhatsApp sin cuenta y termina dici
   await capturar(siete, 'punta-perfil');
   await sinDesborde(siete);
   await siete.getByRole('button', { name: 'Entrar a DORA' }).click();
-  await expect(siete).toHaveURL(new RegExp(`/eventos/${id}`));
+  await expect(siete).toHaveURL(new RegExp(`/eventos/${id}\\?de=[a-z0-9]{8}&sumarme=1$`));
 
-  // Es la quinta: "Yo también" y se arma.
-  await siete.getByRole('button', { name: 'Yo también' }).click();
+  // Vuelve con "Te estás sumando a…" arriba y un solo botón: no tiene que buscar "Yo también" otra vez (t01).
+  await expect(siete.getByText('Te estás sumando a Caminata de prueba')).toBeVisible();
+  await expect(siete.getByRole('button', { name: 'Yo también' })).toHaveCount(0);
+  await capturar(siete, 'punta-te-estas-sumando');
+  await sinDesborde(siete);
+
+  // Es la quinta: "Sí, me sumo" y se arma.
+  await siete.getByRole('button', { name: 'Sí, me sumo' }).click();
   await expect(siete.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
   await expect(siete.getByText('Se armó')).toBeVisible();
   await capturar(siete, 'punta-se-armo');

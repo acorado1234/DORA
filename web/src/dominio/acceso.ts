@@ -35,16 +35,32 @@ export function esCodigoValido(codigo: string): boolean {
 
 /**
  * Adonde vuelve alguien después de entrar (ej. las ganas o la comunidad que abrió por un enlace).
- * Solo se acepta "Para vos" (/), la página de unas ganas o de una comunidad, con o sin el código de quien invitó,
- * y el formulario de unas ganas nuevas (desde un enlace que ya no está abierto: "Tengo ganas de algo así").
+ * Solo se acepta "Para vos" (/), la página de unas ganas o de una comunidad, con o sin el código de quien invitó
+ * (las ganas, también con "sumarme=1": vuelve a confirmar el "Yo también" que tocó sin cuenta), y el formulario de unas ganas nuevas (desde un enlace que ya no está abierto: "Tengo ganas de algo así").
  * Cualquier otra cosa (otro sitio, "//", rutas raras) se ignora y la persona va a /inicio.
  */
-const DESTINO_PERMITIDO = /^\/(eventos\/[0-9a-f-]{36}|comunidades\/[a-z0-9-]{1,80})(\?de=[a-z0-9]{8})?$/;
+const DESTINO_PERMITIDO = /^\/(eventos\/[0-9a-f-]{36}(\?(de=[a-z0-9]{8}&)?sumarme=1)?|(eventos\/[0-9a-f-]{36}|comunidades\/[a-z0-9-]{1,80})(\?de=[a-z0-9]{8})?)$/;
 export const GANAS_NUEVAS = '/ganas/nueva';
 
 export function destinoSeguro(ruta: unknown): string | null {
   if (ruta === GANAS_NUEVAS || ruta === '/') return ruta;
   return typeof ruta === 'string' && DESTINO_PERMITIDO.test(ruta) ? ruta : null;
+}
+
+/**
+ * "Yo también" sin cuenta: adónde vuelve después de entrar (y de llenar el perfil si es nueva).
+ * Lleva "sumarme=1" para que las ganas le pregunten "¿Te sumás?" sin tener que buscar el botón otra vez.
+ */
+export function destinoParaSumarme(eventoId: string, codigoInvitacion: string | null): string {
+  return `/eventos/${eventoId}?${codigoInvitacion ? `de=${codigoInvitacion}&` : ''}sumarme=1`;
+}
+
+/**
+ * ¿Sale la tarjeta "Te estás sumando a…"? Solo si volvió de entrar con "sumarme=1" y todavía se puede sumar
+ * (no va ya, las ganas están publicadas y aceptan gente). Nunca la suma sola: la persona confirma con un toque.
+ */
+export function tocaConfirmarSumarme(sumarme: unknown, puedeApuntarse: boolean): boolean {
+  return sumarme === '1' && puedeApuntarse;
 }
 
 /**

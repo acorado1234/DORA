@@ -8,6 +8,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { tocaConfirmarSumarme } from '@/dominio/acceso';
 import { Suspense } from 'react';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { misSellos } from '@/datos/sellos';
@@ -82,7 +83,7 @@ import { esIdValido } from '@/dominio/ids';
 import { codigoInvitacionValido, enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
 import ui from '@/componentes/ui/ui.module.css';
 
-type Busqueda = Promise<{ de?: string | string[]; avisaste?: string | string[] }>;
+type Busqueda = Promise<{ de?: string | string[]; avisaste?: string | string[]; sumarme?: string | string[] }>;
 
 /**
  * La tarjeta que sale al pegar el enlace en WhatsApp: solo lo de la vista pública
@@ -145,7 +146,7 @@ function IconoLugar() {
 
 async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; busqueda: Busqueda }) {
   const { id } = await params;
-  const { de, avisaste } = await busqueda;
+  const { de, avisaste, sumarme } = await busqueda;
   const codigoQueTrae = codigoInvitacionValido(de) ? de : null;
   // Sin cuenta: vista previa (lo justo para decidir) y "Yo también" lleva a entrar y vuelve aquí.
   if (!(await obtenerUsuario())) {
@@ -172,6 +173,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const publicado = estaPublicada(evento.revision);
   const sigueAbierta = !evento.cancelado && new Date() < terminaEn(evento);
   const puedeApuntarse = publicado && !voy && aceptaInscripciones(evento);
+  // Volvió de entrar después de tocar "Yo también" sin cuenta: arriba, "Te estás sumando a…" con un solo botón.
+  const confirmarSumarme = tocaConfirmarSumarme(sumarme, puedeApuntarse);
   // "Te invitó Ana": quien llega por un enlace con código ve quién ya está dentro.
   const teInvito = codigoQueTrae && !voy && publicado ? await quienInvita(codigoQueTrae, evento.id) : null;
   // Lo que comparto lleva mi código, para que se sepa que vienen por mí.
@@ -321,6 +324,12 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
             : 'Este encuentro no se publicó. Si tenés dudas, escribinos desde tu perfil.'}</p>
         )}
 
+        {confirmarSumarme && (
+          <div className={`${estilos.aviso} ${estilos.avisoConAcciones}`} role="status">
+            <p><b>Te estás sumando a {evento.titulo}</b></p>
+            <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} contador={{ minimo: evento.minimo, van: evento.inscritos }} texto="Sí, me sumo" />
+          </div>
+        )}
         {liberado && (
           <p className={estilos.aviso} role="status"><b>{textoSeLiberoUnLugar(liberado.faltan)}.</b> {textoSiNoSeCompleta(liberado.hasta)}</p>
         )}
@@ -436,7 +445,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {conOtraMesa && <OtraMesa eventoId={evento.id} slug={comunidad.slug} parecida={parecida} />}
 
         <div className={estilos.acciones}>
-          {puedeApuntarse && <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} contador={{ minimo: evento.minimo, van: evento.inscritos }}
+          {puedeApuntarse && !confirmarSumarme && <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} contador={{ minimo: evento.minimo, van: evento.inscritos }}
             texto={liberado ? 'Yo voy' : undefined} />}
           {voy && !horaDeLlegar && !conAlguienBloqueado && <BotonYaNoVoy eventoId={evento.id} />}
           {publicado && <BotonCompartir className={`${ui.boton} ${ui.suave} ${ui.bloque}`} texto={textoParaCompartir(evento, lugar, urlParaCompartir)}>Compartir</BotonCompartir>}
