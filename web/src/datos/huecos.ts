@@ -6,6 +6,7 @@
  * Aquí solo se pide y se traduce; las reglas viven en dominio/huecos.ts.
  */
 import 'server-only';
+import { soloLasPrimeras, TAMANO_PAGINA } from '@/dominio/paginas';
 import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
@@ -61,17 +62,17 @@ export async function tomarHueco(huecoId: string, eventoId: string): Promise<boo
   return !error && data === true;
 }
 
-/** Para el panel de admin: los huecos que todavía no pasaron, también los quitados, del más próximo al más lejano. */
-export async function huecosProximos(ahora: Date = new Date()): Promise<Hueco[]> {
+/** Para el panel de admin: los 30 huecos más próximos que todavía no pasaron (también los quitados) y si quedan más lejos. */
+export async function huecosProximos(ahora: Date = new Date()): Promise<{ filas: Hueco[]; hayMas: boolean }> {
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase.from('huecos_lugar')
     .select('id, lugar_id, inicia_en, duracion_min, cupo, nota, activo, lugares(nombre)')
-    .gt('inicia_en', ahora.toISOString()).order('inicia_en');
+    .gt('inicia_en', ahora.toISOString()).order('inicia_en').order('id').limit(TAMANO_PAGINA + 1);
   if (error) fallo('leer los huecos', error);
-  return (data as unknown as FilaHueco[]).map((h) => ({
+  return soloLasPrimeras((data as unknown as FilaHueco[]).map((h) => ({
     id: h.id, lugarId: h.lugar_id, lugar: h.lugares?.nombre ?? 'Lugar', iniciaEn: new Date(h.inicia_en),
     duracionMin: h.duracion_min, cupo: h.cupo, nota: h.nota, activo: h.activo,
-  }));
+  })));
 }
 
 /** Guarda un hueco ya revisado con dominio/. Si la base dice que no (lugar no aprobado, ya pasó), devuelve su mensaje. */

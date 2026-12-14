@@ -41,7 +41,7 @@ async function Contenido({ busqueda }: { busqueda: Busqueda }) {
       <ListaLugares pagina={pagina} desdeElPrincipio={!desde} />
       <FormularioLugar />
       <FormularioHueco lugares={paraMesa} />
-      <ListaHuecos huecos={huecos} />
+      <ListaHuecos huecos={huecos.filas} hayMas={huecos.hayMas} />
     </div>
   );
 }

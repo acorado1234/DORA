@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cortarPagina, cursorATexto, leerCursor, TAMANO_PAGINA, vaDespuesDe, type Cursor, type Pagina } from './paginas';
+import { cortarPagina, soloLasPrimeras, cursorATexto, leerCursor, TAMANO_PAGINA, vaDespuesDe, type Cursor, type Pagina } from './paginas';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
@@ -57,5 +57,14 @@ describe('páginas', () => {
     expect(leerCursor(`2026-12-12T10:00:00Z_${id(1)},id.gt.0`)).toBeNull();
     expect(leerCursor(`2026-12-12T10:00:00Z),or(id.gt.0_${id(1)}`)).toBeNull();
     expect(leerCursor(`2026-13-45T10:00:00Z_${id(1)}`)).toBeNull();
+  });
+});
+
+describe('soloLasPrimeras (listas con tope fijo, sin "Ver más")', () => {
+  it('con 31 filas deja 30 y avisa que hay más; con 30 o menos, todas y sin aviso', () => {
+    const filas = Array.from({ length: TAMANO_PAGINA + 1 }, (_, i) => i);
+    expect(soloLasPrimeras(filas)).toEqual({ filas: filas.slice(0, TAMANO_PAGINA), hayMas: true });
+    expect(soloLasPrimeras(filas.slice(0, TAMANO_PAGINA))).toEqual({ filas: filas.slice(0, TAMANO_PAGINA), hayMas: false });
+    expect(soloLasPrimeras([])).toEqual({ filas: [], hayMas: false });
   });
 });
