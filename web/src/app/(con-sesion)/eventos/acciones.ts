@@ -20,7 +20,7 @@ import { lugaresActivos, proponerLugar } from '@/datos/lugares';
 import { reportarRecuerdo, subirRecuerdo } from '@/datos/recuerdos';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
 import { borrarDestino, exigirPerfil, guardarDestino, obtenerUsuario } from '@/datos/sesion';
-import { entrarPara } from '@/dominio/acceso';
+import { destinoParaSumarme, entrarPara } from '@/dominio/acceso';
 import { nacio } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
 import {
@@ -344,12 +344,12 @@ export async function darBienvenidaAccion(_previo: EstadoBienvenida, formulario:
 
 /**
  * "Yo también" sin cuenta: guarda adónde volver (estas ganas, con el código de quien invitó)
- * y lleva a entrar. Después de entrar (y de llenar el perfil si es nueva), vuelve aquí.
+ * y lleva a entrar. Después de entrar (y de llenar el perfil si es nueva), vuelve aquí con "¿Te sumás?" arriba.
  */
 export async function sumarmeSinCuentaAccion(formulario: FormData): Promise<void> {
   const id = String(formulario.get('eventoId') ?? '');
   const de = formulario.get('de');
-  const destino = `/eventos/${id}${codigoInvitacionValido(de) ? `?de=${de}` : ''}`;
+  const destino = destinoParaSumarme(id, codigoInvitacionValido(de) ? String(de) : null);
   if (esIdValido(id)) await guardarDestino(destino);
   redirect(entrarPara(destino));
 }
