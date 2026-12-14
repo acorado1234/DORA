@@ -27,21 +27,25 @@ function BotonQuitar({ hueco }: { hueco: Hueco }) {
   );
 }
 
-export function ListaHuecos({ huecos }: { huecos: Hueco[] }) {
+/** Las mesas más próximas (hasta 30); si hay más lejos, lo dice: aparecen cuando estas pasen. */
+export function ListaHuecos({ huecos, hayMas }: { huecos: Hueco[]; hayMas: boolean }) {
   if (huecos.length === 0) return <p className={ui.nota}>Todavía no hay mesas guardadas para los próximos días.</p>;
   return (
-    <ul className={estilos.lista} aria-label="Mesas guardadas">
-      {huecos.map((h) => (
-        <li key={h.id} className={estilos.fila} data-activo={h.activo}>
-          <div className={estilos.info}>
-            <b>{h.lugar}</b>
-            <span>{fechaCorta(h.iniciaEn)} · {h.cupo} personas</span>
-            <span>{notaDelHueco(h.nota)}</span>
-            {!h.activo && <span className={estilos.apagado}>Quitada</span>}
-          </div>
-          {h.activo && <BotonQuitar hueco={h} />}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className={estilos.lista} aria-label="Mesas guardadas">
+        {huecos.map((h) => (
+          <li key={h.id} className={estilos.fila} data-activo={h.activo}>
+            <div className={estilos.info}>
+              <b>{h.lugar}</b>
+              <span>{fechaCorta(h.iniciaEn)} · {h.cupo} personas</span>
+              <span>{notaDelHueco(h.nota)}</span>
+              {!h.activo && <span className={estilos.apagado}>Quitada</span>}
+            </div>
+            {h.activo && <BotonQuitar hueco={h} />}
+          </li>
+        ))}
+      </ul>
+      {hayMas && <p className={ui.nota}>Se ven las {huecos.length} mesas más próximas. Las que siguen aparecen cuando estas pasen.</p>}
+    </>
   );
 }

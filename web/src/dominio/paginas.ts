@@ -15,10 +15,14 @@ const FECHA_DE_LA_BASE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SEPARADOR = '_';
 
-/** Se piden tamano + 1 filas: si llegó la de más, hay otra página y su cursor es la última que sí se muestra. */
+/** Se piden tamano + 1 filas: si llegó la de más, quedan otras afuera. Para listas con tope fijo y sin "Ver más". */
+export function soloLasPrimeras<T>(filas: T[], tamano = TAMANO_PAGINA): { filas: T[]; hayMas: boolean } {
+  return { filas: filas.slice(0, tamano), hayMas: filas.length > tamano };
+}
+
+/** Como soloLasPrimeras, y el cursor de la página siguiente es la última fila que sí se muestra. */
 export function cortarPagina<T extends Cursor>(filas: T[], tamano = TAMANO_PAGINA): Pagina<T> {
-  const hayMas = filas.length > tamano;
-  const pagina = filas.slice(0, tamano);
+  const { filas: pagina, hayMas } = soloLasPrimeras(filas, tamano);
   const ultima = pagina.at(-1);
   return { filas: pagina, siguiente: hayMas && ultima ? { creado: ultima.creado, id: ultima.id } : null };
 }
