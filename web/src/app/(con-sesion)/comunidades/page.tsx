@@ -1,7 +1,7 @@
 /**
  * PÁGINA COMUNIDADES: las tuyas, las que están por nacer (las que más necesitan gente) y las que ya nacieron.
  * Las demás se ven de a 30, las más nuevas primero; "Ver más" trae las siguientes (?antes=<cursor>, ver dominio/paginas.ts).
- * Las tuyas van solo en la primera página.
+ * Las tuyas van solo en la primera página, arriba; en las siguientes no se repiten.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -42,7 +42,7 @@ async function Listado({ parametros }: { parametros: Parametros }) {
   const desde = leerCursor((await parametros).antes);
   const [pagina, tuyas] = await Promise.all([
     paginaDeComunidades(desde),
-    desde ? Promise.resolve([]) : misComunidades(perfil.id, TOPE_DE_LAS_TUYAS),
+    misComunidades(perfil.id, TOPE_DE_LAS_TUYAS),
   ]);
 
   if (pagina.filas.length === 0) {
