@@ -23,7 +23,7 @@ import { EditarGanas } from '@/componentes/eventos/EditarGanas';
 import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
 import { EditarHaceFalta, YoLoLlevo } from '@/componentes/eventos/HaceFalta';
 import { haceFaltaDe } from '@/datos/hace-falta';
-import { GanasNoDisponibles, VistaPublicaDeGanas } from '@/componentes/eventos/VistaPublica';
+import { GanasNoDisponibles, ResultadoDeGanas, VistaPublicaDeGanas } from '@/componentes/eventos/VistaPublica';
 import { Repetimos } from '@/componentes/eventos/Repetimos';
 import { TodosLosJueves, type VistaDelRitmo } from '@/componentes/eventos/TodosLosJueves';
 import { ritmoDe } from '@/datos/ritmo';
@@ -65,7 +65,7 @@ import {
   puntoDeEncuentro, quienInvita, senasDe, type Evento,
 } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
-import { vistaPublicaDeGanas } from '@/datos/publico';
+import { resultadoPublicoDeGanas, vistaPublicaDeGanas } from '@/datos/publico';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe } from '@/dominio/enlaces';
@@ -144,15 +144,19 @@ function IconoLugar() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>;
 }
 
+/** Sin cuenta: vista previa (lo justo para decidir) y "Yo también" lleva a entrar y vuelve aquí. Si ya pasaron, si se armó o no. */
+async function SinCuenta({ id, codigo }: { id: string; codigo: string | null }) {
+  const vista = await vistaPublicaDeGanas(id, codigo);
+  if (vista) return <VistaPublicaDeGanas eventoId={id} codigo={codigo} vista={vista} />;
+  const resultado = await resultadoPublicoDeGanas(id);
+  return resultado ? <ResultadoDeGanas resultado={resultado} /> : <GanasNoDisponibles />;
+}
+
 async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; busqueda: Busqueda }) {
   const { id } = await params;
   const { de, avisaste, sumarme } = await busqueda;
   const codigoQueTrae = codigoInvitacionValido(de) ? de : null;
-  // Sin cuenta: vista previa (lo justo para decidir) y "Yo también" lleva a entrar y vuelve aquí.
-  if (!(await obtenerUsuario())) {
-    const vista = await vistaPublicaDeGanas(id, codigoQueTrae);
-    return vista ? <VistaPublicaDeGanas eventoId={id} codigo={codigoQueTrae} vista={vista} /> : <GanasNoDisponibles />;
-  }
+  if (!(await obtenerUsuario())) return <SinCuenta id={id} codigo={codigoQueTrae} />;
   if (!esIdValido(id)) notFound();
   const { perfil } = await exigirPerfil();
   const evento = await obtenerEvento(id);

@@ -23,7 +23,7 @@ import {
 } from './comunidades';
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, estaPublicada, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
-  descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, contadorAlSumarte, contadorGrande, textoCuantosVan, type GanasParaCerca,
+  descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, contadorAlSumarte, contadorGrande, resultadoGrande, textoCuantosVan, type GanasParaCerca,
   comoLlenarDesde, copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, puedeAvisarAlLugar, textoAvisoLugar, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
@@ -1266,6 +1266,17 @@ describe('contador grande de quien llega sin cuenta', () => {
   it('al llegar al mínimo (o pasarlo) celebra y dice cuántos van', () => {
     expect(contadorGrande(5, 5)).toEqual({ grande: '¡Se armó!', chico: 'Ya van 5' });
     expect(contadorGrande(5, 8)).toEqual({ grande: '¡Se armó!', chico: 'Ya van 8' });
+  });
+});
+
+describe('¿se armó?: el resultado de unas ganas pasadas', () => {
+  it('se armó: dice cuántos llegaron; sin ese dato, cuántos se sumaron', () => {
+    expect(resultadoGrande({ minimo: 5, sumados: 7, seArmo: true, llegaron: 5 })).toEqual({ grande: '¡Se armó!', chico: 'Llegaron 5 personas' });
+    expect(resultadoGrande({ minimo: 5, sumados: 7, seArmo: true, llegaron: null })).toEqual({ grande: '¡Se armó!', chico: 'Se sumaron 7 personas' });
+  });
+  it('no se armó: dice cuántos faltaron, sin reproche', () => {
+    expect(resultadoGrande({ minimo: 5, sumados: 2, seArmo: false, llegaron: null })).toEqual({ grande: 'No se armó', chico: 'Esta vez faltaron 3 personas' });
+    expect(resultadoGrande({ minimo: 5, sumados: 4, seArmo: false, llegaron: null }).chico).toBe('Esta vez faltó 1 persona');
   });
 });
 
