@@ -601,7 +601,19 @@ export function dondeEnVistaPublica(v: { modalidad: string; zona: string | null 
 export function textoFaltanPersonas(minimo: number, van: number): string {
   const faltan = Math.max(0, minimo - van);
   if (faltan === 0) return 'Se armó';
-  return faltan === 1 ? 'Falta 1 persona' : `Faltan ${faltan} personas`;
+  return `${faltanEnNumero(faltan)} ${faltan === 1 ? 'persona' : 'personas'}`;
+}
+
+/** "Falta 1" o "Faltan 4". */
+function faltanEnNumero(faltan: number): string {
+  return faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`;
+}
+
+/** El contador grande para quien llega sin cuenta (pantalla e imagen del enlace): "Faltan 4" + "personas para que se arme", o "¡Se armó!" + "Ya van 6". */
+export function contadorGrande(minimo: number, van: number): { grande: string; chico: string } {
+  const faltan = Math.max(0, minimo - van);
+  if (faltan === 0) return { grande: '¡Se armó!', chico: `Ya van ${van}` };
+  return { grande: faltanEnNumero(faltan), chico: `${faltan === 1 ? 'persona' : 'personas'} para que se arme` };
 }
 
 /** Lo que dice el contador junto a "Yo también": cuenta a quien acaba de tocar antes de que responda el servidor. */
