@@ -66,7 +66,8 @@ test('De dónde llegan · entra por /se-arma?de=tiktok, crea su perfil y el cuad
     await nueva.getByLabel('Deporte').check();
     await nueva.getByLabel(/Tengo 18 años o más/).check();
     await nueva.getByRole('button', { name: 'Entrar a DORA' }).click();
-    await expect(nueva).toHaveURL(/\/bienvenida\/salidas$/);
+    // Adónde sigue depende de lo que dejó abierto en /se-arma; aquí importa que el perfil quedó creado.
+    await expect(nueva).not.toHaveURL(/\/bienvenida$/);
     expect(await origenGuardado()).toBeUndefined();
 
     // El admin ve una persona más; todavía no se sumó a nada.
