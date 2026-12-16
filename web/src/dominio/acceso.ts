@@ -73,6 +73,14 @@ export function esVistaPreviaDeComunidad(ruta: string): boolean {
   return PAGINA_DE_COMUNIDAD.test(ruta) && ruta !== '/comunidades/nueva';
 }
 
+/**
+ * Quien llega a /entrar?para=nuevas quiere armar sus ganas: ese destino se guarda cuando toca una forma de entrar.
+ * Antes lo guardaba el proxy al redirigir, y bastaba con que el navegador precargara el botón "Tengo ganas de…".
+ */
+export function destinoAlEntrar(para: unknown): string | null {
+  return para === 'nuevas' ? GANAS_NUEVAS : null;
+}
+
 /** La cookie que guarda adonde volver. Dura una hora. */
 export const COOKIE_DESTINO = 'dora_volver';
 

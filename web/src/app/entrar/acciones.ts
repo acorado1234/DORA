@@ -9,10 +9,10 @@
  */
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { leerDestino } from '@/datos/sesion';
+import { guardarDestino, leerDestino } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { crearClienteServidor } from '@/datos/supabase/servidor';
-import { esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from '@/dominio/acceso';
+import { destinoAlEntrar, esCodigoValido, esCorreoValido, limpiarCodigo, limpiarCorreo } from '@/dominio/acceso';
 
 export type EstadoEntrar = { estado: 'inicial' | 'enviado' | 'error'; mensaje?: string; correo?: string };
 export type EstadoCodigo = { mensaje?: string };
@@ -28,8 +28,15 @@ function esDemasiadosIntentos(error: { status?: number; message: string }): bool
   return error.status === 429 || /rate/i.test(error.message);
 }
 
-export async function entrarConGoogle(): Promise<void> {
+/** Si venía a armar sus ganas (?para=nuevas), lo recuerda para volver ahí al terminar de entrar. */
+async function recordarParaQueEntra(formulario: FormData): Promise<void> {
+  const destino = destinoAlEntrar(formulario.get('para'));
+  if (destino) await guardarDestino(destino);
+}
+
+export async function entrarConGoogle(formulario: FormData): Promise<void> {
   if (!leerConfigSupabase()) redirect('/entrar?error=google');
+  await recordarParaQueEntra(formulario);
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
@@ -42,6 +49,7 @@ export async function enviarEnlace(_previo: EstadoEntrar, formulario: FormData):
   const correo = limpiarCorreo(formulario.get('correo'));
   if (!esCorreoValido(correo)) return { estado: 'error', mensaje: 'Revisá tu correo: parece incompleto.', correo };
   if (!leerConfigSupabase()) return { estado: 'error', mensaje: SIN_BASE, correo };
+  await recordarParaQueEntra(formulario);
 
   const supabase = await crearClienteServidor();
   const { error } = await supabase.auth.signInWithOtp({

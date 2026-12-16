@@ -14,7 +14,7 @@ import { AVISO_CHAT_PRIVADO, enlaceDeRed, limpiarRed, limpiarRedes, textoDeRed }
 import { DURACIONES_DE_RATO } from './duracion';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { borradorDeOtraMesa, ganasCerradasParaMi, horaCorta, lugarLiberado, puedeArmarOtraIgual, textoSeLiberoUnLugar, textoSiNoSeCompleta } from './eventos';
-import { destinoParaSumarme, destinoSeguro, entrarPara, tocaConfirmarSumarme, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
+import { destinoAlEntrar, destinoParaSumarme, destinoSeguro, entrarPara, tocaConfirmarSumarme, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import {
@@ -1046,6 +1046,9 @@ describe('volver a las ganas o a la comunidad después de entrar', () => {
     expect(destinoSeguro('https://otro.com/ganas/nueva')).toBeNull();
     expect(destinoSeguro('//otro.com/ganas/nueva')).toBeNull();
     expect(entrarPara('/ganas/nueva')).toBe('/entrar?para=nuevas');
+    // El destino se guarda al tocar una forma de entrar, y solo ese: los demás ya vienen guardados.
+    expect(destinoAlEntrar('nuevas')).toBe('/ganas/nueva');
+    for (const para of ['ganas', 'comunidad', 'feed', '', '/admin', null, undefined]) expect(destinoAlEntrar(para)).toBeNull();
   });
   it('y las ganas con "sumarme=1" (el "Yo también" que tocó sin cuenta), nada más', () => {
     expect(destinoParaSumarme(ganas.slice(9), null)).toBe(`${ganas}?sumarme=1`);
