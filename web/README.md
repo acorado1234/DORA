@@ -148,6 +148,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261211150000_suscripciones_aviso.sql` | ⏳ la corre la fusión automática. Tabla `suscripciones_aviso` (Te avisamos: el permiso de cada teléfono para recibir avisos con DORA cerrada). Cada quien agrega, ve y quita solo las suyas; las llaves solo las lee el servidor. Solo agrega; no toca datos |
 | `20261212150000_foto_de_perfil_solo_adultos.sql` | ⏳ la corre la fusión automática. Reemplaza las políticas de subida `perfil_fotos_subir` y `perfiles_archivo_subir`: además de ser lo propio, la cuenta tiene que ser 18+ (`es_adulto`). Sin rostros de menores desde la base. Y `perfiles_archivo_ver`: la dueña siempre ve su carpeta, así quitar una foto borra también el archivo (antes quedaba huérfano). No toca datos |
 | `20261215210000_ganas_por_armarse.sql` | ⏳ la corre la fusión automática. Función `ganas_por_armarse()` (/se-arma, sin cuenta): hasta 10 ganas de adultos que todavía aceptan gente, primero las que menos faltan; qué, día, zona, mínimo y cuántos van. Nunca personas, hora ni lugar exacto; nunca de estudiantes ni de instituciones. Solo agrega; no toca datos |
+| `20261216150000_resultado_publico_ganas.sql` | ⏳ la corre la fusión automática. Función `resultado_publico_ganas()` (¿Se armó?, sin cuenta): de unas ganas de adultos que ya terminaron, si se armó, cuántos se sumaron y cuántos llegaron verificados (desde 3). Nunca personas, hora ni lugar exacto; nunca de estudiantes ni de instituciones. Solo agrega; no toca datos |
 
 ## Cambiar la base de datos
 

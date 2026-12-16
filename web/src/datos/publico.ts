@@ -2,7 +2,8 @@
  * PÚBLICO (acceso a datos): lo único que ve alguien sin cuenta. Una vista previa de unas ganas
  * (vista_publica_ganas): qué, día, zona, comunidad, cuántos faltan y quién invitó. Y la de una comunidad
  * (vista_publica_comunidad + ganas_publicas_de_comunidad): nombre, de qué se trata, cuántos son, quién invitó
- * y hasta 3 próximas ganas (qué, día, zona). Y /se-arma (ganas_por_armarse): hasta 10 ganas que aceptan gente. Nunca quiénes son ni el lugar exacto. Nada más.
+ * y hasta 3 próximas ganas (qué, día, zona). Y /se-arma (ganas_por_armarse): hasta 10 ganas que aceptan gente.
+ * De unas ganas que ya pasaron (resultado_publico_ganas): si se armó y cuántos llegaron, solo números. Nunca quiénes son ni el lugar exacto. Nada más.
  */
 import 'server-only';
 import { leerConfigSupabase } from './supabase/config';
@@ -18,6 +19,23 @@ export async function vistaPublicaDeGanas(eventoId: string, codigo: string | nul
   const { data, error } = await supabase.rpc('vista_publica_ganas', { p_evento: eventoId, p_codigo: codigo });
   if (error) return null;
   return ((data as VistaPublica[] | null) ?? [])[0] ?? null;
+}
+
+export type ResultadoPublico = {
+  titulo: string; dia: string; zona: string | null; modalidad: 'presencial' | 'virtual';
+  minimo: number; sumados: number; seArmo: boolean; llegaron: number | null;
+};
+
+type FilaResultado = Omit<ResultadoPublico, 'seArmo'> & { se_armo: boolean };
+
+/** ¿Se armó?: el resultado de unas ganas de adultos que ya terminaron. null = no hay nada que contar sin cuenta. */
+export async function resultadoPublicoDeGanas(eventoId: string): Promise<ResultadoPublico | null> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('resultado_publico_ganas', { p_evento: eventoId });
+  const fila = error ? null : ((data as FilaResultado[] | null) ?? [])[0];
+  if (!fila) return null;
+  const { se_armo, ...resto } = fila;
+  return { ...resto, seArmo: se_armo };
 }
 
 export type VistaPublicaComunidad = {

@@ -616,6 +616,13 @@ export function contadorGrande(minimo: number, van: number): { grande: string; c
   return { grande: faltanEnNumero(faltan), chico: `${faltan === 1 ? 'persona' : 'personas'} para que se arme` };
 }
 
+/** El resultado de unas ganas que ya pasaron, para quien abre el enlace sin cuenta. `llegaron` es null si no hay suficientes llegadas verificadas para decirlo. */
+export function resultadoGrande(r: { minimo: number; sumados: number; seArmo: boolean; llegaron: number | null }): { grande: string; chico: string } {
+  if (r.seArmo) return { grande: '¡Se armó!', chico: r.llegaron ? `Llegaron ${r.llegaron} personas` : `Se sumaron ${r.sumados} personas` };
+  const faltaron = r.minimo - r.sumados;
+  return { grande: 'No se armó', chico: faltaron === 1 ? 'Esta vez faltó 1 persona' : `Esta vez faltaron ${faltaron} personas` };
+}
+
 /** Lo que dice el contador junto a "Yo también": cuenta a quien acaba de tocar antes de que responda el servidor. */
 export function contadorAlSumarte(minimo: number, van: number, recienSumada: boolean): string {
   return textoFaltanPersonas(minimo, van + (recienSumada ? 1 : 0));
