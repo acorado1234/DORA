@@ -40,8 +40,6 @@ function BotonGoogle() {
   const { pending } = useFormStatus();
   return (
     <button className={`${ui.boton} ${ui.primario} ${ui.bloque}`} type="submit" disabled={pending}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- ícono fijo de 18 px, sin optimizar */}
-      <img src="/marca/google.svg" alt="" width={18} height={18} aria-hidden="true" />
       {pending ? 'Abriendo Google…' : 'Continuar con Google'}
     </button>
   );
@@ -49,7 +47,9 @@ function BotonGoogle() {
 
 export function FormularioEntrar() {
   const [resultado, accion, enviando] = useActionState(enviarEnlace, INICIAL);
-  const aviso = AVISOS[useSearchParams().get('error') ?? ''];
+  const busqueda = useSearchParams();
+  const aviso = AVISOS[busqueda.get('error') ?? ''];
+  const para = <input type="hidden" name="para" value={busqueda.get('para') ?? ''} />;
 
   if (resultado.estado === 'enviado' && resultado.correo) {
     return CORREO_TRAE_CODIGO ? <FormularioCodigo correo={resultado.correo} /> : <CorreoEnviado correo={resultado.correo} />;
@@ -64,12 +64,14 @@ export function FormularioEntrar() {
       {aviso && <p className={ui.error} role="alert">{aviso}</p>}
 
       <form action={entrarConGoogle}>
+        {para}
         <BotonGoogle />
       </form>
 
       <p className={ui.separador}><span>o con tu correo</span></p>
 
       <form action={accion} className={ui.campo} noValidate>
+        {para}
         <label className={ui.etiqueta} htmlFor="correo">Tu correo</label>
         <input
           className={ui.entrada}

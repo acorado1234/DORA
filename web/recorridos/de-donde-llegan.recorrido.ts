@@ -66,8 +66,8 @@ test('De dónde llegan · entra por /se-arma?de=tiktok, crea su perfil y el cuad
     await nueva.getByLabel('Deporte').check();
     await nueva.getByLabel(/Tengo 18 años o más/).check();
     await nueva.getByRole('button', { name: 'Entrar a DORA' }).click();
-    // Adónde sigue depende de lo que dejó abierto en /se-arma; aquí importa que el perfil quedó creado.
-    await expect(nueva).not.toHaveURL(/\/bienvenida$/);
+    // Solo miró la lista, sin tocar "Tengo ganas de otra cosa": sigue el paso de siempre, no el formulario.
+    await expect(nueva).toHaveURL(/\/bienvenida\/salidas$/);
     expect(await origenGuardado()).toBeUndefined();
 
     // El admin ve una persona más; todavía no se sumó a nada.

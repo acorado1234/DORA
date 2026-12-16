@@ -73,7 +73,7 @@ function SalidasDeGanas({ verOtras }: { verOtras: '/inicio' | '/se-arma' }) {
 /**
  * Unas ganas que se cancelaron, no existen o no se pueden contar (de estudiantes, en revisión): nunca un callejón.
  * No dice NADA del encuentro (ni título, ni lugar, ni hora, ni quiénes): solo lleva a lo siguiente.
- * Sin cuenta, los dos botones pasan por entrar y vuelven a Inicio o al formulario (proxy + destinoSeguro).
+ * Sin cuenta, los dos botones pasan por entrar y vuelven a Inicio o al formulario (proxy + destinoAlEntrar).
  */
 export function GanasNoDisponibles() {
   return (
