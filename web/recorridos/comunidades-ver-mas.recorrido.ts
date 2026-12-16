@@ -1,7 +1,8 @@
 /**
  * RECORRIDO COMUNIDADES CON "VER MÁS" (s5-12): 35 comunidades de prueba, las más nuevas de todas
- *   (de dos en dos con la misma hora, también justo en el corte). Una persona de prueba creada aquí, que no está en ninguna,
- *   ve 30, toca "Ver más" y ve las 5 que faltan: entre las dos páginas, cada una una sola vez.
+ *   (de dos en dos con la misma hora, también justo en el corte). Una persona de prueba creada aquí, miembro de una vieja
+ *   (de la segunda página), ve 30 más la suya en "Tus comunidades"; toca "Ver más" y ve las 4 que faltan, sin la suya:
+ *   entre las dos páginas, cada una una sola vez.
  *   No toca a las demás personas de prueba: la cuenta y las comunidades nacen y se borran aquí.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -10,6 +11,8 @@ import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, type Persona } 
 
 const VEINTIDOS: Persona = { numero: 22, nombre: 'Prueba Veintidós', correo: 'prueba22@dora.test' };
 const CUANTAS = 35;
+/** La comunidad de Veintidós: por su fecha cae en la segunda página. */
+const LA_SUYA = 34;
 const nombre = (n: number) => `Comunidad de prueba ${String(n).padStart(2, '0')}`;
 
 async function sinDesborde(pagina: Page) {
@@ -25,7 +28,7 @@ async function dePruebaVisibles(pagina: Page): Promise<string[]> {
   return texto.match(/Comunidad de prueba \d{2}/g) ?? [];
 }
 
-test('Comunidades · se ven 30 y "Ver más" trae las 5 que faltan, sin repetir ni saltar', async ({ browser }) => {
+test('Comunidades · se ven 30 y "Ver más" trae las que faltan, sin repetir ni saltar (tampoco la tuya)', async ({ browser }) => {
   const base = baseLocal();
   const { data, error } = await base.auth.admin.createUser({ email: VEINTIDOS.correo, password: CONTRASENA, email_confirm: true });
   expect(error).toBeNull();
@@ -43,6 +46,7 @@ test('Comunidades · se ven 30 y "Ver más" trae las 5 que faltan, sin repetir n
   ).select('id');
   expect(errorComunidades).toBeNull();
   const ids = comunidades!.map((c) => c.id);
+  expect((await base.from('miembros').insert({ comunidad_id: ids[LA_SUYA - 1], perfil_id: perfilId })).error).toBeNull();
 
   const contexto = await browser.newContext({ storageState: await iniciarSesion(VEINTIDOS) });
   const veintidos = await contexto.newPage();
@@ -50,7 +54,9 @@ test('Comunidades · se ven 30 y "Ver más" trae las 5 que faltan, sin repetir n
     await veintidos.goto('/comunidades');
     await expect(veintidos.getByText(nombre(1), { exact: true })).toBeVisible();
     const primera = await dePruebaVisibles(veintidos);
-    expect(primera).toHaveLength(30);
+    expect(primera, '30 de la página y la suya arriba').toHaveLength(31);
+    await expect(veintidos.getByText('Tus comunidades')).toBeVisible();
+    expect(primera[0]).toBe(nombre(LA_SUYA));
     const verMas = veintidos.getByRole('link', { name: 'Ver más' });
     await expect(verMas).toBeVisible();
     expect((await verMas.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -70,7 +76,7 @@ test('Comunidades · se ven 30 y "Ver más" trae las 5 que faltan, sin repetir n
 
     await veintidos.goto('/comunidades?antes=cualquier-cosa');
     await expect(veintidos.getByText(nombre(1), { exact: true })).toBeVisible();
-    expect(await dePruebaVisibles(veintidos)).toHaveLength(30);
+    expect(await dePruebaVisibles(veintidos)).toHaveLength(31);
 
     await veintidos.goto(`/comunidades?antes=${encodeURIComponent(`2000-01-01T00:00:00Z_${ids[0]}`)}`);
     await expect(veintidos.getByText('Ya viste todas las comunidades')).toBeVisible();
