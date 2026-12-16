@@ -1,6 +1,6 @@
 /**
  * PÁGINA LEGAL: el molde de /privacidad, /condiciones y /soporte (título, fecha, secciones y pie).
- * El contacto vive aquí, en un solo lugar. La fecha de privacidad y condiciones también (dicen lo mismo);
+ * El contacto vive aquí, en un solo lugar. La fecha general también;
  * una página que se escribió otro día pasa la suya en `actualizada`.
  */
 import Link from 'next/link';
