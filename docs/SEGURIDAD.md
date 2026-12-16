@@ -54,6 +54,8 @@ DORA aprende de lo que pasa (como Waze), pero **nunca guarda dónde está una pe
 
 Quien abre el enlace de unas ganas sin tener cuenta ve solo una vista previa (`vista_publica_ganas`): qué, qué día (sin hora), en qué zona, de qué comunidad, cuántos faltan y, si el enlace trae un código válido, el nombre con inicial de quien lo invitó. Nunca el lugar exacto, la hora, el punto de encuentro ni quiénes van: eso se ve al sumarse con cuenta (18+). Sin cuenta no se puede leer ninguna tabla. Las ganas para estudiantes, en revisión, canceladas o pasadas no se muestran.
 
+`/se-arma` (el enlace de la bio) es la única lista que se ve sin cuenta y trae los mismos datos: qué, día, zona y cuántos faltan, de hasta 10 ganas de adultos. Nunca sale nada de estudiantes ni de una institución.
+
 Los enlaces de invitación llevan un código de 8 letras y números (`?de=`), nunca el id de una persona. Quién invitó a quién lo guarda la base, pero no se puede leer desde la app; solo se usa para el aviso a quien invitó y para "Van juntos", que ven únicamente esas dos personas.
 
 Una comunidad "Con invitación" se entra solo con el enlace de un miembro (`unirme_con_invitacion`): la base revisa el código y que quien invitó siga dentro. Nunca sirve para una institución.

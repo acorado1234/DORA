@@ -67,6 +67,8 @@
 .contadorGrande { margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .contadorGrande strong { font-family: var(--fuente-titulo); font-weight: 600; font-size: 64px; line-height: 1; letter-spacing: -0.04em; color: var(--acento); text-shadow: 0 0 28px var(--halo-tenue); }
 .contadorGrande span { font-size: 15px; font-weight: 600; color: var(--tenue); }
+/* /se-arma: en cada fila manda cuántos faltan. */
+.faltan { font-family: var(--fuente-titulo); font-weight: 600; font-size: 28px; line-height: 1.1; letter-spacing: -0.03em; color: var(--acento); }
 .sumarmeFijo { position: sticky; bottom: var(--sobre-la-barra); z-index: 6; }
 
 /* ===== formulario ===== */
