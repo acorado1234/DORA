@@ -4,7 +4,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { COLOR_FONDO } from '../estilos/tema';
+import { COLOR_FONDO, COLORES_IMAGEN } from '../estilos/tema';
 import manifest from '../app/manifest';
 import { esAppNativa, formaDeInstalar, leerFechaOculta, tocaInvitarAInstalar } from './instalable';
 import { FRASES_QUE_CUIDAN, PASOS_DE_UN_ENCUENTRO, RUTA_FAMILIAS } from './familias';
@@ -23,7 +23,7 @@ import {
 } from './comunidades';
 import {
   aceptaInscripciones, aFechaGuatemala, agruparMiSemana, estaPublicada, CERCA_MAXIMO, cuandoEs, decisionMasTardePresencial, decisionPara, elegirCerca, ordenParaRecienLlegado, PRIMERAS_DE_TU_ZONA, primerasDeTuZona, esperaDeRevision,
-  descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, contadorAlSumarte, textoCuantosVan, type GanasParaCerca,
+  descripcionParaCompartir, dondeEnVistaPublica, estadoEvento, estaVivo, faltanParaDespegar, fechaCorta, puntajeCerca, textoFaltanPersonas, contadorAlSumarte, contadorGrande, textoCuantosVan, type GanasParaCerca,
   comoLlenarDesde, copiarGanasParaRepetir, debeProponerRepetir, diaCorto, tasaDeLlegada, textoLlegaron, ganasParecidas, MINIMO_EVENTO, prepararPuntoEncuentro, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, tarjetaFaltanPocas, validarPuntoEncuentro, textoTraeAAlguien, puedeAvisarAlLugar, textoAvisoLugar, ultimaInscripcion, prepararEvento, prepararQueYDeQue, validarEvento, validarQueYDeQue, type DatosEvento, type EventoParaReglas,
 } from './eventos';
 import {
@@ -1257,6 +1257,18 @@ describe('tarjeta para WhatsApp', () => {
   });
 });
 
+describe('contador grande de quien llega sin cuenta', () => {
+  it('dice cuántos faltan, en singular y plural', () => {
+    expect(contadorGrande(5, 0)).toEqual({ grande: 'Faltan 5', chico: 'personas para que se arme' });
+    expect(contadorGrande(5, 1)).toEqual({ grande: 'Faltan 4', chico: 'personas para que se arme' });
+    expect(contadorGrande(5, 4)).toEqual({ grande: 'Falta 1', chico: 'persona para que se arme' });
+  });
+  it('al llegar al mínimo (o pasarlo) celebra y dice cuántos van', () => {
+    expect(contadorGrande(5, 5)).toEqual({ grande: '¡Se armó!', chico: 'Ya van 5' });
+    expect(contadorGrande(5, 8)).toEqual({ grande: '¡Se armó!', chico: 'Ya van 8' });
+  });
+});
+
 describe('toque inmediato en "Yo también"', () => {
   it('el contador ya cuenta a quien acaba de tocar', () => {
     expect(contadorAlSumarte(5, 1, false)).toBe('Faltan 4 personas');
@@ -1668,6 +1680,10 @@ describe('DORA instalable', () => {
     expect(fondoDeTokens).toBe(COLOR_FONDO);
     expect(manifest().theme_color).toBe(fondoDeTokens);
     expect(manifest().background_color).toBe(fondoDeTokens);
+  });
+
+  it('la imagen de un enlace compartido usa los colores de tokens.css', () => {
+    for (const [nombre, color] of Object.entries(COLORES_IMAGEN)) expect(tokens).toContain(`--${nombre}: ${color};`);
   });
 
   it('se abre a pantalla completa, en español de Guatemala, con su ícono recortable', () => {

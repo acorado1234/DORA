@@ -805,6 +805,11 @@ describe('ver las ganas antes de pedir cuenta', () => {
     expect(await sinSesion(`select titulo from vista_publica_ganas('${ganas}', null)`)).toEqual([]);
     expect(await sinSesion(`select titulo from vista_publica_ganas('00000000-0000-0000-0000-000000000000', null)`)).toEqual([]);
   });
+
+  it('las de estudiantes no muestran nada sin cuenta (tampoco en la imagen del enlace)', async () => {
+    const [feria] = await como<{ id: string }>('caro', `select id from eventos where publico = 'estudiantes' and titulo = 'Feria de ciencias'`);
+    expect(await sinSesion(`select titulo from vista_publica_ganas('${feria.id}', null)`)).toEqual([]);
+  });
 });
 
 describe('resultados de cada encuentro', () => {

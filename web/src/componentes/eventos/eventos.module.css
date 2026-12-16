@@ -63,6 +63,11 @@
 .barra i { display: block; height: 100%; border-radius: 4px; background: var(--acento); box-shadow: 0 0 10px var(--acento); }
 .textoProgreso { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; }
 .textoProgreso span:last-child { color: var(--tenue); font-weight: 600; }
+/* Vista sin cuenta: lo primero que se lee es cuántos faltan, y "Yo también" siempre a la vista, arriba de la barra flotante. */
+.contadorGrande { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.contadorGrande strong { font-family: var(--fuente-titulo); font-weight: 600; font-size: 64px; line-height: 1; letter-spacing: -0.04em; color: var(--acento); text-shadow: 0 0 28px var(--halo-tenue); }
+.contadorGrande span { font-size: 15px; font-weight: 600; color: var(--tenue); }
+.sumarmeFijo { position: sticky; bottom: var(--sobre-la-barra); z-index: 6; }
 
 /* ===== formulario ===== */
 .opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
