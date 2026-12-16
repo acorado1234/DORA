@@ -71,6 +71,9 @@ jobs:
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(sed -nE 's/^ANON_KEY="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
           echo "SUPABASE_LOCAL_SECRET=$(sed -nE 's/^SERVICE_ROLE_KEY="?([^"]*)"?$/\1/p' .local.env)" >> "$GITHUB_ENV"
           rm .local.env
+      - name: Clave pública de aviso de prueba (igual que en revisar.yml; la usa el recorrido te-avisamos-pedir)
+        if: steps.ya.outputs.capturada == 'no'
+        run: echo "NEXT_PUBLIC_VAPID_PUBLIC_KEY=$(node -e "const c=require('crypto').createECDH('prime256v1');c.generateKeys();console.log(c.getPublicKey().toString('base64url'))")" >> "$GITHUB_ENV"
       - name: Preparar y construir
         if: steps.ya.outputs.capturada == 'no'
         run: |
