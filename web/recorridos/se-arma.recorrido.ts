@@ -29,15 +29,18 @@ test('/se-arma · sin cuenta ve lo que se está armando y entra a unas ganas', a
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).limit(1).single();
   const creadas: string[] = [];
 
-  /** Con 4 de 5 y en 26 horas: les falta 1 y son pronto, así salen entre las primeras 10. */
+  /**
+   * Con 5 de 6 y en 26 horas: les falta 1 y son pronto, así salen entre las primeras 10.
+   * Pide 6 porque estas personas ya coincidieron en otros recorridos: con 5 se armarían con 3 y quedarían al final.
+   */
   async function tirarGanas(titulo: string): Promise<string> {
     const { data, error } = await base.from('eventos').insert({
-      titulo, modalidad: 'presencial', lugar_id: lugar!.id, inicia_en: enHoras(26), cierra_en: enHoras(2), minimo: 5, organizador_id: idDe(0),
+      titulo, modalidad: 'presencial', lugar_id: lugar!.id, inicia_en: enHoras(26), cierra_en: enHoras(2), minimo: 6, organizador_id: idDe(0),
     }).select('id').single();
     expect(error).toBeNull();
     creadas.push(data!.id);
     expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', data!.id).neq('revision', 'no_requiere')).error).toBeNull();
-    for (const n of [0, 1, 2, 3]) {
+    for (const n of [0, 1, 2, 3, 4]) {
       expect((await base.from('inscripciones').upsert({ evento_id: data!.id, perfil_id: idDe(n) }, { onConflict: 'evento_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
     }
     return data!.id;
@@ -55,7 +58,7 @@ test('/se-arma · sin cuenta ve lo que se está armando y entra a unas ganas', a
     await expect(visita.getByRole('heading', { name: '¿Se arma o no se arma?' })).toBeVisible();
     const fila = visita.getByRole('link', { name: TITULO });
     await expect(fila).toBeVisible();
-    await expect(fila).toContainText(/Faltan? \d/);
+    await expect(fila).toContainText('Falta 1');
     await expect(fila).not.toContainText(LUGAR_DE_PRUEBA);
     await expect(fila).not.toContainText(/\d{1,2}:\d{2}/);
     await expect(visita.getByText(CANCELADAS)).toHaveCount(0);
