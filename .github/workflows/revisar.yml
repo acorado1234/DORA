@@ -29,7 +29,8 @@ jobs:
   recorridos:
     name: Recorridos (simulación con personas de prueba)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Los recorridos solos ya tardan ~17 min y crecen con cada pantalla: con 20 se cancelaba estando todo en verde.
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: web
