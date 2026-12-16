@@ -2,9 +2,10 @@
  * PÚBLICO (acceso a datos): lo único que ve alguien sin cuenta. Una vista previa de unas ganas
  * (vista_publica_ganas): qué, día, zona, comunidad, cuántos faltan y quién invitó. Y la de una comunidad
  * (vista_publica_comunidad + ganas_publicas_de_comunidad): nombre, de qué se trata, cuántos son, quién invitó
- * y hasta 3 próximas ganas (qué, día, zona). Nunca quiénes son ni el lugar exacto. Nada más.
+ * y hasta 3 próximas ganas (qué, día, zona). Y /se-arma (ganas_por_armarse): hasta 10 ganas que aceptan gente. Nunca quiénes son ni el lugar exacto. Nada más.
  */
 import 'server-only';
+import { leerConfigSupabase } from './supabase/config';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type VistaPublica = {
@@ -43,4 +44,12 @@ export async function ganasPublicasDeComunidad(slug: string): Promise<GanasPubli
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase.rpc('ganas_publicas_de_comunidad', { p_slug: slug });
   return error ? [] : (data as GanasPublica[] | null) ?? [];
+}
+
+/** Las ganas que se están armando, para /se-arma. null = no se pudieron leer (distinto de "no hay"). */
+export async function ganasPorArmarse(): Promise<GanasPublica[] | null> {
+  if (!leerConfigSupabase()) return null;
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('ganas_por_armarse');
+  return error ? null : (data as GanasPublica[] | null) ?? [];
 }
