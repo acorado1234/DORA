@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { opcionesCookieDestino } from './acceso';
+import { opcionesCookieDeUnaHora } from './acceso';
 import { esRolValido } from './catalogos';
 import { avisoEnEnlace, avisoEnTexto } from './contacto';
 import { ENLACE_MAX, esEnlaceValido } from './enlaces';
@@ -70,14 +70,14 @@ describe('Llegadas: nombre con inicial, nunca el apellido completo', () => {
 
 describe('La cookie de adónde volver', () => {
   it('no la puede leer el navegador y dura una hora', () => {
-    const opciones = opcionesCookieDestino(false);
+    const opciones = opcionesCookieDeUnaHora(false);
     expect(opciones.httpOnly).toBe(true);
     expect(opciones.sameSite).toBe('lax');
     expect(opciones.maxAge).toBe(3600);
   });
 
   it('en producción viaja solo por https', () => {
-    expect(opcionesCookieDestino(true).secure).toBe(true);
-    expect(opcionesCookieDestino(false).secure).toBe(false);
+    expect(opcionesCookieDeUnaHora(true).secure).toBe(true);
+    expect(opcionesCookieDeUnaHora(false).secure).toBe(false);
   });
 });

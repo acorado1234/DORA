@@ -5,7 +5,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { COOKIE_DESTINO, destinoSeguro, opcionesCookieDestino } from '@/dominio/acceso';
+import { COOKIE_DESTINO, destinoSeguro, opcionesCookieDeUnaHora } from '@/dominio/acceso';
 import { fallo } from './fallo';
 import { crearClienteServidor } from './supabase/servidor';
 
@@ -70,7 +70,7 @@ export async function exigirPerfil(): Promise<{ usuario: Usuario; perfil: Perfil
 export async function guardarDestino(ruta: string): Promise<void> {
   const destino = destinoSeguro(ruta);
   if (!destino) return;
-  (await cookies()).set(COOKIE_DESTINO, destino, opcionesCookieDestino(process.env.NODE_ENV === 'production'));
+  (await cookies()).set(COOKIE_DESTINO, destino, opcionesCookieDeUnaHora(process.env.NODE_ENV === 'production'));
 }
 
 export async function leerDestino(): Promise<string | null> {

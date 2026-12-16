@@ -76,7 +76,8 @@ export function esVistaPreviaDeComunidad(ruta: string): boolean {
 /** La cookie que guarda adonde volver. Dura una hora. */
 export const COOKIE_DESTINO = 'dora_volver';
 
-export function opcionesCookieDestino(produccion: boolean) {
+/** Las de volver y las de origen (dominio/origen.ts): solo las lee el servidor y duran una hora. */
+export function opcionesCookieDeUnaHora(produccion: boolean) {
   return { httpOnly: true, sameSite: 'lax' as const, path: '/', maxAge: 3600, secure: produccion };
 }
 

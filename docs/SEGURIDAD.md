@@ -47,6 +47,7 @@ DORA aprende de lo que pasa (como Waze), pero **nunca guarda dónde está una pe
 - Es web: no hay rastreo en segundo plano, y es a propósito.
 - Las coordenadas que sí se guardan son las **de los lugares** del catálogo (son públicos).
 - Lo que DORA calcula con esto (si unas ganas se arman, cuántos llegan, la salud de un lugar) es para que DORA sugiera mejor. **Nunca** se vuelve nota, ranking ni conteo público de una persona.
+- **Por dónde llegó cada persona** (TikTok, Instagram o WhatsApp; `origen_de_perfil`) se anota una vez al crear el perfil y no lo lee nadie, ni un admin: solo sale en conteos (`llegaron_por`, solo admins).
 
 ---
 

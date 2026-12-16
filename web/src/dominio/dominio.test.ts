@@ -33,6 +33,7 @@ import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './cont
 import { dominioDe, enlaceWhatsApp, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, tocaPedirConfirmacion } from './confirmaciones';
+import { leerOrigen, origenDeLaVisita } from './origen';
 import { codigoInvitacionValido, crearCodigoInvitacion, enlaceConInvitacion, textoTeInvito } from './invitaciones';
 import {
   distanciaEnMetros, esPrimeraVez, estaCercaDeLaHora, validarSena, estaCercaDelLugar, prepararDetalleTodoBien, puedeDecirTodoBien, textoParaContactoDeConfianza, enlaceParaContactoDeConfianza, estaEnVentanaDeLlegada, tocaPreguntarSiYaEnCasa, textoYaEnCasa, enlaceYaEnCasa, repartirDespuesDelEncuentro, yaPasaronLas12Horas, contarSinConfirmar, nombreConInicial, textoPrimeraVez, textoTeRecibe,
@@ -1855,5 +1856,26 @@ describe('se liberó un lugar (s47-2)', () => {
     expect(textoSeLiberoUnLugar(1)).toBe('Falta 1: se liberó un lugar');
     expect(textoSeLiberoUnLugar(2)).toBe('Faltan 2: se liberaron 2 lugares');
     expect(textoSiNoSeCompleta(new Date('2026-12-11T04:00:00-06:00'))).toBe(`Si no se completa antes de las ${horaCorta(new Date('2026-12-11T04:00:00-06:00'))}, no se hace.`);
+  });
+});
+
+describe('de dónde llegan (?de=tiktok)', () => {
+  const GANAS = '/eventos/123e4567-e89b-12d3-a456-426614174000';
+
+  it('solo cuentan los orígenes de la lista; lo raro no cuenta', () => {
+    for (const o of ['tiktok', 'instagram', 'whatsapp', 'otro']) expect(leerOrigen(o)).toBe(o);
+    for (const raro of ['TikTok', 'facebook', 'tiktok ', '', 'abcd2345', null, undefined, ['tiktok'], 'toString']) expect(leerOrigen(raro)).toBeNull();
+  });
+
+  it('se toma en /se-arma y en unas ganas, no en otras páginas', () => {
+    expect(origenDeLaVisita('/se-arma', 'tiktok')).toBe('tiktok');
+    expect(origenDeLaVisita(GANAS, 'instagram')).toBe('instagram');
+    expect(origenDeLaVisita(GANAS, 'abcd2345')).toBeNull();
+    for (const ruta of ['/', '/entrar', '/se-arma/otra', `${GANAS}/editar`]) expect(origenDeLaVisita(ruta, 'tiktok')).toBeNull();
+  });
+
+  it('"whatsapp" no se confunde con un código de invitación', () => {
+    expect(codigoInvitacionValido('whatsapp')).toBe(false);
+    expect(codigoInvitacionValido('abcd2345')).toBe(true);
   });
 });
