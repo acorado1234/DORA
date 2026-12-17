@@ -36,15 +36,21 @@ export function esCodigoValido(codigo: string): boolean {
 /**
  * Adonde vuelve alguien después de entrar (ej. las ganas o la comunidad que abrió por un enlace).
  * Solo se acepta "Para vos" (/), la página de unas ganas o de una comunidad, con o sin el código de quien invitó
- * (las ganas, también con "sumarme=1": vuelve a confirmar el "Yo también" que tocó sin cuenta), y el formulario de unas ganas nuevas (desde un enlace que ya no está abierto: "Tengo ganas de algo así").
+ * (las ganas, también con "sumarme=1": vuelve a confirmar el "Yo también" que tocó sin cuenta), y el formulario de unas ganas nuevas, con o sin la idea de la que parte ("Tengo ganas de algo así", "Armarlas").
  * Cualquier otra cosa (otro sitio, "//", rutas raras) se ignora y la persona va a /inicio.
  */
 const DESTINO_PERMITIDO = /^\/(eventos\/[0-9a-f-]{36}(\?(de=[a-z0-9]{8}&)?sumarme=1)?|(eventos\/[0-9a-f-]{36}|comunidades\/[a-z0-9-]{1,80})(\?de=[a-z0-9]{8})?)$/;
 export const GANAS_NUEVAS = '/ganas/nueva';
+const GANAS_DESDE_IDEA = /^\/ganas\/nueva\?idea=([a-z0-9-]{1,60})$/;
 
 export function destinoSeguro(ruta: unknown): string | null {
-  if (ruta === GANAS_NUEVAS || ruta === '/') return ruta;
-  return typeof ruta === 'string' && DESTINO_PERMITIDO.test(ruta) ? ruta : null;
+  if (ruta === '/') return ruta;
+  return typeof ruta === 'string' && (esGanasNuevas(ruta) || DESTINO_PERMITIDO.test(ruta)) ? ruta : null;
+}
+
+/** ¿Va al formulario de unas ganas nuevas, vacío o desde una idea? */
+export function esGanasNuevas(destino: string): boolean {
+  return destino === GANAS_NUEVAS || GANAS_DESDE_IDEA.test(destino);
 }
 
 /**
@@ -76,9 +82,12 @@ export function esVistaPreviaDeComunidad(ruta: string): boolean {
 /**
  * Quien llega a /entrar?para=nuevas quiere armar sus ganas: ese destino se guarda cuando toca una forma de entrar.
  * Antes lo guardaba el proxy al redirigir, y bastaba con que el navegador precargara el botón "Tengo ganas de…".
+ * Si venía de una idea (&idea=<id>), vuelve con ella; una idea mal escrita se ignora.
  */
-export function destinoAlEntrar(para: unknown): string | null {
-  return para === 'nuevas' ? GANAS_NUEVAS : null;
+export function destinoAlEntrar(para: unknown, idea?: unknown): string | null {
+  if (para !== 'nuevas') return null;
+  const conIdea = typeof idea === 'string' ? destinoSeguro(`${GANAS_NUEVAS}?idea=${idea}`) : null;
+  return conIdea ?? GANAS_NUEVAS;
 }
 
 /** La cookie que guarda adonde volver. Dura una hora. */
@@ -93,6 +102,9 @@ export function opcionesCookieDeUnaHora(produccion: boolean) {
 export function entrarPara(destino: string): string {
   if (destino === '/') return '/entrar?para=feed';
   if (destino.startsWith('/comunidades/')) return '/entrar?para=comunidad';
-  if (destino === GANAS_NUEVAS) return '/entrar?para=nuevas';
+  if (esGanasNuevas(destino)) {
+    const idea = destino.match(GANAS_DESDE_IDEA)?.[1];
+    return `/entrar?para=nuevas${idea ? `&idea=${idea}` : ''}`;
+  }
   return '/entrar?para=ganas';
 }

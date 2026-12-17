@@ -7,8 +7,7 @@
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import path from 'node:path';
-import { CORREO_TRAE_CODIGO } from '../src/dominio/acceso';
-import { baseLocal, CARPETA_CAPTURAS, horasDesdeAhora, PERSONAS, ultimoCorreoDe, type Persona } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, entrarConCorreo, horasDesdeAhora, PERSONAS, type Persona } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const NAVEGADOR_DE_TIKTOK = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 musical_ly_35.1.0 BytedanceWebview/d8a21c6';
@@ -28,21 +27,6 @@ async function capturar(pagina: Page, nombre: string) {
 async function dondeVuelve(contexto: BrowserContext): Promise<string | undefined> {
   const guardado = (await contexto.cookies()).find((c) => c.name === 'dora_volver')?.value;
   return guardado && decodeURIComponent(guardado);
-}
-
-/** Pide el correo y entra con lo que trae: el código o el enlace, en el mismo navegador. */
-async function entrarConCorreo(pagina: Page, persona: Persona) {
-  await pagina.getByLabel('Tu correo').fill(persona.correo);
-  await pagina.getByRole('button', { name: /^Mandarme (un código|el enlace)$/ }).click();
-  await expect(pagina.getByText('Revisá tu correo')).toBeVisible();
-  const correo = await ultimoCorreoDe(persona);
-  if (CORREO_TRAE_CODIGO) {
-    await pagina.getByLabel('Código').fill(correo.html.match(/>\s*(\d{6})\s*</)![1]);
-    await pagina.getByRole('button', { name: 'Entrar', exact: true }).click();
-  } else {
-    const enlace = [...correo.html.matchAll(/href="([^"]+)"/g)].map(([, url]) => url).find((url) => url.includes('/auth/confirmar?'))!;
-    await pagina.goto(enlace.replaceAll('&amp;', '&'));
-  }
 }
 
 test('Llegué por TikTok · del enlace de la bio a "¡Se armó!", sin cuenta al empezar', async ({ browser }) => {

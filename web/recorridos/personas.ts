@@ -6,8 +6,10 @@
  * es la de esa base desechable, que imprime `supabase status`; nunca la de la base real.
  */
 import { createServerClient } from '@supabase/ssr';
+import { expect, type Page } from '@playwright/test';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import path from 'node:path';
+import { CORREO_TRAE_CODIGO } from '../src/dominio/acceso';
 
 export const CONTRASENA = 'prueba-dora-local';
 export const CARPETA_SESIONES = path.join(__dirname, '.sesiones');
@@ -100,4 +102,19 @@ export async function ultimoCorreoDe(p: Persona, esperaMs = 20_000): Promise<Cor
     await new Promise((listo) => setTimeout(listo, 500));
   }
   throw new Error(`No le llegó ningún correo a ${p.nombre} (buzón ${buzon}).`);
+}
+
+/** Pide el correo y entra con lo que trae: el código o el enlace, en el mismo navegador. */
+export async function entrarConCorreo(pagina: Page, persona: Persona) {
+  await pagina.getByLabel('Tu correo').fill(persona.correo);
+  await pagina.getByRole('button', { name: /^Mandarme (un código|el enlace)$/ }).click();
+  await expect(pagina.getByText('Revisá tu correo')).toBeVisible();
+  const correo = await ultimoCorreoDe(persona);
+  if (CORREO_TRAE_CODIGO) {
+    await pagina.getByLabel('Código').fill(correo.html.match(/>\s*(\d{6})\s*</)![1]);
+    await pagina.getByRole('button', { name: 'Entrar', exact: true }).click();
+  } else {
+    const enlace = [...correo.html.matchAll(/href="([^"]+)"/g)].map(([, url]) => url).find((url) => url.includes('/auth/confirmar?'))!;
+    await pagina.goto(enlace.replaceAll('&amp;', '&'));
+  }
 }

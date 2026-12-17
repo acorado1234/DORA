@@ -1,6 +1,7 @@
 /**
  * SE ARMA (/se-arma): la página del enlace en la bio de TikTok e Instagram. Pública: se abre sin cuenta.
  * Muestra las ganas que se están armando ahora; tocar una lleva a su página, con "Yo también".
+ * Si no hay ninguna, muestra ideas de DORA para armar las primeras.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -10,6 +11,7 @@ import { PieLegal } from '@/componentes/legal/PieLegal';
 import { Marca } from '@/componentes/marca/Marca';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { ganasPorArmarse } from '@/datos/publico';
+import { ideasParaPersona } from '@/dominio/ideas';
 import navegacion from '@/componentes/navegacion/navegacion.module.css';
 import ui from '@/componentes/ui/ui.module.css';
 
@@ -23,7 +25,8 @@ export const metadata: Metadata = {
 };
 
 async function Lista() {
-  return <PorArmarse ganas={await ganasPorArmarse()} />;
+  const ganas = await ganasPorArmarse();
+  return <PorArmarse ganas={ganas} ideas={ganas?.length === 0 ? ideasParaPersona([]) : []} />;
 }
 
 export default function SeArma() {

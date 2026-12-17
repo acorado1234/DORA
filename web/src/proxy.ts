@@ -10,7 +10,7 @@
  */
 import { NextResponse, type NextRequest } from 'next/server';
 import { renovarSesion } from '@/datos/supabase/proxy';
-import { COOKIE_DESTINO, destinoSeguro, entrarPara, esVistaPreviaDeComunidad, GANAS_NUEVAS, opcionesCookieDeUnaHora } from '@/dominio/acceso';
+import { COOKIE_DESTINO, destinoSeguro, entrarPara, esGanasNuevas, esVistaPreviaDeComunidad, opcionesCookieDeUnaHora } from '@/dominio/acceso';
 import { COOKIE_ORIGEN, origenDeLaVisita } from '@/dominio/origen';
 
 const PRIVADAS = ['/inicio', '/bienvenida', '/comunidades', '/ganas', '/admin'];
@@ -22,7 +22,7 @@ export async function proxy(request: NextRequest) {
     const destino = destinoSeguro(ruta + request.nextUrl.search);
     if (!destino) return NextResponse.redirect(new URL('/entrar', request.url));
     const aEntrar = NextResponse.redirect(new URL(entrarPara(destino), request.url));
-    if (destino !== GANAS_NUEVAS) aEntrar.cookies.set(COOKIE_DESTINO, destino, opcionesCookieDeUnaHora(process.env.NODE_ENV === 'production'));
+    if (!esGanasNuevas(destino)) aEntrar.cookies.set(COOKIE_DESTINO, destino, opcionesCookieDeUnaHora(process.env.NODE_ENV === 'production'));
     return aEntrar;
   }
   const origen = conectado ? null : origenDeLaVisita(ruta, request.nextUrl.searchParams.get('de'));
