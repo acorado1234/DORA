@@ -9,7 +9,7 @@ import { useActionState, useState } from 'react';
 import { editarPerfil } from '@/app/(con-sesion)/perfil/acciones';
 import { guardarPerfil } from '@/app/bienvenida/acciones';
 import { AREAS, ROLES } from '@/dominio/catalogos';
-import { ZONAS } from '@/dominio/zonas';
+import { SelectorZona } from './SelectorZona';
 import { INTERESES_MAX, NOMBRE_MAX, type CambiosPerfil, type EstadoFormularioPerfil } from '@/dominio/perfiles';
 import estilos from './formularios.module.css';
 import ui from '@/componentes/ui/ui.module.css';
@@ -72,14 +72,8 @@ export function FormularioPerfil({ actual }: { actual?: CambiosPerfil & { zona?:
       </fieldset>
 
       {editando && (
-        <div className={ui.campo}>
-          <label className={ui.etiqueta} htmlFor="zona">Tu zona (opcional)</label>
-          <select className={ui.entrada} id="zona" name="zona" defaultValue={datos?.zona ?? ''} aria-describedby="zona-ayuda">
-            <option value="">Prefiero no decir</option>
-            {ZONAS.map((z) => <option key={z}>{z}</option>)}
-          </select>
-          <p id="zona-ayuda" className={ui.nota}>Solo vos la ves. Sirve para que Cerca te muestre primero lo de tu zona.</p>
-        </div>
+        <SelectorZona etiqueta="Tu zona (opcional)" vacio="Prefiero no decir" zona={datos?.zona ?? ''}
+          ayuda="Solo vos la ves. Sirve para que Cerca te muestre primero lo de tu zona." />
       )}
 
       {!editando && (

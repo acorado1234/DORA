@@ -1,0 +1,18 @@
+/* "Me gustaría" (Cerca). Solo tokens. */
+.meGustaria { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.meGustaria p { margin: 0; }
+.titulo { margin: 0; font-size: 16px; font-weight: 600; }
+.opciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.opcion {
+  min-height: var(--toque); padding: 8px 16px; border: none; border-radius: var(--pildora);
+  font-size: 14px; line-height: 1.25; text-align: left; color: var(--tinta);
+  background: var(--vidrio); box-shadow: var(--vidrio-filo);
+}
+.opcion[aria-pressed='true'] { font-weight: 600; color: var(--sobre-acento); background: var(--luz-llena); box-shadow: 0 0 0 1px var(--halo-tenue); }
+.pedirZona, .junta {
+  display: flex; flex-direction: column; gap: 12px; padding: 14px;
+  border-radius: var(--radio); background: var(--vidrio); box-shadow: var(--vidrio-filo);
+}
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.juntas { display: flex; flex-direction: column; gap: 10px; }
+.juntos { font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--tinta); }

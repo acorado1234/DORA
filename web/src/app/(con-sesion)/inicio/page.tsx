@@ -6,7 +6,7 @@
  * ni sumadas), arriba van hasta 3 de tu zona que ya esperan gente, con "Yo también" a un toque (primerasDeTuZona).
  * Abajo, tu saludo, tus comunidades y salir.
  * "Ideas para esta semana" (sugerencias marcadas "Idea", dominio/ideas.ts, con las "Hay mesa" de la semana primero): arriba si hay pocas ganas reales
- * (menos de POCAS_GANAS), debajo de lo real si hay más.
+ * (menos de POCAS_GANAS), debajo de lo real si hay más. Junto a ellas, "Me gustaría" (18+): un toque para decir qué harías en tu zona.
  * Nunca queda vacía: sin ganas cerca, invita a tirar las primeras; sin comunidades, a explorar o crear.
  */
 import type { Metadata } from 'next';
@@ -17,6 +17,7 @@ import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 import { AhoraEnInicio } from '@/componentes/eventos/AhoraDeHoy';
 import { IdeasParaEstaSemana } from '@/componentes/eventos/IdeasParaEstaSemana';
+import { MeGustaria } from '@/componentes/eventos/MeGustaria';
 import { BotonVoy } from '@/componentes/eventos/BotonesEvento';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { idsDeMisComunidades, misComunidades, type Comunidad } from '@/datos/comunidades';
@@ -103,7 +104,16 @@ async function Cerca({ perfilId, intereses, esAdulto }: { perfilId: string; inte
   const primeras = propias.length === 0 ? primerasDeTuZona(conZona, zona, ahora) : [];
   const enElBloque = new Set(primeras.map((e) => e.id));
   const elegidas = elegirCerca(conZona.filter((e) => !enElBloque.has(e.id)), { misComunidades: mias, intereses, zona }, ahora);
-  const ideas = <IdeasParaEstaSemana ideas={ideasParaPersona(intereses, ahora, esAdulto)} mesas={mesasParaIdeas(huecos, zona)} ahora={ahora} />;
+  const ideas = (
+    <>
+      <IdeasParaEstaSemana ideas={ideasParaPersona(intereses, ahora, esAdulto)} mesas={mesasParaIdeas(huecos, zona)} ahora={ahora} />
+      {esAdulto && (
+        <Suspense fallback={<Esqueleto alto={240} />}>
+          <MeGustaria perfilId={perfilId} intereses={intereses} zona={zona} ahora={ahora} />
+        </Suspense>
+      )}
+    </>
+  );
   const pocas = primeras.length + elegidas.length < POCAS_GANAS;
   return (
     <section className={estilos.cerca} aria-label="Cerca">

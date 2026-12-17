@@ -2734,7 +2734,8 @@ test('46 · Ideas para esta semana: primero las del momento de Guatemala; Dos to
   // "+" recuerda la idea y la pasa a la comunidad que elija.
   await armarlas.click();
   await expect(dos).toHaveURL(new RegExp(`/ganas/nueva\\?idea=${idea.id}$`));
-  await expect(dos.getByText(IDEA, { exact: true })).toBeVisible();
+  // Next deja Cerca escondida en la página, con la misma idea en "Me gustaría": se mira solo lo que se ve.
+  await expect(dos.getByText(IDEA, { exact: true }).filter({ visible: true })).toBeVisible();
   const comunidades = dos.getByRole('list', { name: 'Tus comunidades' });
   const lista = comunidades.locator(`a[href*="/eventos/nuevo?idea=${idea.id}"]`).first();
   await expect(lista).toBeVisible();
