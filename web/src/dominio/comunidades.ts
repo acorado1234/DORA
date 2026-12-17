@@ -106,7 +106,25 @@ export function puedeUnirseDirecto(c: { tipo: TipoComunidad; miembros: number; f
   return c.formaDeEntrar === 'abierta' || !nacio(c);
 }
 
-/** El camino para entrar cuando no hay "Unirme": nunca un "no" pelado. */
+/** Cuántas comunidades se le ofrecen a quien llega sin ninguna y quiere armar unas ganas. */
+export const COMUNIDADES_PARA_ARMAR = 5;
+
+/**
+ * Dónde puede armar YA quien todavía no tiene comunidad: abiertas, nacidas y con entrada libre (no basta
+ * puedeUnirseDirecto: en una por nacer se entra, pero no se arma). Primero las del área de la idea, después
+ * las de sus intereses y después las de más miembros. Estudiantes, ninguna: lo suyo va por su institución.
+ */
+export function comunidadesParaArmar<T extends ComunidadParaReglas & { area: string | null; formaDeEntrar: string }>(
+  comunidades: T[], quien: { areaDeLaIdea: string | null; intereses: readonly string[]; esAdulto: boolean },
+): T[] {
+  if (!quien.esAdulto) return [];
+  const cercania = (c: T) => (c.area === null ? 2 : c.area === quien.areaDeLaIdea ? 0 : quien.intereses.includes(c.area) ? 1 : 2);
+  return comunidades
+    .filter((c) => c.tipo === 'abierta' && nacio(c) && c.formaDeEntrar === 'abierta')
+    .sort((a, b) => cercania(a) - cercania(b) || b.miembros - a.miembros)
+    .slice(0, COMUNIDADES_PARA_ARMAR);
+}
+
 /** ¿Se entra con el enlace de un miembro? Solo comunidades abiertas ya nacidas que eligieron "Con invitación". */
 export function seEntraConInvitacion(c: { tipo: TipoComunidad; miembros: number; formaDeEntrar: string }): boolean {
   return c.tipo === 'abierta' && c.formaDeEntrar === 'invitacion' && nacio(c);
@@ -132,6 +150,7 @@ export function nombreArchivoQr(slug: string): string {
   return `dora-${slug}-qr.png`;
 }
 
+/** El camino para entrar cuando no hay "Unirme": nunca un "no" pelado. */
 export function textoFormaDeEntrar(forma: string): string | null {
   if (forma === 'primer_encuentro') return 'Vení a unas ganas para entrar: ahí te reciben.';
   if (forma === 'invitacion') return 'Entrás con el enlace de alguien que ya está.';

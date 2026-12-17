@@ -190,7 +190,7 @@ export async function guardarRedes(comunidadId: string, redes: RedesDeComunidad)
   if (error) fallo('guardar las redes', error);
 }
 
-/** Las comunidades abiertas, las más nuevas primero (para /admin/creadores). */
+/** Las comunidades abiertas, las más nuevas primero (para /admin/creadores y para elegir dónde armar). */
 export async function comunidadesAbiertas(limite = 60): Promise<Comunidad[]> {
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase.from('comunidades_resumen').select(CAMPOS).eq('tipo', 'abierta').order('creada', { ascending: false }).limit(limite);

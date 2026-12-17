@@ -8,11 +8,12 @@
  */
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { cambiarFormaDeEntrar, crearComunidad, editarComunidad, guardarRedes, obtenerComunidad, salir, unirme, unirmeConInvitacion } from '@/datos/comunidades';
+import { cambiarFormaDeEntrar, crearComunidad, editarComunidad, guardarRedes, obtenerComunidad, obtenerComunidadPorId, salir, unirme, unirmeConInvitacion } from '@/datos/comunidades';
 import { ocultarPublicacion, publicarEnMuro, reportarPublicacion } from '@/datos/publicaciones';
 import { exigirPerfil, exigirUsuario, guardarDestino } from '@/datos/sesion';
 import { entrarPara, esVistaPreviaDeComunidad } from '@/dominio/acceso';
-import { esFormaDeEntrar, prepararComunidad, validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
+import { comunidadesParaArmar, esFormaDeEntrar, prepararComunidad, validarComunidad, type DatosComunidad, type ErroresComunidad } from '@/dominio/comunidades';
+import { leerLoQueViaja, rutaParaArmarEn, rutaParaElegirComunidad } from '@/dominio/desde-donde-armo';
 import { esIdValido } from '@/dominio/ids';
 import { limpiarRedes, type ErroresRedes, type Red } from '@/dominio/redes';
 import { codigoInvitacionValido } from '@/dominio/invitaciones';
@@ -75,6 +76,20 @@ export async function unirmeAccion(formulario: FormData): Promise<void> {
   await exigirPerfil();
   await unirme(idDelFormulario(formulario));
   refresh();
+}
+
+/**
+ * "Unirme y armarla" (página "+", sin comunidades): se une y sigue al formulario con lo que traía.
+ * Vuelve a revisar que ahí se pueda armar ya; si cambió mientras miraba, regresa a elegir otra.
+ */
+export async function unirmeYArmarAccion(formulario: FormData): Promise<void> {
+  const { perfil } = await exigirPerfil();
+  const viaja = leerLoQueViaja(Object.fromEntries(formulario));
+  const comunidad = await obtenerComunidadPorId(idDelFormulario(formulario));
+  const sirve = comunidad && comunidadesParaArmar([comunidad], { areaDeLaIdea: null, intereses: [], esAdulto: perfil.esAdulto }).length > 0;
+  if (!sirve) redirect(rutaParaElegirComunidad(viaja));
+  await unirme(comunidad.id);
+  redirect(rutaParaArmarEn(comunidad.slug, viaja));
 }
 
 /**

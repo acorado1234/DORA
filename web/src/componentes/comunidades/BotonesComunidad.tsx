@@ -11,7 +11,7 @@ import { NACE } from '@/dominio/catalogos';
 import { BotonCompartir } from '@/componentes/compartir/BotonCompartir';
 import ui from '@/componentes/ui/ui.module.css';
 
-function BotonEnvio({ texto, cargando, suave }: { texto: string; cargando: string; suave?: boolean }) {
+export function BotonEnvio({ texto, cargando, suave }: { texto: string; cargando: string; suave?: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button type="submit" className={`${ui.boton} ${suave ? ui.suave : ui.primario} ${ui.bloque}`} disabled={pending}>
