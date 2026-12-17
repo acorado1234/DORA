@@ -197,10 +197,11 @@ test('1 · una persona nueva completa su perfil y llega a Inicio', async ({ brow
   await capturar(pagina, 'mi-semana-libre');
   await sinDesborde(pagina);
 
-  // "+" sin comunidades: dice cómo empezar.
+  // "+" sin comunidades (ni una a la que entrar): los dos caminos para empezar.
   await pagina.goto('/ganas/nueva');
   await expect(pagina.getByText('Primero unite a una comunidad')).toBeVisible();
-  await vacioConCamino(pagina);
+  await expect(pagina.getByRole('link', { name: 'Crear una comunidad' })).toHaveAttribute('href', '/comunidades/nueva');
+  await expect(pagina.getByRole('link', { name: 'Ver las que están por nacer' })).toHaveAttribute('href', '/comunidades');
   await capturar(pagina, 'mas-sin-comunidades');
   await sinDesborde(pagina);
 
@@ -2869,7 +2870,6 @@ test('50 · Estados vacíos: Quince, recién llegada y sin nada, ve en cada pant
     ['/semana', 'Tu semana está libre', '/ganas/nueva'],
     ['/semana', 'Tus sellos', '/inicio'],
     ['/comunidades', 'Todavía no estás en ninguna', '/comunidades/nueva'],
-    ['/ganas/nueva', 'Primero unite a una comunidad', '/comunidades'],
     ['/avisos', 'Nada nuevo por ahora', '/inicio'],
   ];
   for (const [ruta, titulo, destino] of pantallas) {
@@ -2882,6 +2882,11 @@ test('50 · Estados vacíos: Quince, recién llegada y sin nada, ve en cada pant
     await expect(vacio.getByRole('link')).toHaveAttribute('href', destino);
     await sinDesborde(quince);
   }
+  // "+" no es un vacío si ya hay comunidades con entrada libre: se elige una ahí mismo.
+  await quince.goto('/ganas/nueva');
+  await expect(quince.getByRole('heading', { name: '¿Con qué comunidad la armás?' })).toBeVisible();
+  await expect(quince.getByRole('button', { name: 'Unirme y armarla' }).first()).toBeVisible();
+  await sinDesborde(quince);
   // Ningún título pelado: sin comunidades propias no sale "Tus comunidades" sin nada debajo.
   await quince.goto('/comunidades');
   await expect(quince.getByRole('heading', { name: 'Tus comunidades' })).toHaveCount(0);

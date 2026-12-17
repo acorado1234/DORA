@@ -20,7 +20,7 @@ import { IDEAS_DE_MOMENTOS } from './momentos';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import {
-  crearSlug, descripcionDeComunidadParaCompartir, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, nombreArchivoQr, prepararComunidad,
+  COMUNIDADES_PARA_ARMAR, comunidadesParaArmar, crearSlug, descripcionDeComunidadParaCompartir, esFormaDeEntrar, faltanParaNacer, inicialesComunidad, nacio, nacioConEsteMiembro, nombreArchivoQr, prepararComunidad,
   abiertasQueCreo, puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, slugConCola, textoBotonCreador, textoCuantosSon, textoFormaDeEntrar, tocaInvitarAOrganizar, validarComunidad, elegirParaArmarElProximo, MAXIMO_ARMAR_EN_SEMANA,
 } from './comunidades';
 import {
@@ -95,6 +95,33 @@ describe('enlace para la bio y QR', () => {
   });
   it('el QR baja con el nombre de la comunidad', () => {
     expect(nombreArchivoQr('club-de-ajedrez')).toBe('dora-club-de-ajedrez-qr.png');
+  });
+});
+
+describe('comunidades para armar (quien llega sin ninguna)', () => {
+  const de = (nombre: string, cambios: Partial<{ tipo: 'abierta' | 'institucion'; miembros: number; formaDeEntrar: string; area: string | null }> = {}) =>
+    ({ nombre, tipo: 'abierta' as const, miembros: 4, formaDeEntrar: 'abierta', area: 'lectura' as string | null, ...cambios });
+  const quien = { areaDeLaIdea: 'deporte', intereses: ['musica'], esAdulto: true };
+  const nombres = (cs: { nombre: string }[]) => cs.map((c) => c.nombre);
+
+  it('solo abiertas, nacidas y con entrada libre', () => {
+    const todas = [
+      de('sirve'), de('justo nace', { miembros: NACE }), de('por nacer', { miembros: NACE - 1 }), de('colegio', { tipo: 'institucion' }),
+      de('con invitación', { formaDeEntrar: 'invitacion' }), de('al primer encuentro', { formaDeEntrar: 'primer_encuentro' }),
+    ];
+    expect(nombres(comunidadesParaArmar(todas, quien))).toEqual(['sirve', 'justo nace']);
+  });
+
+  it('primero las de la idea, después las de tus intereses, después las de más miembros', () => {
+    const todas = [de('chica'), de('sin área', { area: null, miembros: 9 }), de('música', { area: 'musica' }), de('deporte', { area: 'deporte', miembros: 3 })];
+    expect(nombres(comunidadesParaArmar(todas, quien))).toEqual(['deporte', 'música', 'sin área', 'chica']);
+    expect(nombres(comunidadesParaArmar(todas, { ...quien, areaDeLaIdea: null }))[0]).toBe('música');
+  });
+
+  it('como mucho cinco, y ninguna para estudiantes', () => {
+    const muchas = Array.from({ length: 8 }, (_, i) => de(`c${i}`));
+    expect(comunidadesParaArmar(muchas, quien)).toHaveLength(COMUNIDADES_PARA_ARMAR);
+    expect(comunidadesParaArmar(muchas, { ...quien, esAdulto: false })).toEqual([]);
   });
 });
 
