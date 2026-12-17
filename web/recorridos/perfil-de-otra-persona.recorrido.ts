@@ -6,15 +6,10 @@
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas.
  *   La celebración "<comunidad> nació" se marca como vista antes de entrar: si no, tapa las caras según el orden de los datos.
  */
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
+import { expect, test, type BrowserContext } from '@playwright/test';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe } from './personas';
 import { primerNombre } from '../src/dominio/perfiles';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 /** Deja la celebración de nacimiento de esa comunidad como ya vista en este navegador (misma clave que useVistaUnaVez). */
 async function celebracionYaVista(contexto: BrowserContext, comunidadId: string) {
@@ -42,7 +37,7 @@ test('Perfil de otra persona · Dos ve las salidas de Uno; sin sesión no', asyn
     await expect(seccion.getByText(TITULO)).toBeVisible();
     await expect(seccion.getByText('14 nov 2026 · 0 fotos')).toBeVisible();
     await expect(seccion.getByLabel('Subí lo que ya hiciste')).toHaveCount(0);
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'perfil-otra-persona.png'), fullPage: true });
+    await capturar(dos, 'perfil-otra-persona');
     await sinDesborde(dos);
 
     const { data: deUno } = await base.from('miembros').select('comunidad_id').eq('perfil_id', idDe(UNO.nombre));

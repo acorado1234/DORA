@@ -5,19 +5,12 @@
  *   La cuenta, la comunidad y sus publicaciones nacen y se borran aquí.
  */
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, PERSONAS, type Persona } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, CONTRASENA, iniciarSesion, PERSONAS, type Persona } from './personas';
 
 const VEINTITRES: Persona = { numero: 23, nombre: 'Prueba Veintitrés', correo: 'prueba23@dora.test' };
 const CUANTAS = 35;
 const texto = (n: number) => `Publicación de prueba ${String(n).padStart(2, '0')}`;
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-const capturar = (pagina: Page, archivo: string) => pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${archivo}.png`), fullPage: true });
 
 /** Los textos de las publicaciones de prueba que se ven en el muro. */
 async function dePruebaVisibles(pagina: Page): Promise<string[]> {

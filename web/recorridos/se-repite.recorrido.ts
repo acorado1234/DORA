@@ -5,18 +5,13 @@
  *   con un toque en "Voy" queda apuntada; después la pregunta ya no sale. Uno, que organiza, no la ve.
  *   Captura a 390 px sin desbordes.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO, DOS, TRES, CUATRO] = PERSONAS;
 const TITULO = 'Ajedrez de prueba que se repite';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 test('Se repite: quien llegó la vez anterior ve "¿vas?" en Mi semana y se suma con un toque; quien organiza no', async ({ browser }) => {
   const base = baseLocal();
@@ -63,7 +58,7 @@ test('Se repite: quien llegó la vez anterior ve "¿vas?" en Mi semana y se suma
   await expect(seRepite).toContainText(/Se repite el \S+: ¿vas\?/);
   await expect(seRepite).toContainText(TITULO);
   await seRepite.scrollIntoViewIfNeeded();
-  await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'se-repite.png'), fullPage: true });
+  await capturar(dos, 'se-repite');
   await sinDesborde(dos);
   await seRepite.getByRole('button', { name: 'Voy', exact: true }).click();
   await expect.poll(async () => (await base.from('inscripciones').select('perfil_id').eq('evento_id', nuevas!.id).eq('perfil_id', idDe(DOS))).data?.length).toBe(1);

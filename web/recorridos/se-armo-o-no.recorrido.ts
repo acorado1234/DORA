@@ -5,18 +5,11 @@
  *   Crea sus propias ganas pasadas y las borra al final.
  */
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, horasDesdeAhora, PERSONAS } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, horasDesdeAhora, PERSONAS } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const TITULO = 'Fútbol de ayer de prueba';
-
-const capturar = (pagina: Page, nombre: string) => pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`), fullPage: true });
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 async function soloNumeros(pagina: Page) {
   await expect(pagina.getByRole('heading', { name: TITULO })).toBeVisible();

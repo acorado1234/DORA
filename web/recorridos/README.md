@@ -26,7 +26,7 @@ Corre después del principal. Con red 4G simulada (~9 Mbps, 170 ms) y CPU 4 vece
 ## Agregar un recorrido
 - Cada pantalla nueva o cambiada lleva su recorrido (RUNBOOK 2c). Agregá un `test(...)` al archivo que corresponda o un archivo nuevo `algo.recorrido.ts`.
 - Buscá los elementos como los ve una persona: `getByLabel('Nombre')`, `getByRole('button', { name: 'Voy' })`. Si no se puede, falta una etiqueta: arreglá la pantalla.
-- Llamá `capturar(pagina, 'nombre-corto')` en los momentos que Adrián querría ver, y `sinDesborde(pagina)` en cada pantalla.
+- Importá las fotos de `capturas.ts`, no llames a `screenshot` por tu cuenta: `capturar(pagina, 'nombre-corto')` (la página entera) o `capturarPantalla(...)` (solo lo que se ve) en los momentos que Adrián querría ver, y `sinDesborde(pagina)` en cada pantalla. Se guardan a 390 px de ancho para que pesen poco; las de las tiendas van aparte, en `ficha-tienda.recorrido.ts`.
 - Nunca inventes datos que parezcan reales: solo "Prueba …" y "… de prueba".
 
 ## Correrlos en tu máquina (necesita Docker)

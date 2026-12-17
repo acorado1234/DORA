@@ -4,20 +4,13 @@
  *   Dos (18+) abre el perfil de Uno, las ve en "Lo que quiere hacer" y toca "Yo también": queda sumada (el flujo de siempre).
  *   Sin sesión, el perfil manda a /entrar. Las ganas se crean en la base local y al final se cancelan (sin Dos adentro), como las de los demás recorridos. Capturas a 390 px sin desbordes.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO, DOS] = PERSONAS;
 const TITULO = 'Escalar en zona 16 (prueba)';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-const capturar = (pagina: Page, nombre: string) => pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`), fullPage: true });
 
 test('Lo que quiero hacer: Uno ve sus ganas en su perfil y Dos se suma desde ahí', async ({ browser }) => {
   const base = baseLocal();

@@ -7,23 +7,15 @@
  *   La comunidad de prueba se crea en la base local y se borra al final, así queda todo como estaba.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas.
  */
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext } from '@playwright/test';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe } from './personas';
 import { primerNombre } from '../src/dominio/perfiles';
 
 const FOTO = path.join(__dirname, 'foto-de-prueba.jpg');
 const NOMBRE = 'Fotos de prueba';
 const FRASE = 'Frase de prueba para la tarjeta.';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-async function capturar(pagina: Page, nombre: string) {
-  await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`), fullPage: true });
-}
 
 /** Deja la celebración de nacimiento de esa comunidad como ya vista en este navegador (misma clave que useVistaUnaVez). */
 async function celebracionYaVista(contexto: BrowserContext, comunidadId: string) {

@@ -8,8 +8,8 @@
  */
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, leerEntorno, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, CONTRASENA, leerEntorno, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
 
 const [UNO] = PERSONAS;
 
@@ -45,11 +45,6 @@ test('el calendario suscrito: la clave sirve sin sesión y la inventada o vieja 
   expect((await request.get(`/calendario/${nueva}`)).status()).toBe(200);
 });
 
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
 test('Mi semana · "Todo en tu calendario" desde el 2.º "Yo también", con "Agregar" y "Cambiar enlace"', async ({ browser, request }) => {
   const [UNO, DOS] = PERSONAS;
   const base = baseLocal();
@@ -82,7 +77,7 @@ test('Mi semana · "Todo en tu calendario" desde el 2.º "Yo también", con "Agr
     const viejo = (await agregar.getAttribute('href'))!.replace(/^webcal:\/\/[^/]+/, '');
     expect((await request.get(viejo)).status()).toBe(200);
     await renglon(uno).scrollIntoViewIfNeeded();
-    await uno.screenshot({ path: path.join(CARPETA_CAPTURAS, 'todo-en-calendario.png'), fullPage: true });
+    await capturar(uno, 'todo-en-calendario');
     await sinDesborde(uno);
 
     await renglon(uno).getByRole('button', { name: 'Cambiar enlace' }).click();

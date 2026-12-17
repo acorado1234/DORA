@@ -11,17 +11,12 @@
  * encuentros de las 3 h alrededor que dejaron otros recorridos y al final los devuelve como estaban.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, type Persona } from './personas';
 
 async function abrirComo(browser: Browser, persona: Persona): Promise<Page> {
   const contexto = await browser.newContext({ storageState: sesionDe(persona) });
   return contexto.newPage();
-}
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
 }
 
 const enMinutos = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
@@ -68,14 +63,14 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya 
     await expect(ahora(dos).getByText('Café de ahora', { exact: true })).toBeVisible();
     await expect(ahora(dos).getByText('Ya van 5')).toBeVisible();
     await expect(ahora(dos).getByRole('link', { name: 'Abrir en Maps' })).toHaveAttribute('href', /14\.6349/);
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-1-como-llegar.png'), fullPage: true });
+    await capturar(dos, 'ahora-1-como-llegar');
     await sinDesborde(dos);
 
     // La misma tarjeta, arriba de Inicio, antes de "Cerca".
     await dos.goto('/inicio');
     await expect(ahora(dos).getByText('Café de ahora', { exact: true })).toBeVisible();
     await expect(ahora(dos).getByRole('link', { name: 'Abrir en Maps' })).toHaveAttribute('href', /14\.6349/);
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-1b-inicio.png'), fullPage: true });
+    await capturar(dos, 'ahora-1b-inicio');
     await sinDesborde(dos);
 
     // 45 min antes: Dos confirmó, así que la acción es "Voy en camino" (el mismo aviso del encuentro).
@@ -87,7 +82,7 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya 
     await expect(ahora(dos).getByRole('button', { name: 'Voy en camino' })).toHaveAttribute('aria-pressed', 'true');
     const { data: aviso } = await base.from('en_camino').select('estado').eq('evento_id', ganas!.id).eq('perfil_id', idDe(DOS)).single();
     expect(aviso?.estado).toBe('voy');
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-1c-en-camino.png'), fullPage: true });
+    await capturar(dos, 'ahora-1c-en-camino');
     await sinDesborde(dos);
     await dos.goto('/semana'); // lo que sigue se revisa en Mi semana
 
@@ -96,7 +91,7 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya 
     await dos.reload();
     await expect(ahora(dos).getByRole('button', { name: /Ya llegué/ })).toBeVisible();
     await expect(ahora(dos).getByRole('link', { name: 'Abrir en Maps' })).toHaveCount(0);
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-2-ya-llegue.png'), fullPage: true });
+    await capturar(dos, 'ahora-2-ya-llegue');
     await sinDesborde(dos);
 
     // Ya llegó: en vez del botón, "Para empezar" con una frase; "Otra" la cambia solo para Dos.
@@ -110,7 +105,7 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya 
     expect(primera, 'la frase de arranque').toMatch(/^Cada quien/);
     await paraEmpezar.getByRole('button', { name: 'Otra' }).click();
     await expect(frase).not.toHaveText(primera!);
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-3-para-empezar.png'), fullPage: true });
+    await capturar(dos, 'ahora-3-para-empezar');
     await sinDesborde(dos);
 
     // A los 20 min de un encuentro de 1 h todavía no toca cerrar: nada de "¿Se quedan más?".
@@ -128,7 +123,7 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya 
     await ahora(dos).getByRole('button', { name: 'Me quiero ir' }).click();
     await expect(ahora(dos).getByRole('button', { name: 'Me voy, todo bien' })).toBeVisible();
     await expect(ahora(dos).getByRole('link', { name: 'Avisar a mi contacto de confianza' })).toHaveAttribute('href', /wa\.me/);
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-4-se-quedan-mas.png'), fullPage: true });
+    await capturar(dos, 'ahora-4-se-quedan-mas');
     await sinDesborde(dos);
 
     // 45 min después del fin (1 h de encuentro): Dos llegó, así que toca "¿Ya estás en casa?", una sola vez por este encuentro
@@ -138,7 +133,7 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya 
     await dos.reload();
     await expect(yaEnCasa(dos)).toHaveCount(1);
     await expect(ahora(dos).getByRole('form', { name: '¿Ya estás en casa?' })).toBeVisible();
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'ahora-5-ya-en-casa.png'), fullPage: true });
+    await capturar(dos, 'ahora-5-ya-en-casa');
     await sinDesborde(dos);
     await dos.goto('/inicio');
     await expect(ahora(dos).getByRole('form', { name: '¿Ya estás en casa?' })).toBeVisible();

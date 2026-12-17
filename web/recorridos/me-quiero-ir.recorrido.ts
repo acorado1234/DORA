@@ -8,17 +8,12 @@
  *   Mientras corre, aparta (cancela) los encuentros de las 3 h alrededor y al final los devuelve como estaban.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, type Persona } from './personas';
 
 async function abrirComo(browser: Browser, persona: Persona): Promise<Page> {
   const contexto = await browser.newContext({ storageState: sesionDe(persona) });
   return contexto.newPage();
-}
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
 }
 
 const enMinutos = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
@@ -67,7 +62,7 @@ test('Me quiero ir · enlace chico, hoja con 3 opciones y salida privada', async
     await expect(hoja(dos).getByRole('link', { name: 'Es una emergencia' })).toHaveAttribute('href', 'tel:110');
     await expect(hoja(dos).getByText('DORA no es un servicio de emergencia: llamá al 110.')).toBeVisible();
     await expect(hoja(dos).getByRole('textbox')).toHaveCount(0);
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'me-quiero-ir-1-hoja.png'), fullPage: true });
+    await capturar(dos, 'me-quiero-ir-1-hoja');
     await sinDesborde(dos);
 
     // "Me voy, todo bien": queda guardado y la hoja se cierra con una frase tranquila.
@@ -77,12 +72,12 @@ test('Me quiero ir · enlace chico, hoja con 3 opciones y salida privada', async
     const { count } = await base.from('salidas_tempranas').select('perfil_id', { count: 'exact', head: true })
       .eq('evento_id', ganas!.id).eq('perfil_id', idDe(DOS));
     expect(count).toBe(1);
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'me-quiero-ir-2-listo.png'), fullPage: true });
+    await capturar(dos, 'me-quiero-ir-2-listo');
 
     // Ya se fue: aunque el encuentro sigue, a Dos le toca "¿Ya estás en casa?" desde la hora en que se fue.
     await dos.reload();
     await expect(dos.getByRole('form', { name: '¿Ya estás en casa?' })).toBeVisible();
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'me-quiero-ir-3-ya-en-casa.png'), fullPage: true });
+    await capturar(dos, 'me-quiero-ir-3-ya-en-casa');
     await sinDesborde(dos);
 
     // Uno (organiza): no ve nada de la salida de Dos, y a él no le toca la pregunta (no se fue).
@@ -103,7 +98,7 @@ test('Me quiero ir · enlace chico, hoja con 3 opciones y salida privada', async
       await expect(fila.getByText(/Se fue .* antes del final/)).toBeVisible();
       await expect(fila).toContainText('Prueba');
       await expect(fila).not.toContainText(DOS.nombre); // "Prueba Dos": nunca el nombre completo
-      await cinco.screenshot({ path: path.join(CARPETA_CAPTURAS, 'me-quiero-ir-4-cuidado.png'), fullPage: true });
+      await capturar(cinco, 'me-quiero-ir-4-cuidado');
       await sinDesborde(cinco);
     } finally {
       await cinco.context().close();

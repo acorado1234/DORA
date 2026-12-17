@@ -4,18 +4,13 @@
  *   con su nota. "Quitar" la deja como "Quitada": en la base sigue (activo false), nunca se borra.
  *   Quien no es admin no ve la página. Sin desbordes a 390 px.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [, DOS, , , CINCO] = PERSONAS;
 const NOTA = 'Mesa del fondo, a nombre de DORA';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 /** Pasado mañana, en hora de Guatemala (AAAA-MM-DD). */
 function pasadoManana(): string {
@@ -55,7 +50,7 @@ test('Hay mesa: la admin guarda una mesa en un lugar aprobado y la quita sin bor
     await expect(fila).toContainText('6 personas');
     await expect(fila).toContainText('18:30');
     await fila.scrollIntoViewIfNeeded();
-    await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, 'hay-mesa-guardada.png'), fullPage: true });
+    await capturar(pagina, 'hay-mesa-guardada');
     await sinDesborde(pagina);
 
     await fila.getByRole('button', { name: /^Quitar la mesa en / }).click();

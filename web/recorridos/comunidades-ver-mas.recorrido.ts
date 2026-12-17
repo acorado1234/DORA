@@ -6,21 +6,14 @@
  *   No toca a las demás personas de prueba: la cuenta y las comunidades nacen y se borran aquí.
  */
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, type Persona } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, CONTRASENA, iniciarSesion, type Persona } from './personas';
 
 const VEINTIDOS: Persona = { numero: 22, nombre: 'Prueba Veintidós', correo: 'prueba22@dora.test' };
 const CUANTAS = 35;
 /** La comunidad de Veintidós: por su fecha cae en la segunda página. */
 const LA_SUYA = 34;
 const nombre = (n: number) => `Comunidad de prueba ${String(n).padStart(2, '0')}`;
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-const capturar = (pagina: Page, archivo: string) => pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${archivo}.png`), fullPage: true });
 
 /** Los nombres de las comunidades de prueba que se ven en la página. */
 async function dePruebaVisibles(pagina: Page): Promise<string[]> {

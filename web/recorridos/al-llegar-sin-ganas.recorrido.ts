@@ -8,10 +8,10 @@
  *   Corre de los primeros (los archivos van por orden alfabético): después ya hay ganas de otros recorridos.
  */
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
 import { NACE } from '../src/dominio/catalogos';
 import { ideasParaPersona } from '../src/dominio/ideas';
-import { baseLocal, CARPETA_CAPTURAS, entrarConCorreo, horasDesdeAhora, PERSONAS, type Persona } from './personas';
+import { capturarPantalla, sinDesborde } from './capturas';
+import { baseLocal, entrarConCorreo, horasDesdeAhora, PERSONAS, type Persona } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const VEINTIOCHO: Persona = { numero: 28, nombre: 'Prueba Veintiocho', correo: 'prueba28@dora.test' };
@@ -19,10 +19,9 @@ const VEINTINUEVE: Persona = { numero: 29, nombre: 'Prueba Veintinueve', correo:
 const CON_PERFIL = PERSONAS.slice(1);  // Uno arma su perfil después, en el recorrido dora
 const [IDEA] = ideasParaPersona([]);
 
-async function capturar(pagina: Page, nombre: string) {
-  await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`) });
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
+async function capturarSinDesborde(pagina: Page, nombre: string) {
+  await capturarPantalla(pagina, nombre);
+  await sinDesborde(pagina);
 }
 
 /** Desde /se-arma y sin cuenta: toca la idea, entra con su correo, arma su perfil y llega a "Tengo ganas de…". */
@@ -61,13 +60,13 @@ test('/se-arma sin ganas · elige una idea sin cuenta y la idea lo espera despu�
     await expect(ideas.getByText('Idea', { exact: true })).toHaveCount(5);
     await expect(ideas.getByText(/Faltan?|Yo también/)).toHaveCount(0);
     expect((await contexto.cookies()).some((c) => c.name === 'dora_volver'), 'mirar no guarda adónde volver').toBe(false);
-    await capturar(visita, 'se-arma-sin-ganas');
+    await capturarSinDesborde(visita, 'se-arma-sin-ganas');
 
     await elegirIdeaYEntrar(visita, VEINTIOCHO);
     await expect(visita.getByText(`“${IDEA.titulo}” se arma dentro de una comunidad`)).toBeVisible();
     await expect(visita.getByRole('link', { name: 'Crear una comunidad' })).toBeVisible();
     await expect(visita.getByRole('link', { name: 'Ver las que están por nacer' })).toBeVisible();
-    await capturar(visita, 'se-arma-idea-sin-comunidad');
+    await capturarSinDesborde(visita, 'se-arma-idea-sin-comunidad');
   } finally {
     await contexto.close();
     await borrarCuenta(VEINTIOCHO);
@@ -110,7 +109,7 @@ test('idea-con-comunidad · quien llega nuevo elige comunidad, se une y la arma 
     await expect(lista).not.toContainText('Por nacer de prueba');
     await expect(lista).not.toContainText('Con enlace de prueba');
     expect((await unirme.boundingBox())!.height, 'el botón mide 44 px o más').toBeGreaterThanOrEqual(44);
-    await capturar(visita, 'idea-con-comunidad-elegir');
+    await capturarSinDesborde(visita, 'idea-con-comunidad-elegir');
 
     // Un toque: es miembro y el formulario trae título, día y hora de la idea.
     await unirme.click();
@@ -118,7 +117,7 @@ test('idea-con-comunidad · quien llega nuevo elige comunidad, se une y la arma 
     await expect(visita.getByLabel('Nombre', { exact: true })).toHaveValue(IDEA.titulo);
     await expect(visita.locator('#fecha')).toHaveValue(IDEA.fecha);
     await expect(visita.locator('#hora')).toHaveValue(IDEA.hora);
-    await capturar(visita, 'idea-con-comunidad-formulario');
+    await capturarSinDesborde(visita, 'idea-con-comunidad-formulario');
     const { data: nueva } = await base.from('perfiles').select('id').eq('nombre', VEINTINUEVE.nombre).single();
     const misMembresias = () => base.from('miembros').select('comunidad_id').eq('perfil_id', nueva!.id);
     expect((await misMembresias()).data).toEqual([{ comunidad_id: libre.id }]);

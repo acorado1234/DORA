@@ -5,21 +5,14 @@
  *   El estado vacío lo prueba componentes/eventos/por-armarse.test.ts (aquí hay ganas de otros recorridos).
  *   Crea sus propias ganas y las borra al final.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, horasDesdeAhora, PERSONAS } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturarPantalla, sinDesborde } from './capturas';
+import { baseLocal, horasDesdeAhora, PERSONAS } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const NAVEGADOR_DE_TIKTOK = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 musical_ly_35.1.0 BytedanceWebview/d8a21c6';
 const TITULO = 'Ajedrez del enlace de prueba';
 const CANCELADAS = 'Canceladas del enlace de prueba';
-
-const capturar = (pagina: Page, nombre: string) => pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`) });
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 test('/se-arma · sin cuenta ve lo que se está armando y entra a unas ganas', async ({ browser }) => {
   const base = baseLocal();
@@ -62,7 +55,7 @@ test('/se-arma · sin cuenta ve lo que se está armando y entra a unas ganas', a
     await expect(fila).not.toContainText(LUGAR_DE_PRUEBA);
     await expect(fila).not.toContainText(/\d{1,2}:\d{2}/);
     await expect(visita.getByText(CANCELADAS)).toHaveCount(0);
-    await capturar(visita, 'se-arma');
+    await capturarPantalla(visita, 'se-arma');
     await sinDesborde(visita);
 
     await fila.click();

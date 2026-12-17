@@ -7,18 +7,13 @@
  *   La comunidad, el lugar de la Zona 10, las ganas y la zona de Cuatro se crean en la base local y se borran al final.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturarPantalla, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
 import { primerNombre } from '../src/dominio/perfiles';
 
 const TITULO = 'Frisbee de prueba en otra zona';
 const LUGAR_LEJOS = 'Biblioteca de prueba en Zona 10';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 test('Para vos que nunca se acaba · ganas de otros lugares con "Armalas aquí" y cierre amable', async ({ browser }) => {
   const [UNO, DOS, TRES, CUATRO] = PERSONAS;
@@ -64,7 +59,7 @@ test('Para vos que nunca se acaba · ganas de otros lugares con "Armalas aquí" 
     for (const texto of [primerNombre(UNO.nombre), primerNombre(DOS.nombre), LUGAR_LEJOS]) await expect(tarjeta).not.toContainText(texto);
     await expect(otros).toContainText('Por ahora es todo.');
     await sinDesborde(pagina);
-    await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, 'para-vos-inspiracion.png') });
+    await capturarPantalla(pagina, 'para-vos-inspiracion');
 
     // "Armalas aquí": elegir comunidad y el formulario arranca con el título, sin lugar.
     await tarjeta.getByRole('link', { name: 'Armalas aquí' }).click();
@@ -75,7 +70,7 @@ test('Para vos que nunca se acaba · ganas de otros lugares con "Armalas aquí" 
     await expect(pagina.getByLabel('Nombre', { exact: true })).toHaveValue(TITULO);
     await expect(pagina.locator('input[name="lugarId"]')).toHaveCount(0);
     await sinDesborde(pagina);
-    await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, 'para-vos-inspiracion-armalas.png') });
+    await capturarPantalla(pagina, 'para-vos-inspiracion-armalas');
 
     // Sin cuenta: no hay zona, así que no hay "Ganas de otros lugares".
     const sinCuenta = await anonimo.newPage();

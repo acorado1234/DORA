@@ -5,19 +5,13 @@
  *   Sin la clave el renglón no aparece: eso lo prueba dominio (queOfrecerDeAviso).
  */
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO, DOS, TRES] = PERSONAS;
 const TITULO = 'Caminata de prueba para el aviso';
 
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-const capturar = (pagina: Page, nombre: string) => pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`), fullPage: true });
 const renglon = (pagina: Page) => pagina.getByRole('region', { name: 'Te avisamos' });
 
 /** Ganas presenciales de Uno, aprobadas, con Tres ya apuntada. Devuelve el enlace. */

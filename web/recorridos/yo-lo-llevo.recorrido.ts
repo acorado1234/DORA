@@ -4,18 +4,13 @@
  *   Si Tres dice "Ya no voy", el balón vuelve a quedar libre. Sin cuenta, el enlace público no dice nada
  *   del balón. Captura a 390 px sin desbordes.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO, DOS, TRES] = PERSONAS;
 const TITULO = 'Fútbol de prueba del jueves';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 test('Yo lo llevo: una sola persona que va lleva el balón, lo puede soltar y nunca sale en la vista pública', async ({ browser }) => {
   const base = baseLocal();
@@ -58,7 +53,7 @@ test('Yo lo llevo: una sola persona que va lleva el balón, lo puede soltar y nu
   await bloqueDos.getByRole('button', { name: 'Yo lo llevo' }).click();
   await expect(bloqueDos).toContainText('Lo llevás vos.');
   await bloqueDos.scrollIntoViewIfNeeded();
-  await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'yo-lo-llevo.png'), fullPage: true });
+  await capturar(dos, 'yo-lo-llevo');
   await sinDesborde(dos);
 
   const tres = await abrir(TRES);
