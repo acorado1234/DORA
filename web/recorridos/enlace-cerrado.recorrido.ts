@@ -7,8 +7,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
-import { CORREO_TRAE_CODIGO } from '../src/dominio/acceso';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, ultimoCorreoDe, type Persona } from './personas';
+import { baseLocal, CARPETA_CAPTURAS, entrarConCorreo, PERSONAS, sesionDe } from './personas';
 
 async function sinDesborde(pagina: Page) {
   const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
@@ -19,20 +18,6 @@ const capturar = (pagina: Page, nombre: string) => pagina.screenshot({ path: pat
 
 const TITULO = 'Cancha cancelada de prueba';
 const LUGAR = 'Parque cerrado de prueba';
-
-async function entrarConCodigo(pagina: Page, persona: Persona) {
-  await pagina.getByLabel('Tu correo').fill(persona.correo);
-  await pagina.getByRole('button', { name: /^Mandarme (un código|el enlace)$/ }).click();
-  await expect(pagina.getByText('Revisá tu correo')).toBeVisible();
-  const correo = await ultimoCorreoDe(persona);
-  if (CORREO_TRAE_CODIGO) {
-    await pagina.getByLabel('Código').fill(correo.html.match(/>\s*(\d{6})\s*</)![1]);
-    await pagina.getByRole('button', { name: 'Entrar', exact: true }).click();
-  } else {
-    const enlace = [...correo.html.matchAll(/href="([^"]+)"/g)].map(([, url]) => url).find((url) => url.includes('/auth/confirmar?'))!;
-    await pagina.goto(enlace.replaceAll('&amp;', '&'));
-  }
-}
 
 async function veLaTarjetaCerrada(pagina: Page) {
   await expect(pagina.getByRole('heading', { name: 'Estas ganas ya no están abiertas' })).toBeVisible();
@@ -68,7 +53,7 @@ test('El enlace nunca caduca · unas ganas canceladas llevan a lo siguiente', as
   await visita.getByRole('link', { name: 'Tengo ganas de algo así' }).click();
   await expect(visita).toHaveURL(/\/entrar\?para=nuevas$/);
   await expect(visita.getByText('Al entrar, seguís directo a armar tus ganas.')).toBeVisible();
-  await entrarConCodigo(visita, TRES);
+  await entrarConCorreo(visita, TRES);
   await expect(visita).toHaveURL(/\/ganas\/nueva$/);
   await capturar(visita, 'enlace-cerrado-ganas-nuevas');
   await sinDesborde(visita);

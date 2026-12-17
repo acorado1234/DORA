@@ -65,7 +65,8 @@ async function Contenido({ busqueda }: { busqueda: Busqueda }) {
 
   if (comunidades.length === 0) {
     return (
-      <EstadoVacio titulo="Primero unite a una comunidad" texto="Las ganas se arman dentro de una comunidad. Uní a una o creá la tuya."
+      <EstadoVacio titulo="Primero unite a una comunidad"
+        texto={`${idea ? `“${idea.titulo}” se arma` : 'Las ganas se arman'} dentro de una comunidad. Unite a una o creá la tuya.`}
         accion={{ texto: 'Explorar comunidades', href: '/comunidades' }} />
     );
   }

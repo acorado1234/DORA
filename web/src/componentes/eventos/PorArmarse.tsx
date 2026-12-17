@@ -1,14 +1,17 @@
 /**
  * LO QUE SE ESTÁ ARMANDO (/se-arma): la lista que abre quien llega del enlace de la bio, sin cuenta.
  * Cada fila dice cuántos faltan, qué, qué día y en qué zona, y lleva a esas ganas. Nunca quiénes van ni el lugar exacto.
- * `ganas` en null = no se pudo leer. Si no hay ninguna, invita a armar las primeras: nunca un callejón.
+ * `ganas` en null = no se pudo leer. Si no hay ninguna, invita a armar las primeras, con `ideas` de DORA
+ * (marcadas "Idea", sin persona ni "Faltan N") para quien no sabe por dónde empezar: nunca un callejón.
  */
 import Link from 'next/link';
 import type { GanasPublica } from '@/datos/publico';
 import { GANAS_NUEVAS } from '@/dominio/acceso';
 import { contadorGrande, diaCorto, dondeEnVistaPublica } from '@/dominio/eventos';
+import type { IdeaConFecha } from '@/dominio/ideas';
 import { luzDeInteres } from '@/componentes/ui/luz';
 import ui from '@/componentes/ui/ui.module.css';
+import { IdeasParaEstaSemana } from './IdeasParaEstaSemana';
 import { claseDeBarra } from './PiezasEvento';
 import estilos from './eventos.module.css';
 
@@ -29,7 +32,7 @@ function FilaPorArmarse({ g }: { g: GanasPublica }) {
   );
 }
 
-export function PorArmarse({ ganas }: { ganas: GanasPublica[] | null }) {
+export function PorArmarse({ ganas, ideas }: { ganas: GanasPublica[] | null; ideas: IdeaConFecha[] }) {
   if (!ganas) {
     return (
       <section className={ui.tarjeta}>
@@ -41,11 +44,14 @@ export function PorArmarse({ ganas }: { ganas: GanasPublica[] | null }) {
   }
   if (ganas.length === 0) {
     return (
-      <section className={ui.tarjeta}>
-        <h2 className={ui.titulo}>Todavía no hay ganas abiertas</h2>
-        <p className={ui.nota}>Decí qué querés hacer y otras personas se suman.</p>
-        <Link href={GANAS_NUEVAS} className={`${ui.boton} ${ui.primario} ${ui.bloque}`}>Armá las primeras</Link>
-      </section>
+      <>
+        <section className={ui.tarjeta}>
+          <h2 className={ui.titulo}>Todavía no hay ganas abiertas</h2>
+          <p className={ui.nota}>Decí qué querés hacer y otras personas se suman.</p>
+          <Link href={GANAS_NUEVAS} className={`${ui.boton} ${ui.primario} ${ui.bloque}`}>Armá las primeras</Link>
+        </section>
+        <IdeasParaEstaSemana ideas={ideas} />
+      </>
     );
   }
   return (

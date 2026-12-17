@@ -14,7 +14,9 @@ import { AVISO_CHAT_PRIVADO, enlaceDeRed, limpiarRed, limpiarRedes, textoDeRed }
 import { DURACIONES_DE_RATO } from './duracion';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
 import { borradorDeOtraMesa, ganasCerradasParaMi, horaCorta, lugarLiberado, puedeArmarOtraIgual, textoSeLiberoUnLugar, textoSiNoSeCompleta } from './eventos';
-import { destinoAlEntrar, destinoParaSumarme, destinoSeguro, entrarPara, tocaConfirmarSumarme, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
+import { destinoAlEntrar, destinoParaSumarme, destinoSeguro, entrarPara, esGanasNuevas, tocaConfirmarSumarme, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
+import { IDEAS } from './ideas';
+import { IDEAS_DE_MOMENTOS } from './momentos';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
 import {
@@ -1049,6 +1051,18 @@ describe('volver a las ganas o a la comunidad después de entrar', () => {
     // El destino se guarda al tocar una forma de entrar, y solo ese: los demás ya vienen guardados.
     expect(destinoAlEntrar('nuevas')).toBe('/ganas/nueva');
     for (const para of ['ganas', 'comunidad', 'feed', '', '/admin', null, undefined]) expect(destinoAlEntrar(para)).toBeNull();
+  });
+  it('y con la idea que tocó sin cuenta ("Armarlas"), que no se pierde al entrar', () => {
+    for (const { id } of [...IDEAS, ...IDEAS_DE_MOMENTOS]) {
+      const destino = `/ganas/nueva?idea=${id}`;
+      expect(destinoSeguro(destino)).toBe(destino);
+      expect(entrarPara(destino)).toBe(`/entrar?para=nuevas&idea=${id}`);
+      expect(destinoAlEntrar('nuevas', id)).toBe(destino);
+    }
+    for (const mala of ['', 'a&de=x', '../admin', '//otro.com', null, undefined]) expect(destinoAlEntrar('nuevas', mala)).toBe('/ganas/nueva');
+    expect(destinoAlEntrar('ganas', 'fut-5')).toBeNull();
+    for (const ruta of ['/ganas/nueva', '/ganas/nueva?idea=fut-5']) expect(esGanasNuevas(ruta)).toBe(true);
+    for (const ruta of ['/', '/comunidades/club', '/ganas/nueva?hueco=1']) expect(esGanasNuevas(ruta)).toBe(false);
   });
   it('y las ganas con "sumarme=1" (el "Yo también" que tocó sin cuenta), nada más', () => {
     expect(destinoParaSumarme(ganas.slice(9), null)).toBe(`${ganas}?sumarme=1`);

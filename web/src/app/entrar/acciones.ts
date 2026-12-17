@@ -28,9 +28,9 @@ function esDemasiadosIntentos(error: { status?: number; message: string }): bool
   return error.status === 429 || /rate/i.test(error.message);
 }
 
-/** Si venía a armar sus ganas (?para=nuevas), lo recuerda para volver ahí al terminar de entrar. */
+/** Si venía a armar sus ganas (?para=nuevas, con o sin &idea=), lo recuerda para volver ahí al terminar de entrar. */
 async function recordarParaQueEntra(formulario: FormData): Promise<void> {
-  const destino = destinoAlEntrar(formulario.get('para'));
+  const destino = destinoAlEntrar(formulario.get('para'), formulario.get('idea'));
   if (destino) await guardarDestino(destino);
 }
 

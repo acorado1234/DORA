@@ -49,7 +49,12 @@ export function FormularioEntrar() {
   const [resultado, accion, enviando] = useActionState(enviarEnlace, INICIAL);
   const busqueda = useSearchParams();
   const aviso = AVISOS[busqueda.get('error') ?? ''];
-  const para = <input type="hidden" name="para" value={busqueda.get('para') ?? ''} />;
+  const paraQueEntra = (
+    <>
+      <input type="hidden" name="para" value={busqueda.get('para') ?? ''} />
+      <input type="hidden" name="idea" value={busqueda.get('idea') ?? ''} />
+    </>
+  );
 
   if (resultado.estado === 'enviado' && resultado.correo) {
     return CORREO_TRAE_CODIGO ? <FormularioCodigo correo={resultado.correo} /> : <CorreoEnviado correo={resultado.correo} />;
@@ -64,14 +69,14 @@ export function FormularioEntrar() {
       {aviso && <p className={ui.error} role="alert">{aviso}</p>}
 
       <form action={entrarConGoogle}>
-        {para}
+        {paraQueEntra}
         <BotonGoogle />
       </form>
 
       <p className={ui.separador}><span>o con tu correo</span></p>
 
       <form action={accion} className={ui.campo} noValidate>
-        {para}
+        {paraQueEntra}
         <label className={ui.etiqueta} htmlFor="correo">Tu correo</label>
         <input
           className={ui.entrada}
