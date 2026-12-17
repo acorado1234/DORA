@@ -48,6 +48,7 @@ DORA aprende de lo que pasa (como Waze), pero **nunca guarda dónde está una pe
 - Las coordenadas que sí se guardan son las **de los lugares** del catálogo (son públicos).
 - Lo que DORA calcula con esto (si unas ganas se arman, cuántos llegan, la salud de un lugar) es para que DORA sugiera mejor. **Nunca** se vuelve nota, ranking ni conteo público de una persona.
 - **Por dónde llegó cada persona** (TikTok, Instagram o WhatsApp; `origen_de_perfil`) se anota una vez al crear el perfil y no lo lee nadie, ni un admin: solo sale en conteos (`llegaron_por`, solo admins).
+- **Lo que a cada persona le gustaría hacer** (`quereres`: idea del catálogo y zona, nunca dirección) lo ve solo ella. Hacia afuera sale un número por zona (`quereres_por_zona`), solo a personas 18+ y solo desde 3 personas; nunca quiénes. Vale 30 días y se borra con la cuenta.
 
 ---
 

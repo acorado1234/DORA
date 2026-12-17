@@ -150,6 +150,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261215210000_ganas_por_armarse.sql` | ⏳ la corre la fusión automática. Función `ganas_por_armarse()` (/se-arma, sin cuenta): hasta 10 ganas de adultos que todavía aceptan gente, primero las que menos faltan; qué, día, zona, mínimo y cuántos van. Nunca personas, hora ni lugar exacto; nunca de estudiantes ni de instituciones. Solo agrega; no toca datos |
 | `20261216150000_resultado_publico_ganas.sql` | ⏳ la corre la fusión automática. Función `resultado_publico_ganas()` (¿Se armó?, sin cuenta): de unas ganas de adultos que ya terminaron, si se armó, cuántos se sumaron y cuántos llegaron verificados (desde 3). Nunca personas, hora ni lugar exacto; nunca de estudiantes ni de instituciones. Solo agrega; no toca datos |
 | `20261216190000_de_donde_llegan.sql` | ⏳ la corre la fusión automática. Tabla `origen_de_perfil` (por qué enlace llegó cada persona: tiktok, instagram, whatsapp u otro; se anota una vez al crear el perfil y nadie la lee) y función `llegaron_por(origen)`: 3 conteos de 30 días, solo para admins. Solo agrega; no toca datos |
+| `20261217180000_me_gustaria.sql` | ⏳ la corre la fusión automática. Tabla `quereres` ("Me gustaría": qué idea querría hacer cada persona 18+ en una zona; vale 30 días, hasta 10 por persona; cada quien solo ve, agrega y quita lo suyo) y función `quereres_por_zona(zona)`: cuántas personas por idea, solo desde 3 y nunca quiénes. Solo agrega; no toca datos |
 
 ## Cambiar la base de datos
 
