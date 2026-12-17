@@ -4,7 +4,8 @@
  * y guarda la sesión de cada una para el navegador.
  */
 import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { baseLocal, CARPETA_CAPTURAS, CARPETA_SESIONES, CONTRASENA, iniciarSesion, PERSONAS, sesionDe } from './personas';
+import { CARPETA_CAPTURAS } from './capturas';
+import { baseLocal, CARPETA_SESIONES, CONTRASENA, iniciarSesion, PERSONAS, sesionDe } from './personas';
 
 export const LUGAR_DE_PRUEBA = 'Biblioteca de prueba';
 

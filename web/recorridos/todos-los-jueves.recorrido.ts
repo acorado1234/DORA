@@ -5,20 +5,15 @@
  *   formulario ya lleno con la fecha del ritmo: nada se publica sin su toque. Dos, que solo fue, no ve nada
  *   del ritmo. Captura a 390 px sin desbordes.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO, DOS, TRES, CUATRO] = PERSONAS;
 const TITULO = 'Ajedrez de prueba de cada semana';
 const SEMANA_MS = 7 * 24 * 3_600_000;
 const FECHA_GT = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala' });
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 test('Todos los jueves: quien organizó lo vuelve semanal, salta una semana y abre el borrador; quien fue no ve el ritmo', async ({ browser }) => {
   const base = baseLocal();
@@ -71,7 +66,7 @@ test('Todos los jueves: quien organizó lo vuelve semanal, salta una semana y ab
   await expect(ritmo.locator('p').first()).not.toHaveText(primera!);
   await expect(ritmo).toContainText('¿Armamos el');
   await ritmo.scrollIntoViewIfNeeded();
-  await uno.screenshot({ path: path.join(CARPETA_CAPTURAS, 'todos-los-jueves.png'), fullPage: true });
+  await capturar(uno, 'todos-los-jueves');
   await sinDesborde(uno);
 
   // "Sí, armalo": el formulario llega lleno, dos semanas después de la última vez (una saltada). Nada se publicó.

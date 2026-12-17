@@ -6,22 +6,14 @@
  *   La comunidad, las ganas y la foto de prueba se crean en la base local y se borran al final.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas y su lugar del catálogo.
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
+import { capturarPantalla, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const TITULO = 'Caminata de prueba con caras';
 const FOTO = path.join(__dirname, 'foto-de-prueba.jpg');
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-async function capturar(pagina: Page, nombre: string) {
-  await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`) });
-}
 
 test('Foto de perfil · se pone en 1 minuto y sale en las caras; al quitarla vuelven las iniciales', async ({ browser }) => {
   const [UNO, DOS, TRES] = PERSONAS;
@@ -58,7 +50,7 @@ test('Foto de perfil · se pone en 1 minuto y sale en las caras; al quitarla vue
     await tarjeta.locator('input[type="file"]').setInputFiles(FOTO);
     await expect(tarjeta.getByRole('list', { name: 'Tus fotos' }).locator('img')).toHaveCount(1, { timeout: 30_000 });
     await sinDesborde(perfil);
-    await capturar(perfil, 'foto-de-perfil-puesta');
+    await capturarPantalla(perfil, 'foto-de-perfil-puesta');
 
     // Dos (va a las mismas ganas) ve la foto de Tres en "Quiénes van".
     const encuentro = await dos.newPage();
@@ -67,7 +59,7 @@ test('Foto de perfil · se pone en 1 minuto y sale en las caras; al quitarla vue
     await expect(quienesVan.locator('img')).toHaveCount(1);
     await expect(quienesVan.getByRole('link')).toHaveCount(3);
     await sinDesborde(encuentro);
-    await capturar(encuentro, 'foto-de-perfil-quienes-van');
+    await capturarPantalla(encuentro, 'foto-de-perfil-quienes-van');
 
     // Y en "Quiénes están" de la comunidad.
     await encuentro.goto(`/comunidades/${slug}`);
@@ -75,7 +67,7 @@ test('Foto de perfil · se pone en 1 minuto y sale en las caras; al quitarla vue
     await expect(quienesEstan.getByRole('link')).toHaveCount(3);
     await expect(quienesEstan.locator('img')).toHaveCount(1);
     await sinDesborde(encuentro);
-    await capturar(encuentro, 'foto-de-perfil-quienes-estan');
+    await capturarPantalla(encuentro, 'foto-de-perfil-quienes-estan');
 
     // Tres quita su foto: vuelve a sus iniciales.
     await perfil.getByRole('button', { name: 'Quitar tu foto 1' }).click();

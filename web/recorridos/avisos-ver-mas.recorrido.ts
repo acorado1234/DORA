@@ -5,20 +5,13 @@
  *   No toca a las demás personas de prueba: la cuenta y sus ganas (canceladas y en revisión, como todo primer presencial) nacen y se borran aquí.
  */
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, type Persona } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, CONTRASENA, iniciarSesion, type Persona } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const VEINTIUNO: Persona = { numero: 21, nombre: 'Prueba Veintiuno', correo: 'prueba21@dora.test' };
 const CUANTOS = 35;
 const titulo = (n: number) => `Aviso de prueba ${String(n).padStart(2, '0')}`;
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-const capturar = (pagina: Page, nombre: string) => pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`), fullPage: true });
 
 /** Los títulos de los avisos que se ven en la lista. */
 async function titulosVisibles(pagina: Page): Promise<string[]> {

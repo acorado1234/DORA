@@ -6,17 +6,10 @@
  *   Capturas a 390 px sin desbordes.
  */
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import path from 'node:path';
-import { CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { PERSONAS, sesionDe } from './personas';
 
 const [UNO] = PERSONAS;
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-const capturar = (pagina: Page, nombre: string) => pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`), fullPage: true });
 
 const invitacion = (pagina: Page) => pagina.getByRole('region', { name: 'Instalar DORA' });
 

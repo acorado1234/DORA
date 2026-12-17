@@ -6,19 +6,12 @@
  *   Crea sus propias ganas y las borra al final.
  */
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, horasDesdeAhora, PERSONAS } from './personas';
+import { capturarPantalla, sinDesborde } from './capturas';
+import { baseLocal, horasDesdeAhora, PERSONAS } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const NAVEGADOR_DE_TIKTOK = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 musical_ly_35.1.0 BytedanceWebview/d8a21c6';
 const TITULO = 'Fútbol para TikTok de prueba';
-
-const capturar = (pagina: Page, nombre: string) => pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`) });
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 /** Pide la imagen como lo hace WhatsApp: con la dirección que trae la página en og:image. */
 async function imagenDelEnlace(pagina: Page, enlace: string): Promise<Buffer> {
@@ -57,7 +50,7 @@ test('Ganas para TikTok · contador grande, "Yo también" a la vista e imagen de
     await expect(visita.getByText(/^Faltan? \d$/)).toBeInViewport();
     await expect(visita.getByRole('heading', { name: TITULO })).toBeInViewport();
     await expect(visita.getByRole('button', { name: 'Yo también' })).toBeInViewport({ ratio: 1 });
-    await capturar(visita, 'tiktok-faltan');
+    await capturarPantalla(visita, 'tiktok-faltan');
     await sinDesborde(visita);
 
     const general = await imagenDelEnlace(visita, `/eventos/${await tirarGanas({ cancelado: true })}`);
@@ -69,7 +62,7 @@ test('Ganas para TikTok · contador grande, "Yo también" a la vista e imagen de
     }
     await visita.goto(`/eventos/${abiertas}`);
     await expect(visita.getByText('¡Se armó!')).toBeInViewport();
-    await capturar(visita, 'tiktok-se-armo');
+    await capturarPantalla(visita, 'tiktok-se-armo');
     await sinDesborde(visita);
 
     await visita.getByRole('button', { name: 'Yo también' }).click();

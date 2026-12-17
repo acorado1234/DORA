@@ -9,13 +9,8 @@
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas.
  */
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe } from './personas';
 
 /** Un JPEG de verdad, dibujado en el navegador, de un color por foto. */
 async function jpegDePrueba(pagina: Page, color: string): Promise<Buffer> {
@@ -81,7 +76,7 @@ test('Mis salidas · subir fotos de 2 días arma 2 salidas y lo guardado va sin 
     await expect(seccion.getByText('Encontramos 2 salidas')).toBeVisible();
     await expect(seccion.getByLabel('28 nov 2026 · 1 foto')).toHaveValue('Salida del 28 nov 2026');
     await seccion.getByLabel('21 nov 2026 · 2 fotos').fill('Volcán con el grupo');
-    await uno.screenshot({ path: path.join(CARPETA_CAPTURAS, 'mis-salidas-1-confirmar.png'), fullPage: true });
+    await capturar(uno, 'mis-salidas-1-confirmar');
     await sinDesborde(uno);
 
     await seccion.getByRole('button', { name: 'Subir las 2 salidas' }).click();
@@ -91,7 +86,7 @@ test('Mis salidas · subir fotos de 2 días arma 2 salidas y lo guardado va sin 
     await expect(seccion.getByText('Salida del 28 nov 2026')).toBeVisible();
     const portada = seccion.getByRole('img', { name: 'Foto de Volcán con el grupo' });
     await expect.poll(() => portada.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-    await uno.screenshot({ path: path.join(CARPETA_CAPTURAS, 'mis-salidas-2-en-perfil.png'), fullPage: true });
+    await capturar(uno, 'mis-salidas-2-en-perfil');
     await sinDesborde(uno);
 
     // Lo guardado: 3 fotos, ninguna con EXIF (ni fecha ni GPS).
@@ -137,7 +132,7 @@ test('Mis salidas · la del encuentro con llegada verificada lleva ✓ y "Ver m�
     await expect(filas.filter({ hasText: 'Ajedrez en el café' })).toContainText('✓ Verificada');
     await expect(seccion.getByText('✓ Verificada')).toHaveCount(1);
     await expect(seccion.getByText('Caminata 1', { exact: true })).toHaveCount(0);
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'mis-salidas-3-verificada.png'), fullPage: true });
+    await capturar(dos, 'mis-salidas-3-verificada');
     await sinDesborde(dos);
 
     await seccion.getByRole('link', { name: 'Ver más' }).click();
@@ -176,7 +171,7 @@ test('Mis salidas · una foto del día del encuentro queda ligada a él y lleva 
     await seccion.getByRole('button', { name: /^Subir/ }).click();
     await expect(seccion.getByText('¡Listo! Ya están en tu perfil.')).toBeVisible({ timeout: 30_000 });
     await expect(seccion.getByRole('listitem').filter({ hasText: 'La de DORA' })).toContainText('✓ Verificada');
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'mis-salidas-4-ligada.png'), fullPage: true });
+    await capturar(dos, 'mis-salidas-4-ligada');
     await sinDesborde(dos);
 
     const { data: guardada } = await base.from('salidas').select('evento_id').eq('perfil_id', perfil.id).eq('titulo', 'La de DORA').single();

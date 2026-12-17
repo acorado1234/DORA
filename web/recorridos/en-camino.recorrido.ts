@@ -7,17 +7,12 @@
  * encuentros de las 3 h alrededor que dejaron otros recorridos y al final los devuelve como estaban.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, type Persona } from './personas';
 
 async function abrirComo(browser: Browser, persona: Persona): Promise<Page> {
   const contexto = await browser.newContext({ storageState: sesionDe(persona) });
   return contexto.newPage();
-}
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
 }
 
 const enMinutos = (m: number) => new Date(Date.now() + m * 60_000).toISOString();
@@ -67,7 +62,7 @@ test('Voy en camino · avisos de un toque, solo para quien confirmó y dentro de
     await expect(boton(dos, 'Voy en camino')).toHaveAttribute('aria-pressed', 'true');
     await expect(enCamino(dos).getByText('1 ya va en camino')).toBeVisible();
     await expect(enCamino(dos).getByRole('textbox')).toHaveCount(0);
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'en-camino-1-voy.png'), fullPage: true });
+    await capturar(dos, 'en-camino-1-voy');
     await sinDesborde(dos);
 
     // Tres: "No encuentro el lugar" abre ahí mismo el punto de encuentro y Cómo llegar.
@@ -77,7 +72,7 @@ test('Voy en camino · avisos de un toque, solo para quien confirmó y dentro de
     await expect(enCamino(tres).getByRole('link', { name: 'Abrir en Maps' })).toHaveAttribute('href', /14\.6351/);
     await expect(enCamino(tres).getByText('1 ya va en camino · 1 no encuentra el lugar')).toBeVisible();
     await expect(enCamino(tres).getByRole('list', { name: 'Quiénes avisaron' })).toHaveCount(0);
-    await tres.screenshot({ path: path.join(CARPETA_CAPTURAS, 'en-camino-2-no-encuentro.png'), fullPage: true });
+    await capturar(tres, 'en-camino-2-no-encuentro');
     await sinDesborde(tres);
 
     // Uno (organiza): el aviso en la campana y la lista con nombre e inicial.
@@ -87,7 +82,7 @@ test('Voy en camino · avisos de un toque, solo para quien confirmó y dentro de
     const lista = enCamino(uno).getByRole('list', { name: 'Quiénes avisaron' });
     await expect(lista.getByText('No encuentran el lugar · Prueba T.')).toBeVisible();
     await expect(lista.getByText('En camino · Prueba D.')).toBeVisible();
-    await uno.screenshot({ path: path.join(CARPETA_CAPTURAS, 'en-camino-3-quien-recibe.png'), fullPage: true });
+    await capturar(uno, 'en-camino-3-quien-recibe');
     await sinDesborde(uno);
 
     // Cuatro no confirmó: ve cuántos van, sin botones.

@@ -57,8 +57,8 @@
  */
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, PERSONA_NUEVA, PERSONAS, sesionDe, ultimoCorreoDe, type Persona, horasDesdeAhora } from './personas';
+import { capturar as guardarCaptura, sinDesborde } from './capturas';
+import { baseLocal, CONTRASENA, iniciarSesion, PERSONA_NUEVA, PERSONAS, sesionDe, ultimoCorreoDe, type Persona, horasDesdeAhora } from './personas';
 import { CORREO_TRAE_CODIGO } from '../src/dominio/acceso';
 import { LUGAR_DE_PRUEBA } from './preparar';
 import { FRASES_QUE_CUIDAN, PASOS_DE_UN_ENCUENTRO } from '../src/dominio/familias';
@@ -74,14 +74,8 @@ let urlEncuentro = '';
 /** Guarda una captura de toda la pantalla con un número de orden, para leerlas como historia. */
 async function capturar(pagina: Page, nombre: string) {
   numeroCaptura += 1;
-  const archivo = `${String(numeroCaptura).padStart(2, '0')}-${nombre}.png`;
-  await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, archivo), fullPage: true });
-}
-
-/** Ninguna pantalla se puede salir de lado en un teléfono. */
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
+  const archivo = `${String(numeroCaptura).padStart(2, '0')}-${nombre}`;
+  await guardarCaptura(pagina, archivo);
 }
 
 /** Nunca una pantalla vacía sin salida: cada estado vacío trae al menos un botón que lleva a algo. */

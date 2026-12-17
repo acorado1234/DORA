@@ -5,15 +5,10 @@
  *   Los encuentros de prueba son pasados y, al final, se cancelan: un cancelado no cuenta, así queda todo como estaba.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas y su lugar de prueba.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 const haceHoras = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 
@@ -63,7 +58,7 @@ test('Números del perfil · la cifra aparece desde 3 llegadas verificadas', asy
     await expect(numeros.getByText('Encuentros', { exact: true })).toBeVisible();
     await expect(numeros.getByText(String(esperado), { exact: true }).first()).toBeVisible();
     await expect(numeros.getByText(/ranking|puesto|más que/i)).toHaveCount(0);
-    await cinco.screenshot({ path: path.join(CARPETA_CAPTURAS, 'numeros-perfil-1.png'), fullPage: true });
+    await capturar(cinco, 'numeros-perfil-1');
     await sinDesborde(cinco);
   } finally {
     if (creados.length > 0) await base.from('eventos').update({ cancelado: true }).in('id', creados);

@@ -6,8 +6,8 @@
  *   Crea sus ganas y su cuenta, y las borra al final.
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, entrarConCorreo, horasDesdeAhora, PERSONAS, type Persona } from './personas';
+import { capturarPantalla, sinDesborde } from './capturas';
+import { baseLocal, entrarConCorreo, horasDesdeAhora, PERSONAS, type Persona } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const NAVEGADOR_DE_TIKTOK = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 musical_ly_35.1.0 BytedanceWebview/d8a21c6';
@@ -15,10 +15,9 @@ const TITULO = 'Vóley del video de prueba';
 const VEINTISIETE: Persona = { numero: 27, nombre: 'Prueba Veintisiete', correo: 'prueba27@dora.test' };
 
 /** Foto del paso y, de una vez, que nada se salga de los 390 px ni haya imágenes rotas. */
-async function capturar(pagina: Page, nombre: string) {
-  await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`) });
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
+async function capturarPaso(pagina: Page, nombre: string) {
+  await capturarPantalla(pagina, nombre);
+  await sinDesborde(pagina);
   const rotas = await pagina.locator('img').evaluateAll((imagenes) => imagenes
     .filter((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth === 0).map((i) => i.getAttribute('src')));
   expect(rotas, 'hay imágenes que no cargan').toEqual([]);
@@ -61,7 +60,7 @@ test('Llegué por TikTok · del enlace de la bio a "¡Se armó!", sin cuenta al 
     await expect(fila, 'estas ganas tienen que estar entre las 10 de la lista').toContainText('Faltan 2');
     expect(await dondeVuelve(contexto)).toBeUndefined();
     await fila.scrollIntoViewIfNeeded();
-    await capturar(visita, 'tiktok-1-se-arma');
+    await capturarPaso(visita, 'tiktok-1-se-arma');
 
     // Unas ganas: cuántos faltan y "Yo también" a la vista. Mirar tampoco guarda nada.
     await fila.click();
@@ -70,13 +69,13 @@ test('Llegué por TikTok · del enlace de la bio a "¡Se armó!", sin cuenta al 
     await expect(visita.getByText('Faltan 2', { exact: true }).filter({ visible: true })).toBeInViewport();
     await visita.waitForLoadState('networkidle');
     expect(await dondeVuelve(contexto)).toBeUndefined();
-    await capturar(visita, 'tiktok-2-ganas');
+    await capturarPaso(visita, 'tiktok-2-ganas');
 
     // "Yo también" lleva a entrar y recuerda estas ganas.
     await visita.getByRole('button', { name: 'Yo también' }).click();
     await expect(visita).toHaveURL(/\/entrar\?para=ganas$/);
     expect(await dondeVuelve(contexto)).toBe(`${enlace}?sumarme=1`);
-    await capturar(visita, 'tiktok-3-entrar');
+    await capturarPaso(visita, 'tiktok-3-entrar');
     await entrarConCorreo(visita, VEINTISIETE);
 
     // Es nueva: su perfil, y vuelve directo a las ganas con un solo botón.
@@ -84,11 +83,11 @@ test('Llegué por TikTok · del enlace de la bio a "¡Se armó!", sin cuenta al 
     await visita.getByLabel('Tu nombre').fill(VEINTISIETE.nombre);
     await visita.getByLabel('Deporte').check();
     await visita.getByLabel(/Tengo 18 años o más/).check();
-    await capturar(visita, 'tiktok-4-perfil');
+    await capturarPaso(visita, 'tiktok-4-perfil');
     await visita.getByRole('button', { name: 'Entrar a DORA' }).click();
     await expect(visita).toHaveURL(new RegExp(`${enlace}\\?sumarme=1$`));
     await expect(visita.getByText(`Te estás sumando a ${TITULO}`)).toBeVisible();
-    await capturar(visita, 'tiktok-5-te-estas-sumando');
+    await capturarPaso(visita, 'tiktok-5-te-estas-sumando');
     await visita.getByRole('button', { name: 'Sí, me sumo' }).click();
     await expect(visita.getByRole('button', { name: 'Ya no voy' })).toBeVisible();
 
@@ -96,7 +95,7 @@ test('Llegué por TikTok · del enlace de la bio a "¡Se armó!", sin cuenta al 
     const otra = await otraVisita.newPage();
     await otra.goto(enlace);
     await expect(otra.getByText('Falta 1', { exact: true })).toBeVisible();
-    await capturar(visita, 'tiktok-6-falta-1');
+    await capturarPaso(visita, 'tiktok-6-falta-1');
 
     // Se suma alguien más y se arma: lo ven las dos.
     await sumar(4);
@@ -104,7 +103,7 @@ test('Llegué por TikTok · del enlace de la bio a "¡Se armó!", sin cuenta al 
     await expect(otra.getByText('¡Se armó!')).toBeVisible();
     await visita.reload();
     await expect(visita.getByText('Se armó').first()).toBeVisible();
-    await capturar(visita, 'tiktok-7-se-armo');
+    await capturarPaso(visita, 'tiktok-7-se-armo');
     expect(contexto.pages(), 'todo pasa en la misma pestaña').toHaveLength(1);
   } finally {
     for (const c of [contexto, otraVisita]) await c.close();

@@ -6,22 +6,13 @@
  *   La comunidad y las ganas de prueba se crean en la base local y se borran al final.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas y su lugar del catálogo.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturarPantalla, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 import { primerNombre } from '../src/dominio/perfiles';
 
 const TITULO = 'Ajedrez de prueba en Para vos';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-async function capturarTarjeta(pagina: Page, nombre: string) {
-  await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`) });
-}
 
 test('Para vos con ganas · sin cuenta solo números y entrar; con cuenta "Yo también" suma', async ({ browser }) => {
   const [UNO, DOS, TRES, CUATRO] = PERSONAS;
@@ -62,7 +53,7 @@ test('Para vos con ganas · sin cuenta solo números y entrar; con cuenta "Yo ta
     await expect(tarjeta).not.toContainText(primerNombre(UNO.nombre));
     await expect(tarjeta).not.toContainText(primerNombre(DOS.nombre));
     await sinDesborde(sinCuenta);
-    await capturarTarjeta(sinCuenta, 'para-vos-ganas-sin-cuenta');
+    await capturarPantalla(sinCuenta, 'para-vos-ganas-sin-cuenta');
     // "Yo también" abre la vista previa de esas ganas; su "Yo también" pide entrar y vuelve ahí.
     await tarjeta.getByRole('link', { name: 'Yo también' }).click();
     await expect(sinCuenta).toHaveURL(new RegExp(`/eventos/${ganas!.id}`));
@@ -78,7 +69,7 @@ test('Para vos con ganas · sin cuenta solo números y entrar; con cuenta "Yo ta
     await suya.getByRole('button', { name: 'Yo también' }).click();
     await expect(suya.getByRole('button', { name: 'Te sumaste' })).toBeVisible();
     await sinDesborde(conCuenta);
-    await capturarTarjeta(conCuenta, 'para-vos-ganas-con-cuenta');
+    await capturarPantalla(conCuenta, 'para-vos-ganas-con-cuenta');
     await expect.poll(async () => (await base.from('inscripciones').select('perfil_id').eq('evento_id', ganas!.id).eq('perfil_id', idDe(CUATRO.nombre))).data?.length).toBe(1);
   } finally {
     await base.from('inscripciones').delete().eq('evento_id', ganas!.id);

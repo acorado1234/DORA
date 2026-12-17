@@ -13,14 +13,9 @@
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas, su lugar y su comunidad de prueba.
  */
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 const enHoras = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
 
@@ -61,8 +56,8 @@ async function revisarEncendida(pagina: Page, titulo: RegExp) {
   expect(await tarjeta.evaluate((t) => (t as HTMLElement).style.getPropertyValue('--c'))).not.toBe('');
 }
 
-async function capturar(pagina: Page, nombre: string) {
-  await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`), fullPage: true });
+async function capturarSinDesborde(pagina: Page, nombre: string) {
+  await capturar(pagina, nombre);
   await sinDesborde(pagina);
 }
 
@@ -75,7 +70,7 @@ test('Noche viva · 1/5 Cerca con la tarjeta encendida por interés', async ({ b
     await uno.goto('/inicio');
     await expect(uno.getByRole('heading', { name: 'Cerca', exact: true })).toBeVisible();
     await revisarEncendida(uno, /Noche viva de prueba/);
-    await capturar(uno, 'cerca-noche-viva');
+    await capturarSinDesborde(uno, 'cerca-noche-viva');
   } finally {
     await cancelar(id);
     await contexto.close();
@@ -92,7 +87,7 @@ test('Noche viva · 2/5 Mi semana con sus encuentros encendidos', async ({ brows
     await expect(uno.getByRole('heading', { name: 'Mi semana', exact: true })).toBeVisible();
     await expect(uno.getByRole('heading', { name: 'Por armarse', exact: true })).toBeVisible();
     await revisarEncendida(uno, /Mi semana viva de prueba/);
-    await capturar(uno, 'semana-noche-viva');
+    await capturarSinDesborde(uno, 'semana-noche-viva');
   } finally {
     await cancelar(id);
     await contexto.close();
@@ -109,7 +104,7 @@ test('Noche viva · 3/5 Unas ganas encendidas antes de armarse', async ({ browse
     await expect(dos.getByRole('heading', { name: 'Unas ganas vivas de prueba' })).toBeVisible();
     const portada = dos.locator('section', { has: dos.getByRole('heading', { name: 'Unas ganas vivas de prueba' }) }).first();
     expect(await portada.evaluate((t) => (t as HTMLElement).style.getPropertyValue('--c'))).not.toBe('');
-    await capturar(dos, 'ganas-noche-viva');
+    await capturarSinDesborde(dos, 'ganas-noche-viva');
     const yoTambien = dos.getByRole('button', { name: 'Yo también' });
     expect((await yoTambien.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await yoTambien.click();
@@ -141,7 +136,7 @@ test('Noche viva · 4/5 El "Se armó" de unas ganas', async ({ browser }) => {
     expect(await portada.evaluate((t) => (t as HTMLElement).style.getPropertyValue('--c'))).not.toBe('');
     await expect(dos.getByText(`Punto de encuentro: ${punto}`).first()).toBeVisible();
     await expect(dos.getByRole('list', { name: 'Quiénes van' })).toBeVisible();
-    await capturar(dos, 'se-armo-noche-viva');
+    await capturarSinDesborde(dos, 'se-armo-noche-viva');
 
     const sinSumarse = await contextoNuevo.newPage();
     await sinSumarse.goto(`/eventos/${id}`);
@@ -172,7 +167,7 @@ test('Noche viva · 5/5 "Tengo ganas de…" con la comunidad encendida y Publica
     const barra = uno.getByRole('navigation', { name: 'Principal' });
     const [boton, nav] = [await publicar.boundingBox(), await barra.boundingBox()];
     expect(boton && nav && boton.y + boton.height <= nav.y, 'Publicar queda tapado por la barra').toBeTruthy();
-    await capturar(uno, 'tengo-ganas-noche-viva');
+    await capturarSinDesborde(uno, 'tengo-ganas-noche-viva');
   } finally {
     await contexto.close();
   }

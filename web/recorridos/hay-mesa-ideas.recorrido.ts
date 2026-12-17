@@ -5,18 +5,13 @@
  *   "Ya hay unas ganas así" (lleva a sumarse) y el enlace directo al formulario lo lleva a esas ganas.
  *   Ninguna tarjeta muestra "Faltan" ni "Yo también". Captura a 390 px sin desbordes.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO, DOS, TRES] = PERSONAS;
 const NOTA = 'Mesa junto a la ventana';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 /** Pasado mañana a las 18:30 de Guatemala (UTC-6). */
 function pasadoMananaALas1830(): { iso: string; fecha: string } {
@@ -45,7 +40,7 @@ test('Hay mesa en Ideas: "Lo armo" llena el formulario y una mesa tomada lleva a
     await expect(ideas.getByText(/Faltan|Yo también/)).toHaveCount(0);
     const loArmo = tarjeta.getByRole('link', { name: `Lo armo: mesa en ${LUGAR_DE_PRUEBA}` });
     await loArmo.scrollIntoViewIfNeeded();
-    await dos.screenshot({ path: path.join(CARPETA_CAPTURAS, 'hay-mesa-ideas.png'), fullPage: true });
+    await capturar(dos, 'hay-mesa-ideas');
     await sinDesborde(dos);
 
     await loArmo.click();

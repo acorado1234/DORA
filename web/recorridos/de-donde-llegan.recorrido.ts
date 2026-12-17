@@ -5,16 +5,11 @@
  *   Las dos cuentas nacen y se borran aquí.
  */
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, PERSONAS, sesionDe, type Persona } from './personas';
+import { capturarPantalla, sinDesborde } from './capturas';
+import { baseLocal, CONTRASENA, iniciarSesion, PERSONAS, sesionDe, type Persona } from './personas';
 
 const VEINTICINCO: Persona = { numero: 25, nombre: 'Prueba Veinticinco', correo: 'prueba25@dora.test' };
 const VEINTISEIS: Persona = { numero: 26, nombre: 'Prueba Veintiséis', correo: 'prueba26@dora.test' };
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 async function crearCuenta(p: Persona): Promise<string> {
   const { data, error } = await baseLocal().auth.admin.createUser({ email: p.correo, password: CONTRASENA, email_confirm: true });
@@ -74,7 +69,7 @@ test('De dónde llegan · entra por /se-arma?de=tiktok, crea su perfil y el cuad
     expect(await perfilesPorTikTok(admin)).toBe(antes + 1);
     await expect(tarjeta(admin).getByRole('listitem')).toHaveCount(3);
     await tarjeta(admin).scrollIntoViewIfNeeded();
-    await admin.screenshot({ path: path.join(CARPETA_CAPTURAS, 'de-donde-llegan.png') });
+    await capturarPantalla(admin, 'de-donde-llegan');
     await sinDesborde(admin);
 
     const dos = await contextoDos.newPage();

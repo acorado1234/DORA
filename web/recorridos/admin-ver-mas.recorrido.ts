@@ -5,20 +5,13 @@
  *   La cuenta y los lugares nacen y se borran aquí.
  */
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, PERSONAS, sesionDe, type Persona } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, CONTRASENA, iniciarSesion, PERSONAS, sesionDe, type Persona } from './personas';
 
 const VEINTICUATRO: Persona = { numero: 24, nombre: 'Prueba Veinticuatro', correo: 'prueba24@dora.test' };
 const CUANTOS = 35;
 const marca = Date.now().toString(36);
 const nombre = (n: number) => `Lugar vm ${marca} ${String(n).padStart(2, '0')}`;
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-const capturar = (pagina: Page, archivo: string) => pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${archivo}.png`), fullPage: true });
 
 const lista = (pagina: Page) => pagina.getByRole('list', { name: 'Lugares del catálogo' });
 

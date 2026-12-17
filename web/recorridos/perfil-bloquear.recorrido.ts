@@ -5,15 +5,10 @@
  *   Al final no queda ningún bloqueo: la base queda como estaba.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas, por eso se llama perfil-bloquear.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe } from './personas';
 import { primerNombre } from '../src/dominio/perfiles';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 test('Bloquear · Uno bloquea a Dos, Dos deja de verlo y Uno desbloquea', async ({ browser }) => {
   const [UNO, DOS] = PERSONAS;
@@ -29,7 +24,7 @@ test('Bloquear · Uno bloquea a Dos, Dos deja de verlo y Uno desbloquea', async 
     await uno.getByRole('button', { name: `Bloquear a ${nombreDos}` }).click();
     const confirmar = uno.getByRole('region', { name: `Bloquear a ${nombreDos}` });
     await expect(confirmar.getByText('No vas a ver lo suyo y no va a ver lo tuyo. No se entera.')).toBeVisible();
-    await uno.screenshot({ path: path.join(CARPETA_CAPTURAS, 'bloquear-confirmar.png'), fullPage: true });
+    await capturar(uno, 'bloquear-confirmar');
     await sinDesborde(uno);
     await confirmar.getByRole('button', { name: 'Sí, bloquear' }).click();
     await expect(uno.getByText('Bloqueaste a esta persona')).toBeVisible();

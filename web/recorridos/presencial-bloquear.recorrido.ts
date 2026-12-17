@@ -6,13 +6,8 @@
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas.
  */
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe } from './personas';
 
 const enHoras = (desde: number, horas: number) => new Date(desde + horas * 3_600_000).toISOString();
 
@@ -51,7 +46,7 @@ test('Bloquear en un presencial · solo quien bloqueó ve la línea y "Quiénes 
     await expect(uno.getByRole('button', { name: 'Ya no voy' })).toHaveCount(1); // no se repite abajo
     // Dos sigue en "Quiénes van" (las personas de prueba comparten primer nombre: se busca su enlace).
     await expect(uno.getByRole('list', { name: 'Quiénes van' }).locator(`a[href="/personas/${idDe(DOS.nombre)}"]`)).toBeVisible();
-    await uno.screenshot({ path: path.join(CARPETA_CAPTURAS, 'bloquear-presencial.png'), fullPage: true });
+    await capturar(uno, 'bloquear-presencial');
     await sinDesborde(uno);
 
     await dos.goto(url);

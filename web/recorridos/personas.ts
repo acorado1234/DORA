@@ -13,7 +13,6 @@ import { CORREO_TRAE_CODIGO } from '../src/dominio/acceso';
 
 export const CONTRASENA = 'prueba-dora-local';
 export const CARPETA_SESIONES = path.join(__dirname, '.sesiones');
-export const CARPETA_CAPTURAS = path.join(__dirname, 'capturas');
 
 /**
  * Las horas de prueba, todas contadas desde un mismo "ahora". Si cada hora tomara su propio

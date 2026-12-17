@@ -6,21 +6,14 @@
  *   Uno (organiza) no ve la oferta. Sin cuenta, "Yo también" lleva a entrar y vuelve a la página, donde sale la oferta.
  *   Capturas a 390 px sin desbordes.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO, DOS, TRES, CUATRO, CINCO] = PERSONAS;
 const TITULO = 'Ajedrez de prueba que se llenó';
 const PARECIDA = 'Ajedrez de prueba parecido';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-const capturar = (pagina: Page, nombre: string) => pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`), fullPage: true });
 
 test('Se llenó: quien se quedó afuera arma otra igual (o se suma a una parecida); nada se crea solo', async ({ browser }) => {
   const base = baseLocal();

@@ -5,19 +5,14 @@
  *   "Traé a alguien" y todavía no "Cómo llegar". Cinco toca "Yo voy" y las ganas vuelven a "Se armó".
  *   Captura a 390 px sin desbordes.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, type Persona, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO, DOS, TRES, CUATRO, CINCO] = PERSONAS;
 const TITULO = 'Ajedrez de prueba del viernes';
 const TEXTO_LIBERADO = 'Falta 1: se liberó un lugar';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 test('Se liberó un lugar: otra persona toma el lugar de quien se bajó y nunca se dice quién fue', async ({ browser }) => {
   const base = baseLocal();
@@ -65,7 +60,7 @@ test('Se liberó un lugar: otra persona toma el lugar de quien se bajó y nunca 
   await expect(aviso).toContainText('Si no se completa antes de las');
   await expect(cinco.getByText(CUATRO.nombre)).toHaveCount(0);
   await expect(cinco.getByText('Abrir en Maps')).toHaveCount(0);
-  await cinco.screenshot({ path: path.join(CARPETA_CAPTURAS, 'se-libero-un-lugar.png'), fullPage: true });
+  await capturar(cinco, 'se-libero-un-lugar');
   await sinDesborde(cinco);
 
   // Cinco toma el lugar: vuelve a "Se armó" y desaparece el aviso.

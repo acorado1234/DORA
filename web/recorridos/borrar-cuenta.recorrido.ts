@@ -4,20 +4,11 @@
  *   y confirma. Llega a Para vos sin sesión con "Tu cuenta se borró", y con esa misma cuenta ya no se entra.
  *   No toca a las demás personas de prueba: la cuenta nace y se borra dentro del recorrido.
  */
-import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, CONTRASENA, iniciarSesion, type Persona } from './personas';
+import { expect, test } from '@playwright/test';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, CONTRASENA, iniciarSesion, type Persona } from './personas';
 
 const VEINTE: Persona = { numero: 20, nombre: 'Prueba Veinte', correo: 'prueba20@dora.test' };
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-async function capturar(pagina: Page, nombre: string) {
-  await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`), fullPage: true });
-}
 
 test('Borrar mi cuenta · escribe BORRAR, se borra y ya no entra', async ({ browser }) => {
   const base = baseLocal();

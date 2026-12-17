@@ -6,15 +6,8 @@
  *   Uno (organizaba) sigue viendo su detalle. Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas.
  */
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, entrarConCorreo, PERSONAS, sesionDe } from './personas';
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-const capturar = (pagina: Page, nombre: string) => pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`), fullPage: true });
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, entrarConCorreo, PERSONAS, sesionDe } from './personas';
 
 const TITULO = 'Cancha cancelada de prueba';
 const LUGAR = 'Parque cerrado de prueba';

@@ -7,8 +7,8 @@
  *   Las ganas se crean en la base local y al final se cancelan. Capturas a 390 px sin desbordes.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, horasDesdeAhora } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const [UNO] = PERSONAS;
@@ -18,13 +18,6 @@ type Compartido = { title?: string; text?: string; url?: string };
 declare global {
   interface Window { compartidos: Compartido[]; cerrarHoja: boolean }
 }
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
-
-const capturar = (pagina: Page, nombre: string) => pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, `${nombre}.png`), fullPage: true });
 
 /** Uno con una hoja de compartir de mentira: guarda lo que recibe; con cerrarHoja, responde como si la cerrara. */
 async function unoConHoja(browser: Browser): Promise<Page> {

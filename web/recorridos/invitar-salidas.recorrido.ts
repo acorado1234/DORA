@@ -7,19 +7,14 @@
  *   La salida de prueba se borra al final (base local).
  */
 import { expect, test, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe } from './personas';
+import { capturarPantalla, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe } from './personas';
 
 const TITULO = 'Tu perfil se ve mejor con lo que ya hiciste';
 const OCHO_DIAS_MS = 8 * 86_400_000;
 
 /** La tarjeta visible; getByRole no ve la página anterior que Next deja oculta al navegar. */
 const tarjetaDe = (pagina: Page) => pagina.getByRole('region', { name: 'Subí lo que ya hiciste' });
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
-}
 
 test('Invitar a subir salidas · sale con 0, se cierra por la semana y no sale con 1', async ({ browser }) => {
   const base = baseLocal();
@@ -42,7 +37,7 @@ test('Invitar a subir salidas · sale con 0, se cierra por la semana y no sale c
     await expect(tarjeta.getByText(TITULO)).toBeVisible();
     await tarjeta.scrollIntoViewIfNeeded();
     await sinDesborde(pagina);
-    await pagina.screenshot({ path: path.join(CARPETA_CAPTURAS, 'invitar-salidas-semana.png') });
+    await capturarPantalla(pagina, 'invitar-salidas-semana');
 
     await tarjeta.getByRole('link', { name: 'Subir mis salidas' }).click();
     await expect(pagina).toHaveURL(/\/perfil#salidas-titulo$/);

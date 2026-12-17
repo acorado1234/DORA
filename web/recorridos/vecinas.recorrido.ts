@@ -5,17 +5,12 @@
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import path from 'node:path';
-import { baseLocal, CARPETA_CAPTURAS, PERSONAS, sesionDe, type Persona } from './personas';
+import { capturar, sinDesborde } from './capturas';
+import { baseLocal, PERSONAS, sesionDe, type Persona } from './personas';
 
 async function abrirComo(browser: Browser, persona: Persona): Promise<Page> {
   const contexto = await browser.newContext({ storageState: sesionDe(persona) });
   return contexto.newPage();
-}
-
-async function sinDesborde(pagina: Page) {
-  const ancho = await pagina.evaluate(() => document.documentElement.scrollWidth);
-  expect(ancho, 'la pantalla se desborda de lado').toBeLessThanOrEqual(390);
 }
 
 const NOMBRES = ['Lectores vecinos Norte', 'Lectores vecinos Sur'];
@@ -44,7 +39,7 @@ test('Comunidades vecinas · solo el equipo ve los pares, sin personas', async (
       await expect(par).toContainText('Lenguaje · Sololá');
       await expect(par).toContainText('3 miembros');
       await expect(par).not.toContainText('Prueba');
-      await cinco.screenshot({ path: path.join(CARPETA_CAPTURAS, 'vecinas-admin.png'), fullPage: true });
+      await capturar(cinco, 'vecinas-admin');
       await sinDesborde(cinco);
     } finally {
       await cinco.context().close();
