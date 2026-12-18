@@ -104,12 +104,13 @@ async function Cerca({ perfilId, intereses, esAdulto }: { perfilId: string; inte
   const primeras = propias.length === 0 ? primerasDeTuZona(conZona, zona, ahora) : [];
   const enElBloque = new Set(primeras.map((e) => e.id));
   const elegidas = elegirCerca(conZona.filter((e) => !enElBloque.has(e.id)), { misComunidades: mias, intereses, zona }, ahora);
+  const ideasDeLaSemana = ideasParaPersona(intereses, ahora, esAdulto);
   const ideas = (
     <>
-      <IdeasParaEstaSemana ideas={ideasParaPersona(intereses, ahora, esAdulto)} mesas={mesasParaIdeas(huecos, zona)} ahora={ahora} />
+      <IdeasParaEstaSemana ideas={ideasDeLaSemana} mesas={mesasParaIdeas(huecos, zona)} ahora={ahora} />
       {esAdulto && (
         <Suspense fallback={<Esqueleto alto={240} />}>
-          <MeGustaria perfilId={perfilId} intereses={intereses} zona={zona} ahora={ahora} />
+          <MeGustaria perfilId={perfilId} intereses={intereses} arriba={ideasDeLaSemana} zona={zona} ahora={ahora} />
         </Suspense>
       )}
     </>

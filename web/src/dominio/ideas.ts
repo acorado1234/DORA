@@ -85,18 +85,24 @@ export function cuandoLaIdea(idea: Pick<IdeaConFecha, 'fecha' | 'hora'>): string
 }
 
 /** Las ideas del carrusel: primero las del momento de Guatemala que está pasando; después las de tus intereses (en tu orden) y distintas, sin repetir. */
-export function ideasParaPersona(intereses: readonly string[], ahora: Date = new Date(), esAdulto = true, cuantas = IDEAS_EN_CARRUSEL): IdeaConFecha[] {
-  return [...ideasDelMomento(ahora, esAdulto), ...ideasDeSiempre(intereses, ahora, cuantas)].slice(0, cuantas);
+export function ideasParaPersona(intereses: readonly string[], ahora: Date = new Date(), esAdulto = true): IdeaConFecha[] {
+  return [...ideasDelMomento(ahora, esAdulto), ...ideasDeSiempre(intereses, ahora)].slice(0, IDEAS_EN_CARRUSEL);
 }
 
-function ideasDeSiempre(intereses: readonly string[], ahora: Date, cuantas: number): IdeaConFecha[] {
+function ideasDeSiempre(intereses: readonly string[], ahora: Date): IdeaConFecha[] {
+  return ordenarPorIntereses(IDEAS, intereses, MAXIMO_DE_TUS_INTERESES)
+    .slice(0, IDEAS_EN_CARRUSEL).map((i) => ({ ...i, fecha: fechaSugerida(i, ahora) }));
+}
+
+/** Primero las de tus intereses (en tu orden, hasta `maximoTuyas`); después las que son para cualquiera y las demás. */
+export function ordenarPorIntereses(ideas: readonly Idea[], intereses: readonly string[], maximoTuyas: number): Idea[] {
   const tuyas = [...new Set(intereses)]
-    .map((area) => IDEAS.find((i) => i.area === area))
+    .map((area) => ideas.find((i) => i.area === area))
     .filter((i): i is Idea => !!i)
-    .slice(0, MAXIMO_DE_TUS_INTERESES);
-  const distintas = [...IDEAS.filter((i) => i.area === null), ...IDEAS.filter((i) => i.area !== null)]
+    .slice(0, maximoTuyas);
+  const distintas = [...ideas.filter((i) => i.area === null), ...ideas.filter((i) => i.area !== null)]
     .filter((i) => !tuyas.includes(i));
-  return [...tuyas, ...distintas].slice(0, cuantas).map((i) => ({ ...i, fecha: fechaSugerida(i, ahora) }));
+  return [...tuyas, ...distintas];
 }
 
 /** Con qué arranca "Tengo ganas de…" desde una idea: título, día y hora sugeridos. Lugar y comunidad los elige la persona. */

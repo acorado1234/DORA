@@ -2,11 +2,11 @@
  * RECORRIDO "ME GUSTARÍA" (s55-2): Dos no tiene zona; su primer toque en Cerca la pide ahí mismo y queda en su perfil.
  *   La idea queda marcada al recargar, otro toque la quita y con menos de 3 personas no sale ningún número.
  *   Tres y Cuatro, de la misma zona, marcan lo mismo: Dos ve "Somos 3 con ganas de…", sin nombres, y "Armarlas"
- *   abre el formulario con la idea. Al final se quita lo marcado y cada quien recupera la zona que tenía.
+ *   abre el formulario con la idea. Sin marcas, ninguna idea sale dos veces en Cerca ("Ideas para esta semana" va arriba). Al final se quita lo marcado y cada quien recupera la zona que tenía.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { ideasParaPersona } from '../src/dominio/ideas';
-import { textoDeCuantos } from '../src/dominio/me-gustaria';
+import { sugeridasSinRepetir, textoDeCuantos } from '../src/dominio/me-gustaria';
 import { capturar, sinDesborde } from './capturas';
 import { baseLocal, PERSONAS, sesionDe, type Persona } from './personas';
 
@@ -16,7 +16,7 @@ const ZONA = 'Zona 10';
 const INTERESES = ['tecnologia', 'deporte'];
 
 test('Me gustaría: tres quieren lo mismo en Zona 10 y la primera ve "Somos 3"', async ({ browser }) => {
-  const [idea] = ideasParaPersona(INTERESES);
+  const [idea] = sugeridasSinRepetir(INTERESES, ideasParaPersona(INTERESES), []);
   const base = baseLocal();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre, intereses').in('nombre', TRIO.map((p) => p.nombre));
   const ids = perfiles!.map((p) => p.id as string);
@@ -41,6 +41,11 @@ test('Me gustaría: tres quieren lo mismo en Zona 10 y la primera ve "Somos 3"',
     abiertas.push(dos);
     await expect(bloque(dos).getByRole('button')).toHaveCount(6);
     await expect(bloque(dos).getByText('Sé de los primeros')).toBeVisible();
+    const arriba = dos.getByRole('region', { name: 'Ideas para esta semana' }).getByRole('link', { name: /^Armarlas: / });
+    const titulosDeArriba = await arriba.evaluateAll((enlaces) => enlaces.map((e) => e.getAttribute('aria-label')!.replace('Armarlas: ', '')));
+    const titulos = [...titulosDeArriba, ...await bloque(dos).getByRole('button').allInnerTexts()].map((t) => t.trim());
+    expect(titulosDeArriba.length).toBeGreaterThan(0);
+    expect(new Set(titulos).size, titulos.join(' · ')).toBe(titulos.length);
     for (const boton of await bloque(dos).getByRole('button').all()) {
       expect((await boton.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
