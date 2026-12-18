@@ -9,6 +9,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { escucharAlmacenamiento, guardar, leerGuardado } from '@/componentes/ui/almacenamiento';
 import { abreInstalada } from '@/componentes/instalable/abreInstalada';
 import { esIphone } from '@/dominio/instalable';
+import { esLaMismaClave } from '@/dominio/claves-aviso';
 import { queOfrecerDeAviso, seOcultoHoy } from '@/dominio/te-avisamos';
 import { activarAvisos } from '@/app/(con-sesion)/te-avisamos/acciones';
 import ui from '@/componentes/ui/ui.module.css';
@@ -29,17 +30,19 @@ function permisoActual(): NotificationPermission {
   return 'Notification' in window ? Notification.permission : 'default';
 }
 
-/** true si este teléfono ya tiene una suscripción a avisos. */
+/** true si este teléfono ya tiene una suscripción que sirve: si Adrián cambió las claves, la vieja ya no recibe nada. */
 async function estaSuscrito(): Promise<boolean> {
   if (!soportaAvisos()) return false;
   const registro = await navigator.serviceWorker.getRegistration();
-  return Boolean(registro && (await registro.pushManager.getSubscription()));
+  const suscripcion = await registro?.pushManager.getSubscription();
+  return Boolean(suscripcion && esLaMismaClave(suscripcion.options.applicationServerKey, CLAVE_PUBLICA));
 }
 
 /** Pide el permiso, suscribe el teléfono y lo guarda en la base. Si la base no lo guarda, se deshace. */
 async function suscribir(): Promise<string | null> {
   try {
     const registro = await navigator.serviceWorker.ready;
+    await (await registro.pushManager.getSubscription())?.unsubscribe();
     const suscripcion = await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: CLAVE_PUBLICA });
     const { endpoint, keys } = suscripcion.toJSON();
     const resultado = await activarAvisos({ endpoint: endpoint ?? '', p256dh: keys?.p256dh ?? '', auth: keys?.auth ?? '' });

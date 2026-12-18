@@ -1,15 +1,17 @@
 # Despertador (31 oct 2026): el plan gratis de Supabase pausa el proyecto si pasa
 # una semana sin uso, y la app queda sin base (pasó el 31 oct sin que nadie lo notara).
 # Cada día, GitHub hace una consulta de solo lectura a la base y abre la app.
-# Dos veces al día pide el "¿Seguís yendo?" (pedir_confirmaciones(), ventana de 12 h:
+# También pide el "¿Seguís yendo?" (pedir_confirmaciones(), ventana de 12 h:
 # así ningún presencial se queda sin pregunta). Solo crea avisos, no cambia nada más.
+# Después le pide a la app que mande al teléfono los avisos que falten. A las 6:17 a. m. todavía es hora
+# de silencio (hasta las 7): por eso corre otra vez a las 7:17 a. m. Repetirlo no duplica ningún aviso.
 # Si algo falla, el job sale en rojo y GitHub le manda un correo a Adrián.
 # Secreto: SUPABASE_DB_URL (el mismo de la fusión automática, docs/FUSION.md).
 name: Despertador
 
 on:
   schedule:
-    - cron: '17 0,12 * * *' # 6:17 a. m. y 6:17 p. m. de Guatemala
+    - cron: '17 0,12,13 * * *' # 6:17 a. m., 7:17 a. m. y 6:17 p. m. de Guatemala
   workflow_dispatch:
 
 permissions:
@@ -34,6 +36,11 @@ jobs:
         run: |
           PEDIDOS=$(psql "$SUPABASE_DB_URL" -tA -v ON_ERROR_STOP=1 -c "select public.pedir_confirmaciones()")
           echo "Avisos nuevos de ¿Seguís yendo?: $PEDIDOS."
+
+      - name: Mandar al teléfono los avisos que falten (si falla, no rompe el despertador)
+        run: |
+          CODIGO=$(curl -s -o /dev/null -w '%{http_code}' -X POST --max-time 30 https://dora-eight-sable.vercel.app/avisos/enviar || true)
+          echo "La app respondió $CODIGO (204 = recibido)."
 
       - name: Abrir la app
         run: |

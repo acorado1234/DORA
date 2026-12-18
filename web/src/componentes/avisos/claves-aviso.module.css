@@ -1,0 +1,3 @@
+/* CLAVES DE AVISO: textos largos sin espacios que se parten para caber a 390 px y se pueden seleccionar. */
+.variable { font-weight: 600; overflow-wrap: anywhere; }
+.clave { margin: 8px 0 12px; padding: 12px 14px; border-radius: var(--radio); background: var(--bg); font-size: 14px; overflow-wrap: anywhere; user-select: all; box-shadow: inset 0 0 0 1px var(--linea); }

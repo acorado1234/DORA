@@ -12,6 +12,7 @@ import { sinBloqueadas } from '@/dominio/bloqueos';
 import { aFechaGuatemala, decisionPara, prepararPuntoEncuentro, type DatosEvento, type Modalidad } from '@/dominio/eventos';
 import { conBloqueo } from './bloqueos';
 import { fallo } from './fallo';
+import { mandarAvisosDespues } from './mandar-avisos';
 import { misSalidasTempranas } from './salidas';
 import { crearClienteServidor } from './supabase/servidor';
 
@@ -219,6 +220,7 @@ const CLAVE_REPETIDA = '23505';
 /**
  * Apunta a esta persona. Con el código de quien la invitó, queda quién fue (la base lo revisa).
  * Devuelve el mensaje de la base si no se pudo (cerró, sin cupo…).
+ * Si con esta persona se armó, el aviso sale al teléfono después de responder.
  */
 export async function inscribirme(eventoId: string, codigoInvitacion?: string | null): Promise<string | null> {
   const supabase = await crearClienteServidor();
@@ -228,8 +230,9 @@ export async function inscribirme(eventoId: string, codigoInvitacion?: string | 
     invitadoPor = (data as string | null) ?? null;
   }
   const { error } = await supabase.from('inscripciones').insert({ evento_id: eventoId, ...(invitadoPor ? { invitado_por: invitadoPor } : {}) });
-  if (!error || error.code === CLAVE_REPETIDA) return null;
-  return error.message;
+  if (error && error.code !== CLAVE_REPETIDA) return error.message;
+  mandarAvisosDespues();
+  return null;
 }
 
 export async function cancelarInscripcion(eventoId: string, perfilId: string): Promise<void> {

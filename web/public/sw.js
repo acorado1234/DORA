@@ -80,7 +80,7 @@ self.addEventListener('fetch', (evento) => {
   if (esEstatico(new URL(pedido.url))) evento.respondWith(primeroGuardado(pedido));
 });
 
-/** El aviso que manda el servidor (s24-3): solo texto y una ruta de DORA; si viene raro, uno genérico. */
+/** El aviso que manda el servidor (src/datos/mandar-avisos.ts): solo texto y una ruta de DORA; si viene raro, uno genérico. */
 function leerAviso(evento) {
   let datos = {};
   try {

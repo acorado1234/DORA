@@ -76,11 +76,15 @@ web/
 - **Root Directory:** `web`
 - **Environment Variables:** `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 
+**Avisos al teléfono («Te avisamos»).** Sin estas dos, DORA funciona igual y no manda nada. Se crean en `/admin/claves-aviso` (como admin, «Generar») y van en *Settings → Environment Variables*, solo en **Production**; después, *Deployments → el último → Redeploy*:
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`: la pública.
+- `VAPID_PRIVATE_KEY`: la privada. Nunca va al repo, al chat ni a otro lado. La base guarda solo una huella, así que generar de nuevo obliga a cambiar las dos en Vercel, y cada teléfono tiene que volver a aceptar.
+
 Desde ahí, cada push a `main` se publica solo, y cada pull request trae su propia vista previa.
 
 ## Despertador de Supabase
 
-El plan gratis de Supabase pausa el proyecto si pasa una semana sin uso, y la app queda sin base. `.github/workflows/despertador.yml` hace cada día a las 6:17 a. m. una consulta de solo lectura y abre la app; si algo falla, GitHub le manda un correo a Adrián. Si alguna vez se pausa igual: Supabase → proyecto DORA → **Resume project**.
+El plan gratis de Supabase pausa el proyecto si pasa una semana sin uso, y la app queda sin base. `.github/workflows/despertador.yml` hace cada día (6:17 a. m., 7:17 a. m. y 6:17 p. m.) una consulta de solo lectura, pide el «¿Seguís yendo?», le pide a la app que mande al teléfono los avisos que falten y la abre; si algo falla, GitHub le manda un correo a Adrián. Si alguna vez se pausa igual: Supabase → proyecto DORA → **Resume project**.
 
 ## Migraciones en producción
 
