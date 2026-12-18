@@ -10,6 +10,7 @@ import { crearComunidadAccion, editarComunidadAccion, type EstadoCrear } from '@
 import { AREAS, COLORES_COMUNIDAD, NACE } from '@/dominio/catalogos';
 import { DESCRIPCION_MAX, inicialesComunidad, NOMBRE_COMUNIDAD_MAX, FORMAS_DE_ENTRAR, type DatosComunidad } from '@/dominio/comunidades';
 import { AvisoContacto } from './AvisoContacto';
+import { Fallo, useCampos } from './campos';
 import com from '@/componentes/comunidades/comunidades.module.css';
 import ui from '@/componentes/ui/ui.module.css';
 
@@ -18,6 +19,7 @@ const INICIAL: EstadoCrear = { errores: {} };
 /** Sin `editar`, crea una comunidad nueva; con `editar`, guarda los cambios de esa comunidad. */
 export function FormularioComunidad({ editar }: { editar?: { id: string; inicial: DatosComunidad } }) {
   const [{ errores, datos: devueltos, general }, accion, guardando] = useActionState(editar ? editarComunidadAccion : crearComunidadAccion, INICIAL);
+  const { idDe, idDelFallo, campo } = useCampos(errores);
   const datos = devueltos ?? editar?.inicial;
   const [nombre, setNombre] = useState(datos?.nombre ?? '');
   const [descripcion, setDescripcion] = useState(datos?.descripcion ?? '');
@@ -46,27 +48,27 @@ export function FormularioComunidad({ editar }: { editar?: { id: string; inicial
       </div>
 
       <div className={ui.campo}>
-        <label className={ui.etiqueta} htmlFor="nombre">Nombre</label>
-        <input className={ui.entrada} id="nombre" name="nombre" maxLength={NOMBRE_COMUNIDAD_MAX} placeholder="Ej. Matemáticos de Xela"
-          value={nombre} onChange={(e) => setNombre(e.target.value)} aria-invalid={!!errores.nombre} />
-        {errores.nombre && <p className={ui.error}>{errores.nombre}</p>}
+        <label className={ui.etiqueta} htmlFor={idDe('nombre')}>Nombre</label>
+        <input className={ui.entrada} {...campo('nombre')} maxLength={NOMBRE_COMUNIDAD_MAX} placeholder="Ej. Matemáticos de Xela"
+          value={nombre} onChange={(e) => setNombre(e.target.value)} />
+        <Fallo id={idDelFallo('nombre')} texto={errores.nombre} />
         <AvisoContacto texto={nombre} conError={!!errores.nombre} />
       </div>
 
       <div className={ui.campo}>
-        <label className={ui.etiqueta} htmlFor="area">¿De qué se trata?</label>
-        <select className={ui.entrada} id="area" name="area" defaultValue={datos?.area ?? ''}>
+        <label className={ui.etiqueta} htmlFor={idDe('area')}>¿De qué se trata?</label>
+        <select className={ui.entrada} {...campo('area')} defaultValue={datos?.area ?? ''}>
           <option value="" disabled>Elegí</option>
           {AREAS.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
         </select>
-        {errores.area && <p className={ui.error}>{errores.area}</p>}
+        <Fallo id={idDelFallo('area')} texto={errores.area} />
       </div>
 
       <div className={ui.campo}>
-        <label className={ui.etiqueta} htmlFor="descripcion">Contá en una frase qué van a hacer (opcional)</label>
-        <textarea className={ui.entrada} id="descripcion" name="descripcion" maxLength={DESCRIPCION_MAX} rows={3}
+        <label className={ui.etiqueta} htmlFor={idDe('descripcion')}>Contá en una frase qué van a hacer (opcional)</label>
+        <textarea className={ui.entrada} {...campo('descripcion')} maxLength={DESCRIPCION_MAX} rows={3}
           placeholder="Ej. Retos y olimpiadas cada sábado." value={descripcion} onChange={(e) => setDescripcion(e.target.value)} style={{ resize: 'vertical' }} />
-        {errores.descripcion && <p className={ui.error}>{errores.descripcion}</p>}
+        <Fallo id={idDelFallo('descripcion')} texto={errores.descripcion} />
         <AvisoContacto texto={descripcion} conError={!!errores.descripcion} />
       </div>
 

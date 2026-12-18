@@ -6,6 +6,7 @@
 import { useActionState, useState } from 'react';
 import { editarGanasAccion, type EstadoEditarGanas } from '@/app/(con-sesion)/eventos/acciones';
 import { DESCRIPCION_EVENTO_MAX, TITULO_EVENTO_MAX } from '@/dominio/eventos';
+import { Fallo, useCampos } from '@/componentes/formularios/campos';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './eventos.module.css';
 
@@ -18,6 +19,8 @@ export function EditarGanas({ eventoId, titulo, descripcion }: { eventoId: strin
     if (resultado.guardado) setAbierto(false);
     return resultado;
   }, INICIAL);
+  const { errores = {}, general } = estado;
+  const { idDe, idDelFallo, campo } = useCampos(errores);
 
   if (!abierto) {
     return (
@@ -28,21 +31,19 @@ export function EditarGanas({ eventoId, titulo, descripcion }: { eventoId: strin
     );
   }
 
-  const { errores = {}, general } = estado;
   return (
     <form action={accion} className={estilos.editarGanas} aria-label="Editar las ganas">
       <input type="hidden" name="eventoId" value={eventoId} />
       <div className={ui.campo}>
-        <label className={ui.etiqueta} htmlFor="tituloGanas">Qué</label>
-        <input className={ui.entrada} id="tituloGanas" name="titulo" maxLength={TITULO_EVENTO_MAX} defaultValue={titulo}
-          aria-invalid={!!errores.titulo} required />
-        {errores.titulo && <p className={ui.error} role="alert">{errores.titulo}</p>}
+        <label className={ui.etiqueta} htmlFor={idDe('titulo')}>Qué</label>
+        <input className={ui.entrada} {...campo('titulo')} maxLength={TITULO_EVENTO_MAX} defaultValue={titulo} required />
+        <Fallo id={idDelFallo('titulo')} texto={errores.titulo} alerta />
       </div>
       <div className={ui.campo}>
-        <label className={ui.etiqueta} htmlFor="descripcionGanas">De qué se trata</label>
-        <textarea className={ui.entrada} id="descripcionGanas" name="descripcion" rows={4} maxLength={DESCRIPCION_EVENTO_MAX}
-          defaultValue={descripcion ?? ''} aria-invalid={!!errores.descripcion} />
-        {errores.descripcion && <p className={ui.error} role="alert">{errores.descripcion}</p>}
+        <label className={ui.etiqueta} htmlFor={idDe('descripcion')}>De qué se trata</label>
+        <textarea className={ui.entrada} {...campo('descripcion')} rows={4} maxLength={DESCRIPCION_EVENTO_MAX}
+          defaultValue={descripcion ?? ''} />
+        <Fallo id={idDelFallo('descripcion')} texto={errores.descripcion} alerta />
       </div>
       <p className={ui.nota}>El día, la hora y el lugar se quedan como están: quienes se sumaron dijeron sí a eso.</p>
       {general && <p className={ui.error} role="alert">{general}</p>}

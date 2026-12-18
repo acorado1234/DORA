@@ -9,6 +9,7 @@ import { useActionState, useState } from 'react';
 import { editarPerfil } from '@/app/(con-sesion)/perfil/acciones';
 import { guardarPerfil } from '@/app/bienvenida/acciones';
 import { AREAS, ROLES } from '@/dominio/catalogos';
+import { Fallo, useCampos } from './campos';
 import { SelectorZona } from './SelectorZona';
 import { INTERESES_MAX, NOMBRE_MAX, type CambiosPerfil, type EstadoFormularioPerfil } from '@/dominio/perfiles';
 import estilos from './formularios.module.css';
@@ -25,6 +26,7 @@ export function FormularioPerfil({ actual }: { actual?: CambiosPerfil & { zona?:
     editando ? editarPerfil : guardarPerfil,
     { errores: {}, datos: actual } satisfies EstadoFormularioPerfil,
   );
+  const { idDe, idDelFallo, campo } = useCampos(errores);
   const [elegidos, setElegidos] = useState<string[]>(() => interesesVigentes(datos?.intereses));
   const lleno = elegidos.length >= INTERESES_MAX;
   const alternar = (id: string) =>
@@ -38,18 +40,18 @@ export function FormularioPerfil({ actual }: { actual?: CambiosPerfil & { zona?:
       </div>
 
       <div className={ui.campo}>
-        <label className={ui.etiqueta} htmlFor="nombre">Tu nombre</label>
-        <input className={ui.entrada} id="nombre" name="nombre" autoComplete="name" maxLength={NOMBRE_MAX}
-          placeholder="Ej. Ana López" defaultValue={datos?.nombre} aria-invalid={!!errores.nombre} />
-        {errores.nombre && <p className={ui.error}>{errores.nombre}</p>}
+        <label className={ui.etiqueta} htmlFor={idDe('nombre')}>Tu nombre</label>
+        <input className={ui.entrada} {...campo('nombre')} autoComplete="name" maxLength={NOMBRE_MAX}
+          placeholder="Ej. Ana López" defaultValue={datos?.nombre} />
+        <Fallo id={idDelFallo('nombre')} texto={errores.nombre} />
       </div>
 
       <div className={ui.campo}>
-        <label className={ui.etiqueta} htmlFor="rol">¿Quién sos?</label>
-        <select className={ui.entrada} id="rol" name="rol" defaultValue={datos?.rol ?? ROLES[0]}>
+        <label className={ui.etiqueta} htmlFor={idDe('rol')}>¿Quién sos?</label>
+        <select className={ui.entrada} {...campo('rol')} defaultValue={datos?.rol ?? ROLES[0]}>
           {ROLES.map((r) => <option key={r}>{r}</option>)}
         </select>
-        {errores.rol && <p className={ui.error}>{errores.rol}</p>}
+        <Fallo id={idDelFallo('rol')} texto={errores.rol} />
       </div>
 
       <fieldset id="intereses" className={estilos.grupo} aria-describedby="intereses-ayuda">

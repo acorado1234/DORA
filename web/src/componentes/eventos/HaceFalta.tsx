@@ -8,6 +8,7 @@ import { guardarHaceFaltaAccion, yoLoLlevoAccion, type EstadoHaceFalta } from '@
 import { HACE_FALTA_MAX } from '@/dominio/hace-falta';
 import { primerNombre } from '@/dominio/perfiles';
 import type { HaceFalta } from '@/datos/hace-falta';
+import { Fallo, useCampos } from '@/componentes/formularios/campos';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './eventos.module.css';
 
@@ -16,17 +17,18 @@ const INICIAL: EstadoHaceFalta = {};
 /** Quien organiza pone, cambia o borra lo que hace falta. Si lo cambia, nadie lo lleva todavía. */
 export function EditarHaceFalta({ eventoId, actual }: { eventoId: string; actual: string | null }) {
   const [{ error, guardado }, accion, guardando] = useActionState(guardarHaceFaltaAccion, INICIAL);
+  const { idDe, idDelFallo, campo } = useCampos({ haceFalta: error });
   return (
     <form action={accion} className={estilos.punto}>
       <input type="hidden" name="eventoId" value={eventoId} />
-      <label className={ui.etiqueta} htmlFor="haceFalta">¿Hace falta algo?</label>
+      <label className={ui.etiqueta} htmlFor={idDe('haceFalta')}>¿Hace falta algo?</label>
       <div className={estilos.puntoFila}>
-        <input className={ui.entrada} id="haceFalta" name="haceFalta" maxLength={HACE_FALTA_MAX}
-          placeholder="Ej. balón" defaultValue={actual ?? ''} aria-invalid={!!error} />
+        <input className={ui.entrada} {...campo('haceFalta')} maxLength={HACE_FALTA_MAX}
+          placeholder="Ej. balón" defaultValue={actual ?? ''} />
         <button type="submit" className={`${ui.boton} ${ui.suave}`} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
       </div>
       <p className={ui.nota}>{guardado && !error ? 'Listo, ya lo ven quienes se sumaron.' : 'Opcional. Solo lo ven quienes se suman.'}</p>
-      {error && <p className={ui.error} role="alert">{error}</p>}
+      <Fallo id={idDelFallo('haceFalta')} texto={error} alerta />
     </form>
   );
 }

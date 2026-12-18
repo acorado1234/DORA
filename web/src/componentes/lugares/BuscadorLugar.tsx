@@ -93,9 +93,15 @@ function TarjetaElegido({ elegido, cambiar }: { elegido: Elegido; cambiar: () =>
   );
 }
 
-export function BuscadorLugar({ catalogo, inicialId, inicialDelMapa, conError }: {
-  catalogo: Lugar[]; inicialId?: string; inicialDelMapa?: LugarDelMapa; conError: boolean;
+export function BuscadorLugar({ id, catalogo, inicialId, inicialDelMapa, idDelFallo }: {
+  /** El id que usa su etiqueta. */
+  id: string;
+  catalogo: Lugar[]; inicialId?: string; inicialDelMapa?: LugarDelMapa;
+  /** El mensaje de error que le toca; si no viene, no hay error. */
+  idDelFallo?: string;
 }) {
+  const conError = !!idDelFallo;
+  const idDeLaAyuda = `${id}-ayuda`;
   const [elegido, setElegido] = useState<Elegido | null>(() => {
     const deDora = catalogo.find((l) => l.id === inicialId);
     if (deDora) return { tipo: 'dora', lugar: deDora };
@@ -157,11 +163,11 @@ export function BuscadorLugar({ catalogo, inicialId, inicialDelMapa, conError }:
     <div className={estilos.buscador}>
       <div className={estilos.caja} data-error={conError}>
         <Lupa />
-        <input id="lugar" className={estilos.entrada} type="search" autoComplete="off" enterKeyHint="search"
+        <input id={id} className={estilos.entrada} type="search" autoComplete="off" enterKeyHint="search"
           placeholder="Ej. Café Barista Cayalá" value={texto} onChange={(e) => setTexto(e.target.value)}
-          aria-invalid={conError} aria-describedby="lugar-ayuda" />
+          aria-invalid={conError} aria-describedby={idDelFallo ? `${idDelFallo} ${idDeLaAyuda}` : idDeLaAyuda} />
       </div>
-      <p id="lugar-ayuda" className={estilos.ayuda}>Cafés, restaurantes, centros comerciales, bibliotecas, universidades o coworkings.</p>
+      <p id={idDeLaAyuda} className={estilos.ayuda}>Cafés, restaurantes, centros comerciales, bibliotecas, universidades o coworkings.</p>
 
       <Resultados titulo={buscado ? 'En DORA' : 'Lugares en DORA'} filas={filasDora} />
       {alcanza && buscando && <Esperando />}
