@@ -45,9 +45,17 @@ test('Me gustaría: tres quieren lo mismo en Zona 10 y la primera ve "Somos 3"',
       expect((await boton.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
 
+    // Viene de su perfil, que Next deja escondido con su propio selector de zona: cada uno tiene su id.
+    await dos.goto('/perfil');
+    await expect(dos.getByLabel('Tu zona (opcional)')).toBeVisible();
+    await dos.getByRole('navigation').getByRole('link', { name: 'Cerca' }).click();
+
     // Sin zona: la pide ahí mismo, sin salir de Cerca.
     await opcion(dos).click();
     await expect(bloque(dos).getByLabel('¿En qué zona te queda bien?')).toBeInViewport();
+    const idsDeZona = await dos.locator('select[name=zona]').evaluateAll((campos) => campos.map((c) => c.id));
+    expect(idsDeZona).toHaveLength(2);
+    expect(new Set(idsDeZona).size).toBe(2);
     await bloque(dos).getByRole('button', { name: 'Ahora no' }).click();
     await expect(opcion(dos)).toHaveAttribute('aria-pressed', 'false');
     await opcion(dos).click();
