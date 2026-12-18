@@ -9,6 +9,7 @@
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { AvisoContacto } from './AvisoContacto';
+import { Fallo, useCampos } from './campos';
 import { BuscadorLugar } from '@/componentes/lugares/BuscadorLugar';
 import { crearEventoAccion, sumarmeAParecidaAccion, type EstadoCrearEvento } from '@/app/(con-sesion)/eventos/acciones';
 import type { Lugar } from '@/datos/lugares';
@@ -23,10 +24,6 @@ import estilos from '@/componentes/eventos/eventos.module.css';
 
 const INICIAL: EstadoCrearEvento = { errores: {} };
 
-function Fallo({ texto }: { texto?: string }) {
-  return texto ? <p className={ui.error}>{texto}</p> : null;
-}
-
 export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inicial, vieneDe, hueco }: {
   slug: string; comunidad: string; lugares: Lugar[]; pideProposito: boolean;
   /** Para repetir unas ganas: el formulario arranca lleno (editable). */
@@ -37,6 +34,9 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
   hueco?: string;
 }) {
   const [{ errores, datos: enviados, lugarDelMapa, general, parecidas }, accion, creando] = useActionState(crearEventoAccion, INICIAL);
+  const { idDe, idDelFallo, campo } = useCampos(errores);
+  const falloDelDia = errores.fecha ? idDelFallo('fecha') : undefined;
+  const falloDeCuantos = errores.minimo || errores.maximo ? idDelFallo('minimo') : undefined;
   const datos = enviados ?? inicial;
   const [descripcion, setDescripcion] = useState(datos?.descripcion ?? '');
   const [modalidad, setModalidad] = useState(datos?.modalidad || 'presencial');
@@ -66,10 +66,10 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
       </div>
 
       <div className={ui.campo}>
-        <label className={ui.etiqueta} htmlFor="titulo">Nombre</label>
-        <input className={ui.entrada} id="titulo" name="titulo" maxLength={TITULO_EVENTO_MAX} placeholder="Ej. Práctica de guitarra"
-          defaultValue={datos?.titulo} aria-invalid={!!errores.titulo} />
-        <Fallo texto={errores.titulo} />
+        <label className={ui.etiqueta} htmlFor={idDe('titulo')}>Nombre</label>
+        <input className={ui.entrada} {...campo('titulo')} maxLength={TITULO_EVENTO_MAX} placeholder="Ej. Práctica de guitarra"
+          defaultValue={datos?.titulo} />
+        <Fallo id={idDelFallo('titulo')} texto={errores.titulo} />
       </div>
 
       <fieldset className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
@@ -90,48 +90,49 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
       {presencial ? (
         <>
           <div className={ui.campo}>
-            <label className={ui.etiqueta} htmlFor="lugar">Lugar</label>
-            <BuscadorLugar catalogo={lugares} inicialId={datos?.lugarId} inicialDelMapa={lugarDelMapa} conError={!!errores.lugarId} />
-            <Fallo texto={errores.lugarId} />
+            <label className={ui.etiqueta} htmlFor={idDe('lugarId')}>Lugar</label>
+            <BuscadorLugar id={idDe('lugarId')} catalogo={lugares} inicialId={datos?.lugarId} inicialDelMapa={lugarDelMapa}
+              idDelFallo={errores.lugarId && idDelFallo('lugarId')} />
+            <Fallo id={idDelFallo('lugarId')} texto={errores.lugarId} />
           </div>
           <div className={ui.campo}>
-            <label className={ui.etiqueta} htmlFor="puntoEncuentro">Punto de encuentro (opcional)</label>
-            <input className={ui.entrada} id="puntoEncuentro" name="puntoEncuentro" maxLength={PUNTO_ENCUENTRO_MAX}
-              placeholder="Ej. En la entrada, mesa con el tablero amarillo" defaultValue={datos?.puntoEncuentro} aria-invalid={!!errores.puntoEncuentro} />
+            <label className={ui.etiqueta} htmlFor={idDe('puntoEncuentro')}>Punto de encuentro (opcional)</label>
+            <input className={ui.entrada} {...campo('puntoEncuentro')} maxLength={PUNTO_ENCUENTRO_MAX}
+              placeholder="Ej. En la entrada, mesa con el tablero amarillo" defaultValue={datos?.puntoEncuentro} />
             <p className={ui.nota}>Solo lo ven quienes se suman.</p>
-            <Fallo texto={errores.puntoEncuentro} />
+            <Fallo id={idDelFallo('puntoEncuentro')} texto={errores.puntoEncuentro} />
           </div>
           {pideProposito && (
             <div className={ui.campo}>
-              <label className={ui.etiqueta} htmlFor="proposito">¿Por qué y para quién es?</label>
-              <textarea className={ui.entrada} id="proposito" name="proposito" rows={2} maxLength={PROPOSITO_MAX}
-                placeholder="Ej. Practicar en grupo, para quienes están empezando." defaultValue={datos?.proposito} aria-invalid={!!errores.proposito} />
+              <label className={ui.etiqueta} htmlFor={idDe('proposito')}>¿Por qué y para quién es?</label>
+              <textarea className={ui.entrada} {...campo('proposito')} rows={2} maxLength={PROPOSITO_MAX}
+                placeholder="Ej. Practicar en grupo, para quienes están empezando." defaultValue={datos?.proposito} />
               <p className={ui.nota}>Es tu primer encuentro en persona: una persona de DORA lo revisa antes de publicarlo. Así cuidamos a todos.</p>
-              <Fallo texto={errores.proposito} />
+              <Fallo id={idDelFallo('proposito')} texto={errores.proposito} />
             </div>
           )}
         </>
       ) : (
         <div className={ui.campo}>
-          <label className={ui.etiqueta} htmlFor="enlace">Enlace de la reunión (opcional)</label>
-          <input className={ui.entrada} id="enlace" name="enlace" inputMode="url" placeholder="meet.google.com/…" defaultValue={datos?.enlace}
-            aria-invalid={!!errores.enlace} />
+          <label className={ui.etiqueta} htmlFor={idDe('enlace')}>Enlace de la reunión (opcional)</label>
+          <input className={ui.entrada} {...campo('enlace')} inputMode="url" placeholder="meet.google.com/…" defaultValue={datos?.enlace} />
           <p className={ui.nota}>Solo lo ven quienes dicen «Yo también», cuando se arma.</p>
-          <Fallo texto={errores.enlace} />
+          <Fallo id={idDelFallo('enlace')} texto={errores.enlace} />
         </div>
       )}
 
       <div className={ui.dos}>
         <div className={ui.campo}>
           <label className={ui.etiqueta} htmlFor="fecha">Día</label>
-          <input className={ui.entrada} id="fecha" name="fecha" type="date" defaultValue={datos?.fecha} aria-invalid={!!errores.fecha} />
+          <input className={ui.entrada} id="fecha" name="fecha" type="date" defaultValue={datos?.fecha}
+            aria-invalid={!!errores.fecha} aria-describedby={falloDelDia} />
         </div>
         <div className={ui.campo}>
           <label className={ui.etiqueta} htmlFor="hora">Hora</label>
-          <input className={ui.entrada} id="hora" name="hora" type="time" defaultValue={datos?.hora} />
+          <input className={ui.entrada} id="hora" name="hora" type="time" defaultValue={datos?.hora} aria-describedby={falloDelDia} />
         </div>
       </div>
-      <Fallo texto={errores.fecha} />
+      <Fallo id={falloDelDia} texto={errores.fecha} />
       <p className={ui.nota}>
         {presencial
           ? `${HORAS_DECISION_PRESENCIAL} h antes se decide: si llegaron al mínimo, se arma, y se pueden sumar más hasta 1 h antes.`
@@ -155,11 +156,11 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
         </fieldset>
       ) : (
         <div className={ui.campo}>
-          <label className={ui.etiqueta} htmlFor="duracionMin">Dura</label>
-          <select className={ui.entrada} id="duracionMin" name="duracionMin" value={duracion} onChange={(e) => elegirDuracion(e.target.value)}>
+          <label className={ui.etiqueta} htmlFor={idDe('duracionMin')}>Dura</label>
+          <select className={ui.entrada} {...campo('duracionMin')} value={duracion} onChange={(e) => elegirDuracion(e.target.value)}>
             {DURACIONES.map((d) => <option key={d.minutos} value={d.minutos}>{d.nombre}</option>)}
           </select>
-          <Fallo texto={errores.duracionMin} />
+          <Fallo id={idDelFallo('duracionMin')} texto={errores.duracionMin} />
         </div>
       )}
 
@@ -180,33 +181,33 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
 
       <div className={ui.dos}>
         <div className={ui.campo}>
-          <label className={ui.etiqueta} htmlFor="minimo">Se arma con</label>
-          <input className={ui.entrada} id="minimo" name="minimo" type="number" inputMode="numeric" min={MINIMO_EVENTO}
-            defaultValue={datos?.minimo ?? String(MINIMO_EVENTO)} aria-invalid={!!errores.minimo} />
+          <label className={ui.etiqueta} htmlFor={idDe('minimo')}>Se arma con</label>
+          <input className={ui.entrada} {...campo('minimo')} aria-describedby={falloDeCuantos} type="number" inputMode="numeric" min={MINIMO_EVENTO}
+            defaultValue={datos?.minimo ?? String(MINIMO_EVENTO)} />
         </div>
         <div className={ui.campo}>
-          <label className={ui.etiqueta} htmlFor="maximo">Cupo (opcional)</label>
-          <input className={ui.entrada} id="maximo" name="maximo" type="number" inputMode="numeric" min={MINIMO_EVENTO}
-            placeholder="Sin límite" defaultValue={datos?.maximo} aria-invalid={!!errores.maximo} />
+          <label className={ui.etiqueta} htmlFor={idDe('maximo')}>Cupo (opcional)</label>
+          <input className={ui.entrada} {...campo('maximo')} aria-describedby={falloDeCuantos} type="number" inputMode="numeric" min={MINIMO_EVENTO}
+            placeholder="Sin límite" defaultValue={datos?.maximo} />
         </div>
       </div>
-      <Fallo texto={errores.minimo ?? errores.maximo} />
+      <Fallo id={falloDeCuantos} texto={errores.minimo ?? errores.maximo} />
 
       <div className={ui.campo}>
-        <label className={ui.etiqueta} htmlFor="descripcion">Contá qué van a hacer (opcional)</label>
-        <textarea className={ui.entrada} id="descripcion" name="descripcion" rows={3} maxLength={DESCRIPCION_EVENTO_MAX}
+        <label className={ui.etiqueta} htmlFor={idDe('descripcion')}>Contá qué van a hacer (opcional)</label>
+        <textarea className={ui.entrada} {...campo('descripcion')} rows={3} maxLength={DESCRIPCION_EVENTO_MAX}
           placeholder="Qué llevar, a quién le sirve, cómo va a ser." value={descripcion}
           onChange={(e) => setDescripcion(e.target.value)} style={{ resize: 'vertical' }} />
         <AvisoContacto texto={descripcion} conError={!!errores.descripcion} />
-        <Fallo texto={errores.descripcion} />
+        <Fallo id={idDelFallo('descripcion')} texto={errores.descripcion} />
       </div>
 
       <div className={ui.campo}>
-        <label className={ui.etiqueta} htmlFor="haceFalta">¿Hace falta algo? (opcional)</label>
-        <input className={ui.entrada} id="haceFalta" name="haceFalta" maxLength={HACE_FALTA_MAX}
-          placeholder="Ej. balón" defaultValue={datos?.haceFalta} aria-invalid={!!errores.haceFalta} />
+        <label className={ui.etiqueta} htmlFor={idDe('haceFalta')}>¿Hace falta algo? (opcional)</label>
+        <input className={ui.entrada} {...campo('haceFalta')} maxLength={HACE_FALTA_MAX}
+          placeholder="Ej. balón" defaultValue={datos?.haceFalta} />
         <p className={ui.nota}>Alguien que va puede decir “Yo lo llevo”. Ir no cuesta nada: nadie tiene que llevar algo.</p>
-        <Fallo texto={errores.haceFalta} />
+        <Fallo id={idDelFallo('haceFalta')} texto={errores.haceFalta} />
       </div>
 
       {general && <p className={ui.error} role="alert">{general}</p>}

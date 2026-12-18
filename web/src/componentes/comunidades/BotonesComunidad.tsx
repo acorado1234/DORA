@@ -9,6 +9,7 @@ import { cambiarFormaAccion, salirAccion, unirmeAccion, unirmeConInvitacionAccio
 import { FORMAS_DE_ENTRAR } from '@/dominio/comunidades';
 import { NACE } from '@/dominio/catalogos';
 import { BotonCompartir } from '@/componentes/compartir/BotonCompartir';
+import { Fallo, useCampos } from '@/componentes/formularios/campos';
 import ui from '@/componentes/ui/ui.module.css';
 
 export function BotonEnvio({ texto, cargando, suave }: { texto: string; cargando: string; suave?: boolean }) {
@@ -52,12 +53,13 @@ const SIN_CAMBIO: EstadoForma = {};
 /** Quien creó la comunidad cambia cómo se entra (Abierta · Al primer encuentro · Con invitación). */
 export function CambiarFormaDeEntrar({ comunidadId, actual }: { comunidadId: string; actual: string }) {
   const [{ error, guardado }, accion, guardando] = useActionState(cambiarFormaAccion, SIN_CAMBIO);
+  const { idDe, idDelFallo, campo } = useCampos({ formaDeEntrar: error });
   return (
     <form action={accion} className={ui.campo}>
       <input type="hidden" name="comunidadId" value={comunidadId} />
-      <label className={ui.etiqueta} htmlFor="formaDeEntrar">Cómo se entra</label>
+      <label className={ui.etiqueta} htmlFor={idDe('formaDeEntrar')}>Cómo se entra</label>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 8 }}>
-        <select className={ui.entrada} id="formaDeEntrar" name="formaDeEntrar" defaultValue={actual}>
+        <select className={ui.entrada} {...campo('formaDeEntrar')} defaultValue={actual}>
           {FORMAS_DE_ENTRAR.map((f) => <option key={f.id} value={f.id}>{f.nombre}</option>)}
         </select>
         <button type="submit" className={`${ui.boton} ${ui.suave}`} disabled={guardando} style={{ padding: '0 16px' }}>
@@ -65,7 +67,7 @@ export function CambiarFormaDeEntrar({ comunidadId, actual }: { comunidadId: str
         </button>
       </div>
       {guardado && !error && <p className={ui.nota} role="status">Listo.</p>}
-      {error && <p className={ui.error} role="alert">{error}</p>}
+      <Fallo id={idDelFallo('formaDeEntrar')} texto={error} alerta />
     </form>
   );
 }

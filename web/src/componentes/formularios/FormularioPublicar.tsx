@@ -7,6 +7,7 @@ import { useActionState, useState } from 'react';
 import { publicarAccion, type EstadoPublicar } from '@/app/(con-sesion)/comunidades/acciones';
 import { TEXTO_PUBLICACION_MAX } from '@/dominio/publicaciones';
 import { AvisoContacto } from './AvisoContacto';
+import { Fallo, useCampos } from './campos';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/comunidades/nacimiento.module.css';
 
@@ -14,25 +15,26 @@ const INICIAL: EstadoPublicar = { errores: {} };
 
 export function FormularioPublicar({ slug }: { slug: string }) {
   const [{ errores, datos, general }, accion, publicando] = useActionState(publicarAccion, INICIAL);
+  const { idDe, idDelFallo, campo } = useCampos(errores);
   const [texto, setTexto] = useState('');
   const [conEnlace, setConEnlace] = useState(false);
 
   return (
     <form action={accion} className={estilos.publicar} noValidate onReset={() => setTexto('')}>
       <input type="hidden" name="slug" value={slug} />
-      <label className={ui.etiqueta} htmlFor="texto">Escribile a la comunidad</label>
-      <textarea id="texto" name="texto" className={ui.entrada} maxLength={TEXTO_PUBLICACION_MAX} rows={3}
+      <label className={ui.etiqueta} htmlFor={idDe('texto')}>Escribile a la comunidad</label>
+      <textarea {...campo('texto')} className={ui.entrada} maxLength={TEXTO_PUBLICACION_MAX} rows={3}
         placeholder="Un aviso, una idea, algo que encontraste…" defaultValue={datos?.texto}
-        onChange={(e) => setTexto(e.target.value)} aria-invalid={!!errores.texto} />
-      {errores.texto && <p className={ui.error}>{errores.texto}</p>}
+        onChange={(e) => setTexto(e.target.value)} />
+      <Fallo id={idDelFallo('texto')} texto={errores.texto} />
       <AvisoContacto texto={texto} conError={!!errores.texto} />
 
       {(conEnlace || datos?.enlace) && (
         <div className={ui.campo}>
-          <label className={ui.etiqueta} htmlFor="enlace">Enlace</label>
-          <input id="enlace" name="enlace" className={ui.entrada} inputMode="url" placeholder="youtube.com/…"
-            defaultValue={datos?.enlace} aria-invalid={!!errores.enlace} />
-          {errores.enlace && <p className={ui.error}>{errores.enlace}</p>}
+          <label className={ui.etiqueta} htmlFor={idDe('enlace')}>Enlace</label>
+          <input {...campo('enlace')} className={ui.entrada} inputMode="url" placeholder="youtube.com/…"
+            defaultValue={datos?.enlace} />
+          <Fallo id={idDelFallo('enlace')} texto={errores.enlace} />
         </div>
       )}
 
