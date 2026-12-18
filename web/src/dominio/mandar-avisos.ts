@@ -58,11 +58,16 @@ async function mandarATelefonos(aviso: AvisoPorMandar, envio: Envio): Promise<Es
   return resultados.includes('llego') ? 'enviado' : 'fallo';
 }
 
+/** "Faltan 2" ya no es cierto si en la misma tanda viene el "Se armó" de ese encuentro (de noche se juntan los dos). */
+function yaSeArmo(aviso: AvisoPorMandar, tanda: readonly AvisoPorMandar[]): boolean {
+  return aviso.tipo === 'faltan_2' && tanda.some((otro) => otro.tipo === 'se_armo' && otro.eventoId === aviso.eventoId);
+}
+
 /** Los avisos de una persona, uno por uno: lo que ya salió en esta tanda también cuenta para el máximo del día. */
 async function mandarAPersona(avisos: AvisoPorMandar[], envio: Envio, ahora: Date): Promise<void> {
   let enviadosHoy = avisos[0].enviadosHoy;
   for (const aviso of avisos) {
-    const sale = quePushSeEnvia(aviso, { enviadosHoy, esEstudiante: aviso.esEstudiante }, ahora);
+    const sale = !yaSeArmo(aviso, avisos) && quePushSeEnvia(aviso, { enviadosHoy, esEstudiante: aviso.esEstudiante }, ahora);
     const estado = sale ? await mandarATelefonos(aviso, envio) : 'no_sale';
     if (estado === 'enviado') enviadosHoy += 1;
     await envio.marcar(aviso.id, estado);

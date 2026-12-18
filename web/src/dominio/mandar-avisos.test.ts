@@ -58,6 +58,14 @@ describe('Mandar avisos: una tanda', () => {
     expect(envio.estados).toEqual({ a: 'enviado', b: 'no_sale' });
   });
 
+  it('"Faltan 2" no sale ni gasta el máximo si ese encuentro ya se armó; el de otro encuentro sí sale', async () => {
+    const envio = envioDePrueba([
+      aviso('viejo', { tipo: 'faltan_2' }), aviso('armado'), aviso('otro', { tipo: 'faltan_2', eventoId: 'e2' }),
+    ]);
+    await mandarTanda(envio, MEDIODIA);
+    expect(envio.estados).toEqual({ viejo: 'no_sale', armado: 'enviado', otro: 'enviado' });
+  });
+
   it('a una estudiante no le sale lo que no es de su institución', async () => {
     const envio = envioDePrueba([aviso('a', { esEstudiante: true })]);
     await mandarTanda(envio, MEDIODIA);
