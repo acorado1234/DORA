@@ -3,7 +3,8 @@
  * Pocos y útiles: solo tres tipos, máximo 2 por persona al día y nunca de noche.
  * Nunca promoción ni marcas. Estudiantes de 13 a 17, solo lo de su institución.
  * El permiso de cada teléfono vive en la tabla suscripciones_aviso (migración
- * 20261211150000_suscripciones_aviso.sql); el envío llega en el ítem s24-3.
+ * 20261211150000_suscripciones_aviso.sql); qué avisos faltan por mandar, en
+ * 20261218030000_te_avisamos_envio.sql (s24-3). Mandarlos llega en el ítem s24-4.
  * Qué se ofrece en la página de unas ganas ("Avisame cuando se arme" o "Instalá DORA") se decide aquí (s24-2).
  */
 import type { TipoAviso } from './avisos';
