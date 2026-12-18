@@ -1,8 +1,8 @@
 /** PRUEBAS DE "ME GUSTARÍA": desde cuántos se dice el número, qué se muestra y cuánto vale una marca. */
 import { describe, expect, it } from 'vitest';
-import { buscarIdea, ideasParaPersona } from './ideas';
+import { buscarIdea, IDEAS, ideasParaPersona } from './ideas';
 import {
-  alTocar, conteosDelCatalogo, lasQueSePuedenArmar, listaParaJuntar, opcionesParaMarcar, OPCIONES_A_LA_VISTA, sigueVigente, textoDeCuantos,
+  alTocar, conteosDelCatalogo, lasQueSePuedenArmar, listaParaJuntar, opcionesParaMarcar, OPCIONES_A_LA_VISTA, sigueVigente, sugeridasSinRepetir, textoDeCuantos,
 } from './me-gustaria';
 
 const AJEDREZ = { titulo: 'Jugar ajedrez en un café' };
@@ -41,9 +41,37 @@ describe('las opciones de me gustaría', () => {
   const creado = '2026-12-16T18:00:00Z';
   const sugeridas = [buscarIdea('ajedrez')!, buscarIdea('caminata')!];
 
-  it('a cada persona le salen 6, aunque tenga todos los intereses', () => {
-    expect(ideasParaPersona([], ahora, true, OPCIONES_A_LA_VISTA)).toHaveLength(6);
-    expect(new Set(ideasParaPersona(['deporte', 'arte', 'musica', 'baile', 'lectura'], ahora, true, OPCIONES_A_LA_VISTA).map((i) => i.id)).size).toBe(6);
+  it('salen 6 y ninguna repite las de arriba, cualquier día del año y con cualquier cantidad de intereses', () => {
+    const areas = IDEAS.flatMap((i) => (i.area ? [i.area] : []));
+    for (let dia = 0; dia < 365; dia++) {
+      const fecha = new Date(Date.UTC(2026, 11, 17 + dia, 18));
+      for (const intereses of [[], ['musica'], areas.slice(0, 6), areas]) {
+        const arriba = ideasParaPersona(intereses, fecha);
+        const titulos = sugeridasSinRepetir(intereses, arriba, []).map((i) => i.titulo);
+        expect(titulos).toHaveLength(OPCIONES_A_LA_VISTA);
+        expect(new Set([...titulos, ...arriba.map((i) => i.titulo)]).size).toBe(titulos.length + arriba.length);
+      }
+    }
+  });
+
+  it('en quincena de diciembre sigue por tus intereses que arriba no cupieron', () => {
+    const intereses = ['musica', 'arte', 'baile', 'lectura'];
+    const arriba = ideasParaPersona(intereses, ahora);
+    expect(arriba.map((i) => i.id)).toEqual(['quincena-almuerzo', 'diciembre-luces', 'quincena-lugar-nuevo', 'guitarra', 'dibujar']);
+    expect(sugeridasSinRepetir(intereses, arriba, []).map((i) => i.id)).toEqual(['salsa', 'club-lectura', 'ajedrez', 'fut-5', 'caminata', 'acertijos']);
+  });
+
+  it('una de arriba sí sale si ya junta 3 en la zona o si la marcaste', () => {
+    const arriba = ideasParaPersona([], ahora);
+    const ids = (marcas: { idea: string; zona: string; creado: string }[], conteos: { idea: string; cuantos: number }[]) =>
+      opcionesParaMarcar(sugeridasSinRepetir([], arriba, conteos), marcas, conteos, 'Zona 10', ahora).map((o) => o.idea);
+    const [primera, segunda] = arriba.map((i) => i.id);
+    expect(ids([], [{ idea: primera, cuantos: 2 }])).not.toContain(primera);
+    expect(ids([{ idea: segunda, zona: 'Zona 10', creado }], [])).toContain(segunda);
+    // Aunque otras tres junten más gente que ella.
+    const conteos = ['salsa', 'aves', 'guitarra', primera].map((idea, i) => ({ idea, cuantos: 9 - i }));
+    expect(ids([], conteos)).toContain(primera);
+    expect(new Set(ids([], conteos)).size).toBe(ids([], conteos).length);
   });
 
   it('sin zona se ven igual, sin marcar y sin número', () => {

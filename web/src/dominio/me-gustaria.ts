@@ -3,7 +3,7 @@
  * La base (migración 20261217180000_me_gustaria.sql) solo dice cuántas personas 18+ quieren lo mismo, y solo
  * desde 3: nunca quiénes. No arma nada ni cambia los mínimos; "Armarlas" pasa por el formulario de siempre.
  */
-import { buscarIdea, type Idea } from './ideas';
+import { buscarIdea, IDEAS, ordenarPorIntereses, type Idea } from './ideas';
 
 /** Desde cuántas personas se dice el número. La base usa el mismo. */
 export const MINIMO_PARA_JUNTAR = 3;
@@ -15,6 +15,8 @@ export const DIAS_QUE_VALE = 30;
 /** Cuántas opciones se ofrecen, y cuántas más entran porque en tu zona ya las quieren varias personas. */
 export const OPCIONES_A_LA_VISTA = 6;
 const MAXIMO_DE_LA_ZONA = 3;
+/** De tus intereses, como mucho una menos: siempre se mezcla algo distinto. */
+const MAXIMO_DE_TUS_INTERESES = OPCIONES_A_LA_VISTA - 1;
 
 export type ConteoDeIdea = { idea: string; cuantos: number };
 /** Lo que una persona marcó: qué idea, en qué zona y cuándo. */
@@ -48,6 +50,17 @@ export function textoDeCuantos(idea: Pick<Idea, 'titulo'>, zona: string, cuantos
   if (!listaParaJuntar(cuantos)) return textoDePocos(laMarque);
   const que = idea.titulo.charAt(0).toLowerCase() + idea.titulo.slice(1);
   return `${laMarque ? `Somos ${cuantos}` : `Hay ${cuantos} personas`} con ganas de ${que} en ${zona}`;
+}
+
+/**
+ * Las que se sugieren: 6 de siempre, según tus intereses, sin las que la pantalla ya muestra arriba ("Ideas para esta
+ * semana"). Una de arriba solo se repite si ya junta gente en tu zona, para no esconder el "Somos 3".
+ */
+export function sugeridasSinRepetir(intereses: readonly string[], arriba: readonly Idea[], conteos: readonly ConteoDeIdea[]): Idea[] {
+  const yaSalen = new Set(arriba.map((i) => i.id));
+  const juntanGente = new Set(conteosDelCatalogo(conteos).map((c) => c.idea.id));
+  const nuevas = ordenarPorIntereses(IDEAS.filter((i) => !yaSalen.has(i.id)), intereses, MAXIMO_DE_TUS_INTERESES);
+  return [...nuevas.slice(0, OPCIONES_A_LA_VISTA), ...arriba.filter((i) => juntanGente.has(i.id))];
 }
 
 /**
