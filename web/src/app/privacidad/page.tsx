@@ -12,7 +12,7 @@ export default function Privacidad() {
   return (
     <PaginaLegal
       titulo="Política de privacidad"
-      actualizada="17 de diciembre de 2026"
+      actualizada="18 de diciembre de 2026"
       intro={<>DORA es una red de comunidades que aprenden en Guatemala. Aquí te contamos, en simple, qué datos guardamos, para qué los usamos y cómo podés pedir que los borremos. Si tenés dudas, escribinos a <Correo />.</>}
     >
       <Seccion titulo="Qué datos guardamos">
@@ -22,6 +22,7 @@ export default function Privacidad() {
           <li><b>Lo que hacés en DORA:</b> las comunidades que creás o a las que te unís, las ganas a las que te apuntás, lo que publicás (texto, enlaces e imágenes), los pedidos y votos que hacés y los reportes que mandás.</li>
           <li><b>Lo que te gustaría hacer:</b> si marcás algo en “Me gustaría”, guardamos qué es y en qué zona. Solo vos lo ves; cuando 3 personas o más quieren lo mismo, mostramos cuántas son en esa zona, nunca quiénes. Vale 30 días y lo podés quitar cuando quieras.</li>
           <li><b>Tu zona, si la elegís:</b> solo la zona, nunca tu dirección. Solo vos la ves.</li>
+          <li><b>Si aceptás avisos en el teléfono:</b> la dirección que tu navegador nos da para mandártelos. Nadie más la ve y solo la usamos para eso. Los apagás desde los ajustes de tu teléfono.</li>
           <li><b>Si pedís verificar una institución:</b> tu cargo y un dato de contacto, para poder confirmar que la representás.</li>
           <li><b>Por dónde llegaste:</b> si entraste por un enlace nuestro en TikTok, Instagram o WhatsApp, guardamos cuál fue al crear tu perfil. Solo lo usamos para contar cuánta gente llega; nadie ve el tuyo.</li>
           <li><b>Datos técnicos:</b> una cookie que mantiene tu sesión abierta y otras de una hora que recuerdan, mientras creás tu cuenta, qué estabas viendo y por dónde llegaste. No usamos cookies de publicidad ni de rastreo.</li>
@@ -39,7 +40,7 @@ export default function Privacidad() {
 
       <Seccion titulo="Quién más los ve">
         <p>Otras personas en DORA ven tu nombre y lo que publicás o compartís en comunidades y encuentros. Tu correo no se muestra a nadie.</p>
-        <p>Para funcionar usamos servicios de terceros que guardan o procesan datos por nosotros: Supabase (base de datos e inicio de sesión), Vercel (donde vive la app) y Google (si entrás con Google). Sus servidores pueden estar fuera de Guatemala, por ejemplo en Estados Unidos.</p>
+        <p>Para funcionar usamos servicios de terceros que guardan o procesan datos por nosotros: Supabase (base de datos e inicio de sesión), Vercel (donde vive la app) y Google (si entrás con Google). Si aceptás avisos, llegan por el servicio de tu navegador, como Google, Apple, Mozilla o Microsoft, que los recibe cifrados. Sus servidores pueden estar fuera de Guatemala, por ejemplo en Estados Unidos.</p>
         <p>Solo compartiríamos datos con una autoridad si la ley nos obliga.</p>
       </Seccion>
 

@@ -35,6 +35,7 @@ cd web
 npx supabase start
 eval "$(npx supabase status -o env | sed -nE 's/^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=/export \1=/p')"
 export NEXT_PUBLIC_SUPABASE_URL=$API_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY SUPABASE_LOCAL_SECRET=$SERVICE_ROLE_KEY
+export $(node scripts/claves-de-aviso-de-prueba.mjs)
 npm run build && npm run recorridos
 npx supabase stop --no-backup
 ```
