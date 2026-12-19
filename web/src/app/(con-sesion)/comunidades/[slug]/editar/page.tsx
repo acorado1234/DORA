@@ -13,7 +13,7 @@ import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { obtenerComunidad } from '@/datos/comunidades';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { COLORES_COMUNIDAD } from '@/dominio/catalogos';
+import { colorDeComunidad } from '@/dominio/catalogos';
 import ui from '@/componentes/ui/ui.module.css';
 
 export const metadata: Metadata = { title: 'Editar comunidad' };
@@ -32,7 +32,7 @@ async function Contenido({ params }: { params: Promise<{ slug: string }> }) {
         id: comunidad.id,
         inicial: {
           nombre: comunidad.nombre, area: comunidad.area ?? '', descripcion: comunidad.descripcion ?? '',
-          color: comunidad.color ?? COLORES_COMUNIDAD[0], formaDeEntrar: comunidad.formaDeEntrar,
+          color: colorDeComunidad(comunidad), formaDeEntrar: comunidad.formaDeEntrar,
         },
       }} />
       {comunidad.tipo === 'abierta' && <FormularioRedes comunidadId={comunidad.id} actuales={comunidad.redes} />}

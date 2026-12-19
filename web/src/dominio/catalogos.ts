@@ -70,6 +70,11 @@ export function nombreDeColor(codigo: ColorComunidad): string {
 /** El color de una comunidad que todavía no eligió uno (siempre uno de la paleta). */
 export const COLOR_COMUNIDAD_POR_DEFECTO: ColorComunidad = '#9DB8E8';
 
+/** Con qué color se ve una comunidad, en cualquier pantalla: el suyo o, si no eligió, el de por defecto. */
+export function colorDeComunidad(c: { color: string | null }): string {
+  return c.color ?? COLOR_COMUNIDAD_POR_DEFECTO;
+}
+
 export const TIPOS_INSTITUCION = ['Colegio', 'Escuela pública', 'Instituto', 'Universidad', 'Academia', 'Otra'] as const;
 
 export const PUBLICOS = [

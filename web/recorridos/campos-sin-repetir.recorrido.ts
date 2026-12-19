@@ -3,7 +3,8 @@
  *   dos formularios pueden estar a la vez en la página. Dos va de su perfil a "Nueva comunidad" y del formulario de ganas
  *   a la página de un encuentro suyo, siempre tocando enlaces: ningún campo repite id, cada etiqueta abre el campo que se
  *   ve y los mensajes de error quedan ligados a su campo (lo que oye quien usa lector de pantalla).
- *   También los colores de una comunidad: se eligen por su nombre ("Lila"), nunca por su código, y al editar sale marcado el guardado.
+ *   También los colores de una comunidad: se eligen por su nombre ("Lila"), nunca por su código, y al editar sale marcado
+ *   el guardado o, si no eligió, el color con que se ve.
  *   No guarda ni publica nada; la comunidad y las ganas de prueba nacen y se quitan aquí.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -96,6 +97,11 @@ test('Campos sin repetir: dos formularios a la vez, cada etiqueta y cada error c
     // Al editar una comunidad que ya existe sale marcado el color que tiene guardado.
     await dos.goto(`/comunidades/${slug}/editar`);
     await coloresConNombre(dos, 'Rosado');
+
+    // Si nunca eligió color, sale marcado el color con que se ve: guardar otro cambio no se lo cambia.
+    expect((await base.from('comunidades').update({ color: null }).eq('id', comunidad!.id)).error).toBeNull();
+    await dos.goto(`/comunidades/${slug}/editar`);
+    await coloresConNombre(dos, 'Azul claro');
     await sinDesborde(dos);
 
     // Del formulario de ganas a la página de un encuentro suyo: los dos piden "punto de encuentro" y "hace falta".
