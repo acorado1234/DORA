@@ -35,7 +35,7 @@ web/
 
 **Regla de capas:** `app/` → `componentes/` → `datos/` → `dominio/`. Una capa solo usa las de su derecha. `dominio/` no importa nada de React ni de Supabase.
 
-**Campos de formulario:** el id sale de `useCampos` (`componentes/formularios/campos.tsx`), nunca fijo: Next deja escondida la pantalla anterior y dos formularios pueden estar a la vez en la página. La misma pieza liga cada error a su campo (`Fallo`). Los recorridos buscan los campos por su etiqueta.
+**Campos de formulario:** el id sale de `useCampos` (`componentes/formularios/campos.tsx`), nunca fijo: Next deja escondida la pantalla anterior y dos formularios pueden estar a la vez en la página. La misma pieza liga cada error a su campo (`Fallo`); para elegir una entre varias opciones, `GrupoDeOpciones`. Los recorridos buscan los campos por su etiqueta.
 
 ## DORA instalable (ícono en el teléfono)
 - `src/app/manifest.ts` → `/manifest.webmanifest`: nombre, pantalla completa y color de carga. El color sale de `src/estilos/tema.ts` (`COLOR_FONDO`, igual a `--bg` de `tokens.css`; una prueba vigila que no se separen).

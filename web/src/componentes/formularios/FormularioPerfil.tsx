@@ -27,6 +27,7 @@ export function FormularioPerfil({ actual }: { actual?: CambiosPerfil & { zona?:
     { errores: {}, datos: actual } satisfies EstadoFormularioPerfil,
   );
   const { idDe, idDelFallo, campo } = useCampos(errores);
+  const ayudaDeIntereses = `${idDe('intereses')}-ayuda`;
   const [elegidos, setElegidos] = useState<string[]>(() => interesesVigentes(datos?.intereses));
   const lleno = elegidos.length >= INTERESES_MAX;
   const alternar = (id: string) =>
@@ -54,9 +55,9 @@ export function FormularioPerfil({ actual }: { actual?: CambiosPerfil & { zona?:
         <Fallo id={idDelFallo('rol')} texto={errores.rol} />
       </div>
 
-      <fieldset id="intereses" className={estilos.grupo} aria-describedby="intereses-ayuda">
+      <fieldset id="intereses" className={estilos.grupo} aria-describedby={errores.intereses ? `${idDelFallo('intereses')} ${ayudaDeIntereses}` : ayudaDeIntereses}>
         <legend className={ui.etiqueta}>Lo que te mueve</legend>
-        <p id="intereses-ayuda" className={ui.nota}>Elegí hasta {INTERESES_MAX}. Llevás {elegidos.length}.</p>
+        <p id={ayudaDeIntereses} className={ui.nota}>Elegí hasta {INTERESES_MAX}. Llevás {elegidos.length}.</p>
         <div className={estilos.chips}>
           {AREAS.map((a) => {
             const activo = elegidos.includes(a.id);
@@ -70,7 +71,7 @@ export function FormularioPerfil({ actual }: { actual?: CambiosPerfil & { zona?:
             );
           })}
         </div>
-        {errores.intereses && <p className={ui.error}>{errores.intereses}</p>}
+        <Fallo id={idDelFallo('intereses')} texto={errores.intereses} />
       </fieldset>
 
       {editando && (

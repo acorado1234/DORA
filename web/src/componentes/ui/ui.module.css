@@ -66,6 +66,8 @@
 .peligroso { background: var(--peligro); color: var(--sobre-acento); }
 
 .campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.grupo { border: none; margin: 0; padding: 0; }
+.grupo > legend { padding: 0; margin-bottom: 6px; }
 .etiqueta { font-size: 12.5px; font-weight: 600; color: var(--tenue); letter-spacing: 0.02em; }
 .entrada {
   width: 100%;

@@ -7,6 +7,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { capturar, sinDesborde } from './capturas';
+import { FALTA_COSTO, PREGUNTA_COSTO } from '../src/dominio/costo';
 import { baseLocal, horasDesdeAhora, PERSONAS, sesionDe } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
@@ -85,6 +86,10 @@ test('Campos sin repetir: dos formularios a la vez, cada etiqueta y cada error c
     await dos.getByRole('button', { name: 'Publicar' }).click();
     const errorDe = (etiqueta: string) => expect(dos.getByLabel(etiqueta, { exact: true })).toHaveAccessibleDescription(/\S/);
     for (const etiqueta of ['Nombre', 'Lugar', 'Día', 'Hora']) await errorDe(etiqueta);
+    // Lo que se gasta no trae nada elegido: el grupo dice qué falta, y el que está bien no dice ningún error.
+    await expect(dos.getByRole('group', { name: PREGUNTA_COSTO })).toHaveAccessibleDescription(new RegExp(`^${FALTA_COSTO}`));
+    await expect(dos.getByRole('group', { name: '¿Dónde?' })).toHaveAccessibleDescription('');
+    await capturar(dos, 'campos-sin-repetir-3-falta-costo');
     await sinDesborde(dos);
     await dos.getByRole('link', { name: 'Volver', exact: true }).click();
     await dos.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 5_000 }).catch(() => {}); // la celebración de "nació"

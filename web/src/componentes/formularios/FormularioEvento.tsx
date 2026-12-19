@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { AvisoContacto } from './AvisoContacto';
-import { Fallo, useCampos } from './campos';
+import { Fallo, GrupoDeOpciones, useCampos } from './campos';
 import { BuscadorLugar } from '@/componentes/lugares/BuscadorLugar';
 import { crearEventoAccion, sumarmeAParecidaAccion, type EstadoCrearEvento } from '@/app/(con-sesion)/eventos/acciones';
 import type { Lugar } from '@/datos/lugares';
@@ -72,8 +72,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
         <Fallo id={idDelFallo('titulo')} texto={errores.titulo} />
       </div>
 
-      <fieldset className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
-        <legend className={ui.etiqueta} style={{ marginBottom: 6 }}>¿Dónde?</legend>
+      <GrupoDeOpciones titulo="¿Dónde?" error={errores.modalidad}>
         <div className={estilos.opciones}>
           <label className={estilos.opcion}>
             <input type="radio" name="modalidad" value="presencial" checked={presencial} onChange={() => cambiarModalidad('presencial')} />
@@ -84,8 +83,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
             <b>Virtual</b><span>Con un enlace</span>
           </label>
         </div>
-        <Fallo texto={errores.modalidad} />
-      </fieldset>
+      </GrupoDeOpciones>
 
       {presencial ? (
         <>
@@ -140,8 +138,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
       </p>
 
       {presencial ? (
-        <fieldset className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
-          <legend className={ui.etiqueta} style={{ marginBottom: 6 }}>¿Cuánto rato?</legend>
+        <GrupoDeOpciones titulo="¿Cuánto rato?" nota="Con gente nueva, empezar corto ayuda. Si gusta, se quedan más." error={errores.duracionMin}>
           <div className={estilos.opcionesRato}>
             {DURACIONES_DE_RATO.map((d) => (
               <label key={d.clave} className={estilos.opcion}>
@@ -151,9 +148,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
               </label>
             ))}
           </div>
-          <p className={ui.nota}>Con gente nueva, empezar corto ayuda. Si gusta, se quedan más.</p>
-          <Fallo texto={errores.duracionMin} />
-        </fieldset>
+        </GrupoDeOpciones>
       ) : (
         <div className={ui.campo}>
           <label className={ui.etiqueta} htmlFor={idDe('duracionMin')}>Dura</label>
@@ -165,8 +160,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
       )}
 
       {/* Sin estado: al volver de la acción, React reinicia el formulario a los valores de arranque; la key los vuelve a montar con lo enviado. */}
-      <fieldset key={datos?.costo || 'sin-costo'} className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
-        <legend className={ui.etiqueta} style={{ marginBottom: 6 }}>{PREGUNTA_COSTO}</legend>
+      <GrupoDeOpciones key={datos?.costo || 'sin-costo'} titulo={PREGUNTA_COSTO} nota="DORA no cobra nada: es para que quien se sume sepa qué esperar." error={errores.costo}>
         <div className={estilos.opcionesRato}>
           {opcionesDeCosto().map((c) => (
             <label key={c.valor} className={estilos.opcion}>
@@ -175,9 +169,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
             </label>
           ))}
         </div>
-        <p className={ui.nota}>DORA no cobra nada: es para que quien se sume sepa qué esperar.</p>
-        <Fallo texto={errores.costo} />
-      </fieldset>
+      </GrupoDeOpciones>
 
       <div className={ui.dos}>
         <div className={ui.campo}>
