@@ -7,7 +7,7 @@
  */
 import { useActionState, useState, type CSSProperties } from 'react';
 import { crearComunidadAccion, editarComunidadAccion, type EstadoCrear } from '@/app/(con-sesion)/comunidades/acciones';
-import { AREAS, COLORES_COMUNIDAD, NACE } from '@/dominio/catalogos';
+import { AREAS, COLORES_COMUNIDAD, NACE, nombreDeColor } from '@/dominio/catalogos';
 import { DESCRIPCION_MAX, inicialesComunidad, NOMBRE_COMUNIDAD_MAX, FORMAS_DE_ENTRAR, type DatosComunidad } from '@/dominio/comunidades';
 import { AvisoContacto } from './AvisoContacto';
 import { Fallo, GrupoDeOpciones, useCampos } from './campos';
@@ -76,7 +76,7 @@ export function FormularioComunidad({ editar }: { editar?: { id: string; inicial
         <div className={com.colores}>
           {COLORES_COMUNIDAD.map((c) => (
             <label key={c} className={com.color} style={{ '--c': c } as CSSProperties}>
-              <input type="radio" name="color" value={c} checked={color === c} onChange={() => setColor(c)} aria-label={`Color ${c}`} />
+              <input type="radio" name="color" value={c} checked={color === c} onChange={() => setColor(c)} aria-label={nombreDeColor(c)} />
             </label>
           ))}
         </div>
