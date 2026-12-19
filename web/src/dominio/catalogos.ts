@@ -49,11 +49,26 @@ export const DEPARTAMENTOS = [
   'Suchitepéquez', 'Totonicapán', 'Zacapa',
 ] as const;
 
-/** Colores que puede elegir una comunidad (los mismos del prototipo). */
-export const COLORES_COMUNIDAD = ['#36C7AE', '#5FD4F0', '#C7A6F2', '#F28FB0', '#F2C14E', '#FFB36B', '#7ED69B', '#9DB8E8'] as const;
+/** Colores que puede elegir una comunidad: el código es lo que se guarda; el nombre, lo que oye quien usa lector de pantalla. */
+const NOMBRES_DE_COLOR = {
+  '#36C7AE': 'Turquesa',
+  '#5FD4F0': 'Celeste',
+  '#C7A6F2': 'Lila',
+  '#F28FB0': 'Rosado',
+  '#F2C14E': 'Amarillo',
+  '#FFB36B': 'Naranja',
+  '#7ED69B': 'Verde',
+  '#9DB8E8': 'Azul claro',
+} as const;
+export type ColorComunidad = keyof typeof NOMBRES_DE_COLOR;
+export const COLORES_COMUNIDAD = Object.keys(NOMBRES_DE_COLOR) as ColorComunidad[];
+
+export function nombreDeColor(codigo: ColorComunidad): string {
+  return NOMBRES_DE_COLOR[codigo];
+}
 
 /** El color de una comunidad que todavía no eligió uno (siempre uno de la paleta). */
-export const COLOR_COMUNIDAD_POR_DEFECTO: (typeof COLORES_COMUNIDAD)[number] = '#9DB8E8';
+export const COLOR_COMUNIDAD_POR_DEFECTO: ColorComunidad = '#9DB8E8';
 
 export const TIPOS_INSTITUCION = ['Colegio', 'Escuela pública', 'Instituto', 'Universidad', 'Academia', 'Otra'] as const;
 

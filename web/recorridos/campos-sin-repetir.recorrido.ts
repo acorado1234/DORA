@@ -3,6 +3,7 @@
  *   dos formularios pueden estar a la vez en la página. Dos va de su perfil a "Nueva comunidad" y del formulario de ganas
  *   a la página de un encuentro suyo, siempre tocando enlaces: ningún campo repite id, cada etiqueta abre el campo que se
  *   ve y los mensajes de error quedan ligados a su campo (lo que oye quien usa lector de pantalla).
+ *   También los colores de una comunidad: se eligen por su nombre ("Lila"), nunca por su código, y al editar sale marcado el guardado.
  *   No guarda ni publica nada; la comunidad y las ganas de prueba nacen y se quitan aquí.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -35,6 +36,16 @@ async function cadaEtiquetaAbreSuCampo(pagina: Page, cuantasMinimo: number) {
   expect(cuantas).toBeGreaterThanOrEqual(cuantasMinimo);
 }
 
+/** Los 8 colores se oyen por su nombre, sin códigos, y solo está marcado el que se espera. */
+async function coloresConNombre(pagina: Page, marcado: string) {
+  const colores = pagina.getByRole('group', { name: 'Color', exact: true }).getByRole('radio');
+  await expect(colores).toHaveCount(8);
+  for (const color of await colores.all()) {
+    await expect(color).toHaveAccessibleName(/^[^#]+$/);
+    await expect(color).toBeChecked({ checked: (await color.getAttribute('aria-label')) === marcado });
+  }
+}
+
 test('Campos sin repetir: dos formularios a la vez, cada etiqueta y cada error con su campo', async ({ browser }) => {
   const [, DOS, TRES, CUATRO] = PERSONAS;
   const base = baseLocal();
@@ -43,7 +54,7 @@ test('Campos sin repetir: dos formularios a la vez, cada etiqueta y cada error c
   const idDeDos = perfiles!.find((p) => p.nombre === DOS.nombre)!.id as string;
   const slug = `campos-sin-repetir-${Date.now().toString(36)}`;
   const { data: comunidad, error } = await base.from('comunidades')
-    .insert({ slug, nombre: 'Dibujo de prueba', tipo: 'abierta', area: 'lenguaje', departamento: 'Guatemala', creada_por: idDeDos }).select('id').single();
+    .insert({ slug, nombre: 'Dibujo de prueba', tipo: 'abierta', area: 'lenguaje', departamento: 'Guatemala', color: '#F28FB0', creada_por: idDeDos }).select('id').single();
   expect(error).toBeNull();
   let ganas: string | null = null;
 
@@ -70,6 +81,9 @@ test('Campos sin repetir: dos formularios a la vez, cada etiqueta y cada error c
     await expect(dos.getByText('¿Qué querés juntar?')).toBeVisible();
     await sinIdsRepetidos(dos, 'nombre');
     await cadaEtiquetaAbreSuCampo(dos, 3);
+    await coloresConNombre(dos, 'Turquesa');
+    await dos.getByRole('radio', { name: 'Lila', exact: true }).check();
+    await coloresConNombre(dos, 'Lila');
     const nombre = dos.getByRole('textbox', { name: 'Nombre', exact: true });
     await expect(nombre).toHaveAccessibleDescription('');
     await dos.getByRole('button', { name: 'Crear comunidad' }).click();
@@ -78,6 +92,11 @@ test('Campos sin repetir: dos formularios a la vez, cada etiqueta y cada error c
     await expect(dos.getByLabel('¿De qué se trata?')).toHaveAccessibleDescription(/\S/);
     await sinDesborde(dos);
     await capturar(dos, 'campos-sin-repetir-1-comunidad');
+
+    // Al editar una comunidad que ya existe sale marcado el color que tiene guardado.
+    await dos.goto(`/comunidades/${slug}/editar`);
+    await coloresConNombre(dos, 'Rosado');
+    await sinDesborde(dos);
 
     // Del formulario de ganas a la página de un encuentro suyo: los dos piden "punto de encuentro" y "hace falta".
     await dos.goto(`/comunidades/${slug}/eventos/nuevo`);
