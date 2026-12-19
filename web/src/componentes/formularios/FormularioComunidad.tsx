@@ -10,7 +10,7 @@ import { crearComunidadAccion, editarComunidadAccion, type EstadoCrear } from '@
 import { AREAS, COLORES_COMUNIDAD, NACE } from '@/dominio/catalogos';
 import { DESCRIPCION_MAX, inicialesComunidad, NOMBRE_COMUNIDAD_MAX, FORMAS_DE_ENTRAR, type DatosComunidad } from '@/dominio/comunidades';
 import { AvisoContacto } from './AvisoContacto';
-import { Fallo, useCampos } from './campos';
+import { Fallo, GrupoDeOpciones, useCampos } from './campos';
 import com from '@/componentes/comunidades/comunidades.module.css';
 import ui from '@/componentes/ui/ui.module.css';
 
@@ -72,8 +72,7 @@ export function FormularioComunidad({ editar }: { editar?: { id: string; inicial
         <AvisoContacto texto={descripcion} conError={!!errores.descripcion} />
       </div>
 
-      <fieldset className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
-        <legend className={ui.etiqueta} style={{ marginBottom: 6 }}>Color</legend>
+      <GrupoDeOpciones titulo="Color" error={errores.color}>
         <div className={com.colores}>
           {COLORES_COMUNIDAD.map((c) => (
             <label key={c} className={com.color} style={{ '--c': c } as CSSProperties}>
@@ -81,11 +80,9 @@ export function FormularioComunidad({ editar }: { editar?: { id: string; inicial
             </label>
           ))}
         </div>
-        {errores.color && <p className={ui.error}>{errores.color}</p>}
-      </fieldset>
+      </GrupoDeOpciones>
 
-      {!editar && <fieldset className={ui.campo} style={{ border: 'none', margin: 0, padding: 0 }}>
-        <legend className={ui.etiqueta} style={{ marginBottom: 6 }}>¿Cómo se entra?</legend>
+      {!editar && <GrupoDeOpciones titulo="¿Cómo se entra?" nota={`Hasta que nazca con ${NACE}, cualquiera puede sumarse. Se puede cambiar después.`} error={errores.formaDeEntrar}>
         <div className={com.formas}>
           {FORMAS_DE_ENTRAR.map((f) => (
             <label key={f.id} className={com.forma}>
@@ -94,9 +91,7 @@ export function FormularioComunidad({ editar }: { editar?: { id: string; inicial
             </label>
           ))}
         </div>
-        <p className={ui.nota}>Hasta que nazca con {NACE}, cualquiera puede sumarse. Se puede cambiar después.</p>
-        {errores.formaDeEntrar && <p className={ui.error}>{errores.formaDeEntrar}</p>}
-      </fieldset>}
+      </GrupoDeOpciones>}
 
       {general && <p className={ui.error} role="alert">{general}</p>}
       <button className={`${ui.boton} ${ui.primario} ${ui.bloque}`} type="submit" disabled={guardando}>
