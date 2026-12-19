@@ -57,6 +57,8 @@ DORA aprende de lo que pasa (como Waze), pero **nunca guarda dónde está una pe
 
 Quien abre el enlace de unas ganas sin tener cuenta ve solo una vista previa (`vista_publica_ganas`): qué, qué día (sin hora), en qué zona, de qué comunidad, cuántos faltan y, si el enlace trae un código válido, el nombre con inicial de quien lo invitó. Nunca el lugar exacto, la hora, el punto de encuentro ni quiénes van: eso se ve al sumarse con cuenta (18+). Sin cuenta no se puede leer ninguna tabla. Las ganas para estudiantes, en revisión o canceladas no se muestran.
 
+La base también puede decir en qué se apoya la confianza (`confianza_publica_ganas`): si una persona de DORA revisó ese encuentro presencial y, si quien lo arma ya juntó gente, cuántas veces y cuántas personas distintas llegaron. Nunca dice quién lo arma: el enlace lo abre cualquiera. Cuentan solo las llegadas verificadas de encuentros que ya terminaron, sin quien organiza ni cuentas de menos de 7 días, y un encuentro con menos de 3 no suma. Las de estudiantes o de una institución no salen. Los textos dicen hechos, nunca "seguro" ni "garantizado".
+
 Cuando unas ganas ya terminaron, el mismo enlace cuenta el resultado (`resultado_publico_ganas`): qué, qué día, en qué zona, si se armó, cuántos se sumaron y cuántos llegaron verificados. Solo números, nunca personas; con menos de 3 llegadas no se dice cuántas. Mientras el encuentro está pasando no se cuenta nada, y las de estudiantes o de una institución no salen nunca.
 
 `/se-arma` (el enlace de la bio) es la única lista que se ve sin cuenta y trae los mismos datos: qué, día, zona y cuántos faltan, de hasta 10 ganas de adultos. Nunca sale nada de estudiantes ni de una institución.
