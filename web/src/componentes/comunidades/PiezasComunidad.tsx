@@ -5,18 +5,14 @@
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import type { Comunidad } from '@/datos/comunidades';
-import { buscarArea, COLOR_COMUNIDAD_POR_DEFECTO, NACE } from '@/dominio/catalogos';
+import { buscarArea, colorDeComunidad, NACE } from '@/dominio/catalogos';
 import { faltanParaNacer, inicialesComunidad } from '@/dominio/comunidades';
 import { enlaceDeRed, textoDeRed, type RedesDeComunidad } from '@/dominio/redes';
 import estilos from './comunidades.module.css';
 
-export function colorDe(c: Pick<Comunidad, 'color'>): string {
-  return c.color ?? COLOR_COMUNIDAD_POR_DEFECTO;
-}
-
 export function AvatarComunidad({ comunidad, grande = false }: { comunidad: Pick<Comunidad, 'nombre' | 'color'>; grande?: boolean }) {
   return (
-    <span className={`${estilos.avatar} ${grande ? estilos.avatarGrande : ''}`} style={{ '--c': colorDe(comunidad) } as CSSProperties} aria-hidden="true">
+    <span className={`${estilos.avatar} ${grande ? estilos.avatarGrande : ''}`} style={{ '--c': colorDeComunidad(comunidad) } as CSSProperties} aria-hidden="true">
       {inicialesComunidad(comunidad.nombre)}
     </span>
   );
@@ -71,7 +67,7 @@ export function ProgresoNacer({ comunidad }: { comunidad: Pick<Comunidad, 'tipo'
 
 export function TarjetaComunidad({ comunidad }: { comunidad: Comunidad }) {
   return (
-    <Link href={`/comunidades/${comunidad.slug}`} className={estilos.tarjeta} style={{ '--c': colorDe(comunidad) } as CSSProperties}>
+    <Link href={`/comunidades/${comunidad.slug}`} className={estilos.tarjeta} style={{ '--c': colorDeComunidad(comunidad) } as CSSProperties}>
       <span className={estilos.portadita}><AvatarComunidad comunidad={comunidad} /></span>
       <span className={estilos.cuerpo}>
         <span className={estilos.nombre}>{comunidad.nombre}</span>

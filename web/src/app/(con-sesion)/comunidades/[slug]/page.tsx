@@ -23,7 +23,7 @@ import { Muro } from '@/componentes/comunidades/Muro';
 import { SalaDeEspera } from '@/componentes/comunidades/SalaDeEspera';
 import { ComunidadNoDisponible, VistaPublicaDeComunidad } from '@/componentes/comunidades/VistaPublica';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
-import { colorDe, MarcaCreador, PildoraArea, ProgresoNacer, RedesDeLaComunidad, SelloOficial } from '@/componentes/comunidades/PiezasComunidad';
+import { MarcaCreador, PildoraArea, ProgresoNacer, RedesDeLaComunidad, SelloOficial } from '@/componentes/comunidades/PiezasComunidad';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { miCodigoDeComunidad, miembrosDe, obtenerComunidad, quienInvitaAComunidad, type Comunidad } from '@/datos/comunidades';
@@ -39,6 +39,7 @@ import { ganasPublicasDeComunidad, vistaPublicaDeComunidad } from '@/datos/publi
 import { qrDeEnlace } from '@/datos/qr';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
+import { colorDeComunidad } from '@/dominio/catalogos';
 import { descripcionDeComunidadParaCompartir, faltanParaNacer, nombreArchivoQr, puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, textoFormaDeEntrar } from '@/dominio/comunidades';
 import { codigoInvitacionValido, enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
 import { CarasDePersonas } from '@/componentes/perfil/CarasDePersonas';
@@ -114,7 +115,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
     : [{ filas: [], siguiente: null }, [], [], []];
   const lugarDe = (id: string | null) => lugares.find((l) => l.id === id) ?? null;
   const qr = puedeLlevarEnlaceABio(comunidad, perfil.id) ? await qrDeEnlace(url) : null;
-  const color = colorDe(comunidad);
+  const color = colorDeComunidad(comunidad);
 
   return (
     <>

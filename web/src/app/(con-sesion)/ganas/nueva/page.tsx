@@ -26,7 +26,7 @@ import { leerConfigSupabase } from '@/datos/supabase/config';
 import { comunidadesParaArmar, faltanParaNacer, nacio } from '@/dominio/comunidades';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/comunidades/comunidades.module.css';
-import { NACE } from '@/dominio/catalogos';
+import { colorDeComunidad, NACE } from '@/dominio/catalogos';
 import { leerLoQueViaja, rutaParaArmarEn, type LoQueViaja } from '@/dominio/desde-donde-armo';
 import { cuandoEs } from '@/dominio/eventos';
 import { buscarIdea } from '@/dominio/ideas';
@@ -41,7 +41,7 @@ function Opcion({ comunidad, viaja }: { comunidad: Comunidad; viaja: LoQueViaja 
     <li>
       <Link className={`${estilos.eleccion} ${ui.encendida}`} data-lista={lista} style={luzDeInteres(comunidad.area)}
         href={lista ? rutaParaArmarEn(comunidad.slug, viaja) : `/comunidades/${comunidad.slug}`}>
-        <i aria-hidden="true" style={{ background: comunidad.color ?? undefined }} />
+        <i aria-hidden="true" style={{ background: colorDeComunidad(comunidad) }} />
         <span><b>{comunidad.nombre}</b><span>{detalle}</span></span>
       </Link>
     </li>

@@ -7,6 +7,7 @@ import { unirmeYArmarAccion } from '@/app/(con-sesion)/comunidades/acciones';
 import { luzDeInteres } from '@/componentes/ui/luz';
 import ui from '@/componentes/ui/ui.module.css';
 import type { Comunidad } from '@/datos/comunidades';
+import { colorDeComunidad } from '@/dominio/catalogos';
 import type { LoQueViaja } from '@/dominio/desde-donde-armo';
 import { BotonEnvio } from './BotonesComunidad';
 import estilos from './comunidades.module.css';
@@ -16,7 +17,7 @@ export function ElegirYUnirme({ comunidades, viaja }: { comunidades: Comunidad[]
     <ul className={estilos.elecciones} aria-label="Comunidades para empezar">
       {comunidades.map((c) => (
         <li key={c.id} className={`${estilos.eleccion} ${estilos.eleccionConBoton} ${ui.encendida}`} style={luzDeInteres(c.area)}>
-          <i aria-hidden="true" style={{ background: c.color ?? undefined }} />
+          <i aria-hidden="true" style={{ background: colorDeComunidad(c) }} />
           <span><b>{c.nombre}</b><span>{c.miembros} miembros</span></span>
           <form action={unirmeYArmarAccion}>
             <input type="hidden" name="comunidadId" value={c.id} />

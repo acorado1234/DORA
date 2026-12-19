@@ -7,11 +7,12 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { entrarAComunidadSinCuentaAccion } from '@/app/(con-sesion)/comunidades/acciones';
 import type { GanasPublica, VistaPublicaComunidad } from '@/datos/publico';
+import { colorDeComunidad } from '@/dominio/catalogos';
 import { textoCuantosSon, textoFormaDeEntrar } from '@/dominio/comunidades';
 import { diaCorto, dondeEnVistaPublica, textoFaltanPersonas } from '@/dominio/eventos';
 import { textoTeInvito } from '@/dominio/invitaciones';
 import ui from '@/componentes/ui/ui.module.css';
-import { AvatarComunidad, colorDe, PildoraArea } from './PiezasComunidad';
+import { AvatarComunidad, PildoraArea } from './PiezasComunidad';
 import estilos from './comunidades.module.css';
 
 type Props = { slug: string; codigo: string | null; vista: VistaPublicaComunidad; ganas: GanasPublica[] };
@@ -20,7 +21,7 @@ export function VistaPublicaDeComunidad({ slug, codigo, vista, ganas }: Props) {
   const comoSeEntra = vista.invita ? null : textoFormaDeEntrar(vista.formaDeEntrar);
   return (
     <>
-      <section className={estilos.portada} style={{ '--c': colorDe(vista) } as CSSProperties}>
+      <section className={estilos.portada} style={{ '--c': colorDeComunidad(vista) } as CSSProperties}>
         <AvatarComunidad comunidad={vista} grande />
         {vista.invita && <p className={estilos.camino}>{textoTeInvito(vista.invita)}</p>}
         <h1 className={estilos.titulo}>{vista.nombre}</h1>

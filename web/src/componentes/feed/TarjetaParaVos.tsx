@@ -10,13 +10,13 @@ import { BotonCompartir } from '@/componentes/compartir/BotonCompartir';
 import { BotonMeGusta, BotonSeguir } from './BotonesFeed';
 import { Fotos } from './Fotos';
 import { Compartir } from './Iconos';
-import { colorDe } from '@/componentes/comunidades/PiezasComunidad';
+import { colorDeComunidad } from '@/dominio/catalogos';
 import estilos from './feed.module.css';
 
 export function TarjetaParaVos({ p, direccion }: { p: PublicacionDeFeed; direccion: string }) {
   const enlace = `${direccion}/comunidades/${p.comunidad.slug}`;
   return (
-    <article className={estilos.tarjeta} style={{ '--c': colorDe(p.comunidad) } as CSSProperties} aria-label={`Publicación de ${p.comunidad.nombre}`}>
+    <article className={estilos.tarjeta} style={{ '--c': colorDeComunidad(p.comunidad) } as CSSProperties} aria-label={`Publicación de ${p.comunidad.nombre}`}>
       <Fotos fotos={p.fotos} de={p.comunidad.nombre} />
       <div className={estilos.pie}>
         <div className={estilos.quienFila}>

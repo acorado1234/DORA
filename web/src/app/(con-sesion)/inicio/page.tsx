@@ -27,7 +27,7 @@ import { lugaresActivos, type Lugar } from '@/datos/lugares';
 import { leerMiZona } from '@/datos/perfiles';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { buscarArea, NACE } from '@/dominio/catalogos';
+import { buscarArea, colorDeComunidad, NACE } from '@/dominio/catalogos';
 import { mesasParaIdeas } from '@/dominio/huecos';
 import { ideasParaPersona } from '@/dominio/ideas';
 import { TEXTO_SOMOS_EN_PERSONA } from '@/dominio/minimos';
@@ -60,7 +60,7 @@ function TusComunidades({ comunidades }: { comunidades: Comunidad[] }) {
         {comunidades.map((c) => (
           <li key={c.id}>
             <Link className={estilos.comunidad} href={nacio(c) ? `/comunidades/${c.slug}/eventos/nuevo` : `/comunidades/${c.slug}`}>
-              <i aria-hidden="true" style={{ background: c.color ?? undefined }} />
+              <i aria-hidden="true" style={{ background: colorDeComunidad(c) }} />
               <span><b>{c.nombre}</b><span className={ui.nota}>{estadoComunidad(c)}</span></span>
             </Link>
           </li>

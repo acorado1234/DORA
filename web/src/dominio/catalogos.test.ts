@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, colorDeInteres, COLORES_COMUNIDAD, LUZ_SIN_INTERES, nombreDeColor } from './catalogos';
+import { AREAS, colorDeComunidad, colorDeInteres, COLORES_COMUNIDAD, LUZ_SIN_INTERES, nombreDeColor } from './catalogos';
 
 describe('colorDeInteres (la luz de la tarjeta encendida)', () => {
   it('un interés conocido da su color del catálogo', () => {
@@ -29,5 +29,16 @@ describe('nombreDeColor (los colores de una comunidad dicen su nombre, no su có
     const nombres = COLORES_COMUNIDAD.map(nombreDeColor);
     expect(new Set(nombres).size).toBe(8);
     for (const nombre of nombres) expect(nombre).not.toContain('#');
+  });
+});
+
+describe('colorDeComunidad (el mismo color en todas las pantallas, también al editar)', () => {
+  it('con color guardado, ese', () => {
+    for (const color of COLORES_COMUNIDAD) expect(colorDeComunidad({ color })).toBe(color);
+  });
+
+  it('sin color guardado, Azul claro: uno que se puede elegir, para que editar otra cosa no se lo cambie', () => {
+    const color = COLORES_COMUNIDAD.find((c) => c === colorDeComunidad({ color: null }));
+    expect(color && nombreDeColor(color)).toBe('Azul claro');
   });
 });
