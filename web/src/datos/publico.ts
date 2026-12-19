@@ -3,9 +3,11 @@
  * (vista_publica_ganas): qué, día, zona, comunidad, cuántos faltan y quién invitó. Y la de una comunidad
  * (vista_publica_comunidad + ganas_publicas_de_comunidad): nombre, de qué se trata, cuántos son, quién invitó
  * y hasta 3 próximas ganas (qué, día, zona). Y /se-arma (ganas_por_armarse): hasta 10 ganas que aceptan gente.
+ * En qué se apoyan unas ganas (confianza_publica_ganas): si una persona las revisó y cuánta gente llegó antes.
  * De unas ganas que ya pasaron (resultado_publico_ganas): si se armó y cuántos llegaron, solo números. Nunca quiénes son ni el lugar exacto. Nada más.
  */
 import 'server-only';
+import type { ConfianzaDeGanas } from '@/dominio/confianza';
 import { leerConfigSupabase } from './supabase/config';
 import { crearClienteServidor } from './supabase/servidor';
 
@@ -19,6 +21,20 @@ export async function vistaPublicaDeGanas(eventoId: string, codigo: string | nul
   const { data, error } = await supabase.rpc('vista_publica_ganas', { p_evento: eventoId, p_codigo: codigo });
   if (error) return null;
   return ((data as VistaPublica[] | null) ?? [])[0] ?? null;
+}
+
+export type ConfianzaPublica = Omit<ConfianzaDeGanas, 'modalidad'>;
+
+type FilaConfianza = Omit<ConfianzaPublica, 'revisadoEste'> & { revisado_este: boolean };
+
+/** Quién arma esto, sin decir quién. null = no hay nada que contar o no se pudo leer: la página sigue igual, sin el bloque. */
+export async function confianzaPublicaDeGanas(eventoId: string): Promise<ConfianzaPublica | null> {
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('confianza_publica_ganas', { p_evento: eventoId });
+  const fila = error ? null : ((data as FilaConfianza[] | null) ?? [])[0];
+  if (!fila) return null;
+  const { revisado_este, ...numeros } = fila;
+  return { ...numeros, revisadoEste: revisado_este };
 }
 
 export type ResultadoPublico = {

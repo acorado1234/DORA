@@ -3,19 +3,23 @@
  * Arriba, el contador grande ("Faltan 4" o "¡Se armó!"); luego qué, qué día, en qué zona, de qué comunidad y quién invitó.
  * "Yo también" queda fijo abajo: se ve sin desplazar, también en el navegador de TikTok o Instagram.
  * El lugar exacto, la hora y quiénes van se ven al sumarse (docs/VISION.md).
+ * Bajo el día y la zona, "Quién arma esto": en qué se apoya el encuentro (dominio/confianza.ts), nunca quién lo arma.
  * Si ya pasaron, ResultadoDeGanas dice si se armó y cuántos llegaron: solo números.
  */
 import Link from 'next/link';
 import { sumarmeSinCuentaAccion } from '@/app/(con-sesion)/eventos/acciones';
-import type { ResultadoPublico, VistaPublica } from '@/datos/publico';
+import type { ConfianzaPublica, ResultadoPublico, VistaPublica } from '@/datos/publico';
 import { GANAS_NUEVAS } from '@/dominio/acceso';
+import { lineasDeConfianza } from '@/dominio/confianza';
 import { contadorGrande, diaCorto, dondeEnVistaPublica, resultadoGrande } from '@/dominio/eventos';
 import { textoTeInvito } from '@/dominio/invitaciones';
 import { claseDeBarra, portadaDeGanas } from './PiezasEvento';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './eventos.module.css';
 
-export function VistaPublicaDeGanas({ eventoId, codigo, vista }: { eventoId: string; codigo: string | null; vista: VistaPublica }) {
+type PropsVistaPublica = { eventoId: string; codigo: string | null; vista: VistaPublica; confianza: ConfianzaPublica | null };
+
+export function VistaPublicaDeGanas({ eventoId, codigo, vista, confianza }: PropsVistaPublica) {
   const portada = portadaDeGanas(vista.area, vista.van < vista.minimo ? 'armandose' : 'armada');
   const contador = contadorGrande(vista.minimo, vista.van);
   return (
@@ -29,6 +33,7 @@ export function VistaPublicaDeGanas({ eventoId, codigo, vista }: { eventoId: str
         <p className={ui.eyebrow}>Tengo ganas de…{vista.comunidad ? ` · ${vista.comunidad}` : ''}</p>
         <h1 className={portada.titulo}>{vista.titulo}</h1>
         <p className={estilos.cuando}>{diaCorto(vista.dia)} · {dondeEnVistaPublica(vista)}</p>
+        {confianza && <EnQueSeApoya lineas={lineasDeConfianza({ modalidad: vista.modalidad, ...confianza })} />}
         <p className={ui.nota}>El lugar exacto, la hora y quiénes van se ven al sumarte.</p>
         <p className={ui.nota}>Para sumarte, entrá con tu cuenta. Es gratis y solo para mayores de 18.</p>
       </section>
@@ -38,6 +43,16 @@ export function VistaPublicaDeGanas({ eventoId, codigo, vista }: { eventoId: str
         <button type="submit" className={`${ui.boton} ${ui.primario} ${ui.bloque}`}>Yo también</button>
       </form>
     </>
+  );
+}
+
+/** "Quién arma esto": hasta 3 hechos que se pueden comprobar. Sin nada que decir, no se pinta. */
+function EnQueSeApoya({ lineas }: { lineas: string[] }) {
+  if (lineas.length === 0) return null;
+  return (
+    <ul className={estilos.confianza} aria-label="En qué se apoya este encuentro">
+      {lineas.map((linea) => <li key={linea}>{linea}</li>)}
+    </ul>
   );
 }
 
