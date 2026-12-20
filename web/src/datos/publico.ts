@@ -108,10 +108,11 @@ function comoVistaDeComunidad(fila: FilaVistaComunidad | null): VistaPublicaComu
   return { ...resto, formaDeEntrar: forma_de_entrar };
 }
 
-export async function ganasPublicasDeComunidad(slug: string): Promise<GanasPublica[]> {
+/** Las próximas ganas de una comunidad, para quien llega sin cuenta. null = no se pudieron leer (distinto de "no hay"). */
+export async function ganasPublicasDeComunidad(slug: string): Promise<GanasPublica[] | null> {
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase.rpc('ganas_publicas_de_comunidad', { p_slug: slug });
-  return error ? [] : (data as GanasPublica[] | null) ?? [];
+  return error ? null : (data as GanasPublica[] | null) ?? [];
 }
 
 /** Las ganas que se están armando, para /se-arma. null = no se pudieron leer (distinto de "no hay"). */
