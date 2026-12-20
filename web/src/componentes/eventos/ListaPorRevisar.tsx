@@ -54,6 +54,11 @@ function LugarNuevo({ lugar }: { lugar: LugarPorRevisar }) {
   );
 }
 
+/** La descripción que va a leer la gente, con sus renglones; si no hay, lo dice. */
+export function DescripcionPorRevisar({ texto }: { texto: string | null }) {
+  return <p className={estilos.descripcion} data-vacia={!texto}>{texto || 'Sin descripción'}</p>;
+}
+
 function Tarjeta({ evento, ahora }: { evento: EventoPorRevisar; ahora: Date }) {
   const espera = esperaDeRevision(evento.creado, ahora);
   const { lugar } = evento;
@@ -62,6 +67,7 @@ function Tarjeta({ evento, ahora }: { evento: EventoPorRevisar; ahora: Date }) {
       <span className={estilos.espera} data-vencida={espera.vencida}>{espera.texto}</span>
       <b className={estilos.titulo}>{evento.titulo}</b>
       <dl className={estilos.datos}>
+        <dt>De qué se trata</dt><dd><DescripcionPorRevisar texto={evento.descripcion} /></dd>
         <dt>Cuándo</dt><dd>{fechaCorta(evento.iniciaEn)}</dd>
         <dt>Dónde</dt>
         <dd>

@@ -299,7 +299,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {evento.descripcion && <p className={estilos.descripcion}>{evento.descripcion}</p>}
 
         {organizo && sigueAbierta && (
-          <EditarGanas eventoId={evento.id} titulo={evento.titulo} descripcion={evento.descripcion} />
+          <EditarGanas eventoId={evento.id} titulo={evento.titulo} descripcion={evento.descripcion}
+            revisada={evento.modalidad === 'presencial' && evento.revision === 'aprobada'} />
         )}
         {organizo && evento.modalidad === 'presencial' && !evento.cancelado && <EditarPuntoDeEncuentro eventoId={evento.id} actual={punto} />}
         {organizo && sigueAbierta && <EditarHaceFalta eventoId={evento.id} actual={haceFalta?.cosa ?? null} />}
