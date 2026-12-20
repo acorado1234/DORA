@@ -79,7 +79,7 @@ export async function ganasParaVos(perfilId: string | null, publicaciones: Publi
   }
   const comunidades = [...new Map(publicaciones.map((p) => [p.comunidad.slug, p.comunidad.nombre])).entries()].slice(0, COMUNIDADES_SIN_CUENTA);
   const porComunidad = await Promise.all(comunidades.map(async ([slug, nombre]) =>
-    (await ganasPublicasDeComunidad(slug)).map((g) => ({
+    ((await ganasPublicasDeComunidad(slug)) ?? []).map((g) => ({
       id: g.id, titulo: g.titulo, cuando: diaCorto(g.dia), zona: g.zona, virtual: g.modalidad === 'virtual',
       comunidad: nombre, minimo: g.minimo, van: g.van, zonaDelLugar: null,
     }))));

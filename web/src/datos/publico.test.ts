@@ -6,7 +6,7 @@ vi.mock('server-only', () => ({}));
 vi.mock('./supabase/servidor', () => ({ crearClienteServidor: async () => ({ rpc }) }));
 
 import {
-  comunidadParaCompartir, confianzaPublicaDeGanas, ganasParaCompartir, resultadoPublicoDeGanas, vistaPublicaDeComunidad, vistaPublicaDeGanas,
+  comunidadParaCompartir, confianzaPublicaDeGanas, ganasParaCompartir, ganasPublicasDeComunidad, resultadoPublicoDeGanas, vistaPublicaDeComunidad, vistaPublicaDeGanas,
 } from './publico';
 
 const ID = '3f2b8c1e-9a4d-4e7f-8b6a-1c2d3e4f5a6b';
@@ -28,6 +28,10 @@ describe('lo público cuando la base falla', () => {
     expect(await comunidadParaCompartir('ajedrez', null)).toBeNull();
     expect(await confianzaPublicaDeGanas(ID)).toBeNull();
   });
+
+  it('las próximas ganas de una comunidad son null: "no cargó", distinto de "no hay"', async () => {
+    expect(await ganasPublicasDeComunidad('ajedrez')).toBeNull();
+  });
 });
 
 describe('lo público cuando la base responde', () => {
@@ -35,6 +39,13 @@ describe('lo público cuando la base responde', () => {
     responde([]);
     for (const leer of [vistaPublicaDeGanas, ganasParaCompartir, vistaPublicaDeComunidad, comunidadParaCompartir]) expect(await leer(ID, null)).toBeNull();
     for (const leer of [resultadoPublicoDeGanas, confianzaPublicaDeGanas]) expect(await leer(ID)).toBeNull();
+  });
+
+  it('una comunidad sin ganas próximas da []: la sección no sale', async () => {
+    responde([]);
+    expect(await ganasPublicasDeComunidad('ajedrez')).toEqual([]);
+    responde(null);
+    expect(await ganasPublicasDeComunidad('ajedrez')).toEqual([]);
   });
 
   it('pasa los nombres de la base a los de la app', async () => {
