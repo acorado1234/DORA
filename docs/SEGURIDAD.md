@@ -140,7 +140,7 @@ Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no 
 | Mínimo de 5 en eventos; un presencial decide 24 h antes (sin mínimo, se apaga solo) y acepta tardíos hasta 1 h antes si ya llegó | ✅ en la base (`eventos_minimo_nace`, `eventos_presencial_decide_24h`, `validar_inscripcion`) |
 | Catálogo de lugares (`lugares`, nivel `publico` o `aliado`; un presencial exige `lugar_id` activo) | ✅ en la base · solo un admin agrega lugares |
 | Revisión del primer presencial (pide propósito; nadie más lo ve ni se inscribe hasta que un admin lo aprueba) | ✅ en la base (`revisar_evento`, `aprobar_evento`) · pantallas ⏳ |
-| Aquí nadie ve tu número: teléfonos ocultos y sin enlaces a chats o grupos en muro y comunidades | ✅ en la app (`dominio/contacto.ts`) · ⏳ también en la base |
+| Aquí nadie ve tu número: teléfonos ocultos y sin enlaces a chats o grupos en muro, comunidades y ganas | ✅ en la app (`dominio/contacto.ts`) y en la base (`20261220190000_numeros_ocultos.sql`: publicaciones, comunidades y eventos). Solo en la app: punto de encuentro, "hace falta" y el enlace de un virtual |
 | Ocultar publicaciones (quien crea la comunidad), reportar y límite por hora | ⏳ |
 | Pantallas de encuentros (crear, ver, "Voy", compartir) con las reglas de fuego | ✅ en la app · solo comunidades nacidas arman encuentros (⏳ también en la base) |
 | Quién va y el detalle del lugar visibles solo para inscritos | ⏳ hoy la lista de quién va la ve cualquier persona con sesión (nombre e inicial) |
