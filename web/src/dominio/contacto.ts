@@ -7,6 +7,9 @@
  * El mensaje nunca es un "no" pelado: ofrece el camino de DORA (decisión del 20 oct 2026).
  * Los números no rebotan: mientras escribe, la persona ve un aviso suave y, al publicar,
  * el número sale como [número oculto] (decisión del 20 oct 2026). Los chats y grupos sí frenan.
+ *
+ * La base repite estas reglas (20261220190000_numeros_ocultos.sql): si cambia una expresión aquí,
+ * va una migración con el mismo cambio.
  */
 
 export type ContactoExpuesto = 'telefono' | 'grupo';

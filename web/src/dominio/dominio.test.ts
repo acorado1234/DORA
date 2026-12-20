@@ -32,6 +32,7 @@ import {
   cuantosLogros, iniciales, INTERESES_MAX, interesesDePortada, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, logrosDeArranque, perfilCompleto, validarCambiosPerfil, validarPerfil,
 } from './perfiles';
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
+import { CASOS_DE_CHATS, CASOS_DE_NUMEROS } from './contacto.casos';
 import { dominioDe, enlaceWhatsApp, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, tocaPedirConfirmacion } from './confirmaciones';
@@ -354,22 +355,11 @@ describe('publicaciones', () => {
 });
 
 describe('aquí nadie ve tu número', () => {
-  it('detecta teléfonos como los escribe la gente', () => {
-    for (const t of ['escribime al 5555-1234', 'whats 4123 4567', 'llamá 22334455', '+502 5555 1234', 'tel. +1 415 555 0134']) {
-      expect(ocultarNumeros(t), t).toContain('[número oculto]');
-    }
+  it.each(CASOS_DE_NUMEROS)('%j se guarda como %j', (escrito, guardado) => {
+    expect(ocultarNumeros(escrito)).toBe(guardado);
   });
-  it('no confunde años, precios ni horas con un teléfono', () => {
-    for (const t of ['temporada 2026-2027', 'del 2024 2025', 'cuesta Q150', 'a las 10:30', 'somos 12 personas', 'mirá youtube.com/watch?v=a23456789b']) {
-      expect(ocultarNumeros(t), t).toBe(t);
-    }
-  });
-  it('detecta grupos y chats de WhatsApp, Telegram y Discord', () => {
-    expect(buscarChatEnEnlace('unite: chat.whatsapp.com/AbC123')).toBe('grupo');
-    expect(buscarChatEnEnlace('canal t.me/fiestasgt')).toBe('grupo');
-    expect(buscarChatEnEnlace('https://wa.me/50255551234')).toBe('telefono');
-    expect(buscarChatEnEnlace('https://discord.gg/xyz')).toBe('grupo');
-    expect(buscarChatEnEnlace('https://instagram.com/doragt')).toBeNull();
+  it.each(CASOS_DE_CHATS)('%j manda a: %s', (escrito, aDonde) => {
+    expect(buscarChatEnEnlace(escrito)).toBe(aDonde);
   });
   it('los chats y grupos frenan con un mensaje que ofrece DORA', () => {
     expect(validarPublicacion({ texto: 'Mi grupo', enlace: 'chat.whatsapp.com/AbC123' }).enlace).toMatch(/el muro es solo de ustedes/);
@@ -377,9 +367,6 @@ describe('aquí nadie ve tu número', () => {
     expect(validarPublicacion({ texto: 'Mi Insta', enlace: 'instagram.com/doragt' })).toEqual({});
   });
   it('el número no rebota: sale como [número oculto] y el resto se publica', () => {
-    expect(ocultarNumeros('Info al 5555-1234 o al +502 4123 4567, ¡vengan!')).toBe('Info al [número oculto] o al [número oculto], ¡vengan!');
-    expect(ocultarNumeros('temporada 2026-2027 a las 10:30')).toBe('temporada 2026-2027 a las 10:30');
-    expect(ocultarNumeros('mirá youtube.com/watch?v=a23456789b y llamá 22334455')).toBe('mirá youtube.com/watch?v=a23456789b y llamá [número oculto]');
     expect(prepararPublicacion({ texto: '  Info al 5555-1234 ', enlace: '' })).toEqual({ texto: 'Info al [número oculto]', enlace: '' });
     expect(validarPublicacion(prepararPublicacion({ texto: 'Info al 5555-1234', enlace: '' }))).toEqual({});
     const comunidad = prepararComunidad({ nombre: 'Catálogo Avon', area: 'arte', descripcion: 'Pedidos al 4123-4567', color: COLORES_COMUNIDAD[0], formaDeEntrar: 'abierta' });
