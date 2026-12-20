@@ -246,6 +246,7 @@ export type EventoPorRevisar = {
   titulo: string;
   iniciaEn: Date;
   creado: Date;
+  descripcion: string | null;
   proposito: string | null;
   detalleLugar: string | null;
   lugar: LugarPorRevisar | null;
@@ -262,18 +263,18 @@ export async function eventosPorRevisar(limite = 50): Promise<EventoPorRevisar[]
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
     .from('eventos')
-    .select('id, titulo, inicia_en, creado, proposito, lugar, lugares(nombre, direccion, zona, tipo, tipo_osm, osm_id, estado), comunidades(nombre, slug), perfiles!organizador_id(nombre)')
+    .select('id, titulo, descripcion, inicia_en, creado, proposito, lugar, lugares(nombre, direccion, zona, tipo, tipo_osm, osm_id, estado), comunidades(nombre, slug), perfiles!organizador_id(nombre)')
     .eq('revision', 'pendiente').eq('cancelado', false).gte('inicia_en', new Date().toISOString())
     .order('creado', { ascending: true }).limit(limite);
   if (error) fallo('leer lo que espera revisión', error);
   type F = {
-    id: string; titulo: string; inicia_en: string; creado: string; proposito: string | null; lugar: string | null;
+    id: string; titulo: string; descripcion: string | null; inicia_en: string; creado: string; proposito: string | null; lugar: string | null;
     lugares: Unido<{ nombre: string; direccion: string; zona: string | null; tipo: string; tipo_osm: string | null; osm_id: string | null; estado: string }>;
     comunidades: Unido<{ nombre: string; slug: string }>;
     perfiles: Unido<{ nombre: string }>;
   };
   return (data as F[]).map((f) => ({
-    id: f.id, titulo: f.titulo, iniciaEn: new Date(f.inicia_en), creado: new Date(f.creado), proposito: f.proposito,
+    id: f.id, titulo: f.titulo, descripcion: f.descripcion, iniciaEn: new Date(f.inicia_en), creado: new Date(f.creado), proposito: f.proposito,
     detalleLugar: f.lugar, lugar: aLugarPorRevisar(unido(f.lugares)), comunidad: unido(f.comunidades), organizador: unido(f.perfiles)?.nombre ?? 'Alguien',
   }));
 }

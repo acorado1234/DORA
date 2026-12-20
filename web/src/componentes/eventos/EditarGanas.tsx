@@ -12,7 +12,13 @@ import estilos from './eventos.module.css';
 
 const INICIAL: EstadoEditarGanas = {};
 
-export function EditarGanas({ eventoId, titulo, descripcion }: { eventoId: string; titulo: string; descripcion: string | null }) {
+type Props = {
+  eventoId: string; titulo: string; descripcion: string | null;
+  /** Una persona de DORA ya leyó este texto: si cambia, lo vuelve a leer. */
+  revisada: boolean;
+};
+
+export function EditarGanas({ eventoId, titulo, descripcion, revisada }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [estado, accion, guardando] = useActionState(async (previo: EstadoEditarGanas, formulario: FormData) => {
     const resultado = await editarGanasAccion(previo, formulario);
@@ -46,6 +52,7 @@ export function EditarGanas({ eventoId, titulo, descripcion }: { eventoId: strin
         <Fallo id={idDelFallo('descripcion')} texto={errores.descripcion} alerta />
       </div>
       <p className={ui.nota}>El día, la hora y el lugar se quedan como están: quienes se sumaron dijeron sí a eso.</p>
+      {revisada && <p className={ui.nota}>Si cambiás el texto, una persona de DORA lo vuelve a leer. Tus ganas siguen abiertas.</p>}
       {general && <p className={ui.error} role="alert">{general}</p>}
       <div className={estilos.editarFila}>
         <button type="button" className={`${ui.boton} ${ui.suave}`} onClick={() => setAbierto(false)}>Cancelar</button>
