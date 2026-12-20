@@ -1,6 +1,7 @@
 /**
  * RECORRIDO "QUIÉN ARMA ESTO" (s57-2): alguien sin cuenta abre el enlace y ve en qué se apoya el encuentro antes del "Yo también".
  *   Presencial de alguien sin historia: lugar público y revisión, sin números. De alguien que ya juntó gente: además, cuánta.
+ *   Si quien organiza cambia el texto después de aprobado (s58-1), la línea de la revisión ya no sale; la del lugar, sí.
  *   Virtual sin historia: no hay bloque. Nunca el nombre de quien organiza, el del lugar ni la hora.
  *   Crea sus propias ganas y las borra al final; las cuentas de prueba vuelven a su fecha.
  */
@@ -68,10 +69,16 @@ test('Quién arma esto · en qué se apoya el encuentro, sin decir quién lo arm
   try {
     const visita = await contexto.newPage();
 
-    await visita.goto(`/eventos/${await tirarPresencialRevisada(sinHistoria)}`);
+    const revisada = await tirarPresencialRevisada(sinHistoria);
+    await visita.goto(`/eventos/${revisada}`);
     await expect(bloque(visita).getByRole('listitem')).toHaveText([LUGAR_PUBLICO, REVISADO]);
     await sinDatosDeMas(visita);
     await capturarPantalla(visita, 'quien-arma-1-sin-historia');
+
+    expect((await base.from('eventos').update({ descripcion: 'Otra descripción de prueba, que nadie revisó.' }).eq('id', revisada)).error).toBeNull();
+    await visita.reload();
+    await expect(bloque(visita).getByRole('listitem')).toHaveText([LUGAR_PUBLICO]);
+    await sinDatosDeMas(visita);
 
     await juntarGenteAyer(conHistoria);
     await visita.goto(`/eventos/${await tirarPresencialRevisada(conHistoria)}`);
