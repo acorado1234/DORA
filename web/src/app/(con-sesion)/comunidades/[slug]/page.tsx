@@ -35,7 +35,7 @@ import { conFotos, fondoDeComunidad, laSigo, numerosDeComunidad, publicacionesDe
 import { BotonSeguir } from '@/componentes/feed/BotonesFeed';
 import { CabeceraDeComunidad, FondoDeComunidad, GrillaDePublicaciones, SeccionesDeComunidad } from '@/componentes/feed/PerfilDeComunidad';
 import { PublicarFotos } from '@/componentes/feed/PublicarFotos';
-import { ganasPublicasDeComunidad, vistaPublicaDeComunidad } from '@/datos/publico';
+import { comunidadParaCompartir, ganasPublicasDeComunidad, vistaPublicaDeComunidad } from '@/datos/publico';
 import { qrDeEnlace } from '@/datos/qr';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -54,7 +54,7 @@ type Busqueda = Promise<{ de?: string | string[]; antes?: string | string[] }>;
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Busqueda }): Promise<Metadata> {
   const { slug } = await params;
   const { de } = await searchParams;
-  const vista = await vistaPublicaDeComunidad(slug, codigoInvitacionValido(de) ? de : null);
+  const vista = await comunidadParaCompartir(slug, codigoInvitacionValido(de) ? de : null);
   if (!vista) return { title: 'Comunidad' };
   const description = descripcionDeComunidadParaCompartir(vista);
   return {

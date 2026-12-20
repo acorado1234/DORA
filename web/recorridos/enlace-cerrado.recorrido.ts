@@ -2,6 +2,7 @@
  * RECORRIDO "EL ENLACE NUNCA CADUCA" (s42-1): unas ganas canceladas no son un callejón.
  *   Sin cuenta: el enlace muestra "Estas ganas ya no están abiertas" con 2 botones y NADA del encuentro
  *   (ni título ni lugar). "Tengo ganas de algo así" → entrar (Tres, perfil completo) → formulario de ganas nuevas.
+ *   Un enlace mal copiado, sin cuenta, da la misma tarjeta.
  *   Con cuenta (Dos, que no iba): la misma tarjeta, y "Ver lo que se está armando" lleva a Inicio.
  *   Uno (organizaba) sigue viendo su detalle. Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas.
  */
@@ -50,6 +51,11 @@ test('El enlace nunca caduca · unas ganas canceladas llevan a lo siguiente', as
   await expect(visita).toHaveURL(/\/ganas\/nueva$/);
   await capturar(visita, 'enlace-cerrado-ganas-nuevas');
   await sinDesborde(visita);
+
+  // Un enlace mal copiado, sin cuenta: la misma tarjeta, no la pantalla de error.
+  const malCopiado = await (await browser.newContext()).newPage();
+  await malCopiado.goto('/eventos/no-es-un-id');
+  await veLaTarjetaCerrada(malCopiado);
 
   // Con cuenta, sin ir: la misma tarjeta; "Ver lo que se está armando" lleva a Inicio.
   const dos = await (await browser.newContext({ storageState: sesionDe(DOS) })).newPage();

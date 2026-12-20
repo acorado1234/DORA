@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ImageResponse } from 'next/og';
 import { ImagenDeGanas, MEDIDAS_IMAGEN } from '@/componentes/compartir/ImagenDeGanas';
-import { vistaPublicaDeGanas } from '@/datos/publico';
+import { ganasParaCompartir } from '@/datos/publico';
 import { esIdValido } from '@/dominio/ids';
 
 export const alt = 'Unas ganas en DORA: qué, qué día, en qué zona y cuántas personas faltan';
@@ -21,6 +21,6 @@ async function palabraDora(): Promise<string> {
 
 export default async function Imagen({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [vista, palabra] = await Promise.all([esIdValido(id) ? vistaPublicaDeGanas(id, null) : null, palabraDora()]);
+  const [vista, palabra] = await Promise.all([esIdValido(id) ? ganasParaCompartir(id, null) : null, palabraDora()]);
   return new ImageResponse(<ImagenDeGanas vista={vista} palabra={palabra} />, { ...size, headers: { 'Cache-Control': 'private, no-store' } });
 }
