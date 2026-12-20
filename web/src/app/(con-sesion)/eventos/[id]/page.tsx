@@ -65,7 +65,7 @@ import {
   puntoDeEncuentro, quienInvita, senasDe, type Evento,
 } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
-import { confianzaPublicaDeGanas, resultadoPublicoDeGanas, vistaPublicaDeGanas } from '@/datos/publico';
+import { confianzaPublicaDeGanas, ganasParaCompartir, resultadoPublicoDeGanas, vistaPublicaDeGanas } from '@/datos/publico';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe } from '@/dominio/enlaces';
@@ -92,7 +92,7 @@ type Busqueda = Promise<{ de?: string | string[]; avisaste?: string | string[]; 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Busqueda }): Promise<Metadata> {
   const { id } = await params;
   const { de } = await searchParams;
-  const vista = esIdValido(id) ? await vistaPublicaDeGanas(id, codigoInvitacionValido(de) ? de : null) : null;
+  const vista = esIdValido(id) ? await ganasParaCompartir(id, codigoInvitacionValido(de) ? de : null) : null;
   if (!vista) return { title: 'Encuentro' };
   const description = descripcionParaCompartir(vista);
   return {
@@ -146,6 +146,7 @@ function IconoLugar() {
 
 /** Sin cuenta: vista previa (lo justo para decidir) y "Yo también" lleva a entrar y vuelve aquí. Si ya pasaron, si se armó o no. */
 async function SinCuenta({ id, codigo }: { id: string; codigo: string | null }) {
+  if (!esIdValido(id)) return <GanasNoDisponibles />;
   const [vista, confianza] = await Promise.all([vistaPublicaDeGanas(id, codigo), confianzaPublicaDeGanas(id)]);
   if (vista) return <VistaPublicaDeGanas eventoId={id} codigo={codigo} vista={vista} confianza={confianza} />;
   const resultado = await resultadoPublicoDeGanas(id);
