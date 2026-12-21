@@ -12,6 +12,7 @@ import { colorDeComunidad } from '@/dominio/catalogos';
 import { textoCuantosSon, textoFormaDeEntrar } from '@/dominio/comunidades';
 import { diaCorto, dondeEnVistaPublica, textoFaltanPersonas } from '@/dominio/eventos';
 import { enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
+import { NoCargo } from '@/componentes/ui/NoCargo';
 import ui from '@/componentes/ui/ui.module.css';
 import { AvatarComunidad, PildoraArea } from './PiezasComunidad';
 import estilos from './comunidades.module.css';
@@ -65,9 +66,7 @@ function LoQueVieneNoCargo({ href }: { href: string }) {
     <section className={estilos.seccion} aria-label="Lo que viene">
       <h2 className={estilos.seccionTitulo}>Lo que viene</h2>
       <div className={ui.tarjeta}>
-        <p className={ui.nota}>No pudimos cargar lo que viene.</p>
-        {/* Un <a> y no Link: recarga la página entera y vuelve a pedir las ganas a la base. */}
-        <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={href}>Probar otra vez</a>
+        <NoCargo que="lo que viene" href={href} />
       </div>
     </section>
   );

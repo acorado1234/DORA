@@ -1,7 +1,7 @@
 /**
  * PÁGINA DE UN ENCUENTRO: cuándo y dónde (quien organiza edita el nombre y la descripción), si ya se hace, quién va, "Voy" / "Ya no voy",
  * "Con 8 llegan 5" (quien organiza ve a cuántas conviene apuntar, antes de que empiece), "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Avisame cuando se arme" (quien va, s24-2), "Voy en camino" de 2 h antes a 1 h después (quien confirmó; quien organiza ve la lista), "Avisale al lugar" (quien organiza, ya armadas), "Cómo llegar" (Maps o Waze, para quien va), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
- * (a quien organiza y a inscritos, cuando llegó al mínimo). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron,
+ * (a quien organiza y a inscritos, cuando llegó al mínimo). Si el punto o el enlace no cargaron, se dice (s61-2). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron,
  * y "Compartir lo que fue" ("Fuimos 6…") para quien llegó, con el enlace al próximo encuentro; "Armar el próximo" (pasar la batuta)
  * a quien ya llegó varias veces y nunca organizó en esa comunidad; "Ya no se puede hacer" (cancelar, quien organiza o el equipo de DORA) y, ya canceladas, "Se canceló" con a dónde seguir; "Todos los jueves" (hacerlo cada semana) a quien organizó y le llegaron 3+.
  */
@@ -24,7 +24,7 @@ import { SeCancelo } from '@/componentes/eventos/SeCancelo';
 import { motivoDeCancelacion } from '@/datos/cancelaciones';
 import { puedeCancelarGanas, puedeProbarOtroDia, textoSeCancelo } from '@/dominio/cancelar';
 import { EditarGanas } from '@/componentes/eventos/EditarGanas';
-import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
+import { EnlaceSinCargar, PuntoDeQuienOrganiza, PuntoSinCargar } from '@/componentes/eventos/PuntoYEnlace';
 import { EditarHaceFalta, YoLoLlevo } from '@/componentes/eventos/HaceFalta';
 import { haceFaltaDe } from '@/datos/hace-falta';
 import { GanasNoDisponibles, ResultadoDeGanas, VistaPublicaDeGanas } from '@/componentes/eventos/VistaPublica';
@@ -58,6 +58,7 @@ import { PREGUNTA_COSTO, textoDelCosto } from '@/dominio/costo';
 import { miAvisoEnCamino, resumenEnCaminoDe } from '@/datos/en-camino';
 import { conteoDeFilas, estaEnVentanaDeEnCamino, resumenEnCamino, listaParaQuienRecibe, puedeAvisarEnCamino } from '@/dominio/en-camino';
 import { puedeVerComoLlegar } from '@/dominio/como-llegar';
+import { leTocaElPunto, type QuienMira } from '@/dominio/punto-y-enlace';
 import { lineaCuantosApuntar } from '@/dominio/cuantos-apuntar';
 import { RUTA_FAMILIAS } from '@/dominio/familias';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, TEXTO_GRACIAS_POR_AVISAR } from '@/dominio/confirmaciones';
@@ -66,7 +67,7 @@ import { puedeGuardarEnCalendario } from '@/dominio/calendario';
 import { destinoDeFuimos, puedeCompartirLoQueFue, puedeSubirRecuerdo, recuerdosQueQuedan, textoFuimos } from '@/dominio/recuerdos';
 import {
   asistentesDe, bienvenidasDe, confirmacionesDe, contarRepetimos, enlaceDe, ganasDeLaComunidadSinMi, llegadasDe, llegue, miCodigoDeInvitacion, misGanas, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
-  puntoDeEncuentro, quienInvita, senasDe, type Evento,
+  puntoDeEncuentro, quienInvita, senasDe, type DatoLeido, type Evento,
 } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, soyAdmin, type Lugar } from '@/datos/lugares';
 import { confianzaPublicaDeGanas, ganasParaCompartir, resultadoPublicoDeGanas, vistaPublicaDeGanas } from '@/datos/publico';
@@ -86,6 +87,9 @@ import estilos from '@/componentes/eventos/eventos.module.css';
 import { esIdValido } from '@/dominio/ids';
 import { codigoInvitacionValido, enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
 import ui from '@/componentes/ui/ui.module.css';
+
+/** Unas en persona no llevan enlace y un virtual no lleva punto de encuentro: no hay nada que leer. */
+const NO_LLEVA: DatoLeido = { cargo: true, texto: null };
 
 type Busqueda = Promise<{ de?: string | string[]; avisaste?: string | string[]; sumarme?: string | string[] }>;
 
@@ -182,15 +186,16 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const [asistentes, lugar, enlace, url, comunidad, punto, haceFalta, admin] = await Promise.all([
     asistentesDe(evento.id).then(conFotos),
     evento.lugarId ? obtenerLugar(evento.lugarId) : Promise.resolve(null),
-    evento.modalidad === 'virtual' ? enlaceDe(evento.id) : Promise.resolve(null),
+    evento.modalidad === 'virtual' ? enlaceDe(evento.id) : Promise.resolve(NO_LLEVA),
     direccionPublica(`/eventos/${evento.id}`),
     evento.comunidadId ? obtenerComunidadPorId(evento.comunidadId) : Promise.resolve(null),
-    evento.modalidad === 'presencial' ? puntoDeEncuentro(evento.id) : Promise.resolve(null),
+    evento.modalidad === 'presencial' ? puntoDeEncuentro(evento.id) : Promise.resolve(NO_LLEVA),
     haceFaltaDe(evento.id),
     organizo ? Promise.resolve(false) : soyAdmin(),
   ]);
   const voy = asistentes.some((a) => a.perfilId === perfil.id);
   if (ganasCerradasParaMi(evento, voy, organizo || admin)) return <GanasNoDisponibles />;
+  const quien: QuienMira = { voy, organizo, soyAdmin: admin };
   const publicado = estaPublicada(evento.revision);
   const sigueAbierta = !evento.cancelado && new Date() < terminaEn(evento);
   const puedoCancelar = puedeCancelarGanas(evento, { organizo, soyAdmin: admin });
@@ -306,12 +311,14 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
             <span>
               {dondeEs(evento, lugar)}
               {lugar && <small>{lugar.direccion}{evento.detalleLugar ? ` · ${evento.detalleLugar}` : ''}{lugar.seConsume ? ' · aquí se consume algo' : ''}</small>}
-              {punto && <small className={estilos.puntoVisible}>Punto de encuentro: {punto}</small>}
-              {!punto && !voy && !organizo && publicado && !evento.cancelado && evento.modalidad === 'presencial' && <small>El punto de encuentro se ve al sumarte.</small>}
-              {enlace && !evento.cancelado && <small><a href={enlace} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--acento)' }}>Entrar a la reunión ({dominioDe(enlace)})</a></small>}
+              {punto.texto && <small className={estilos.puntoVisible}>Punto de encuentro: {punto.texto}</small>}
+              {!punto.texto && !leTocaElPunto(evento, quien) && publicado && !evento.cancelado && evento.modalidad === 'presencial' && <small>El punto de encuentro se ve al sumarte.</small>}
+              {enlace.texto && !evento.cancelado && <small><a href={enlace.texto} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--acento)' }}>Entrar a la reunión ({dominioDe(enlace.texto)})</a></small>}
             </span>
           </p>
         </div>
+        <PuntoSinCargar evento={evento} quien={quien} punto={punto} />
+        <EnlaceSinCargar evento={evento} quien={quien} enlace={enlace} />
 
         {textoDelCosto(evento.costo) && <p className={ui.nota}>{PREGUNTA_COSTO}: {textoDelCosto(evento.costo)}</p>}
         {evento.descripcion && <p className={estilos.descripcion}>{evento.descripcion}</p>}
@@ -320,7 +327,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           <EditarGanas eventoId={evento.id} titulo={evento.titulo} descripcion={evento.descripcion}
             revisada={evento.modalidad === 'presencial' && evento.revision === 'aprobada'} />
         )}
-        {organizo && evento.modalidad === 'presencial' && !evento.cancelado && <EditarPuntoDeEncuentro eventoId={evento.id} actual={punto} />}
+        <PuntoDeQuienOrganiza evento={evento} quien={quien} punto={punto} />
         {organizo && sigueAbierta && <EditarHaceFalta eventoId={evento.id} actual={haceFalta?.cosa ?? null} />}
         {voy && publicado && sigueAbierta && <AvisameCuandoSeArme />}
         {voy && sigueAbierta && haceFalta && <YoLoLlevo eventoId={evento.id} haceFalta={haceFalta} miId={perfil.id} />}
@@ -446,7 +453,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {conEnCamino && (
           <EnCamino eventoId={evento.id} puedeAvisar={puedoAvisarEnCamino} miEstado={miEnCamino}
             resumen={resumenEnCamino(conteoDeFilas(filasEnCamino))} lista={organizo ? listaParaQuienRecibe(filasEnCamino) : []}>
-            {punto && <p className={estilos.puntoVisible}>Punto de encuentro: {punto}</p>}
+            {punto.texto && <p className={estilos.puntoVisible}>Punto de encuentro: {punto.texto}</p>}
+            <PuntoSinCargar evento={evento} quien={quien} punto={punto} />
             {senasDeOtros.length > 0 && (
               <ul className={estilos.senas} aria-label="Señas para encontrarse">
                 {senasDeOtros.map((x) => <li key={x.perfilId}><b>{nombreConInicial(x.nombre)}</b> · {x.texto}</li>)}
