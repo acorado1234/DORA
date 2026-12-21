@@ -7,7 +7,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { capturar, sinDesborde } from './capturas';
-import { baseLocal, CONTRASENA, horasDesdeAhora, iniciarSesion, PERSONAS, sesionDe, type Persona } from './personas';
+import { baseLocal, crearCuenta, horasDesdeAhora, iniciarSesion, PERSONAS, sesionDe, type Persona } from './personas';
 import { LUGAR_DE_PRUEBA } from './preparar';
 
 const ADMIN: Persona = { numero: 30, nombre: 'Prueba Treinta', correo: 'prueba30@dora.test' };
@@ -18,15 +18,6 @@ const NOTA = 'Si cambiás el texto, una persona de DORA lo vuelve a leer. Tus ga
 const REVISADO = 'Una persona de DORA revisó este encuentro antes de abrirlo.';
 
 const cambiadas = (pagina: Page) => pagina.getByRole('list', { name: 'Ganas con el texto cambiado' });
-
-async function crearCuenta({ nombre, correo }: Persona): Promise<string> {
-  const base = baseLocal();
-  const { data, error } = await base.auth.admin.createUser({ email: correo, password: CONTRASENA, email_confirm: true });
-  expect(error).toBeNull();
-  const perfil = { id: data.user!.id, nombre, rol: 'Profesional', intereses: ['musica'], confirmo_mayoria_en: new Date().toISOString() };
-  expect((await base.from('perfiles').insert(perfil)).error).toBeNull();
-  return perfil.id;
-}
 
 /** Quien organiza cambia el título desde la página de sus ganas. */
 async function cambiarTitulo(pagina: Page, titulo: string) {

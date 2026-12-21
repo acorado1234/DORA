@@ -85,6 +85,16 @@ export async function iniciarSesion(p: Persona) {
   };
 }
 
+/** Una cuenta con su perfil lleno, para un recorrido que la crea y la borra él mismo. Devuelve su id. */
+export async function crearCuenta({ nombre, correo }: Persona): Promise<string> {
+  const base = baseLocal();
+  const { data, error } = await base.auth.admin.createUser({ email: correo, password: CONTRASENA, email_confirm: true });
+  expect(error).toBeNull();
+  const perfil = { id: data.user!.id, nombre, rol: 'Profesional', intereses: ['musica'], confirmo_mayoria_en: new Date().toISOString() };
+  expect((await base.from('perfiles').insert(perfil)).error).toBeNull();
+  return perfil.id;
+}
+
 export type Correo = { asunto: string; html: string; texto: string };
 
 /** Espera el último correo que le llegó a una persona en el buzón de mentira (Mailpit) de la base local. */

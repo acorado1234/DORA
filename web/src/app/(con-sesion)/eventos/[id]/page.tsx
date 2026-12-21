@@ -3,7 +3,7 @@
  * "Con 8 llegan 5" (quien organiza ve a cuántas conviene apuntar, antes de que empiece), "¿Seguís yendo?" el día antes (quien organiza ve cuántos confirmaron), "Avisame cuando se arme" (quien va, s24-2), "Voy en camino" de 2 h antes a 1 h después (quien confirmó; quien organiza ve la lista), "Avisale al lugar" (quien organiza, ya armadas), "Cómo llegar" (Maps o Waze, para quien va), "Ya llegué" cerca de la hora (con quiénes ya están) y compartir por WhatsApp. El enlace de un virtual solo aparece cuando la base lo entrega
  * (a quien organiza y a inscritos, cuando llegó al mínimo). Ya terminadas, "Recuerdos": las fotos, para quienes se apuntaron,
  * y "Compartir lo que fue" ("Fuimos 6…") para quien llegó, con el enlace al próximo encuentro; "Armar el próximo" (pasar la batuta)
- * a quien ya llegó varias veces y nunca organizó en esa comunidad; "Todos los jueves" (hacerlo cada semana) a quien organizó y le llegaron 3+.
+ * a quien ya llegó varias veces y nunca organizó en esa comunidad; "Ya no se puede hacer" (cancelar, quien organiza o el equipo de DORA) y, ya canceladas, "Se canceló" con a dónde seguir; "Todos los jueves" (hacerlo cada semana) a quien organizó y le llegaron 3+.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -19,6 +19,10 @@ import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { datosParaInvitarAOrganizar, miCodigoDeComunidad, obtenerComunidadPorId, type Comunidad } from '@/datos/comunidades';
 import { tocaInvitarAOrganizar } from '@/dominio/comunidades';
 import { direccionPublica } from '@/datos/direccion';
+import { CancelarComoAdmin, CancelarMisGanas } from '@/componentes/eventos/CancelarGanas';
+import { SeCancelo } from '@/componentes/eventos/SeCancelo';
+import { motivoDeCancelacion } from '@/datos/cancelaciones';
+import { puedeCancelarGanas, puedeProbarOtroDia, textoSeCancelo } from '@/dominio/cancelar';
 import { EditarGanas } from '@/componentes/eventos/EditarGanas';
 import { EditarPuntoDeEncuentro } from '@/componentes/eventos/PuntoDeEncuentro';
 import { EditarHaceFalta, YoLoLlevo } from '@/componentes/eventos/HaceFalta';
@@ -64,7 +68,7 @@ import {
   asistentesDe, bienvenidasDe, confirmacionesDe, contarRepetimos, enlaceDe, ganasDeLaComunidadSinMi, llegadasDe, llegue, miCodigoDeInvitacion, misGanas, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
   puntoDeEncuentro, quienInvita, senasDe, type Evento,
 } from '@/datos/eventos';
-import { lugaresActivos, obtenerLugar, type Lugar } from '@/datos/lugares';
+import { lugaresActivos, obtenerLugar, soyAdmin, type Lugar } from '@/datos/lugares';
 import { confianzaPublicaDeGanas, ganasParaCompartir, resultadoPublicoDeGanas, vistaPublicaDeGanas } from '@/datos/publico';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -137,6 +141,17 @@ async function vistaDelRitmo(e: Evento, slug: string): Promise<VistaDelRitmo | n
   return { tipo, pregunta: textoArmamos(fecha), enlaceBorrador: `/comunidades/${slug}/eventos/nuevo?ritmo=${e.id}`, elegirOtroLugar };
 }
 
+/** Unas ganas canceladas: por qué, y a dónde sigue quien las organizaba o quien iba. */
+async function LoQueSigueAlCancelar({ evento, comunidad, perfilId }: { evento: Evento; comunidad: Comunidad | null; perfilId: string }) {
+  const organizo = evento.organizadorId === perfilId;
+  const [motivo, parecida] = await Promise.all([
+    motivoDeCancelacion(evento.id),
+    comunidad && !organizo ? parecidaAbierta(evento, comunidad.id, perfilId) : Promise.resolve(null),
+  ]);
+  const otroDia = organizo && comunidad && puedeProbarOtroDia(motivo, comunidad.id) ? `/comunidades/${comunidad.slug}/eventos/nuevo?repetir=${evento.id}` : null;
+  return <SeCancelo texto={textoSeCancelo(motivo)} otroDia={otroDia} parecida={parecida} />;
+}
+
 function IconoReloj() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>;
 }
@@ -163,7 +178,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const evento = await obtenerEvento(id);
   if (!evento) return <GanasNoDisponibles />;
 
-  const [asistentes, lugar, enlace, url, comunidad, punto, haceFalta] = await Promise.all([
+  const organizo = evento.organizadorId === perfil.id;
+  const [asistentes, lugar, enlace, url, comunidad, punto, haceFalta, admin] = await Promise.all([
     asistentesDe(evento.id).then(conFotos),
     evento.lugarId ? obtenerLugar(evento.lugarId) : Promise.resolve(null),
     evento.modalidad === 'virtual' ? enlaceDe(evento.id) : Promise.resolve(null),
@@ -171,12 +187,13 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
     evento.comunidadId ? obtenerComunidadPorId(evento.comunidadId) : Promise.resolve(null),
     evento.modalidad === 'presencial' ? puntoDeEncuentro(evento.id) : Promise.resolve(null),
     haceFaltaDe(evento.id),
+    organizo ? Promise.resolve(false) : soyAdmin(),
   ]);
   const voy = asistentes.some((a) => a.perfilId === perfil.id);
-  const organizo = evento.organizadorId === perfil.id;
-  if (ganasCerradasParaMi(evento, voy, organizo)) return <GanasNoDisponibles />;
+  if (ganasCerradasParaMi(evento, voy, organizo || admin)) return <GanasNoDisponibles />;
   const publicado = estaPublicada(evento.revision);
   const sigueAbierta = !evento.cancelado && new Date() < terminaEn(evento);
+  const puedoCancelar = puedeCancelarGanas(evento, { organizo, soyAdmin: admin });
   const puedeApuntarse = publicado && !voy && aceptaInscripciones(evento);
   // Volvió de entrar después de tocar "Yo también" sin cuenta: arriba, "Te estás sumando a…" con un solo botón.
   const confirmarSumarme = tocaConfirmarSumarme(sumarme, puedeApuntarse);
@@ -277,6 +294,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
     <>
       <section className={portada.tarjeta} style={portada.estilo}>
         {teInvito && <p className={estilos.teInvito}>{textoTeInvito(teInvito)}</p>}
+        {evento.cancelado && <LoQueSigueAlCancelar evento={evento} comunidad={comunidad} perfilId={perfil.id} />}
         <p className={estilos.cuando}>{textoDeDuracion(evento.duracionMin, evento.iniciaEn)}</p>
         <h1 className={portada.titulo}>{evento.titulo}</h1>
         <EstadoDelEvento evento={evento} />
@@ -289,8 +307,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
               {dondeEs(evento, lugar)}
               {lugar && <small>{lugar.direccion}{evento.detalleLugar ? ` · ${evento.detalleLugar}` : ''}{lugar.seConsume ? ' · aquí se consume algo' : ''}</small>}
               {punto && <small className={estilos.puntoVisible}>Punto de encuentro: {punto}</small>}
-              {!punto && !voy && !organizo && publicado && evento.modalidad === 'presencial' && <small>El punto de encuentro se ve al sumarte.</small>}
-              {enlace && <small><a href={enlace} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--acento)' }}>Entrar a la reunión ({dominioDe(enlace)})</a></small>}
+              {!punto && !voy && !organizo && publicado && !evento.cancelado && evento.modalidad === 'presencial' && <small>El punto de encuentro se ve al sumarte.</small>}
+              {enlace && !evento.cancelado && <small><a href={enlace} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--acento)' }}>Entrar a la reunión ({dominioDe(enlace)})</a></small>}
             </span>
           </p>
         </div>
@@ -319,7 +337,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           </div>
         )}
 
-        {organizo && evento.revision === 'pendiente' && (
+        {organizo && !evento.cancelado && evento.revision === 'pendiente' && (
           <p className={estilos.aviso}>{lugar?.estado === 'en_revision'
             ? 'El lugar es nuevo en DORA: una persona de DORA lo está revisando junto con tus ganas. Cuando se apruebe, se publica y se puede sumar gente.'
             : 'Es tu primer encuentro en persona: una persona de DORA lo está revisando. Cuando se apruebe, se publica y se puede sumar gente.'}</p>
@@ -339,7 +357,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {liberado && (
           <p className={estilos.aviso} role="status"><b>{textoSeLiberoUnLugar(liberado.faltan)}.</b> {textoSiNoSeCompleta(liberado.hasta)}</p>
         )}
-        {publicado && <ProgresoEvento evento={evento} fina={portada.encendida} />}
+        {publicado && !evento.cancelado && <ProgresoEvento evento={evento} fina={portada.encendida} />}
         {cuantosApuntar && (
           <div className={estilos.cuantosApuntar}>
             <p>{cuantosApuntar.texto}</p>
@@ -453,12 +471,15 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         <div className={estilos.acciones}>
           {puedeApuntarse && !confirmarSumarme && <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} contador={{ minimo: evento.minimo, van: evento.inscritos }}
             texto={liberado ? 'Yo voy' : undefined} />}
-          {voy && !horaDeLlegar && !conAlguienBloqueado && <BotonYaNoVoy eventoId={evento.id} />}
-          {publicado && <BotonCompartir className={`${ui.boton} ${ui.suave} ${ui.bloque}`} texto={textoParaCompartir(evento, lugar, urlParaCompartir)}>Compartir</BotonCompartir>}
+          {voy && !evento.cancelado && !horaDeLlegar && !conAlguienBloqueado && <BotonYaNoVoy eventoId={evento.id} />}
+          {publicado && !evento.cancelado && <BotonCompartir className={`${ui.boton} ${ui.suave} ${ui.bloque}`} texto={textoParaCompartir(evento, lugar, urlParaCompartir)}>Compartir</BotonCompartir>}
         </div>
+        {puedoCancelar && (organizo
+          ? <CancelarMisGanas eventoId={evento.id} cuantasMas={asistentes.filter((a) => a.perfilId !== perfil.id).length} conOtroDia={comunidad !== null} />
+          : <CancelarComoAdmin eventoId={evento.id} />)}
       </section>
 
-      {publicado && (
+      {publicado && !evento.cancelado && (
         <section className={`${com.seccion} ${portada.quienesVan}`}>
           <h2 className={com.seccionTitulo}>Quiénes van</h2>
           {evento.inscritos === 0 ? (

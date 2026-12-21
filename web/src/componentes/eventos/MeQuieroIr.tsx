@@ -19,16 +19,16 @@ export function MeQuieroIr({ eventoId, yaMeFui, enlaceContacto }: Props) {
   const [abierta, setAbierta] = useState(false);
   const [{ error }, accion, enviando] = useActionState(meQuieroIrAccion, INICIAL);
 
-  if (yaMeFui) return <p className={`${ui.nota} ${estilos.meQuieroIrListo}`}>{TEXTO_YA_TE_FUISTE}</p>;
+  if (yaMeFui) return <p className={`${ui.nota} ${estilos.hojaDiscretaListo}`}>{TEXTO_YA_TE_FUISTE}</p>;
 
   return (
-    <div className={estilos.meQuieroIr}>
-      <button type="button" className={estilos.meQuieroIrEnlace} aria-expanded={abierta} aria-controls="hoja-me-quiero-ir"
+    <div className={estilos.conHojaDiscreta}>
+      <button type="button" className={estilos.enlaceDiscreto} aria-expanded={abierta} aria-controls="hoja-me-quiero-ir"
         onClick={() => setAbierta((a) => !a)}>
         {TEXTO_ENLACE_SALIR}
       </button>
       {abierta && (
-        <section id="hoja-me-quiero-ir" className={estilos.meQuieroIrHoja} aria-label={TEXTO_ENLACE_SALIR}>
+        <section id="hoja-me-quiero-ir" className={estilos.hojaDiscreta} aria-label={TEXTO_ENLACE_SALIR}>
           <p><b>{FRASE_PARA_IRSE}</b></p>
           <form action={accion}>
             <input type="hidden" name="eventoId" value={eventoId} />

@@ -14,7 +14,7 @@ export function ParaEmpezar({ interes, eventoId }: { interes: string | null; eve
     <div className={estilos.paraEmpezar} aria-label="Para empezar" role="group">
       <span className={estilos.paraEmpezarTitulo}>Para empezar</span>
       <p className={estilos.paraEmpezarFrase} aria-live="polite">{paraEmpezar(interes, eventoId, salto)}</p>
-      <button type="button" className={estilos.meQuieroIrEnlace} onClick={() => setSalto((s) => s + 1)}>Otra</button>
+      <button type="button" className={estilos.enlaceDiscreto} onClick={() => setSalto((s) => s + 1)}>Otra</button>
     </div>
   );
 }
