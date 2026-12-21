@@ -50,7 +50,7 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
 
 ## Plataforma real (`web/`): estado al 20 oct 2026
 - **Stack:** Next.js 16 + Supabase (base, inicio de sesión, RLS) + Vercel. Mapa y pasos en `web/README.md`.
-- **En vivo:** portada, entrar (Google o enlace por correo), perfil 18+ con hasta 5 intereses, comunidades (explorar, crear, unirse, salir, invitar por WhatsApp, nacer con 5), `/privacidad` y `/condiciones`.
+- **En vivo:** portada, entrar (Google o enlace por correo), perfil 18+ con hasta 5 intereses, comunidades (explorar, crear, unirse, salir, invitar por WhatsApp, nacer con 5; desde el 14 nov, con 3), `/privacidad` y `/condiciones`.
 - **PR fusionados:** #2 varios intereses, #3 quitar `perfiles.area`, #4 comunidades, #5 páginas legales, #6 seguridad, #7 entrar con Google.
 - **Migraciones aplicadas en Supabase:** inicial, varios_intereses, quitar_area, creador_es_miembro (tabla en `web/README.md`).
 - **Google:** proyecto de Google Cloud "NEXG", en la cuenta personal de Adrián. Pantalla de consentimiento "DORA", en producción, sin logo (con logo, Google pide revisar la app). Cliente OAuth "DORA web". Activo en Supabase.
@@ -101,11 +101,11 @@ Leé esto antes de trabajar en DORA. Respondé corto y no rehagas lo que ya est�
 - Los colegios cierran en octubre: vender talleres de enero y programas 2027.
 - Para facturar necesita registrarse en la SAT.
 
-## Siguiente paso
-1. Probar "Continuar con Google" en el teléfono (con el mismo Gmail entra a la misma cuenta).
-2. Pantalla "Editar perfil": nombre, rol e intereses. Hoy el nombre de Adrián dice "Jose Corado" y no hay cómo cambiarlo desde la app.
-3. Prueba de 4 usuarios con `adriancorado957+1…+4@gmail.com`, en ventanas de incógnito, para ver nacer una comunidad. Pedir cada enlace desde su ventana y pegarlo ahí mismo. Después, SQL para borrarlos (Adrián lo revisa antes de correrlo).
-4. Eventos en la plataforma real, ya con las 3 reglas de fuego (catálogo de lugares, mínimo de 5, revisión del primer presencial).
-5. Antes de la beta (fin de noviembre): dominio propio, Resend, prender el código de 6 dígitos y pegar la plantilla.
-6. Antes de enero: cuentas de estudiante, revisión de privacidad y condiciones con un abogado, y un Supabase de pruebas aparte.
-7. Lo comercial sigue: el post "Una comunidad nace con 5. Faltás vos." y la presentación del programa de IA en marca DORA.
+## Siguiente paso (al 20 dic 2026)
+La beta corre desde el 23 nov y el equipo va al día. El orden de cada semana está en el Centro (ítem `a20261024ruta`).
+1. **Lo que solo puede hacer Adrián:** dominio propio + Resend (ad01), las 2 claves de aviso en Vercel (ad08) y las cuentas de Apple y Google Play (ad07).
+2. **Ganas reales en `/se-arma`** antes de mover la cuenta de TikTok: al 20 dic la página muestra solo ideas.
+3. Esta semana, Producto: cancelar unas ganas y avisar, cerrar huecos de la revisión y «¿Qué día les queda?».
+4. Antes del primer taller de enero: «Ganas del taller» (s11-2).
+5. Antes de abrir cuentas de estudiante: revisión de privacidad y condiciones con un abogado y un Supabase de pruebas aparte (ad02).
+6. Lo comercial sigue: la presentación del programa de IA en marca DORA.

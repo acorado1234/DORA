@@ -1,13 +1,13 @@
 # Arquitectura de DORA
 
 Este documento es el mapa: qué es cada cosa, dónde vive y dónde se cambia cuando algo falla.
-Al día: 25 oct 2026 (turno de domingo del Arquitecto).
+Al día: 20 dic 2026 (turno de domingo del Arquitecto).
 
 ## Dos apps en el mismo repo
 
 | | Plataforma real (`web/`) | Prototipo (`app/`) |
 |---|---|---|
-| Estado | **Donde se trabaja.** Beta con gente real: 23 nov 2026 | Congelado desde el 20 oct 2026 |
+| Estado | **Donde se trabaja.** Beta con gente real desde el 23 nov 2026 | Congelado desde el 20 oct 2026 |
 | Tecnología | Next.js 16 + TypeScript + Supabase (Postgres) | HTML + CSS + JS en piezas, un solo archivo al publicar |
 | Dónde corre | Vercel (https://dora-eight-sable.vercel.app) | Artifact de Claude |
 | Cuentas | Propias: Google o código por correo | Las de Claude |
@@ -27,7 +27,7 @@ delgadas                      a Supabase     puras y probadas
 
 | Capa | Carpeta (`web/src/`) | Qué hace | Puede usar |
 |---|---|---|---|
-| Dominio | `dominio/` | Reglas: nacer con 5, estados de unas ganas, perfil 18+, lugares, números ocultos | nada (ni React ni Supabase) |
+| Dominio | `dominio/` | Reglas: nacer con 3, mínimos según riesgo, estados de unas ganas, perfil 18+, lugares, números ocultos | nada (ni React ni Supabase) |
 | Datos | `datos/` | Lee y escribe en Supabase; sesión (`sesion.ts`); busca lugares en el mapa (`mapa.ts`, OpenStreetMap vía Photon, sin clave) | dominio |
 | Componentes | `componentes/<tema>/` | Formularios, tarjetas, barra inferior, marca | datos, dominio |
 | Rutas | `app/` | Cada carpeta es una página; las acciones del servidor viven en `acciones.ts` junto a su página | todo lo de arriba |
@@ -159,7 +159,7 @@ Funciones clave: `vista_publica_ganas` (lo único que ve alguien sin cuenta: la 
 | Si pasa esto… | Revisá… |
 |---|---|
 | Un color, fuente o tamaño | `web/src/estilos/tokens.css` |
-| Una regla (nace con 5, faltan N, se armó, 24 h antes) | `web/src/dominio/` y su prueba en `dominio.test.ts` |
+| Una regla (nace con 3, faltan N, se armó, 24 h antes) | `web/src/dominio/` y su prueba en `dominio.test.ts` |
 | La base no deja hacer algo | la política en `web/supabase/migrations/` y su prueba en `supabase/pruebas/seguridad.test.ts` |
 | No reconoce la sesión o pide entrar de nuevo | `web/src/proxy.ts` y `web/src/datos/sesion.ts` |
 | Un texto en pantalla | `grep -rn "el texto" web/src` |
@@ -175,6 +175,11 @@ Funciones clave: `vista_publica_ganas` (lo único que ve alguien sin cuenta: la 
 ## Pendientes de arquitectura conocidos
 
 - `20261020190000_decision_24h_y_tardios.sql`: su código ya está en `main`, pero la tabla de `web/README.md` la marca ⏳. Adrián confirma si ya corrió el SQL y se cambia a ✅.
+- **Cancelar unas ganas:** la base lo permite (`eventos.cancelado`), la app no tiene el botón ni avisa a quien iba (s60-1, s60-2).
+- **Aprobar lo que se leyó:** `aprobar_evento` no compara el texto que leyó el admin (s61-1).
+- **Comunidad que no ha nacido:** solo la app frena armar ganas ahí (s62-1).
+- **Punto de encuentro, «hace falta» y enlace de un virtual:** los números y chats se cuidan solo en la app (s62-2).
+- **¿Qué día les queda? (s6), diseño del 20 dic:** la votación va **antes** de las ganas, en tablas propias. Al cerrar, quien la propuso arma unas ganas normales con el día ganador y a quienes lo votaron les llega un aviso. Así `se_armo`, los mínimos, el catálogo y la revisión no cambian: ninguna función que cuenta inscripciones tiene que saber que existió una votación.
 - Antes de abrir a estudiantes (13 a 17): perfiles e inscripciones visibles solo dentro de su comunidad, y membresía aprobada por el gestor (ver `docs/SEGURIDAD.md`).
 - Un Supabase de pruebas para las vistas previas (ítem ad02).
 - `layout.tsx` tiene el color del tema escrito a mano (`#05060b`); con s19-1 pasa a leerse del mismo lugar que `tokens.css`.

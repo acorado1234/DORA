@@ -133,18 +133,19 @@ Que la gente se **sienta libre**, pero con DORA marcando el camino, para que no 
 | Pieza | Estado |
 |---|---|
 | Solo 18+ (confirmación en el perfil) | ✅ en la base |
-| Comunidades nacen con 3 (mínimos según riesgo; las ganas siguen en 5) | ⏳ en la base con `20261115150000_comunidad_nace_con_3.sql` |
-| Mínimos según riesgo (comunidad 3, virtual 2 solo adultos, presencial con gente que ya coincidió 3) | ⏳ decidido el 14 nov; lo construye Producto (s12-1, s12-2). Mientras tanto la base sigue en 5 |
+| Comunidades nacen con 3 (mínimos según riesgo; las ganas siguen en 5) | ✅ en la base (`nace_comunidad()`) |
+| Mínimos según riesgo (comunidad 3, virtual 2 solo adultos, presencial con gente que ya coincidió 3) | ✅ en la base (`minimo_efectivo()`) y en la app (`dominio/minimos.ts`) |
 | Enlace de evento solo para inscritos | ✅ en la base (`puede_ver_enlace`) |
 | Sin mensajes privados | ✅ (no existen) |
 | Mínimo de 5 en eventos; un presencial decide 24 h antes (sin mínimo, se apaga solo) y acepta tardíos hasta 1 h antes si ya llegó | ✅ en la base (`eventos_minimo_nace`, `eventos_presencial_decide_24h`, `validar_inscripcion`) |
 | Catálogo de lugares (`lugares`, nivel `publico` o `aliado`; un presencial exige `lugar_id` activo) | ✅ en la base · solo un admin agrega lugares |
-| Revisión del primer presencial (pide propósito; nadie más lo ve ni se inscribe hasta que un admin lo aprueba) | ✅ en la base (`revisar_evento`, `aprobar_evento`) · pantallas ⏳ |
+| Revisión del primer presencial (pide propósito; nadie más lo ve ni se inscribe hasta que un admin lo aprueba) | ✅ en la base (`revisar_evento`, `aprobar_evento`) y en `/admin/revisar`. Si el texto cambia después, deja de decir que se revisó (`textos_revisados`). ⏳ La base todavía no compara el texto que leyó el admin al aprobar por primera vez (s61-1) |
 | Aquí nadie ve tu número: teléfonos ocultos y sin enlaces a chats o grupos en muro, comunidades y ganas | ✅ en la app (`dominio/contacto.ts`) y en la base (`20261220190000_numeros_ocultos.sql`: publicaciones, comunidades y eventos). Solo en la app: punto de encuentro, "hace falta" y el enlace de un virtual |
-| Ocultar publicaciones (quien crea la comunidad), reportar y límite por hora | ⏳ |
+| Ocultar publicaciones (quien crea la comunidad), reportar y límite por hora | ✅ en la base (`reportar_publicaciones`, `ocultar_del_muro`, `tope_por_hora`) y en la app |
+| Cancelar un encuentro y avisarle a quien iba | ⏳ la base tiene `eventos.cancelado`, pero la app no tiene el botón (s60-1, s60-2) |
 | Pantallas de encuentros (crear, ver, "Voy", compartir) con las reglas de fuego | ✅ en la app · solo comunidades nacidas arman encuentros (⏳ también en la base) |
-| Quién va y el detalle del lugar visibles solo para inscritos | ⏳ hoy la lista de quién va la ve cualquier persona con sesión (nombre e inicial) |
-| "Voy en camino" (s21) y "Me quiero ir" (salida temprana privada, s30-1: `salidas_tempranas` + `salir_temprano()`, la ven solo la persona y el equipo) | ✅ en la base · la hoja de "Me quiero ir" ⏳ (s30-2). Cubre: irse sin explicar, avisar a su contacto de confianza (mensaje que manda ella) y el 110. **No** es un servicio de emergencia: DORA no rescata ni rastrea a nadie |
+| Quién va y el detalle del lugar visibles solo para inscritos | ✅ en la base (`20261101210000_quien_ve_inscripciones.sql`): quién va lo ven quienes van, quien organiza y admins; el punto de encuentro, igual |
+| "Voy en camino" (s21) y "Me quiero ir" (salida temprana privada, s30-1: `salidas_tempranas` + `salir_temprano()`, la ven solo la persona y el equipo) | ✅ en la base y en la app. Cubre: irse sin explicar, avisar a su contacto de confianza (mensaje que manda ella) y el 110. **No** es un servicio de emergencia: DORA no rescata ni rastrea a nadie |
 | Check-in con QR del lugar y aviso al encargado | ⏳ |
 | Cuentas de estudiante | ⏳ antes del taller de enero |
 | `eventos.edad_minima` acepta 0–15 aunque hoy todo es 18+ | ⚠️ se ajusta al abrir cuentas de estudiante |
