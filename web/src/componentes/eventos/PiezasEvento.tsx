@@ -17,8 +17,8 @@ type Tono = 'luz' | 'aviso' | 'tenue';
 
 /** Lo que dice el estado de un evento, en palabras de DORA. */
 function textoDelEstado(e: Evento, estado: EstadoEvento): { texto: string; tono: Tono } {
-  if (e.revision === 'pendiente') return { texto: 'En revisión', tono: 'aviso' };
-  if (e.revision === 'rechazada') return { texto: 'No se publicó', tono: 'tenue' };
+  if (e.revision === 'pendiente' && !e.cancelado) return { texto: 'En revisión', tono: 'aviso' };
+  if (e.revision === 'rechazada' && !e.cancelado) return { texto: 'No se publicó', tono: 'tenue' };
   switch (estado) {
     case 'despegando': return { texto: textoFaltanPersonas(e.minimo, e.inscritos), tono: 'tenue' };
     case 'confirmado': return { texto: 'Se armó', tono: 'luz' };
@@ -26,7 +26,7 @@ function textoDelEstado(e: Evento, estado: EstadoEvento): { texto: string; tono:
     case 'falta_uno': return { texto: textoSeLiberoUnLugar(faltanParaDespegar(e)), tono: 'aviso' };
     case 'realizado': return { texto: 'Se hizo', tono: 'tenue' };
     case 'apagado': return { texto: 'Todavía no se armó', tono: 'tenue' };
-    case 'cancelado': return { texto: 'Cancelado', tono: 'tenue' };
+    case 'cancelado': return { texto: 'Se canceló', tono: 'tenue' };
   }
 }
 

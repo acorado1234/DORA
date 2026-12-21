@@ -1,7 +1,7 @@
 'use client';
 /**
  * CAMBIARON DESPUÉS DE REVISAR (admin): ganas aprobadas a las que les cambiaron el título o la descripción.
- * El texto que se revisó y el de hoy, uno debajo del otro, y dos salidas: "Está bien" o "Volver al texto revisado".
+ * El texto que se revisó y el de hoy, uno debajo del otro, y tres salidas: "Está bien", "Volver al texto revisado" o, aparte y con confirmación, "Cancelar estas ganas".
  * Sin ganas cambiadas, la sección no sale. Mientras tanto las ganas siguen abiertas.
  */
 import Link from 'next/link';
@@ -10,6 +10,7 @@ import { decidirTextoAccion, type EstadoRevisar } from '@/app/(con-sesion)/admin
 import type { TextoCambiado, TextoDeGanas } from '@/datos/textos-revisados';
 import { fechaCorta } from '@/dominio/eventos';
 import ui from '@/componentes/ui/ui.module.css';
+import { CancelarComoAdmin } from './CancelarGanas';
 import { DescripcionPorRevisar } from './ListaPorRevisar';
 import estilos from './revisar.module.css';
 
@@ -47,6 +48,7 @@ function Cambio({ cambio }: { cambio: TextoCambiado }) {
         </button>
         {error && <p className={ui.error} role="alert">{error}</p>}
       </form>
+      <CancelarComoAdmin eventoId={eventoId} />
     </li>
   );
 }

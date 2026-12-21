@@ -11,6 +11,7 @@ import {
   cancelarInscripcion, confirmarAsistencia, crearEvento, darBienvenida, decirTodoBien, editarQueYDeQue, ganasDeLaComunidadSinMi, guardarPuntoDeEncuentro, guardarSena, inscribirme,
   marcarLlegada, tienePresencialAprobado, votarRepetir,
 } from '@/datos/eventos';
+import { cancelarGanas } from '@/datos/cancelaciones';
 import { tomarHueco } from '@/datos/huecos';
 import { avisarEnCamino } from '@/datos/en-camino';
 import { guardarLoQueHaceFalta, llevarLoQueHaceFalta, soltarLoQueHaceFalta } from '@/datos/hace-falta';
@@ -21,6 +22,7 @@ import { reportarRecuerdo, subirRecuerdo } from '@/datos/recuerdos';
 import { buscarEnMapa, type BusquedaEnMapa } from '@/datos/mapa';
 import { borrarDestino, exigirPerfil, guardarDestino, obtenerUsuario } from '@/datos/sesion';
 import { destinoParaSumarme, entrarPara } from '@/dominio/acceso';
+import { esMotivoDeCancelacion } from '@/dominio/cancelar';
 import { nacio } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
 import {
@@ -267,6 +269,19 @@ export type EstadoMeQuieroIr = { error?: string };
 export async function meQuieroIrAccion(_previo: EstadoMeQuieroIr, formulario: FormData): Promise<EstadoMeQuieroIr> {
   await exigirPerfil();
   const error = await salirTemprano(idDelFormulario(formulario));
+  if (error) return { error };
+  refresh();
+  return {};
+}
+
+export type EstadoCancelar = { error?: string };
+
+/** "Ya no se puede hacer": cancela unas ganas y les avisa a quienes iban. La base revisa quién puede y con qué motivo. */
+export async function cancelarGanasAccion(_previo: EstadoCancelar, formulario: FormData): Promise<EstadoCancelar> {
+  await exigirPerfil();
+  const motivo = formulario.get('motivo');
+  if (!esMotivoDeCancelacion(motivo)) return { error: 'Elegí qué pasó.' };
+  const error = await cancelarGanas(idDelFormulario(formulario), motivo);
   if (error) return { error };
   refresh();
   return {};
