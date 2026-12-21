@@ -1,10 +1,10 @@
 /**
  * MANDAR AVISOS (reglas, s24-4): qué se hace con cada tanda de avisos para el teléfono.
  * Lo que toca la base o la red llega como `Envio` (lo arma datos/mandar-avisos.ts): así se prueba sin ninguna de las dos.
- * De noche no se toma nada: lo que se toma y no sale ya no se repite.
+ * De noche se pide solo lo urgente (una cancelación de lo que ya casi empieza): lo que se toma y no sale ya no se repite.
  */
 import { enlaceDeAviso, textoDeAviso } from './avisos';
-import { esDeNoche, quePushSeEnvia, type SuscripcionDelTelefono } from './te-avisamos';
+import { esDeNoche, gastaElMaximo, quePushSeEnvia, type SuscripcionDelTelefono } from './te-avisamos';
 
 export type AvisoPorMandar = {
   id: string; perfilId: string; tipo: string; eventoId: string; titulo: string; iniciaEn: Date;
@@ -18,7 +18,7 @@ export type ResultadoTelefono = 'llego' | 'ya-no-existe' | 'fallo';
 export type EstadoEnvio = 'enviado' | 'no_sale' | 'fallo';
 
 export type Envio = {
-  tomar: () => Promise<AvisoPorMandar[]>;
+  tomar: (soloUrgentes: boolean) => Promise<AvisoPorMandar[]>;
   mandar: (telefono: SuscripcionDelTelefono, mensaje: MensajeAlTelefono, aviso: AvisoPorMandar) => Promise<ResultadoTelefono>;
   marcar: (avisoId: string, estado: EstadoEnvio) => Promise<void>;
   quitarTelefono: (endpoint: string) => Promise<void>;
@@ -69,13 +69,12 @@ async function mandarAPersona(avisos: AvisoPorMandar[], envio: Envio, ahora: Dat
   for (const aviso of avisos) {
     const sale = !yaSeArmo(aviso, avisos) && quePushSeEnvia(aviso, { enviadosHoy, esEstudiante: aviso.esEstudiante }, ahora);
     const estado = sale ? await mandarATelefonos(aviso, envio) : 'no_sale';
-    if (estado === 'enviado') enviadosHoy += 1;
+    if (estado === 'enviado' && gastaElMaximo(aviso.tipo)) enviadosHoy += 1;
     await envio.marcar(aviso.id, estado);
   }
 }
 
 export async function mandarTanda(envio: Envio, ahora: Date): Promise<void> {
-  if (esDeNoche(ahora)) return;
-  const porPersona = Map.groupBy(await envio.tomar(), (aviso) => aviso.perfilId);
+  const porPersona = Map.groupBy(await envio.tomar(esDeNoche(ahora)), (aviso) => aviso.perfilId);
   await Promise.all([...porPersona.values()].map((avisos) => mandarAPersona(avisos, envio, ahora)));
 }

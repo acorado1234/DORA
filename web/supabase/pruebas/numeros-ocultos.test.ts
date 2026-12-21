@@ -156,7 +156,7 @@ describe('en unas ganas', () => {
   it('cancelar no cambia el texto de antes', async () => {
     const [{ id }] = await tirarGanas('Ajedrez');
     await comoAntes(`update eventos set descripcion = 'Al 5555-1234' where id = $1`, [id]);
-    await conSesion('update eventos set cancelado = true where id = $1', [id]);
+    await conSesion(`select cancelar_ganas($1, 'otro')`, [id]);
     const { rows } = await db.query<Fila>('select descripcion, cancelado from eventos where id = $1', [id]);
     expect(rows[0]).toEqual({ descripcion: 'Al 5555-1234', cancelado: true });
   });

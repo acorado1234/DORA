@@ -60,8 +60,8 @@ async function armarEnvio(claves: ClavesDeAviso): Promise<Envio> {
   const supabase = crearClienteSinSesion();
   const p_secreto = await secretoDeEnvio(claves.privada);
   return {
-    tomar: async () => {
-      const { data, error } = await supabase.rpc('tomar_avisos_para_telefono', { p_secreto });
+    tomar: async (p_solo_urgentes) => {
+      const { data, error } = await supabase.rpc('tomar_avisos_para_telefono', { p_secreto, p_solo_urgentes });
       return error ? [] : ((data as Fila[] | null) ?? []).map(aAviso);
     },
     mandar: (telefono, mensaje, aviso) => mandarPush(claves, telefono, mensaje, aviso.iniciaEn),
