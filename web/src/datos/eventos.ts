@@ -41,6 +41,9 @@ export type Evento = {
   seArmo?: boolean;
 };
 
+/** Un dato suelto que puede no estar. `cargo: false` = la base no contestó, distinto de "no hay" (`cargo: true` con texto null). */
+export type DatoLeido = { cargo: boolean; texto: string | null };
+
 export type Asistente = { perfilId: string; nombre: string };
 
 const CAMPOS = 'id, comunidad_id, organizador_id, titulo, descripcion, modalidad, lugar, lugar_id, inicia_en, duracion_min, cierra_en, minimo, minimo_efectivo, maximo, cancelado, inscritos, revision, costo, se_armo';
@@ -98,10 +101,10 @@ export async function asistentesDe(eventoId: string, limite = 60): Promise<Asist
 }
 
 /** El enlace de un virtual: la base solo lo entrega a quien organiza y a inscritos cuando despegó. */
-export async function enlaceDe(eventoId: string): Promise<string | null> {
+export async function enlaceDe(eventoId: string): Promise<DatoLeido> {
   const supabase = await crearClienteServidor();
-  const { data } = await supabase.from('eventos_enlaces').select('url').eq('evento_id', eventoId).maybeSingle();
-  return (data as { url: string } | null)?.url ?? null;
+  const { data, error } = await supabase.from('eventos_enlaces').select('url').eq('evento_id', eventoId).maybeSingle();
+  return { cargo: !error, texto: (data as { url: string } | null)?.url ?? null };
 }
 
 /** Las ganas de esta persona (las que organiza y a las que dijo "Yo también") que no terminaron hace más de 6 h. */
@@ -362,10 +365,10 @@ export async function marcarLlegada(eventoId: string, verificada: boolean): Prom
 }
 
 /** El punto de encuentro: la base solo lo entrega a quien organiza, a quienes se sumaron y a admins. */
-export async function puntoDeEncuentro(eventoId: string): Promise<string | null> {
+export async function puntoDeEncuentro(eventoId: string): Promise<DatoLeido> {
   const supabase = await crearClienteServidor();
-  const { data } = await supabase.from('puntos_encuentro').select('texto').eq('evento_id', eventoId).maybeSingle();
-  return (data as { texto: string } | null)?.texto ?? null;
+  const { data, error } = await supabase.from('puntos_encuentro').select('texto').eq('evento_id', eventoId).maybeSingle();
+  return { cargo: !error, texto: (data as { texto: string } | null)?.texto ?? null };
 }
 
 /**
