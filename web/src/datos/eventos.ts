@@ -284,11 +284,16 @@ function aLugarPorRevisar(l: { nombre: string; direccion: string; zona: string |
   return { nombre: l.nombre, direccion: l.direccion, zona: l.zona, tipo: l.tipo, tipoOsm: l.tipo_osm, osmId: l.osm_id, nuevo: l.estado === 'en_revision' };
 }
 
-/** Solo un admin: la base lo revisa otra vez y además apunta a quien organiza. */
-export async function aprobarEvento(id: string): Promise<void> {
+/** El título y la descripción que el admin tenía en pantalla al decidir. */
+export type TextoLeido = Pick<EventoPorRevisar, 'titulo' | 'descripcion'>;
+
+/** Solo un admin: la base lo revisa otra vez y además apunta a quien organiza. false si el texto ya no es el que se leyó: hay que volver a leerlo. */
+export async function aprobarEvento(id: string, leido: TextoLeido): Promise<boolean> {
   const supabase = await crearClienteServidor();
-  const { error } = await supabase.rpc('aprobar_evento', { p_evento: id });
-  if (error) fallo('aprobar las ganas', error);
+  const { error } = await supabase.rpc('aprobar_evento_leido', { p_evento: id, p_titulo: leido.titulo, p_descripcion: leido.descripcion });
+  if (!error) return true;
+  if (error.message.startsWith('Cambió el texto')) return false;
+  return fallo('aprobar las ganas', error);
 }
 
 export async function rechazarEvento(id: string): Promise<void> {

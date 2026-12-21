@@ -1,6 +1,7 @@
 /**
  * PRUEBA · EL TEXTO QUE SÍ SE REVISÓ (s58-1): si quien organiza cambia el título o la descripción de un presencial
  * ya aprobado, el enlace deja de decir que una persona lo revisó, hasta que un admin acepte el texto o vuelva al revisado.
+ * Y al aprobar por primera vez (s61-1), solo se aprueba el texto que el admin leyó.
  */
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -50,6 +51,9 @@ const textoDe = async (id: string) => (await db.query('select titulo, descripcio
 /** cambiado_en como texto: es lo que le llega a la pantalla, con todos sus decimales. */
 const cambiadoEn = async () => (await como(ADMIN, 'select cambiado_en::text from textos_revisados'))[0].cambiado_en;
 const aceptar = (persona: string | null, id: string, visto: unknown) => como(persona, 'select aceptar_texto($1, $2::text::timestamptz)', [id, visto]);
+const aprobarLeido = (persona: string | null, id: string, leido: { titulo: string; descripcion: string | null } = REVISADO) =>
+  como(persona, 'select aprobar_evento_leido($1, $2, $3)', [id, leido.titulo, leido.descripcion]);
+const revisionDe = async (id: string) => (await db.query<Fila>('select revision from eventos where id = $1', [id])).rows[0].revision;
 const volver = (persona: string | null, id: string) => como(persona, 'select volver_al_texto_revisado($1)', [id]);
 
 beforeAll(async () => {
@@ -181,5 +185,61 @@ describe('un admin decide qué pasa con el texto nuevo', () => {
       await expect(como(persona, `update textos_revisados set titulo = 'x'`)).rejects.toThrow(/permission denied/);
       await expect(como(persona, `insert into textos_revisados (evento_id, titulo) values ($1, 'x')`, [ganas])).rejects.toThrow(/permission denied/);
     }
+  });
+});
+
+describe('al aprobar por primera vez, solo vale el texto que leyó el admin', () => {
+  let espera: string;
+  beforeEach(async () => { espera = await tirarGanas({ revision: 'pendiente' }); });
+
+  it('con el mismo texto se aprueba, y quien organiza queda apuntado', async () => {
+    await aprobarLeido(ADMIN, espera);
+    expect(await revisionDe(espera)).toBe('aprobada');
+    expect(await diceRevisado(espera)).toBe(true);
+    expect((await db.query('select perfil_id from inscripciones where evento_id = $1', [espera])).rows).toEqual([{ perfil_id: ORGANIZA }]);
+  });
+
+  it('aprueba también el lugar nuevo que traen', async () => {
+    const [{ id: lugar }] = (await db.query<{ id: string }>(
+      `insert into lugares (nombre, tipo, direccion, zona, estado, activo) values ('Lugar nuevo de prueba', 'cafe', '5a avenida', 'Zona 4', 'en_revision', true) returning id`)).rows;
+    await aprobarLeido(ADMIN, await tirarGanas({ revision: 'pendiente', lugar_id: lugar }));
+    expect((await db.query('select estado from lugares where id = $1', [lugar])).rows).toEqual([{ estado: 'aprobado' }]);
+  });
+
+  it('si cambió el título, la descripción o la quitaron, no se aprueba y sigue esperando', async () => {
+    for (const cambio of [{ titulo: 'Otra cosa' }, { descripcion: 'Otra descripción' }, { descripcion: null as unknown as string }]) {
+      const id = await tirarGanas({ revision: 'pendiente' });
+      expect(await editar(id, cambio)).toHaveLength(1);
+      await expect(aprobarLeido(ADMIN, id), JSON.stringify(cambio)).rejects.toThrow(/Cambió el texto mientras lo leías/);
+      expect(await revisionDe(id)).toBe('pendiente');
+      await aprobarLeido(ADMIN, id, { ...REVISADO, ...cambio });
+      expect(await revisionDe(id)).toBe('aprobada');
+    }
+  });
+
+  it('sin descripción funciona, esté vacía o no esté', async () => {
+    for (const [guardada, leida] of [[null, null], ['', null], [null, ''], ['', '']]) {
+      const id = await tirarGanas({ revision: 'pendiente', descripcion: guardada });
+      await aprobarLeido(ADMIN, id, { titulo: REVISADO.titulo, descripcion: leida });
+      expect(await revisionDe(id)).toBe('aprobada');
+    }
+  });
+
+  it('una descripción de varios renglones es la misma si nadie la tocó', async () => {
+    const texto = { titulo: REVISADO.titulo, descripcion: 'Uno\nDos\r\n\r\nTres' };
+    const id = await tirarGanas({ revision: 'pendiente', ...texto });
+    await aprobarLeido(ADMIN, id, texto);
+    expect(await revisionDe(id)).toBe('aprobada');
+  });
+
+  it('lo que ya se decidió o no existe da un error corto', async () => {
+    await aprobarLeido(ADMIN, espera);
+    for (const id of [espera, OTRA]) await expect(aprobarLeido(ADMIN, id)).rejects.toThrow(/no está esperando revisión/);
+  });
+
+  it('nadie más puede: ni quien organiza, ni otra persona, ni alguien sin cuenta', async () => {
+    for (const persona of [ORGANIZA, OTRA]) await expect(aprobarLeido(persona, espera)).rejects.toThrow(/Solo un admin/);
+    await expect(aprobarLeido(null, espera)).rejects.toThrow(/permission denied/);
+    expect(await revisionDe(espera)).toBe('pendiente');
   });
 });
