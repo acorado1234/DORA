@@ -30,6 +30,7 @@ const carpeta = (nombre: string) => ({
 });
 
 vi.mock('server-only', () => ({}));
+vi.mock('./mandar-avisos', () => ({ mandarAvisosDespues: () => base.pasos.push('avisar a quienes iban') }));
 vi.mock('./supabase/servidor', () => ({
   crearClienteServidor: async () => ({
     from: tabla,
@@ -52,7 +53,7 @@ describe('borrar mi cuenta', () => {
   it('quita las fotos de las cuatro carpetas y recién después borra la cuenta', async () => {
     await borrarMiCuenta('yo');
     expect(base.pasos.slice(0, 4).sort()).toEqual(['quitar 1 de comunidades', 'quitar 1 de perfiles', 'quitar 1 de recuerdos', 'quitar 2 de salidas']);
-    expect(base.pasos.slice(4)).toEqual(['borrar_mi_cuenta', 'cerrar sesión']);
+    expect(base.pasos.slice(4)).toEqual(['borrar_mi_cuenta', 'avisar a quienes iban', 'cerrar sesión']);
   });
 
   it.each(['perfil_fotos', 'salida_fotos', 'recuerdos', 'publicacion_fotos'])('si no se pudo leer %s, la cuenta sigue y no se quita nada', async (nombre) => {
@@ -70,12 +71,12 @@ describe('borrar mi cuenta', () => {
   it('con más de 1000 fotos, las quita todas', async () => {
     base.fotos = { salida_fotos: Array.from({ length: 2300 }, (_, i) => `s${i}`) };
     await borrarMiCuenta('yo');
-    expect(base.pasos).toEqual(['quitar 1000 de salidas', 'quitar 1000 de salidas', 'quitar 300 de salidas', 'borrar_mi_cuenta', 'cerrar sesión']);
+    expect(base.pasos).toEqual(['quitar 1000 de salidas', 'quitar 1000 de salidas', 'quitar 300 de salidas', 'borrar_mi_cuenta', 'avisar a quienes iban', 'cerrar sesión']);
   });
 
   it('sin fotos, borra la cuenta igual', async () => {
     base.fotos = {};
     await borrarMiCuenta('yo');
-    expect(base.pasos).toEqual(['borrar_mi_cuenta', 'cerrar sesión']);
+    expect(base.pasos).toEqual(['borrar_mi_cuenta', 'avisar a quienes iban', 'cerrar sesión']);
   });
 });

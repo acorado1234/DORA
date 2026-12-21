@@ -8,6 +8,7 @@
 import 'server-only';
 import type { ResumenDeCuenta } from '@/dominio/cuenta';
 import { fallo } from './fallo';
+import { mandarAvisosDespues } from './mandar-avisos';
 import { crearClienteServidor } from './supabase/servidor';
 
 type Cliente = Awaited<ReturnType<typeof crearClienteServidor>>;
@@ -69,11 +70,12 @@ async function quitarMisArchivos(supabase: Cliente, perfilId: string): Promise<v
   await Promise.all(porCarpeta.map(([carpeta, rutas]) => quitarArchivos(supabase, carpeta, rutas)));
 }
 
-/** Borra tu cuenta para siempre y cierra la sesión en este teléfono. */
+/** Borra tu cuenta para siempre y cierra la sesión en este teléfono. A quienes iban a tus ganas se les avisa que se cancelaron. */
 export async function borrarMiCuenta(perfilId: string): Promise<void> {
   const supabase = await crearClienteServidor();
   await quitarMisArchivos(supabase, perfilId);
   const { error } = await supabase.rpc('borrar_mi_cuenta');
   if (error) fallo('borrar tu cuenta', error);
+  mandarAvisosDespues();
   await supabase.auth.signOut({ scope: 'local' });
 }

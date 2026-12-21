@@ -6,6 +6,7 @@ import {
 import { TIPOS_QUE_LLEGAN_AL_TELEFONO } from './te-avisamos';
 
 const MEDIODIA = new Date('2026-12-18T12:00:00-06:00');
+const DE_NOCHE = new Date('2026-12-18T23:00:00-06:00');
 const telefono = (n: number) => ({ endpoint: `https://fcm.googleapis.com/${n}`, p256dh: 'llave', auth: 'auth' });
 
 function aviso(id: string, cambios: Partial<AvisoPorMandar> = {}): AvisoPorMandar {
@@ -20,7 +21,7 @@ function envioDePrueba(avisos: AvisoPorMandar[], responde: (endpoint: string) =>
   const estados: Record<string, string> = {};
   return {
     estados,
-    tomar: vi.fn(async () => avisos),
+    tomar: vi.fn<(soloUrgentes: boolean) => Promise<AvisoPorMandar[]>>(async () => avisos),
     mandar: vi.fn(async (t: { endpoint: string }) => responde(t.endpoint)),
     marcar: vi.fn(async (id: string, estado: string) => { estados[id] = estado; }),
     quitarTelefono: vi.fn(async () => {}),
@@ -39,10 +40,23 @@ describe('Mandar avisos: qué dice', () => {
 });
 
 describe('Mandar avisos: una tanda', () => {
-  it('de noche no se toma nada', async () => {
-    const envio = envioDePrueba([aviso('a')]);
-    await mandarTanda(envio, new Date('2026-12-18T23:00:00-06:00'));
-    expect(envio.tomar).not.toHaveBeenCalled();
+  it('de noche pide solo lo urgente; de día, todo', async () => {
+    const envio = envioDePrueba([]);
+    await mandarTanda(envio, DE_NOCHE);
+    await mandarTanda(envio, MEDIODIA);
+    expect(envio.tomar.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('de noche sale "Se canceló" de lo que es a la mañana siguiente', async () => {
+    const envio = envioDePrueba([aviso('a', { tipo: 'cancelada', enviadosHoy: 2, iniciaEn: new Date('2026-12-19T08:00:00-06:00') })]);
+    await mandarTanda(envio, DE_NOCHE);
+    expect(envio.estados).toEqual({ a: 'enviado' });
+  });
+
+  it('"Se canceló" no le quita lugar a los otros dos del día', async () => {
+    const envio = envioDePrueba([aviso('x', { tipo: 'cancelada', eventoId: 'e2' }), aviso('a'), aviso('b'), aviso('c')]);
+    await mandarTanda(envio, MEDIODIA);
+    expect(envio.estados).toEqual({ x: 'enviado', a: 'enviado', b: 'enviado', c: 'no_sale' });
   });
 
   it('el tercero del día no sale aunque los tres lleguen juntos; el de otra persona sí', async () => {

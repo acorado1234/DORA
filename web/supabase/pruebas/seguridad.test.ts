@@ -801,7 +801,7 @@ describe('ver las ganas antes de pedir cuenta', () => {
   });
 
   it('no muestra ganas canceladas, en revisión ni que ya empezaron', async () => {
-    await como('ana', 'update eventos set cancelado = true where id = $1', [ganas]);
+    await como('ana', `select cancelar_ganas($1, 'no_puedo')`, [ganas]);
     expect(await sinSesion(`select titulo from vista_publica_ganas('${ganas}', null)`)).toEqual([]);
     expect(await sinSesion(`select titulo from vista_publica_ganas('00000000-0000-0000-0000-000000000000', null)`)).toEqual([]);
   });

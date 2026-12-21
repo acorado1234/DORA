@@ -1,6 +1,8 @@
 /**
  * TE AVISAMOS (reglas, ítem s24-1): qué aviso sale al teléfono aunque DORA esté cerrada.
- * Pocos y útiles: solo tres tipos, máximo 2 por persona al día y nunca de noche.
+ * Pocos y útiles: solo cuatro tipos, máximo 2 por persona al día y nunca de noche.
+ * La excepción es "Se canceló" (s60-1): evita que alguien salga de su casa por nada, así que no gasta
+ * el máximo, y si el encuentro es en 12 horas o menos sale también de noche.
  * Nunca promoción ni marcas. Estudiantes de 13 a 17, solo lo de su institución.
  * El permiso de cada teléfono vive en la tabla suscripciones_aviso (migración
  * 20261211150000_suscripciones_aviso.sql); qué avisos faltan por mandar, en
@@ -11,18 +13,22 @@ import type { TipoAviso } from './avisos';
 import { DESFASE_GUATEMALA_MS } from './calendario';
 import { diaEnGuatemala } from './salidas';
 
-/** Se armó · ¿Seguís yendo mañana? · Faltan pocas en unas ganas donde ya está. */
-export const TIPOS_QUE_LLEGAN_AL_TELEFONO = ['se_armo', 'seguis_yendo', 'faltan_2'] as const satisfies readonly TipoAviso[];
+/** Se armó · ¿Seguís yendo mañana? · Faltan pocas en unas ganas donde ya está · Se canceló. */
+export const TIPOS_QUE_LLEGAN_AL_TELEFONO = ['se_armo', 'seguis_yendo', 'faltan_2', 'cancelada'] as const satisfies readonly TipoAviso[];
 
 export const MAXIMO_AL_DIA = 2;
 /** De 22:00 a 6:59 (hora de Guatemala) no sale nada. */
 export const HORA_EN_QUE_SE_CALLA = 22;
 export const HORA_EN_QUE_VUELVE = 7;
+/** Una cancelación sale de noche si faltan estas horas o menos (igual a la base: p_solo_urgentes). */
+export const HORAS_DE_URGENCIA = 12;
 
 export type AvisoAlTelefono = {
   tipo: string;
   /** true si el encuentro es de la institución de la persona (solo importa a estudiantes). */
   esDeSuInstitucion: boolean;
+  /** Cuándo empieza el encuentro. */
+  iniciaEn: Date;
 };
 
 export type QuienRecibe = {
@@ -46,12 +52,22 @@ function esTipoQueLlega(tipo: string): boolean {
   return (TIPOS_QUE_LLEGAN_AL_TELEFONO as readonly string[]).includes(tipo);
 }
 
+/** false para "Se canceló": sale aunque ya hayan salido 2, y no le quita lugar a los demás. */
+export function gastaElMaximo(tipo: string): boolean {
+  return tipo !== 'cancelada';
+}
+
+/** true si no puede esperar a la mañana: se canceló algo que empieza en 12 horas o menos. */
+function esUrgente(aviso: AvisoAlTelefono, ahora: Date): boolean {
+  return aviso.tipo === 'cancelada' && aviso.iniciaEn.getTime() - ahora.getTime() <= HORAS_DE_URGENCIA * 3_600_000;
+}
+
 /** true solo si este aviso puede salir ahora al teléfono de esta persona. */
 export function quePushSeEnvia(aviso: AvisoAlTelefono, quien: QuienRecibe, ahora: Date = new Date()): boolean {
   if (!esTipoQueLlega(aviso.tipo)) return false;
   if (quien.esEstudiante && !aviso.esDeSuInstitucion) return false;
-  if (quien.enviadosHoy >= MAXIMO_AL_DIA) return false;
-  return !esDeNoche(ahora);
+  if (gastaElMaximo(aviso.tipo) && quien.enviadosHoy >= MAXIMO_AL_DIA) return false;
+  return !esDeNoche(ahora) || esUrgente(aviso, ahora);
 }
 
 /** "avisar": botón "Avisame cuando se arme". "instalar": iPhone sin instalar (ahí no hay avisos). null: nada. */

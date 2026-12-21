@@ -6,21 +6,22 @@ import {
 /** Una hora de Guatemala (UTC−6) del viernes 11 dic 2026. */
 const enGuatemala = (hhmm: string) => new Date(`2026-12-11T${hhmm}:00-06:00`);
 const mediodia = enGuatemala('12:00');
+const enDosDias = new Date('2026-12-13T12:00:00-06:00');
 const adulta = { enviadosHoy: 0, esEstudiante: false };
 const estudiante = { enviadosHoy: 0, esEstudiante: true };
-const seArmo = { tipo: 'se_armo', esDeSuInstitucion: false };
+const seArmo = { tipo: 'se_armo', esDeSuInstitucion: false, iniciaEn: enDosDias };
 
 describe('Te avisamos: qué tipos llegan al teléfono', () => {
-  it('deja pasar los 3: se armó, ¿seguís yendo? y faltan pocas', () => {
+  it('deja pasar los 4: se armó, ¿seguís yendo?, faltan pocas y se canceló', () => {
     for (const tipo of TIPOS_QUE_LLEGAN_AL_TELEFONO) {
-      expect(quePushSeEnvia({ tipo, esDeSuInstitucion: false }, adulta, mediodia)).toBe(true);
+      expect(quePushSeEnvia({ tipo, esDeSuInstitucion: false, iniciaEn: enDosDias }, adulta, mediodia)).toBe(true);
     }
-    expect(TIPOS_QUE_LLEGAN_AL_TELEFONO).toEqual(['se_armo', 'seguis_yendo', 'faltan_2']);
+    expect(TIPOS_QUE_LLEGAN_AL_TELEFONO).toEqual(['se_armo', 'seguis_yendo', 'faltan_2', 'cancelada']);
   });
 
   it('cualquier otro tipo no sale (ni promoción ni marcas)', () => {
     for (const tipo of ['bienvenida', 'primer_recuerdo', 'aprobada', 'promocion', 'marca', '']) {
-      expect(quePushSeEnvia({ tipo, esDeSuInstitucion: false }, adulta, mediodia)).toBe(false);
+      expect(quePushSeEnvia({ tipo, esDeSuInstitucion: false, iniciaEn: enDosDias }, adulta, mediodia)).toBe(false);
     }
   });
 });
@@ -50,14 +51,37 @@ describe('Te avisamos: nunca de noche (hora de Guatemala)', () => {
   });
 });
 
+describe('Te avisamos: "Se canceló" es la excepción (s60-1)', () => {
+  const cancelada = (iniciaEn: string) => ({ tipo: 'cancelada', esDeSuInstitucion: false, iniciaEn: new Date(iniciaEn) });
+  const manana8am = cancelada('2026-12-12T08:00:00-06:00');
+
+  it('con el máximo del día gastado, sale igual', () => {
+    expect(quePushSeEnvia(cancelada('2026-12-13T12:00:00-06:00'), { ...adulta, enviadosHoy: 2 }, mediodia)).toBe(true);
+  });
+
+  it('a las 23:00 sale si el encuentro es a las 8:00; si es en dos días, espera', () => {
+    expect(quePushSeEnvia(manana8am, adulta, enGuatemala('23:00'))).toBe(true);
+    expect(quePushSeEnvia(cancelada('2026-12-13T12:00:00-06:00'), adulta, enGuatemala('23:00'))).toBe(false);
+  });
+
+  it('el límite son 12 horas justas', () => {
+    expect(quePushSeEnvia(cancelada('2026-12-12T10:00:00-06:00'), adulta, enGuatemala('22:00'))).toBe(true);
+    expect(quePushSeEnvia(cancelada('2026-12-12T10:01:00-06:00'), adulta, enGuatemala('22:00'))).toBe(false);
+  });
+
+  it('ningún otro tipo sale de noche aunque el encuentro ya casi empiece', () => {
+    expect(quePushSeEnvia({ ...manana8am, tipo: 'seguis_yendo' }, adulta, enGuatemala('23:00'))).toBe(false);
+  });
+});
+
 describe('Te avisamos: estudiantes de 13 a 17', () => {
   it('a una estudiante solo le llega lo de su institución', () => {
-    expect(quePushSeEnvia({ tipo: 'se_armo', esDeSuInstitucion: false }, estudiante, mediodia)).toBe(false);
-    expect(quePushSeEnvia({ tipo: 'se_armo', esDeSuInstitucion: true }, estudiante, mediodia)).toBe(true);
+    expect(quePushSeEnvia({ tipo: 'se_armo', esDeSuInstitucion: false, iniciaEn: enDosDias }, estudiante, mediodia)).toBe(false);
+    expect(quePushSeEnvia({ tipo: 'se_armo', esDeSuInstitucion: true, iniciaEn: enDosDias }, estudiante, mediodia)).toBe(true);
   });
 
   it('lo de su institución también respeta la noche y el máximo', () => {
-    const deSuColegio = { tipo: 'seguis_yendo', esDeSuInstitucion: true };
+    const deSuColegio = { tipo: 'seguis_yendo', esDeSuInstitucion: true, iniciaEn: enDosDias };
     expect(quePushSeEnvia(deSuColegio, estudiante, enGuatemala('23:00'))).toBe(false);
     expect(quePushSeEnvia(deSuColegio, { ...estudiante, enviadosHoy: 2 }, mediodia)).toBe(false);
   });

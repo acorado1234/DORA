@@ -129,7 +129,7 @@ describe('sin el secreto bueno', () => {
 });
 
 describe('tomar los avisos por mandar', () => {
-  it('salen solo los tres tipos, solo de quien tiene teléfono guardado, y una sola vez', async () => {
+  it('salen solo sus tipos, solo de quien tiene teléfono guardado, y una sola vez', async () => {
     for (const tipo of ['se_armo', 'seguis_yendo', 'faltan_2', 'bienvenida', 'quedaron_pocos']) await avisar(ANA, tipo);
     await avisar(SIN_TELEFONO, 'se_armo');
     const tomados = await tomar(SECRETO);
@@ -191,6 +191,35 @@ describe('tomar los avisos por mandar', () => {
     expect(Object.keys(fila).sort()).toEqual(['aviso_id', 'enviados_hoy', 'es_de_su_institucion', 'es_estudiante',
       'evento_id', 'inicia_en', 'perfil_id', 'suscripciones', 'tipo', 'titulo']);
     expect(JSON.stringify(fila)).not.toContain('Persona');
+  });
+});
+
+describe('"Se canceló" (s60-1)', () => {
+  it('sale de lo cancelado, nunca de lo que sigue en pie', async () => {
+    await avisar(ANA, 'cancelada', CANCELADO);
+    await avisar(ANA, 'cancelada', VIENE);
+    await avisar(ANA, 'se_armo', CANCELADO);
+    expect((await tomar(SECRETO)).map((t) => [t.tipo, t.evento_id])).toEqual([['cancelada', CANCELADO]]);
+  });
+
+  it('con solo lo urgente sale si faltan 12 h o menos; lo demás queda para la mañana', async () => {
+    const urgentes = () => como<Tomado>(null, 'select * from tomar_avisos_para_telefono($1, 50, true)', [SECRETO]);
+    await avisar(ANA, 'cancelada', CANCELADO);
+    await avisar(ANA, 'se_armo');
+    expect(await urgentes()).toEqual([]);
+    expect(await estados()).toEqual([]);
+    await db.query(`update eventos set inicia_en = now() + interval '9 hours', cierra_en = now() where id = $1`, [CANCELADO]);
+    expect((await urgentes()).map((t) => t.tipo)).toEqual(['cancelada']);
+    await db.query(`update eventos set inicia_en = now() + interval '2 days', cierra_en = now() + interval '47 hours' where id = $1`, [CANCELADO]);
+    expect((await tomar(SECRETO)).map((t) => t.tipo)).toEqual(['se_armo']);
+  });
+
+  it('una enviada no cuenta para el máximo del día', async () => {
+    const aviso = await avisar(ANA, 'cancelada', CANCELADO);
+    await tomar(SECRETO);
+    await marcar(SECRETO, aviso, 'enviado');
+    await avisar(ANA, 'se_armo');
+    expect((await tomar(SECRETO))[0].enviados_hoy).toBe(0);
   });
 });
 
