@@ -84,7 +84,7 @@ export async function borrarMiCuentaAccion(_previo: EstadoBorrarCuenta, formular
   try {
     await borrarMiCuenta(perfil.id);
   } catch {
-    return { error: 'No pudimos borrar tu cuenta. Probá otra vez en un momento.' };
+    return { error: 'No pudimos terminar de borrar tu cuenta: todavía sigue abierta. Probá otra vez en un momento.' };
   }
   redirect('/?cuenta=borrada');
 }

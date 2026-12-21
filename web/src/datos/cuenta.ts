@@ -2,6 +2,8 @@
  * CUENTA (acceso a datos, s45-2): el resumen de lo que cambia al borrar tu cuenta y el borrado.
  * Primero quita tus archivos (fotos de perfil, de salidas, recuerdos y fotos de publicaciones),
  * que la base no borra sola, y después llama a borrar_mi_cuenta() (s45-1), que solo actúa sobre vos.
+ * Si algún archivo no se pudo quitar, lanza y la cuenta sigue: sin cuenta, nadie podría encontrarlo ni borrarlo.
+ * Repetirlo no hace daño: lo que ya se quitó no vuelve a fallar.
  */
 import 'server-only';
 import type { ResumenDeCuenta } from '@/dominio/cuenta';
@@ -31,22 +33,40 @@ export async function resumenDeMiCuenta(perfilId: string): Promise<ResumenDeCuen
   };
 }
 
-/** Las rutas de una tabla de fotos (vacío si no hay o no se pudo leer: borrar la cuenta no se frena por eso). */
-async function rutas(consulta: PromiseLike<{ data: { ruta: string }[] | null }>): Promise<string[]> {
-  const { data } = await consulta;
-  return (data ?? []).map((f) => f.ruta);
+/** Lo más que la base entrega de una vez y lo más que Storage quita de una vez. */
+const POR_LOTE = 1000;
+
+type PaginaDeRutas = PromiseLike<{ data: { ruta: string }[] | null; error: { message: string } | null }>;
+
+/** Todas las rutas de una tabla de fotos, lote por lote hasta que no quede ninguna. */
+async function todasLasRutas(pedir: (desde: number, hasta: number) => PaginaDeRutas): Promise<string[]> {
+  const rutas: string[] = [];
+  for (;;) {
+    const { data, error } = await pedir(rutas.length, rutas.length + POR_LOTE - 1);
+    if (error) fallo('leer tus fotos', error);
+    if (!data?.length) return rutas;
+    rutas.push(...data.map((f) => f.ruta));
+  }
+}
+
+/** Quita estos archivos de una carpeta, lote por lote. */
+async function quitarArchivos(supabase: Cliente, carpeta: string, rutas: string[]): Promise<void> {
+  for (let i = 0; i < rutas.length; i += POR_LOTE) {
+    const { error } = await supabase.storage.from(carpeta).remove(rutas.slice(i, i + POR_LOTE));
+    if (error) fallo('quitar tus fotos', error);
+  }
 }
 
 /** Quita tus archivos de cada carpeta. Cada carpeta solo deja quitar los tuyos (políticas de Storage). */
 async function quitarMisArchivos(supabase: Cliente, perfilId: string): Promise<void> {
-  const [perfil, salidas, recuerdos, publicaciones] = await Promise.all([
-    rutas(supabase.from('perfil_fotos').select('ruta').eq('perfil_id', perfilId)),
-    rutas(supabase.from('salida_fotos').select('ruta, salidas!inner(perfil_id)').eq('salidas.perfil_id', perfilId)),
-    rutas(supabase.from('recuerdos').select('ruta').eq('perfil_id', perfilId)),
-    rutas(supabase.from('publicacion_fotos').select('ruta').eq('autor_id', perfilId)),
+  const [perfiles, salidas, recuerdos, comunidades] = await Promise.all([
+    todasLasRutas((desde, hasta) => supabase.from('perfil_fotos').select('ruta').eq('perfil_id', perfilId).order('ruta').range(desde, hasta)),
+    todasLasRutas((desde, hasta) => supabase.from('salida_fotos').select('ruta').eq('perfil_id', perfilId).order('ruta').range(desde, hasta)),
+    todasLasRutas((desde, hasta) => supabase.from('recuerdos').select('ruta').eq('perfil_id', perfilId).order('ruta').range(desde, hasta)),
+    todasLasRutas((desde, hasta) => supabase.from('publicacion_fotos').select('ruta').eq('autor_id', perfilId).order('ruta').range(desde, hasta)),
   ]);
-  const porCarpeta: [string, string[]][] = [['perfiles', perfil], ['salidas', salidas], ['recuerdos', recuerdos], ['comunidades', publicaciones]];
-  await Promise.all(porCarpeta.filter(([, lista]) => lista.length > 0).map(([carpeta, lista]) => supabase.storage.from(carpeta).remove(lista)));
+  const porCarpeta = Object.entries({ perfiles, salidas, recuerdos, comunidades });
+  await Promise.all(porCarpeta.map(([carpeta, rutas]) => quitarArchivos(supabase, carpeta, rutas)));
 }
 
 /** Borra tu cuenta para siempre y cierra la sesión en este teléfono. */
