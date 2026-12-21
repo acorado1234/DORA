@@ -1,8 +1,10 @@
 'use client';
 /**
  * LISTA POR REVISAR (admin): los presenciales que esperan a una persona de DORA (regla de fuego 3),
- * con lo necesario para decidir y los botones Aprobar o Rechazar. Si traen un lugar nuevo del mapa,
- * se ve qué revisar y el enlace al mapa; Aprobar lo deja en el catálogo y "Rechazar lugar" lo descarta.
+ * con lo necesario para decidir y los botones Aprobar o Rechazar.
+ * Aprobar manda el texto que se leyó: si cambió mientras tanto, no se aprueba y se ve el nuevo.
+ * Si traen un lugar nuevo del mapa, se ve qué revisar y el enlace al mapa; Aprobar lo deja en el catálogo
+ * y "Rechazar lugar" lo descarta.
  */
 import Link from 'next/link';
 import { useActionState } from 'react';
@@ -16,7 +18,8 @@ import estilos from './revisar.module.css';
 const INICIAL: EstadoRevisar = {};
 
 function Decision({ evento }: { evento: EventoPorRevisar }) {
-  const [{ error }, accion, enviando] = useActionState(revisarEventoAccion, INICIAL);
+  const { titulo, descripcion } = evento;
+  const [{ error }, accion, enviando] = useActionState(revisarEventoAccion.bind(null, { titulo, descripcion }), INICIAL);
   return (
     <form action={accion} className={estilos.botones}>
       <input type="hidden" name="eventoId" value={evento.id} />

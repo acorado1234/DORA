@@ -1,5 +1,6 @@
 /**
- * RECORRIDO "EL TEXTO QUE SE REVISÓ" (s58-2): una admin lee la descripción antes de aprobar un primer presencial.
+ * RECORRIDO "EL TEXTO QUE SE REVISÓ" (s58-2, s61-1): una admin lee la descripción antes de aprobar un primer presencial.
+ *   Si la cambian mientras la lee, Aprobar no aprueba: se lo dice y le muestra la nueva; al tocar otra vez, aprueba.
  *   Después quien organiza cambia el título: ve la nota, nadie pierde su lugar y el enlace deja de decir que se revisó.
  *   La admin ve los dos textos: con "Está bien" la línea vuelve; con "Volver al texto revisado" vuelve el título original.
  *   Si el texto cambió otra vez mientras lo leía, se le dice y ve el nuevo. Quien no es admin no ve la página.
@@ -13,7 +14,9 @@ import { LUGAR_DE_PRUEBA } from './preparar';
 const ADMIN: Persona = { numero: 30, nombre: 'Prueba Treinta', correo: 'prueba30@dora.test' };
 const ORGANIZA: Persona = { numero: 31, nombre: 'Prueba Treinta y Uno', correo: 'prueba31@dora.test' };
 const ORIGINAL = 'Dominó revisado de prueba';
-const DESCRIPCION = 'Partidas cortas de prueba, para quien apenas empieza.';
+/** Con dos renglones a propósito: el salto de línea tiene que llegar igual a la base. */
+const ANTES = 'Partidas de prueba.\nTraé tu dominó.';
+const DESCRIPCION = 'Partidas cortas de prueba.\nPara quien apenas empieza.';
 const NOTA = 'Si cambiás el texto, una persona de DORA lo vuelve a leer. Tus ganas siguen abiertas.';
 const REVISADO = 'Una persona de DORA revisó este encuentro antes de abrirlo.';
 
@@ -40,7 +43,7 @@ test('El texto que se revisó · una admin lo lee antes, y decide si cambia desp
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).limit(1).single();
   const { data: dos } = await base.from('perfiles').select('id').eq('nombre', PERSONAS[1].nombre).single();
   const { data: ganas, error } = await base.from('eventos').insert({
-    titulo: ORIGINAL, descripcion: DESCRIPCION, modalidad: 'presencial', lugar_id: lugar!.id, inicia_en: enHoras(96), cierra_en: enHoras(48),
+    titulo: ORIGINAL, descripcion: ANTES, modalidad: 'presencial', lugar_id: lugar!.id, inicia_en: enHoras(96), cierra_en: enHoras(48),
     minimo: 5, organizador_id: organizaId, proposito: 'Jugar dominó con gente nueva de la zona.',
   }).select('id').single();
   expect(error).toBeNull();
@@ -63,11 +66,23 @@ test('El texto que se revisó · una admin lo lee antes, y decide si cambia desp
     // 1. Antes de aprobar se lee la descripción. Sin ganas cambiadas, la sección no existe.
     await admin.goto('/admin/revisar');
     const pendiente = admin.getByRole('list', { name: 'Encuentros por revisar' }).getByRole('listitem').filter({ hasText: ORIGINAL });
-    await expect(pendiente.getByText(DESCRIPCION)).toBeVisible();
+    await expect(pendiente.getByText(ANTES)).toBeVisible();
     await expect(admin.getByRole('heading', { name: 'Cambiaron después de revisar' })).toHaveCount(0);
     await sinDesborde(admin);
     await capturar(admin, 'texto-revisado-1-antes-de-aprobar');
-    await admin.getByRole('button', { name: `Aprobar ${ORIGINAL}` }).click();
+    await organiza.goto(`/eventos/${id}`);
+    await organiza.getByRole('button', { name: 'Editar', exact: true }).click();
+    const edicion = organiza.getByRole('form', { name: 'Editar las ganas' });
+    await edicion.getByLabel(/^De qué se trata/).fill(DESCRIPCION);
+    await edicion.getByRole('button', { name: 'Guardar' }).click();
+    await expect(edicion).toHaveCount(0);
+    const aprobar = admin.getByRole('button', { name: `Aprobar ${ORIGINAL}` });
+    await aprobar.click();
+    await expect(pendiente.getByRole('alert')).toHaveText('Cambió el texto mientras lo leías. Leelo otra vez.');
+    await expect(pendiente.getByText(DESCRIPCION)).toBeVisible();
+    await sinDesborde(admin);
+    await capturar(admin, 'texto-revisado-4-cambio-mientras-leia');
+    await aprobar.click();
     await expect(pendiente).toHaveCount(0);
     expect((await base.from('inscripciones').insert({ evento_id: id, perfil_id: dos!.id })).error).toBeNull();
     await diceRevisado(1);
