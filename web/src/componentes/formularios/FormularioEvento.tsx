@@ -17,7 +17,7 @@ import { DURACIONES_DE_RATO, duracionPorDefecto, nombreDeChip } from '@/dominio/
 import { opcionesDeCosto, PREGUNTA_COSTO } from '@/dominio/costo';
 import { HACE_FALTA_MAX } from '@/dominio/hace-falta';
 import {
-  DESCRIPCION_EVENTO_MAX, DURACIONES, PUNTO_ENCUENTRO_MAX, type DatosEvento, HORAS_DECISION_PRESENCIAL, HORAS_DECISION_VIRTUAL, MINIMO_EVENTO, PROPOSITO_MAX, TITULO_EVENTO_MAX,
+  DESCRIPCION_EVENTO_MAX, DURACIONES, faltanEnNumero, PUNTO_ENCUENTRO_MAX, type DatosEvento, HORAS_DECISION_PRESENCIAL, HORAS_DECISION_VIRTUAL, MINIMO_EVENTO, PROPOSITO_MAX, TITULO_EVENTO_MAX,
 } from '@/dominio/eventos';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from '@/componentes/eventos/eventos.module.css';
@@ -209,7 +209,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
           {parecidas.map((p) => (
             <div key={p.id} className={estilos.parecida}>
               <p><b>{p.titulo}</b></p>
-              <p className={ui.nota}>{p.cuando} · {p.donde}. {p.faltan === 1 ? 'Falta 1' : `Faltan ${p.faltan}`}. ¿Te sumás?</p>
+              <p className={ui.nota}>{p.cuando} · {p.donde}. {faltanEnNumero(p.faltan)}. ¿Te sumás?</p>
               <div className={ui.dos}>
                 <button type="submit" formAction={sumarmeAParecidaAccion.bind(null, p.id)} className={`${ui.boton} ${ui.primario}`}
                   aria-label={`Sumarme a ${p.titulo}`}>Sumarme</button>

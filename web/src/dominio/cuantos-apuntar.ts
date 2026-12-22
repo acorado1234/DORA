@@ -6,7 +6,7 @@
  * Con pocos encuentros de ese tipo usa una tasa fija prudente y lo dice. Solo tasas agregadas:
  * nunca datos de personas ni rankings. Lo ve solo quien organiza, mientras las ganas no hayan empezado.
  */
-import type { EventoParaReglas } from './eventos';
+import { faltanEnNumero, type EventoParaReglas } from './eventos';
 
 /** De cada 10 apuntadas suelen llegar 6: la tasa prudente mientras no haya historia suficiente. */
 export const TASA_PRUDENTE = 0.6;
@@ -54,7 +54,7 @@ export function textoCuantosApuntar(minimo: number, apuntados: number, tasa: num
   const faltan = faltanParaLaCuenta(minimo, apuntados, tasa);
   const base = `Con ${meta} apuntados es muy probable que lleguen ${minimo}.`;
   if (faltan === 0) return `${base} Ya los tenés.`;
-  return `${base} ${faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`}.`;
+  return `${base} ${faltanEnNumero(faltan)}.`;
 }
 
 /** true solo para quien organiza unas ganas que no están canceladas y todavía no empezaron. */

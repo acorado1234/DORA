@@ -61,6 +61,7 @@ import { puedeVerComoLlegar } from '@/dominio/como-llegar';
 import { leTocaElPunto, type QuienMira } from '@/dominio/punto-y-enlace';
 import { lineaCuantosApuntar } from '@/dominio/cuantos-apuntar';
 import { RUTA_FAMILIAS } from '@/dominio/familias';
+import { textoMiProposito } from '@/dominio/momentos';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, TEXTO_GRACIAS_POR_AVISAR } from '@/dominio/confirmaciones';
 import { recuerdosDe } from '@/datos/recuerdos';
 import { puedeGuardarEnCalendario } from '@/dominio/calendario';
@@ -110,8 +111,10 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   };
 }
 
-/** El texto para WhatsApp: corto, con lo que falta y el enlace que trae de vuelta a DORA. */
-function textoParaCompartir(e: Evento, lugar: Lugar | null, url: string): string {
+/** El texto para WhatsApp: corto, con lo que falta y el enlace que trae de vuelta a DORA. Si es mi propósito del año, lo dice. */
+function textoParaCompartir(e: Evento, lugar: Lugar | null, url: string, organizo: boolean): string {
+  const proposito = textoMiProposito({ titulo: e.titulo, faltan: faltanParaDespegar(e), url, organizo }, new Date());
+  if (proposito) return proposito;
   const meta = faltanParaDespegar(e) > 0 ? `Se arma con ${e.minimo}: ${textoFaltanPersonas(e.minimo, e.inscritos).toLowerCase()}.` : '¡Se armó!';
   return `${e.titulo} · ${fechaCorta(e.iniciaEn)} · ${dondeEs(e, lugar)}. ${meta} ¿Vas? ${url}`;
 }
@@ -480,7 +483,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
           {puedeApuntarse && !confirmarSumarme && <BotonVoy eventoId={evento.id} codigoInvitacion={teInvito ? codigoQueTrae : null} contador={{ minimo: evento.minimo, van: evento.inscritos }}
             texto={liberado ? 'Yo voy' : undefined} />}
           {voy && !evento.cancelado && !horaDeLlegar && !conAlguienBloqueado && <BotonYaNoVoy eventoId={evento.id} />}
-          {publicado && !evento.cancelado && <BotonCompartir className={`${ui.boton} ${ui.suave} ${ui.bloque}`} texto={textoParaCompartir(evento, lugar, urlParaCompartir)}>Compartir</BotonCompartir>}
+          {publicado && !evento.cancelado && <BotonCompartir className={`${ui.boton} ${ui.suave} ${ui.bloque}`} texto={textoParaCompartir(evento, lugar, urlParaCompartir, organizo)}>Compartir</BotonCompartir>}
         </div>
         {puedoCancelar && (organizo
           ? <CancelarMisGanas eventoId={evento.id} cuantasMas={asistentes.filter((a) => a.perfilId !== perfil.id).length} conOtroDia={comunidad !== null} />

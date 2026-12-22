@@ -7,6 +7,7 @@
  * Semana Santa y los puentes cambian cada año: viven en FECHAS_DEL_ANIO y Adrián las confirma una vez al año.
  */
 import type { Idea } from './ideas';
+import { faltanEnNumero } from './eventos';
 
 export type ParaQuien = 'todos' | 'adultos' | 'estudiantes';
 
@@ -61,6 +62,9 @@ function fechaDelAnio(tipo: keyof typeof FECHAS_DEL_ANIO, d: DiaGuatemala) {
   return FECHAS_DEL_ANIO[tipo].find((f) => d.fecha >= f.desde && d.fecha <= f.hasta);
 }
 
+/** El año del propósito: en diciembre ya se habla del que viene. */
+const anioDelProposito = ({ anio, mes }: DiaGuatemala): number => (mes === 12 ? anio + 1 : anio);
+
 const idea = (id: string, titulo: string, dia: Idea['dia'], hora: string, duracionMin: number): Idea =>
   ({ id, area: null, titulo, dia, hora, duracionMin });
 
@@ -68,7 +72,7 @@ const idea = (id: string, titulo: string, dia: Idea['dia'], hora: string, duraci
 export const MOMENTOS: readonly Momento[] = [
   {
     id: 'proposito', para: 'todos', estaActivo: entre('12-26', '01-20'),
-    nota: (d) => `Tu propósito ${d.mes === 12 ? d.anio + 1 : d.anio}, con 4 más`,
+    nota: (d) => `Tu propósito ${anioDelProposito(d)}, con 4 más`,
     ideas: [
       idea('proposito-correr', 'Correr 5 km los sábados', 'sabado', '07:00', 60),
       idea('proposito-ingles', 'Practicar inglés una hora por semana', 'sabado', '10:00', 60),
@@ -151,4 +155,18 @@ export function momentosActivos(ahora: Date, esAdulto: boolean): MomentoActivo[]
   return MOMENTOS
     .filter((m) => lesToca(m.para, esAdulto) && m.estaActivo(dia))
     .map((m) => ({ id: m.id, nota: m.nota(dia), ideas: m.ideas }));
+}
+
+/**
+ * "Mi propósito 2027" (s40-2): si quien organiza comparte unas ganas que nacieron de una idea de propósito,
+ * mientras dura ese momento (26 dic a 20 ene, hora de Guatemala), el mensaje lo dice. Se reconoce por el título,
+ * igual al de la idea: si lo cambió, ya son sus ganas y va el texto de siempre (null). Quien no organiza, también null.
+ */
+export function textoMiProposito(datos: { titulo: string; faltan: number; url: string; organizo: boolean }, ahora: Date): string | null {
+  const proposito = MOMENTOS.find((m) => m.id === 'proposito');
+  const dia = diaEnGuatemala(ahora);
+  const titulo = datos.titulo.trim();
+  if (!datos.organizo || !proposito?.estaActivo(dia) || !proposito.ideas.some((i) => i.titulo === titulo)) return null;
+  const meta = datos.faltan > 0 ? `${faltanEnNumero(datos.faltan)}.` : '¡Ya se armó!';
+  return `Mi propósito ${anioDelProposito(dia)}: ${titulo}. ${meta} ¿Te sumás? ${datos.url}`;
 }
