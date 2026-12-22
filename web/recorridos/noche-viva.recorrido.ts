@@ -33,9 +33,11 @@ async function unirAComunidadDePrueba(persona: Persona) {
   return { perfil, comunidad };
 }
 
-/** Unas ganas de prueba en la comunidad de Deporte 'redes-de-prueba' (quien organiza queda como miembro). Devuelve su id. */
+/** Unas ganas de prueba en la comunidad de Deporte 'redes-de-prueba' (quien organiza queda como miembro). Devuelve su id.
+ *  Solo una comunidad que ya nació arma ganas (s62-1): antes, la comunidad nace con las 3 primeras personas de prueba. */
 async function tirarGanasDePrueba(organiza: Persona, titulo: string): Promise<string> {
   const base = baseLocal();
+  for (const persona of PERSONAS.slice(0, 3)) await unirAComunidadDePrueba(persona);
   const { perfil, comunidad } = await unirAComunidadDePrueba(organiza);
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).limit(1).single();
   const { data: ganas, error } = await base.from('eventos').insert({
