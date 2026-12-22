@@ -132,13 +132,13 @@ export type ErroresEvento = Partial<Record<keyof DatosEvento, string>>;
 export const PUNTO_ENCUENTRO_MIN = 3;
 export const PUNTO_ENCUENTRO_MAX = 120;
 
-/** El punto de encuentro es opcional; si se escribe, va de 3 a 120 letras (igual que la base). */
+/** El punto de encuentro es opcional; si se escribe, va de 3 a 120 letras y sin chats ni grupos (igual que la base). */
 export function validarPuntoEncuentro(texto: string): string | null {
   const limpio = texto.replace(/\s+/g, ' ').trim();
   if (!limpio) return null;
   if (limpio.length < PUNTO_ENCUENTRO_MIN) return 'Contalo en al menos 3 letras.';
   if (limpio.length > PUNTO_ENCUENTRO_MAX) return `Máximo ${PUNTO_ENCUENTRO_MAX} letras.`;
-  return null;
+  return avisoEnTexto(limpio);
 }
 
 /** Lo que se guarda: sin espacios de más y con los números ocultos. Vacío = sin punto. */
