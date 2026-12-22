@@ -4,6 +4,7 @@
  * Las reglas de fuego se explican en el momento, no como prohibiciones:
  * el mínimo arranca en MINIMO_EVENTO (la base lo baja según riesgo), el presencial va en un lugar público (se busca en el mapa) y el primero se revisa.
  * Para repetir unas ganas, arranca lleno con `inicial`. Desde "Hay mesa", `hueco` viaja escondido y al publicar la mesa queda tomada.
+ * Sin día fijo, "¿No sabés el día? Preguntá" lleva a proponer 2 o 3 horarios (¿Qué día les queda?).
  * En persona, la duración se elige con 3 chips y nace en "Un rato (1 h)": con desconocidos se empieza corto.
  */
 import Link from 'next/link';
@@ -24,7 +25,7 @@ import estilos from '@/componentes/eventos/eventos.module.css';
 
 const INICIAL: EstadoCrearEvento = { errores: {} };
 
-export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inicial, vieneDe, hueco }: {
+export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inicial, vieneDe, hueco, preguntarDia }: {
   slug: string; comunidad: string; lugares: Lugar[]; pideProposito: boolean;
   /** Para repetir unas ganas: el formulario arranca lleno (editable). */
   inicial?: Partial<DatosEvento>;
@@ -32,6 +33,8 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
   vieneDe?: string;
   /** La mesa de "Hay mesa" que estas ganas toman al publicarse. */
   hueco?: string;
+  /** "¿No sabés el día? Preguntá": lleva a proponer 2 o 3 horarios (solo comunidades abiertas y 18+). */
+  preguntarDia?: boolean;
 }) {
   const [{ errores, datos: enviados, lugarDelMapa, general, parecidas }, accion, creando] = useActionState(crearEventoAccion, INICIAL);
   const { idDe, idDelFallo, campo } = useCampos(errores);
@@ -136,6 +139,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
           ? `${HORAS_DECISION_PRESENCIAL} h antes se decide: si llegaron al mínimo, se arma, y se pueden sumar más hasta 1 h antes.`
           : `${HORAS_DECISION_VIRTUAL} h antes se decide si se arma.`}
       </p>
+      {preguntarDia && <Link className={estilos.preguntarDia} href={`/comunidades/${slug}/que-dia`}>¿No sabés el día? Preguntá</Link>}
 
       {presencial ? (
         <GrupoDeOpciones titulo="¿Cuánto rato?" nota="Con gente nueva, empezar corto ayuda. Si gusta, se quedan más." error={errores.duracionMin}>

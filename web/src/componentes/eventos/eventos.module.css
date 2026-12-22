@@ -145,3 +145,4 @@
 
 /* "Tengo ganas de…" (Noche viva): Publicar se queda a la vista, arriba de la barra flotante, mientras se llena el formulario. */
 .publicar { position: sticky; bottom: var(--sobre-la-barra); z-index: 6; }
+.preguntarDia { align-self: flex-start; min-height: var(--toque); display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--tinta); }

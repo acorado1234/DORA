@@ -12,6 +12,7 @@
  * y a la misma hora: la segunda mesa. Son unas ganas nuevas, con su propio mínimo, lugar del catálogo y revisión.
  * Con ?inspirada=<id> ("Ganas de otros lugares" → "Armalas aquí"), arranca solo con el título, la modalidad y la duración
  * de esas ganas (prellenadoDeGanas): ni lugar, ni fecha, ni descripción. El lugar lo elegís vos, del catálogo.
+ * Sin nada lleno, en una comunidad abierta y con 18+, ofrece "¿No sabés el día? Preguntá" (va a ./que-dia).
  * Con ?ritmo=<id> ("Todos los jueves" → "Sí, armalo"), arranca con el borrador de la semana: lo mismo que repetir, en la
  * próxima fecha del ritmo; si el lugar salió del catálogo, va sin lugar. Al publicar, el ritmo pasa a las ganas nuevas.
  */
@@ -87,7 +88,8 @@ async function Contenido({ params, busqueda }: { params: Promise<{ slug: string 
   const deLasLlenas = llenas && llenas.comunidadId === comunidad.id && puedeArmarOtraIgual(llenas, { voy: false, organizo: llenas.organizadorId === perfil.id })
     ? borradorDeOtraMesa(llenas, new Set(lugares.map((l) => l.id))) : null;
   const inicial = delRitmo ?? deLasLlenas ?? (anterior && como ? copiarGanasParaRepetir(anterior) : mesa ? llenarDesdeHueco(mesa) : deOtroLugar ? prellenadoDeGanas(deOtroLugar) : idea ? llenarDesdeIdea(idea) : undefined);
-  return <FormularioEvento slug={slug} comunidad={comunidad.nombre} lugares={lugares} pideProposito={!aprobado} inicial={inicial} vieneDe={anterior && como === 'repetir' ? anterior.id : undefined} hueco={!anterior && mesa ? mesa.id : undefined} />;
+  return <FormularioEvento slug={slug} comunidad={comunidad.nombre} lugares={lugares} pideProposito={!aprobado} inicial={inicial} vieneDe={anterior && como === 'repetir' ? anterior.id : undefined} hueco={!anterior && mesa ? mesa.id : undefined}
+    preguntarDia={!inicial && comunidad.tipo === 'abierta' && perfil.esAdulto} />;
 }
 
 export default function PaginaNuevoEncuentro({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Busqueda }) {

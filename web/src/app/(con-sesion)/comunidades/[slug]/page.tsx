@@ -9,6 +9,7 @@
  * Antes de nacer muestra la sala de espera (lo que se abre); al nacer, la celebración
  * (una vez por miembro), lo que viene (las ganas de la comunidad) y el muro, que solo ven y usan sus miembros:
  * de a 30, lo más nuevo primero; "Ver más" trae lo anterior (?antes=<cursor>#muro, ver dominio/paginas.ts).
+ * En "Lo que viene", sus miembros 18+ ven y votan "¿Qué día les queda?" (QueDia).
  * Quien creó una comunidad abierta tiene su "Enlace para la bio" (copiar y QR descargable).
  * Sin cuenta: la vista previa para compartir (cuántos son, nunca quiénes) y la tarjeta de WhatsApp. Nunca de una institución.
  */
@@ -20,6 +21,7 @@ import { BotonInvitar, BotonMembresia, BotonUnirmeConInvitacion, CambiarFormaDeE
 import { EnlaceParaBio } from '@/componentes/comunidades/EnlaceParaBio';
 import { CelebracionNacimiento } from '@/componentes/comunidades/CelebracionNacimiento';
 import { Muro } from '@/componentes/comunidades/Muro';
+import { QueDia } from '@/componentes/comunidades/QueDia';
 import { SalaDeEspera } from '@/componentes/comunidades/SalaDeEspera';
 import { ComunidadNoDisponible, VistaPublicaDeComunidad } from '@/componentes/comunidades/VistaPublica';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
@@ -169,6 +171,9 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
       {abierta && (
         <section className={estilos.seccion} id="ganas">
           <h2 className={estilos.seccionTitulo}>Lo que viene</h2>
+          {soyMiembro && esAbierta && perfil.esAdulto && (
+            <Suspense fallback={null}><QueDia comunidadId={comunidad.id} slug={comunidad.slug} ahora={new Date()} /></Suspense>
+          )}
           {eventos.length === 0
             ? <p className={ui.nota}>Todavía nada. {soyMiembro ? '¿Tirás las primeras ganas?' : ''}</p>
             : eventos.map((e) => <TarjetaEvento key={e.id} evento={e} lugar={lugarDe(e.lugarId)} />)}

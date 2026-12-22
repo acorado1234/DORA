@@ -1,6 +1,9 @@
 /** PRUEBAS DE "¿QUÉ DÍA LES QUEDA?": cuándo cierra, qué día gana y los 4 estados de una votación. */
 import { describe, expect, it } from 'vitest';
-import { cierreDeVotacion, diaGanador, estadoDeVotacion, type OpcionDeDia, type VotacionDeDia } from './que-dia';
+import {
+  cierreDeVotacion, diaGanador, estadoDeVotacion, etiquetaDeOpcion, marcarOpcion, misOpciones, textoDeCierre, textoDeVan, textoDeVotacionCerrada,
+  validarVotacion, type OpcionDeDia, type VotacionDeDia, type VotacionVista,
+} from './que-dia';
 
 const HORA = 3_600_000;
 const AHORA = new Date('2027-01-04T12:00:00-06:00');
@@ -55,5 +58,59 @@ describe('¿qué día les queda?', () => {
     expect(estadoDeVotacion(votacion({ votaronOtros: false }), en(72))).toBe('vencida');
     expect(estadoDeVotacion(votacion(), en(95))).toBe('por_armar');
     expect(estadoDeVotacion(votacion(), en(96))).toBe('vencida');
+  });
+});
+
+describe('¿qué día les queda? en pantalla', () => {
+  const vista = (cambios: Partial<VotacionVista> = {}): VotacionVista => ({
+    ...votacion(),
+    id: 'v1',
+    titulo: 'Ajedrez en zona 10',
+    propuse: false,
+    opciones: [{ ...opcion('sabado', 120, 3), mia: false }, { ...opcion('domingo', 144, 1), mia: true }],
+    ...cambios,
+  });
+
+  it('marcar suma 1 y desmarcar resta 1, sin bajar de 0', () => {
+    const marcada = marcarOpcion(vista(), 'sabado');
+    expect(marcada.opciones[0]).toMatchObject({ mia: true, votos: 4 });
+    expect(marcarOpcion(marcada, 'sabado').opciones[0]).toMatchObject({ mia: false, votos: 3 });
+    expect(marcarOpcion(vista({ opciones: [{ ...opcion('x', 120, 0), mia: true }] }), 'x').opciones[0].votos).toBe(0);
+  });
+
+  it('a la base le van solo los horarios que quedan marcados por mí', () => {
+    expect(misOpciones(vista())).toEqual(['domingo']);
+    expect(misOpciones(marcarOpcion(vista(), 'domingo'))).toEqual([]);
+  });
+
+  it('dice cuántas van, en singular y plural', () => {
+    expect([textoDeVan(0), textoDeVan(1), textoDeVan(3)]).toEqual(['Nadie todavía', 'Va 1', 'Van 3']);
+  });
+
+  it('el lector de pantalla oye día, hora, cuántas personas y si está marcado', () => {
+    const [sabado, domingo] = vista().opciones;
+    expect(etiquetaDeOpcion(sabado)).toBe('sáb 9 ene a las 12:00, 3 personas');
+    expect(etiquetaDeOpcion(domingo)).toBe('dom 10 ene a las 12:00, 1 persona, marcado por vos');
+  });
+
+  it('dice cuándo se decide: hoy, mañana o el día', () => {
+    expect(textoDeCierre(en(3), AHORA)).toBe('Se decide hoy a las 15:00');
+    expect(textoDeCierre(en(24), AHORA)).toBe('Se decide mañana a las 12:00');
+    expect(textoDeCierre(en(72), AHORA)).toBe('Se decide el jue 7 ene a las 12:00');
+  });
+
+  it('cerrada, dice qué día ganó o que no salió ninguno; abierta, nada', () => {
+    expect(textoDeVotacionCerrada(vista(), en(10))).toBeNull();
+    expect(textoDeVotacionCerrada(vista(), en(72))).toBe('Ganó el sáb 9 ene a las 12:00: les queda a 3 personas.');
+    expect(textoDeVotacionCerrada(vista({ votaronOtros: false }), en(72))).toMatch(/no salió un día/);
+    expect(textoDeVotacionCerrada(vista({ eventoId: 'e1' }), en(72))).toMatch(/Ya hay día/);
+  });
+
+  it('revisa lo mismo que la base: título, 2 o 3 horarios distintos y el primero en 3 días o más', () => {
+    expect(validarVotacion('Ajedrez', [en(80), en(100), null], AHORA)).toEqual({});
+    expect(validarVotacion('Aj', [en(80), en(100)], AHORA).titulo).toBeDefined();
+    expect(validarVotacion('Ajedrez', [en(80), null, null], AHORA).horarios).toMatch(/2 o 3/);
+    expect(validarVotacion('Ajedrez', [en(80), en(80)], AHORA).horarios).toMatch(/distintos/);
+    expect(validarVotacion('Ajedrez', [en(71), en(100)], AHORA).horarios).toMatch(/3 días/);
   });
 });
