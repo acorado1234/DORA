@@ -1,0 +1,15 @@
+/* "¿Qué día les queda?" (página de una comunidad y su formulario). Solo tokens. */
+.votaciones { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.votacion { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.votacion p { margin: 0; }
+.pregunta { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.horarios { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.horario {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  min-height: var(--toque); padding: 10px 16px; border: none; border-radius: var(--pildora);
+  font-size: 14px; line-height: 1.25; text-align: left; color: var(--tinta);
+  background: var(--vidrio); box-shadow: var(--vidrio-filo);
+}
+.horario[aria-pressed='true'] { font-weight: 600; color: var(--sobre-acento); background: var(--luz-llena); box-shadow: 0 0 0 1px var(--halo-tenue); }
+.horario:disabled { cursor: default; }
+.van { flex-shrink: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
