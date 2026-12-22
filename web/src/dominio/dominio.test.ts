@@ -32,8 +32,9 @@ import {
   cuantosLogros, iniciales, INTERESES_MAX, interesesDePortada, leerPerfilDelFormulario, limpiarIntereses, limpiarNombre, logrosDeArranque, perfilCompleto, validarCambiosPerfil, validarPerfil,
 } from './perfiles';
 import { avisoMientrasEscribe, buscarChatEnEnlace, ocultarNumeros } from './contacto';
-import { CASOS_DE_CHATS, CASOS_DE_NUMEROS } from './contacto.casos';
-import { dominioDe, enlaceWhatsApp, limpiarEnlace } from './enlaces';
+import { CASOS_DE_CHATS, CASOS_DE_ENLACES_VIRTUALES, CASOS_DE_LO_QUE_HACE_FALTA, CASOS_DE_NUMEROS } from './contacto.casos';
+import { errorEnLoQueHaceFalta } from './hace-falta';
+import { dominioDe, enlaceWhatsApp, esEnlaceValido, limpiarEnlace } from './enlaces';
 import { esIdValido } from './ids';
 import { respuestaSeguisYendo, resumenConfirmaciones, sePuedeContestar, textoConfirmaciones, tocaPedirConfirmacion } from './confirmaciones';
 import { leerOrigen, origenDeLaVisita } from './origen';
@@ -360,6 +361,13 @@ describe('aquí nadie ve tu número', () => {
   });
   it.each(CASOS_DE_CHATS)('%j manda a: %s', (escrito, aDonde) => {
     expect(buscarChatEnEnlace(escrito)).toBe(aDonde);
+  });
+  it.each(CASOS_DE_ENLACES_VIRTUALES)('el enlace de un virtual %j manda a: %s', (enlace, aDonde) => {
+    expect(esEnlaceValido(enlace)).toBe(true);
+    expect(buscarChatEnEnlace(enlace)).toBe(aDonde);
+  });
+  it.each(CASOS_DE_LO_QUE_HACE_FALTA)('lo que hace falta %j se guarda: %s', (cosa, seGuarda) => {
+    expect(errorEnLoQueHaceFalta(cosa) === null).toBe(seGuarda);
   });
   it('los chats y grupos frenan con un mensaje que ofrece DORA', () => {
     expect(validarPublicacion({ texto: 'Mi grupo', enlace: 'chat.whatsapp.com/AbC123' }).enlace).toMatch(/el muro es solo de ustedes/);
@@ -834,6 +842,10 @@ describe('punto de encuentro', () => {
     expect(validarPuntoEncuentro('ok')).toMatch(/3 letras/);
     expect(validarPuntoEncuentro('a'.repeat(121))).toMatch(/120/);
     expect(validarPuntoEncuentro('En la entrada, mesa con el tablero amarillo')).toBeNull();
+  });
+  it('un chat o un grupo frena con el mensaje amable (igual que la base)', () => {
+    expect(validarPuntoEncuentro('Nos vemos en t.me/fiestasgt')).toMatch(/el muro es solo de ustedes/);
+    expect(validarPuntoEncuentro('Avisame por wa.me/50255551234')).toMatch(/seguí la plática aquí/);
   });
   it('se guarda sin espacios de más y sin números de teléfono', () => {
     expect(prepararPuntoEncuentro('  En la   entrada  ')).toBe('En la entrada');

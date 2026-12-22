@@ -44,3 +44,30 @@ export const CASOS_DE_CHATS: [string, ContactoExpuesto | null][] = [
   ['Mi portafolio: art.me/ana', null],
   ['Llamame al 5555 1234', null],
 ];
+
+/** El enlace de un virtual → a qué manda (null: se guarda igual). Los números de Zoom o Teams no son teléfonos. */
+export const CASOS_DE_ENLACES_VIRTUALES: [string, ContactoExpuesto | null][] = [
+  ['https://us02web.zoom.us/j/85551234567?pwd=Ab12', null],
+  ['https://meet.google.com/abc-defg-hij', null],
+  ['https://teams.microsoft.com/l/meetup-join/19%3a55551234', null],
+  ['https://discord.com/channels/123/456', null],
+  ['https://wa.me/50255551234', 'telefono'],
+  ['https://api.whatsapp.com/send?phone=50255551234', 'telefono'],
+  ['https://chat.whatsapp.com/AbC123', 'grupo'],
+  ['https://discord.gg/xyz', 'grupo'],
+  ['https://t.me/fiestasgt', 'grupo'],
+];
+
+/** Lo que hace falta → ¿se guarda? Sin números, sin enlaces y sin chats. */
+export const CASOS_DE_LO_QUE_HACE_FALTA: [string, boolean][] = [
+  ['balón', true],
+  ['tablero de ajedrez', true],
+  ['pelota y conos', true],
+  ['2 balones', false],
+  ['ana@correo', false],
+  ['www.tienda', false],
+  ['chat.whatsapp.com', false],
+  ['t.me', false],
+  ['discord.gg', false],
+  ['telegram.dog', false],
+];

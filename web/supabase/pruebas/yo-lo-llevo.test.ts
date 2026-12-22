@@ -63,7 +63,7 @@ describe('qué hace falta: solo quien organiza lo pone', () => {
 
   it('la base rechaza números, enlaces y más de 24 letras', async () => {
     for (const cosa of ['5 balones', 'wa.me/50255555555', 'ver www.algo', 'algo@correo', 'una cosa larguísima que no cabe', '   ']) {
-      await expect(pedir(UNO, cosa)).rejects.toThrow(/check/);
+      await expect(pedir(UNO, cosa)).rejects.toThrow(/check|nadie ve tu número/);
     }
   });
 
