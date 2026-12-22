@@ -23,6 +23,11 @@ const enDias = (dias: number) => DIA_GT.format(new Date(Date.now() + dias * 86_4
 const tarjeta = (pagina: Page) => pagina.getByRole('article', { name: PREGUNTA });
 /** Los horarios, en orden: el primero es el de 5 días. */
 const horario = (pagina: Page, i: number) => tarjeta(pagina).getByRole('listitem').nth(i).getByRole('button');
+/** Abre la comunidad; en la primera visita de cada miembro sale la celebración de "nació" y se cierra con "Entrar". */
+async function abrirComunidad(pagina: Page, enlace: string) {
+  await pagina.goto(enlace);
+  await pagina.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 5_000 }).catch(() => {});
+}
 
 test('¿Qué día les queda? · proponer 3 horarios y votar sin apuntarse', async ({ browser }) => {
   const base = baseLocal();
@@ -57,19 +62,21 @@ test('¿Qué día les queda? · proponer 3 horarios y votar sin apuntarse', asyn
     await dePropone.getByRole('button', { name: 'Preguntar' }).click();
 
     // Vuelve a la comunidad con la tarjeta: quien propone queda votando los 3.
+    await expect(dePropone).toHaveURL(new RegExp(`${slug}(#que-dia)?$`));
+    await abrirComunidad(dePropone, enLaComunidad);
     await expect(tarjeta(dePropone)).toBeVisible();
     await expect(tarjeta(dePropone).getByRole('button', { pressed: true })).toHaveCount(3);
     await expect(tarjeta(dePropone).getByText('Votar no te apunta: cuando haya día, te avisamos.')).toBeVisible();
     await expect(horario(dePropone, 0)).toHaveAccessibleName(/^\S+ \d+ \S+ a las 16:00, 1 persona, marcado por vos$/);
 
     // Dos personas votan el primero: los números suben y cada quien ve lo suyo marcado.
-    await deVota.goto(enLaComunidad);
+    await abrirComunidad(deVota, enLaComunidad);
     await expect(horario(deVota, 0)).toHaveAttribute('aria-pressed', 'false');
     await horario(deVota, 0).click();
     await expect(horario(deVota, 0)).toHaveAttribute('aria-pressed', 'true');
     await expect(horario(deVota, 0)).toContainText('Van 2');
 
-    await deTambien.goto(enLaComunidad);
+    await abrirComunidad(deTambien, enLaComunidad);
     await horario(deTambien, 0).click();
     await expect(horario(deTambien, 0)).toContainText('Van 3');
     await expect(horario(deTambien, 0)).toHaveAccessibleName(/3 personas, marcado por vos$/);
