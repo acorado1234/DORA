@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TITULO_EVENTO_MAX } from './eventos';
 import { ideasDelMomento, ideasParaPersona } from './ideas';
-import { FECHAS_DEL_ANIO, IDEAS_DE_MOMENTOS, MOMENTOS, momentosActivos } from './momentos';
+import { FECHAS_DEL_ANIO, IDEAS_DE_MOMENTOS, MOMENTOS, momentosActivos, textoMiProposito } from './momentos';
 
 /** Una hora de Guatemala (UTC-6) como instante real. */
 const gt = (fechaHora: string) => new Date(`${fechaHora}:00-06:00`);
@@ -71,5 +71,42 @@ describe('Momentos de Guatemala', () => {
     const enero = gt('2027-01-10T10:00');
     expect(ids(enero, false)).toContain('vuelta-a-clases');
     expect(ids(enero, true)).not.toContain('vuelta-a-clases');
+  });
+});
+
+describe('"Mi propósito 2027" al compartir (s40-2)', () => {
+  const url = 'https://dora.gt/eventos/abc';
+  const correr = { titulo: 'Correr 5 km los sábados', faltan: 3, url, organizo: true };
+  const texto = (ahora: Date, datos: Partial<typeof correr> = {}) => textoMiProposito({ ...correr, ...datos }, ahora);
+
+  it('vale del 26 dic 00:00 al 20 ene 23:59, hora de Guatemala', () => {
+    expect(texto(gt('2026-12-25T23:59'))).toBeNull();
+    expect(texto(gt('2026-12-26T00:00'))).toBe(`Mi propósito 2027: Correr 5 km los sábados. Faltan 3. ¿Te sumás? ${url}`);
+    expect(texto(gt('2027-01-20T23:59'))).toContain('Mi propósito 2027:');
+    expect(texto(gt('2027-01-21T00:00'))).toBeNull();
+  });
+
+  it('en diciembre y en enero dice el mismo año, el que viene', () => {
+    expect(texto(gt('2026-12-31T20:00'))).toMatch(/^Mi propósito 2027: /);
+    expect(texto(gt('2027-01-02T09:00'))).toMatch(/^Mi propósito 2027: /);
+  });
+
+  it('título cambiado o quien no organiza: el texto de siempre', () => {
+    expect(texto(gt('2026-12-28T10:00'), { titulo: 'Correr 10 km los sábados' })).toBeNull();
+    expect(texto(gt('2026-12-28T10:00'), { organizo: false })).toBeNull();
+    expect(texto(gt('2026-12-28T10:00'), { titulo: 'Comer pupusas' })).toBeNull();
+  });
+
+  it('dice "Falta 1" y, ya armadas, nunca "Faltan 0"', () => {
+    expect(texto(gt('2026-12-28T10:00'), { faltan: 1 })).toContain('. Falta 1. ¿Te sumás?');
+    const armadas = texto(gt('2026-12-28T10:00'), { faltan: 0 });
+    expect(armadas).toContain('¡Ya se armó!');
+    expect(armadas).not.toMatch(/Faltan? 0/);
+  });
+
+  it('nada de peso, cuerpo ni promesas de salud', () => {
+    for (const i of MOMENTOS.find((m) => m.id === 'proposito')!.ideas) {
+      expect(texto(gt('2026-12-28T10:00'), { titulo: i.titulo }), i.id).not.toMatch(/peso|kilo|cuerpo|salud|dieta/i);
+    }
   });
 });

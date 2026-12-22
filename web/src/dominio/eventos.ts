@@ -414,8 +414,7 @@ export function tarjetaFaltanPocas(e: EventoParaReglas, inscrito: boolean, ahora
 /** El mensaje para WhatsApp: qué, cuándo y la zona (nunca el lugar exacto) y el enlace a las ganas. */
 export function textoTraeAAlguien(datos: { titulo: string; iniciaEn: Date; zona: string | null; faltan: number; url: string }): string {
   const donde = datos.zona ? ` en ${datos.zona}` : '';
-  const faltan = datos.faltan === 1 ? 'Falta 1' : `Faltan ${datos.faltan}`;
-  return `${faltan} para armar ${datos.titulo} el ${fechaCorta(datos.iniciaEn)}${donde}. ¿Te sumás? ${datos.url}`;
+  return `${faltanEnNumero(datos.faltan)} para armar ${datos.titulo} el ${fechaCorta(datos.iniciaEn)}${donde}. ¿Te sumás? ${datos.url}`;
 }
 
 // ===== Se liberó un lugar (s47-2) =====
@@ -605,7 +604,7 @@ export function textoFaltanPersonas(minimo: number, van: number): string {
 }
 
 /** "Falta 1" o "Faltan 4". */
-function faltanEnNumero(faltan: number): string {
+export function faltanEnNumero(faltan: number): string {
   return faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`;
 }
 
