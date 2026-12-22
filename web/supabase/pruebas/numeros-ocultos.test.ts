@@ -69,6 +69,12 @@ beforeAll(async () => {
     [COMUNIDAD, PERSONA],
   );
   await comoAntes('insert into miembros (comunidad_id, perfil_id) values ($1, $2)', [COMUNIDAD, PERSONA]);
+  // Solo una comunidad que ya nació arma ganas (s62-1): nace con dos más.
+  for (const otra of ['00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000003']) {
+    await comoAntes('insert into auth.users (id) values ($1)', [otra]);
+    await comoAntes(`insert into perfiles (id, nombre, rol, intereses, confirmo_mayoria_en) values ($1, 'Otra', 'Docente', '{arte}', now())`, [otra]);
+    await comoAntes('insert into miembros (comunidad_id, perfil_id) values ($1, $2)', [COMUNIDAD, otra]);
+  }
 }, 60_000);
 
 afterAll(async () => {

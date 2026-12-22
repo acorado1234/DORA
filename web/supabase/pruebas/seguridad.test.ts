@@ -1463,6 +1463,8 @@ describe('panel de la comunidad: cifras que no se inflan', () => {
     await db.query(`update perfiles set creado = now() where id = $1`, [PERSONAS.admin]);
     [{ id: ruta }] = await como<{ id: string }>('ana', `insert into comunidades (slug, nombre, tipo) values ('panel-ruta', 'Panel ruta', 'abierta') returning id`);
     const [{ id: otra }] = await como<{ id: string }>('beto', `insert into comunidades (slug, nombre, tipo) values ('panel-otra', 'Panel otra', 'abierta') returning id`);
+    // Solo una comunidad que ya nació arma ganas (s62-1): las dos nacen con caro y dani.
+    for (const c of [ruta, otra]) for (const p of ['caro', 'dani'] as Persona[]) await db.query('insert into miembros (comunidad_id, perfil_id) values ($1, $2)', [c, PERSONAS[p]]);
     await ganasPasadas(ruta, ['beto', 'caro', 'dani', 'eli', 'admin'], ['beto', 'caro', 'admin'], ['eli']);
     await ganasPasadas(ruta, ['beto', 'caro'], ['beto', 'caro']);
     await ganasPasadas(otra, ['dani'], ['dani']);
