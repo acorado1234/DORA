@@ -45,7 +45,7 @@ Todas las tablas tienen RLS. "Con sesión" = cualquier persona que entró.
 | `admins` | quién administra DORA (hoy, Adrián) | se consulta con `es_admin()` |
 | `comunidades` · `miembros` · `gestores` | comunidad, tema, quién está, quién la gestiona; nace con 3 (`nace_comunidad()`, `NACE` en `dominio/catalogos.ts`); `forma_de_entrar`: abierta · primer_encuentro · invitacion (la elige quien la crea); `instagram` · `tiktok` · `web` (solo abiertas, las pone quien la creó con `guardar_redes_de_comunidad()`, reglas en `dominio/redes.ts`) y `de_creador` (marca "Creador", solo un admin con `marcar_creador()` desde /admin/creadores; el perfil de quien creó una abierta la enlaza) | con sesión |
 | `verificaciones` | pedidos para gestionar una institución | quien pidió y admins |
-| `eventos` | unas ganas: qué, cuándo, dónde (`lugar_id`), mínimo, `revision` (`no_requiere`, `pendiente`, `aprobada`, `rechazada`) | con sesión; en revisión o rechazadas, solo quien organiza y admins |
+| `eventos` | unas ganas: qué, cuándo, dónde (`lugar_id`), mínimo, `revision` (`no_requiere`, `pendiente`, `aprobada`, `rechazada`). Un presencial decide (`cierra_en`) al menos 24 h antes de empezar: `eventos_presencial_decide_24h`, asegurada por `20261226030000` | con sesión; en revisión o rechazadas, solo quien organiza y admins |
 | `eventos_enlaces` | enlace de lo virtual | solo quien va (`puede_ver_enlace`) |
 | `eventos_hace_falta` | Yo lo llevo: qué hace falta (1–24 letras, sin números ni enlaces) y quién lo lleva (una sola persona) | quien va, quien organiza y admins (`puede_ver_inscritos`) |
 | `inscripciones` | quién dijo "Yo también"; `invitado_por` (lo revisa un disparador; la app no lo lee); `confirmado_en` ("Sí, voy" del día antes: solo la pone la propia persona y no se lee directo, sino con `confirmaciones_de`) | con sesión |
@@ -186,7 +186,6 @@ Funciones clave: `vista_publica_ganas` (lo único que ve alguien sin cuenta: la 
 
 ## Pendientes de arquitectura conocidos
 
-- `20261020190000_decision_24h_y_tardios.sql`: su código ya está en `main`, pero la tabla de `web/README.md` la marca ⏳. Adrián confirma si ya corrió el SQL y se cambia a ✅.
 - **¿Qué día les queda? (s6), diseño del 20 dic:** la votación va **antes** de las ganas, en tablas propias (la base ya está: s63-1). La pantalla (s63-2) y armar con el día ganador + el aviso a quienes lo votaron (s63-3) ya están. Pendiente: a las 48 h de cerrada sin armarse, que la tome cualquiera que votó el día ganador (ítem aparte). Así `se_armo`, los mínimos, el catálogo y la revisión no cambian: ninguna función que cuenta inscripciones tiene que saber que existió una votación.
 - Antes de abrir a estudiantes (13 a 17): perfiles e inscripciones visibles solo dentro de su comunidad, y membresía aprobada por el gestor (ver `docs/SEGURIDAD.md`).
 - Un Supabase de pruebas para las vistas previas (ítem ad02).
