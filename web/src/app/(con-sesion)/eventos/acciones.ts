@@ -13,6 +13,7 @@ import {
 } from '@/datos/eventos';
 import { cancelarGanas } from '@/datos/cancelaciones';
 import { tomarHueco } from '@/datos/huecos';
+import { ligarVotacion } from '@/datos/que-dia';
 import { avisarEnCamino } from '@/datos/en-camino';
 import { guardarLoQueHaceFalta, llevarLoQueHaceFalta, soltarLoQueHaceFalta } from '@/datos/hace-falta';
 import { salirTemprano } from '@/datos/salidas';
@@ -98,6 +99,9 @@ export async function crearEventoAccion(_previo: EstadoCrearEvento, formulario: 
   // "Hay mesa": la mesa queda tomada por estas ganas. Si alguien la tomó primero, las ganas siguen igual.
   const hueco = String(formulario.get('hueco') ?? '');
   if (esIdValido(hueco)) await tomarHueco(hueco, id);
+  // "¿Qué día les queda?": las ganas quedan atadas a su votación y la base les avisa a quienes votaron ese día.
+  const votacion = String(formulario.get('votacion') ?? '');
+  if (esIdValido(votacion)) await ligarVotacion(votacion, id);
   redirect(`/eventos/${id}`);
 }
 

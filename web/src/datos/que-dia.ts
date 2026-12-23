@@ -2,6 +2,7 @@
  * ¿QUÉ DÍA LES QUEDA? (datos, s63-2): las votaciones vigentes de una comunidad (dias_de: cuántas personas marcaron
  * cada horario, nunca quiénes), proponer 2 o 3 horarios (proponer_dias) y marcar los míos (votar_dias).
  * La base revisa todo otra vez: miembro 18+, comunidad abierta que ya nació, plazos y tope de 2 abiertas.
+ * Al cerrar, quien propuso arma unas ganas con el día ganador y las ata a la votación (ligar_votacion, s63-3).
  */
 import 'server-only';
 import type { VotacionVista } from '@/dominio/que-dia';
@@ -55,4 +56,18 @@ export async function votarDias(votacionId: string, opciones: string[]): Promise
   if (!error) return null;
   if (error.code === AVISO_DE_LA_BASE) return error.message;
   return fallo('guardar tu voto', error);
+}
+
+/** Una votación vigente de esa comunidad, para armarla (null si no está o no la veo). */
+export async function votacionDe(comunidadId: string, votacionId: string): Promise<VotacionVista | null> {
+  return (await votacionesDe(comunidadId)).find((v) => v.id === votacionId) ?? null;
+}
+
+/** Ata las ganas recién publicadas a su votación; la base avisa "Ya hay día" a quienes votaron ese horario. */
+export async function ligarVotacion(votacionId: string, eventoId: string): Promise<string | null> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc('ligar_votacion', { p_votacion: votacionId, p_evento: eventoId });
+  if (!error) return null;
+  if (error.code === AVISO_DE_LA_BASE) return error.message;
+  return fallo('atar las ganas a la votación', error);
 }
