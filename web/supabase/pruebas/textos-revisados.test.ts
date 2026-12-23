@@ -1,7 +1,7 @@
 /**
  * PRUEBA · EL TEXTO QUE SÍ SE REVISÓ (s58-1): si quien organiza cambia el título o la descripción de un presencial
  * ya aprobado, el enlace deja de decir que una persona lo revisó, hasta que un admin acepte el texto o vuelva al revisado.
- * Y al aprobar por primera vez (s61-1), solo se aprueba el texto que el admin leyó.
+ * Y al aprobar por primera vez (s61-1), solo se aprueba el texto que el admin leyó, también lo que hace falta (s65-1).
  */
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -53,6 +53,9 @@ const cambiadoEn = async () => (await como(ADMIN, 'select cambiado_en::text from
 const aceptar = (persona: string | null, id: string, visto: unknown) => como(persona, 'select aceptar_texto($1, $2::text::timestamptz)', [id, visto]);
 const aprobarLeido = (persona: string | null, id: string, leido: { titulo: string; descripcion: string | null } = REVISADO) =>
   como(persona, 'select aprobar_evento_leido($1, $2, $3)', [id, leido.titulo, leido.descripcion]);
+const aprobarConLoQueHaceFalta = (id: string, haceFalta: string | null) =>
+  como(ADMIN, 'select aprobar_evento_leido($1, $2, $3, $4)', [id, REVISADO.titulo, REVISADO.descripcion, haceFalta]);
+const pedir = (id: string, cosa: string) => como(ORGANIZA, 'insert into eventos_hace_falta (evento_id, cosa) values ($1, $2) returning evento_id', [id, cosa]);
 const revisionDe = async (id: string) => (await db.query<Fila>('select revision from eventos where id = $1', [id])).rows[0].revision;
 const volver = (persona: string | null, id: string) => como(persona, 'select volver_al_texto_revisado($1)', [id]);
 
@@ -210,7 +213,7 @@ describe('al aprobar por primera vez, solo vale el texto que leyó el admin', ()
     for (const cambio of [{ titulo: 'Otra cosa' }, { descripcion: 'Otra descripción' }, { descripcion: null as unknown as string }]) {
       const id = await tirarGanas({ revision: 'pendiente' });
       expect(await editar(id, cambio)).toHaveLength(1);
-      await expect(aprobarLeido(ADMIN, id), JSON.stringify(cambio)).rejects.toThrow(/Cambió el texto mientras lo leías/);
+      await expect(aprobarLeido(ADMIN, id), JSON.stringify(cambio)).rejects.toThrow(/Cambió el texto/);
       expect(await revisionDe(id)).toBe('pendiente');
       await aprobarLeido(ADMIN, id, { ...REVISADO, ...cambio });
       expect(await revisionDe(id)).toBe('aprobada');
@@ -235,6 +238,37 @@ describe('al aprobar por primera vez, solo vale el texto que leyó el admin', ()
   it('lo que ya se decidió o no existe da un error corto', async () => {
     await aprobarLeido(ADMIN, espera);
     for (const id of [espera, OTRA]) await expect(aprobarLeido(ADMIN, id)).rejects.toThrow(/no está esperando revisión/);
+  });
+
+  it('lo que hace falta también es lo leído: si cambió o apareció, no se aprueba', async () => {
+    expect(await pedir(espera, 'hielera, parlante')).toHaveLength(1);
+    await aprobarConLoQueHaceFalta(espera, 'hielera, parlante');
+    expect(await revisionDe(espera)).toBe('aprobada');
+
+    const cambiada = await tirarGanas({ revision: 'pendiente' });
+    await pedir(cambiada, 'hielera');
+    expect(await como(ORGANIZA, `update eventos_hace_falta set cosa = 'hielera, parlante' where evento_id = $1 returning evento_id`, [cambiada])).toHaveLength(1);
+    await expect(aprobarConLoQueHaceFalta(cambiada, 'hielera')).rejects.toThrow(/Cambió el texto o lo que hace falta/);
+    expect(await revisionDe(cambiada)).toBe('pendiente');
+
+    const aparecio = await tirarGanas({ revision: 'pendiente' });
+    await pedir(aparecio, 'parlante');
+    for (const leido of [null, '']) await expect(aprobarConLoQueHaceFalta(aparecio, leido)).rejects.toThrow(/Cambió el texto o lo que hace falta/);
+    await expect(aprobarLeido(ADMIN, aparecio), 'la de 3 datos (código de antes) tampoco').rejects.toThrow(/Cambió el texto o lo que hace falta/);
+    expect(await revisionDe(aparecio)).toBe('pendiente');
+  });
+
+  it('sin nada que haga falta, vacío y null son lo mismo; y la de 3 datos sigue aprobando', async () => {
+    await aprobarConLoQueHaceFalta(espera, '');
+    expect(await revisionDe(espera)).toBe('aprobada');
+    const otra = await tirarGanas({ revision: 'pendiente' });
+    await aprobarLeido(ADMIN, otra);
+    expect(await revisionDe(otra)).toBe('aprobada');
+  });
+
+  it('aprobar_evento ya no se llama desde la app, ni siquiera un admin', async () => {
+    for (const persona of [ADMIN, ORGANIZA]) await expect(como(persona, 'select aprobar_evento($1)', [espera])).rejects.toThrow(/permission denied/);
+    expect(await revisionDe(espera)).toBe('pendiente');
   });
 
   it('nadie más puede: ni quien organiza, ni otra persona, ni alguien sin cuenta', async () => {

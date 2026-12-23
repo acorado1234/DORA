@@ -167,6 +167,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261222190000_numeros_ocultos_en_el_resto.sql` | ✅ aplicada sola por la fusión automática. "Aquí nadie ve tu número" en lo que faltaba: disparadores en `puntos_encuentro.texto` (oculta teléfonos y frena chats), `eventos_hace_falta.cosa` y `eventos_enlaces.url` (frenan chats y grupos; los números de un enlace de Zoom quedan igual). Misma lista de casos que la app (`dominio/contacto.casos.ts`). Solo agrega; no toca datos |
 | `20261223030000_que_dia_les_queda.sql` | ✅ corrida por la fusión automática (#269). ¿Qué día les queda? (1/3): tablas `votaciones_dia`, `votaciones_opciones` y `votaciones_votos` con RLS y permisos por columna; `proponer_dias`, `votar_dias` y `dias_de` (solo conteos, nunca quién votó qué). Votar no apunta a nadie. Solo agrega; no toca datos |
 | `20261224030000_que_dia_armar.sql` | ⏳ la corre la fusión automática. ¿Qué día les queda? (3/3): `ligar_votacion` (solo quien propuso, cerrada, a la hora de una opción, una vez) y el aviso `hay_dia` a quienes votaron ese horario (al publicarse o al aprobarse; menos quien organiza y sin bloqueos). Amplía la lista de tipos de aviso; no toca datos |
+| `20261225030000_revisar_lo_que_hace_falta.sql` | ⏳ la corre la fusión automática. Revisar un primer presencial compara también lo que hace falta (`aprobar_evento_leido` de 4 datos; la de 3 la llama con nada) y quita a `authenticated` el permiso de `aprobar_evento`. No toca datos |
 
 ## Cambiar la base de datos
 

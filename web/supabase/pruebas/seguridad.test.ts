@@ -23,6 +23,10 @@ type Persona = keyof typeof PERSONAS;
 let db: PGlite;
 
 /** Corre SQL como una persona con sesión (rol authenticated). */
+/** Aprobar como lo hace la pantalla: con el texto y lo que hace falta tal como están (aprobar_evento ya no se llama directo). */
+const APROBAR_LO_LEIDO = `select aprobar_evento_leido(e.id, e.titulo, e.descripcion, (select h.cosa from eventos_hace_falta h where h.evento_id = e.id))
+  from eventos e where e.id = $1`;
+
 async function como<T = Record<string, unknown>>(p: Persona, sql: string, params: unknown[] = []) {
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${PERSONAS[p]}', false);`);
   try {
@@ -238,13 +242,13 @@ describe('reglas de fuego en eventos', () => {
   });
 
   it('nadie se aprueba solo', async () => {
-    await expect(como('ana', 'select aprobar_evento($1)', [primero])).rejects.toThrow(/Solo un admin/);
+    await expect(como('ana', APROBAR_LO_LEIDO, [primero])).rejects.toThrow(/Solo un admin/);
     await expect(como('ana', `update eventos set revision = 'aprobada' where id = $1`, [primero])).rejects.toThrow(/permission denied/);
   });
 
   it('el admin lo aprueba: se publica y los siguientes ya no esperan', async () => {
     expect(await como('admin', 'select 1 from inscripciones where evento_id = $1', [primero])).toHaveLength(0);
-    await como('admin', 'select aprobar_evento($1)', [primero]);
+    await como('admin', APROBAR_LO_LEIDO, [primero]);
     expect(await como('beto', 'select id from eventos_resumen where id = $1', [primero])).toHaveLength(1);
     // Quien organiza queda apuntado al aprobarse, sin tocar "Yo también".
     expect(await como('ana', 'select perfil_id from inscripciones where evento_id = $1', [primero])).toEqual([{ perfil_id: PERSONAS.ana }]);
@@ -254,7 +258,7 @@ describe('reglas de fuego en eventos', () => {
     await como('beto', 'insert into inscripciones (evento_id) values ($1)', [primero]);
     const [segundo] = await como<{ revision: string }>('ana', presencial, ['Guitarra 2', enHoras(120), enHoras(71), 5, cafe, null]);
     expect(segundo.revision).toBe('no_requiere');
-    await expect(como('admin', 'select aprobar_evento($1)', [primero])).rejects.toThrow(/no está esperando/);
+    await expect(como('admin', APROBAR_LO_LEIDO, [primero])).rejects.toThrow(/no está esperando/);
   });
 
   it('quien organiza no puede mover su evento a un lugar fuera del catálogo', async () => {
@@ -341,7 +345,7 @@ describe('lugares desde el mapa (OpenStreetMap)', () => {
   });
 
   it('al aprobar las ganas, el lugar queda en el catálogo para todos', async () => {
-    await como('admin', 'select aprobar_evento($1)', [ganasNuevas]);
+    await como('admin', APROBAR_LO_LEIDO, [ganasNuevas]);
     expect(await como('dani', 'select estado from lugares where id = $1', [nuevo])).toEqual([{ estado: 'aprobado' }]);
     const [otra] = await como<{ revision: string }>('ana', presencial, ['Ajedrez 2', enHoras(120), enHoras(71), nuevo, null]);
     expect(otra.revision).toBe('no_requiere');
