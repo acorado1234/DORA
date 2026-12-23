@@ -73,6 +73,8 @@ Desde que empiezan unas ganas en persona y hasta 7 días después de que termina
 
 Antes de que terminen, quien va puede "Avisar a alguien de confianza": un mensaje de WhatsApp que manda la persona misma, con qué, el lugar público, a qué hora termina y "si no te escribo para las …, llamame". DORA no guarda ni el contacto ni el mensaje.
 
+**Seguí mi encuentro (s66-1, 23 dic 2026):** a ese mensaje se le puede sumar un enlace para que la persona de confianza vea, sin cuenta, solo esto: primer nombre e inicial, qué es, el lugar del catálogo con su dirección, a qué hora empieza y termina, y si ya llegó ("Ya llegué") o ya dijo que está en casa, con la hora. DORA guarda un código que vence, no el contacto ni el mensaje: del código queda solo su huella (hash), vence 3 h después del fin y la persona lo apaga cuando quiera. Nunca muestra ubicación, otras personas, la seña, el punto de encuentro ni si se fue temprano. Solo cuentas 18+. No es un servicio de emergencia.
+
 ## Libertad con dirección (20 oct 2026)
 
 **Reportar (1 nov 2026):** cualquiera reporta una publicación que ve (no la propia) con un motivo de la lista. Con 3 personas distintas se oculta sola hasta que el equipo de DORA la revisa en /admin/reportes; ahí se deja o se oculta. Nadie ve quién reportó, salvo ese equipo. Quien creó la comunidad también puede ocultar lo ajeno de su muro (solo ocultar: volver a mostrarlo lo decide el equipo de DORA). Contra el spam, la base deja hasta 10 publicaciones y 20 reportes por persona en una hora.
