@@ -4,6 +4,7 @@
  * Las reglas de fuego se explican en el momento, no como prohibiciones:
  * el mínimo arranca en MINIMO_EVENTO (la base lo baja según riesgo), el presencial va en un lugar público (se busca en el mapa) y el primero se revisa.
  * Para repetir unas ganas, arranca lleno con `inicial`. Desde "Hay mesa", `hueco` viaja escondido y al publicar la mesa queda tomada.
+ * Desde "¿Qué día les queda?" → "Armarlas", `votacion` viaja escondida y al publicar las ganas quedan atadas a ella.
  * Sin día fijo, "¿No sabés el día? Preguntá" lleva a proponer 2 o 3 horarios (¿Qué día les queda?).
  * En persona, la duración se elige con 3 chips y nace en "Un rato (1 h)": con desconocidos se empieza corto.
  */
@@ -25,7 +26,7 @@ import estilos from '@/componentes/eventos/eventos.module.css';
 
 const INICIAL: EstadoCrearEvento = { errores: {} };
 
-export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inicial, vieneDe, hueco, preguntarDia }: {
+export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inicial, vieneDe, hueco, votacion, preguntarDia }: {
   slug: string; comunidad: string; lugares: Lugar[]; pideProposito: boolean;
   /** Para repetir unas ganas: el formulario arranca lleno (editable). */
   inicial?: Partial<DatosEvento>;
@@ -33,6 +34,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
   vieneDe?: string;
   /** La mesa de "Hay mesa" que estas ganas toman al publicarse. */
   hueco?: string;
+  votacion?: string;
   /** "¿No sabés el día? Preguntá": lleva a proponer 2 o 3 horarios (solo comunidades abiertas y 18+). */
   preguntarDia?: boolean;
 }) {
@@ -62,6 +64,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
       <input type="hidden" name="slug" value={slug} />
       {vieneDe && <input type="hidden" name="vieneDe" value={vieneDe} />}
       {hueco && <input type="hidden" name="hueco" value={hueco} />}
+      {votacion && <input type="hidden" name="votacion" value={votacion} />}
       <div>
         <p className={ui.eyebrow}>Tengo ganas de… · {comunidad}</p>
         <h1 className={ui.tituloGrande} style={{ marginTop: 6 }}>¿Qué te gustaría hacer?</h1>

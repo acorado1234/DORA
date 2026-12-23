@@ -3,7 +3,7 @@
  * Votar no es apuntarse: al cerrar, quien la propuso arma unas ganas normales con el día ganador.
  * Igual a la base (proponer_dias, votar_dias, dias_de). El estado se calcula al leer: no hace falta despertador.
  */
-import { cuandoEs, decisionPara, diaDeFecha, horaCorta } from './eventos';
+import { cuandoEs, decisionPara, diaDeFecha, FECHA_GT, HORA_GT, horaCorta, type DatosEvento } from './eventos';
 
 /** Horarios por votación: ni uno solo (no es votación) ni más de 3 (cuesta decidir). */
 export const OPCIONES_DE_DIA = { minimo: 2, maximo: 3 } as const;
@@ -110,7 +110,7 @@ export function textoDeCierre(cierraEn: Date, ahora: Date = new Date()): string 
   return `Se decide el ${diaDeFecha(cierraEn)} a las ${horaCorta(cierraEn)}`;
 }
 
-/** Lo que dice la tarjeta cuando ya no se vota (armar con el día ganador llega en s63-3). */
+/** Lo que dice la tarjeta cuando ya no se vota. */
 export function textoDeVotacionCerrada(v: VotacionVista, ahora: Date = new Date()): string | null {
   const estado = estadoDeVotacion(v, ahora);
   if (estado === 'abierta') return null;
@@ -138,4 +138,18 @@ export function validarVotacion(titulo: string, horarios: (Date | null)[], ahora
     errores.horarios = 'El primer horario tiene que ser en 3 días o más, para que dé tiempo de votar y de armar.';
   }
   return errores;
+}
+
+// ===== Armar con el día ganador (s63-3) =====
+
+/** Solo quien la propuso arma, y solo mientras el día ganador todavía deja decidir a tiempo. */
+export function puedeArmarVotacion(v: VotacionVista, ahora: Date = new Date()): boolean {
+  return v.propuse && estadoDeVotacion(v, ahora) === 'por_armar';
+}
+
+/** "Tengo ganas de…" arranca con el título y el día ganador: solo falta el lugar. */
+export function llenarDesdeVotacion(v: VotacionVista, ahora: Date = new Date()): Partial<DatosEvento> | null {
+  const ganador = puedeArmarVotacion(v, ahora) ? diaGanador(v) : null;
+  if (!ganador) return null;
+  return { modalidad: 'presencial', titulo: v.titulo, fecha: FECHA_GT.format(ganador.iniciaEn), hora: HORA_GT.format(ganador.iniciaEn) };
 }

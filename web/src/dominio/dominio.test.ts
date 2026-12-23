@@ -632,6 +632,7 @@ describe('avisos', () => {
     expect(textoDeAviso('faltan_2', 'Ajedrez')).toBe('Faltan 2 para Ajedrez');
     expect(textoDeAviso('se_armo', 'Ajedrez')).toBe('Se armó: Ajedrez');
     expect(textoDeAviso('otra_vez', 'Ajedrez')).toBe('Otra vez: Ajedrez');
+    expect(textoDeAviso('hay_dia', 'Ajedrez')).toBe('Ya hay día para Ajedrez: ¿vas?');
     expect(textoDeAviso('primer_recuerdo', 'Ajedrez')).toBe('Ya hay fotos de Ajedrez');
     expect(textoDeAviso('aprobada', 'Ajedrez')).toBe('Ganas aprobadas: Ajedrez');
     expect(textoDeAviso('rechazada', 'Ajedrez')).toBe('No se publicaron: Ajedrez');

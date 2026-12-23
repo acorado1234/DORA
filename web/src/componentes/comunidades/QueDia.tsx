@@ -18,7 +18,7 @@ export async function QueDia({ comunidadId, slug, ahora }: { comunidadId: string
   if (votaciones.length === 0) return null;
   return (
     <div className={estilos.votaciones} id="que-dia">
-      {votaciones.map((v) => <VotacionDeDia key={v.id} votacion={v} ahora={ahora} />)}
+      {votaciones.map((v) => <VotacionDeDia key={v.id} votacion={v} slug={slug} ahora={ahora} />)}
     </div>
   );
 }

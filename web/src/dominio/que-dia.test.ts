@@ -1,7 +1,7 @@
 /** PRUEBAS DE "¿QUÉ DÍA LES QUEDA?": cuándo cierra, qué día gana y los 4 estados de una votación. */
 import { describe, expect, it } from 'vitest';
 import {
-  cierreDeVotacion, diaGanador, estadoDeVotacion, etiquetaDeOpcion, marcarOpcion, misOpciones, textoDeCierre, textoDeVan, textoDeVotacionCerrada,
+  cierreDeVotacion, diaGanador, llenarDesdeVotacion, puedeArmarVotacion, estadoDeVotacion, etiquetaDeOpcion, marcarOpcion, misOpciones, textoDeCierre, textoDeVan, textoDeVotacionCerrada,
   validarVotacion, type OpcionDeDia, type VotacionDeDia, type VotacionVista,
 } from './que-dia';
 
@@ -112,5 +112,33 @@ describe('¿qué día les queda? en pantalla', () => {
     expect(validarVotacion('Ajedrez', [en(80), null, null], AHORA).horarios).toMatch(/2 o 3/);
     expect(validarVotacion('Ajedrez', [en(80), en(80)], AHORA).horarios).toMatch(/distintos/);
     expect(validarVotacion('Ajedrez', [en(71), en(100)], AHORA).horarios).toMatch(/3 días/);
+  });
+});
+
+describe('¿qué día les queda? armar con el día ganador (s63-3)', () => {
+  const cerrada = (cambios: Partial<VotacionVista> = {}): VotacionVista => ({
+    ...votacion({ cierraEn: en(-1) }),
+    id: 'v1',
+    titulo: 'Ajedrez en zona 10',
+    propuse: true,
+    opciones: [{ ...opcion('sabado', 120, 3), mia: true }, { ...opcion('domingo', 144, 1), mia: true }],
+    ...cambios,
+  });
+
+  it('solo quien la propuso arma, y solo cerrada con un día ganador a tiempo', () => {
+    expect(puedeArmarVotacion(cerrada(), AHORA)).toBe(true);
+    expect(puedeArmarVotacion(cerrada({ propuse: false }), AHORA)).toBe(false);
+    expect(puedeArmarVotacion(cerrada({ cierraEn: en(1) }), AHORA)).toBe(false);
+    expect(puedeArmarVotacion(cerrada({ eventoId: 'e1' }), AHORA)).toBe(false);
+    expect(puedeArmarVotacion(cerrada({ votaronOtros: false }), AHORA)).toBe(false);
+  });
+
+  it('el formulario arranca con el título y el día ganador, en hora de Guatemala; el lugar queda vacío', () => {
+    expect(llenarDesdeVotacion(cerrada(), AHORA)).toEqual({ modalidad: 'presencial', titulo: 'Ajedrez en zona 10', fecha: '2027-01-09', hora: '12:00' });
+    expect(llenarDesdeVotacion(cerrada({ propuse: false }), AHORA)).toBeNull();
+  });
+
+  it('cerrada y ganada, la tarjeta dice qué día ganó y a cuántas personas les queda', () => {
+    expect(textoDeVotacionCerrada(cerrada(), AHORA)).toContain('les queda a 3 personas');
   });
 });
