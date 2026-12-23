@@ -44,6 +44,11 @@ export type Evento = {
 /** Un dato suelto que puede no estar. `cargo: false` = la base no contestó, distinto de "no hay" (`cargo: true` con texto null). */
 export type DatoLeido = { cargo: boolean; texto: string | null };
 
+/** Una lista que puede no haber cargado. `cargo: false` = la base no contestó, distinto de "no hay nada" (`cargo: true` con filas vacías). */
+export type ListaLeida<T> = { cargo: boolean; filas: T[] };
+
+const NO_CARGO: ListaLeida<never> = { cargo: false, filas: [] };
+
 export type Asistente = { perfilId: string; nombre: string };
 
 const CAMPOS = 'id, comunidad_id, organizador_id, titulo, descripcion, modalidad, lugar, lugar_id, inicia_en, duracion_min, cierra_en, minimo, minimo_efectivo, maximo, cancelado, inscritos, revision, costo, se_armo';
@@ -553,11 +558,12 @@ export async function resultadosDeEncuentros(limite = 30): Promise<ResultadoEncu
 export type Sena = { perfilId: string; nombre: string; texto: string };
 
 /** Las señas que puedo ver: la mía siempre; las de las demás personas apuntadas, solo cerca de la hora (lo decide la base). */
-export async function senasDe(eventoId: string): Promise<Sena[]> {
+export async function senasDe(eventoId: string): Promise<ListaLeida<Sena>> {
   const supabase = await crearClienteServidor();
-  const { data } = await supabase.from('senas').select('perfil_id, texto, perfiles(nombre)').eq('evento_id', eventoId).order('creada');
+  const { data, error } = await supabase.from('senas').select('perfil_id, texto, perfiles(nombre)').eq('evento_id', eventoId).order('creada');
+  if (error) return NO_CARGO;
   type F = { perfil_id: string; texto: string; perfiles: Unido<{ nombre: string }> };
-  return ((data ?? []) as F[]).map((f) => ({ perfilId: f.perfil_id, texto: f.texto, nombre: unido(f.perfiles)?.nombre ?? 'Alguien' }));
+  return { cargo: true, filas: (data as F[]).map((f) => ({ perfilId: f.perfil_id, texto: f.texto, nombre: unido(f.perfiles)?.nombre ?? 'Alguien' })) };
 }
 
 /** Pone, cambia o quita (vacío) mi seña. La base revisa que esté apuntado. */
@@ -625,17 +631,17 @@ export async function pendientesDespuesDelEncuentro(perfilId: string): Promise<{
 export type AlgoNoBien = { eventoId: string; titulo: string; iniciaEn: Date; nombre: string; detalle: string | null; creado: Date };
 
 /** Para el equipo de DORA: cada "Algo no estuvo bien", lo más nuevo primero. La base solo se lo da a admins. */
-export async function algoNoEstuvoBien(): Promise<AlgoNoBien[]> {
+export async function algoNoEstuvoBien(): Promise<ListaLeida<AlgoNoBien>> {
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
     .from('todo_bien').select('evento_id, detalle, creado, perfiles(nombre), eventos(titulo, inicia_en)')
     .eq('bien', false).order('creado', { ascending: false }).limit(100);
-  if (error) return [];
+  if (error) return NO_CARGO;
   type F = { evento_id: string; detalle: string | null; creado: string; perfiles: Unido<{ nombre: string }>; eventos: Unido<{ titulo: string; inicia_en: string }> };
-  return (data as F[]).map((f) => ({
+  return { cargo: true, filas: (data as F[]).map((f) => ({
     eventoId: f.evento_id, detalle: f.detalle, creado: new Date(f.creado), nombre: unido(f.perfiles)?.nombre ?? 'Alguien',
     titulo: unido(f.eventos)?.titulo ?? 'Unas ganas', iniciaEn: new Date(unido(f.eventos)?.inicia_en ?? f.creado),
-  }));
+  })) };
 }
 
 export type SinConfirmar = { eventoId: string; titulo: string; iniciaEn: Date; llegaron: number; sinConfirmar: number };
@@ -644,8 +650,9 @@ export type SinConfirmar = { eventoId: string; titulo: string; iniciaEn: Date; l
  * Para el equipo de DORA: encuentros en persona de las últimas 48 h que terminaron hace 12 h o más,
  * con cuántas personas marcaron "Ya llegué" y siguen sin contestar "¿Todo bien?". Solo números:
  * ni nombres, ni ubicación, ni teléfono. La base solo le da todas las filas a admins.
+ * Si cualquiera de las tres lecturas falla, no cargó: un número a medias escondería un caso.
  */
-export async function sinConfirmarA12h(): Promise<SinConfirmar[]> {
+export async function sinConfirmarA12h(): Promise<ListaLeida<SinConfirmar>> {
   const supabase = await crearClienteServidor();
   const ahora = new Date();
   const { data, error } = await supabase.from('eventos')
@@ -653,25 +660,27 @@ export async function sinConfirmarA12h(): Promise<SinConfirmar[]> {
     .eq('modalidad', 'presencial').eq('cancelado', false)
     .gte('inicia_en', new Date(ahora.getTime() - 48 * 3_600_000).toISOString())
     .order('inicia_en', { ascending: false }).limit(50);
-  if (error) return [];
+  if (error) return NO_CARGO;
   type F = { id: string; titulo: string; inicia_en: string; duracion_min: number; modalidad: string };
   const pasados = (data as F[])
     .map((f) => ({ id: f.id, titulo: f.titulo, iniciaEn: new Date(f.inicia_en), duracionMin: f.duracion_min, modalidad: f.modalidad }))
     .filter((e) => yaPasaronLas12Horas(e, ahora));
-  if (pasados.length === 0) return [];
+  if (pasados.length === 0) return { cargo: true, filas: [] };
   const ids = pasados.map((e) => e.id);
-  const [{ data: llegadas }, { data: contestadas }] = await Promise.all([
+  const [{ data: llegadas, error: e1 }, { data: contestadas, error: e2 }] = await Promise.all([
     supabase.from('llegadas').select('evento_id, perfil_id').in('evento_id', ids),
     supabase.from('todo_bien').select('evento_id, perfil_id').in('evento_id', ids),
   ]);
   type P = { evento_id: string; perfil_id: string };
-  const deEste = (filas: unknown, id: string) => ((filas ?? []) as P[]).filter((f) => f.evento_id === id).map((f) => f.perfil_id);
-  return pasados
+  if (e1 || e2) return NO_CARGO;
+  const deEste = (filas: unknown, id: string) => (filas as P[]).filter((f) => f.evento_id === id).map((f) => f.perfil_id);
+  const filas = pasados
     .map((e) => {
       const llegaron = deEste(llegadas, e.id);
       return { eventoId: e.id, titulo: e.titulo, iniciaEn: e.iniciaEn, llegaron: llegaron.length, sinConfirmar: contarSinConfirmar(llegaron, new Set(deEste(contestadas, e.id))) };
     })
     .filter((r) => r.llegaron > 0);
+  return { cargo: true, filas };
 }
 
 // ===== ¿Seguís yendo? =====

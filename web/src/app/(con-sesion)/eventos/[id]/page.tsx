@@ -68,7 +68,7 @@ import { puedeGuardarEnCalendario } from '@/dominio/calendario';
 import { destinoDeFuimos, puedeCompartirLoQueFue, puedeSubirRecuerdo, recuerdosQueQuedan, textoFuimos } from '@/dominio/recuerdos';
 import {
   asistentesDe, bienvenidasDe, confirmacionesDe, contarRepetimos, enlaceDe, ganasDeLaComunidadSinMi, llegadasDe, llegue, miCodigoDeInvitacion, misGanas, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
-  puntoDeEncuentro, quienInvita, senasDe, type DatoLeido, type Evento,
+  puntoDeEncuentro, quienInvita, senasDe, type DatoLeido, type Evento, type ListaLeida, type Sena,
 } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, soyAdmin, type Lugar } from '@/datos/lugares';
 import { confianzaPublicaDeGanas, ganasParaCompartir, resultadoPublicoDeGanas, vistaPublicaDeGanas } from '@/datos/publico';
@@ -242,9 +242,9 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   // Si me fui temprano, a qué hora: de ahí arranca el "¿Ya estás en casa?".
   const salidaTemprana = publicado && voy && evento.modalidad === 'presencial' ? await cuandoMeFuiTemprano(evento.id, perfil.id) : null;
   const yaMeFui = conMeQuieroIr && salidaTemprana !== null;
-  const senas = conSena ? await senasDe(evento.id) : [];
-  const miSena = senas.find((x) => x.perfilId === perfil.id)?.texto ?? null;
-  const senasDeOtros = cercaDeLaHora ? senas.filter((x) => x.perfilId !== perfil.id) : [];
+  const senas: ListaLeida<Sena> = conSena ? await senasDe(evento.id) : { cargo: true, filas: [] };
+  const miSena: DatoLeido = { cargo: senas.cargo, texto: senas.filas.find((x) => x.perfilId === perfil.id)?.texto ?? null };
+  const senasDeOtros = cercaDeLaHora ? senas.filas.filter((x) => x.perfilId !== perfil.id) : [];
   // Para quien organiza: quiénes de "Primera vez" ya llegaron y a quiénes ya les dio la bienvenida.
   const [llegaronIds, bienvenidos] = cercaDeLaHora && organizo && primeraVezDe.length > 0
     ? await Promise.all([llegadasDe(evento.id).then((ls) => new Set(ls.map((l) => l.perfilId))), bienvenidasDe(evento.id)])

@@ -10,7 +10,8 @@ import { Suspense } from 'react';
 import { NavegacionAdmin } from '@/componentes/navegacion/NavegacionAdmin';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
-import { resultadosDeEncuentros, sinConfirmarA12h, type ResultadoEncuentro, type SinConfirmar } from '@/datos/eventos';
+import { SegunLoLeido } from '@/componentes/ui/SegunLoLeido';
+import { resultadosDeEncuentros, sinConfirmarA12h, type ListaLeida, type ResultadoEncuentro, type SinConfirmar } from '@/datos/eventos';
 import { soyAdmin } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -53,16 +54,16 @@ function FilaSinConfirmar({ s }: { s: SinConfirmar }) {
 }
 
 /** Quienes llegaron y, 12 h después del fin, no contestaron "¿Todo bien?". Solo números por encuentro. */
-function SinConfirmarA12h({ lista }: { lista: SinConfirmar[] }) {
+function SinConfirmarA12h({ lista }: { lista: ListaLeida<SinConfirmar> }) {
   return (
     <section className={ui.columna} aria-labelledby="sin-confirmar">
       <div>
         <h2 id="sin-confirmar" className={estilos.subtitulo}>Sin confirmar a las 12 h</h2>
         <p className={ui.nota} style={{ marginTop: 4 }}>Llegaron y no contestaron «¿Todo bien?». Últimas 48 h.</p>
       </div>
-      {lista.length === 0
-        ? <div className={ui.tarjeta}><p className={ui.nota}>Nadie quedó sin confirmar.</p></div>
-        : <ul className={estilos.lista} aria-label="Sin confirmar a las 12 h">{lista.map((s) => <FilaSinConfirmar key={s.eventoId} s={s} />)}</ul>}
+      <SegunLoLeido lista={lista} que="quiénes quedaron sin confirmar" href="/admin/resultados" vacio="Nadie quedó sin confirmar.">
+        {(filas) => <ul className={estilos.lista} aria-label="Sin confirmar a las 12 h">{filas.map((s) => <FilaSinConfirmar key={s.eventoId} s={s} />)}</ul>}
+      </SegunLoLeido>
     </section>
   );
 }
