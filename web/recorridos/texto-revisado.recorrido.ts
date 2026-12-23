@@ -1,6 +1,6 @@
 /**
- * RECORRIDO "EL TEXTO QUE SE REVISÓ" (s58-2, s61-1): una admin lee la descripción antes de aprobar un primer presencial.
- *   Si la cambian mientras la lee, Aprobar no aprueba: se lo dice y le muestra la nueva; al tocar otra vez, aprueba.
+ * RECORRIDO "EL TEXTO QUE SE REVISÓ" (s58-2, s61-1, s65-1): una admin lee la descripción y lo que hace falta antes de aprobar
+ *   un primer presencial. Si los cambian mientras lee, Aprobar no aprueba: se lo dice y le muestra lo nuevo; al tocar otra vez, aprueba.
  *   Después quien organiza cambia el título: ve la nota, nadie pierde su lugar y el enlace deja de decir que se revisó.
  *   La admin ve los dos textos: con "Está bien" la línea vuelve; con "Volver al texto revisado" vuelve el título original.
  *   Si el texto cambió otra vez mientras lo leía, se le dice y ve el nuevo. Quien no es admin no ve la página.
@@ -48,6 +48,7 @@ test('El texto que se revisó · una admin lo lee antes, y decide si cambia desp
   }).select('id').single();
   expect(error).toBeNull();
   const id = ganas!.id as string;
+  expect((await base.from('eventos_hace_falta').insert({ evento_id: id, cosa: 'hielera' })).error).toBeNull();
 
   const contextos = await Promise.all([
     browser.newContext({ storageState: await iniciarSesion(ADMIN) }),
@@ -67,6 +68,7 @@ test('El texto que se revisó · una admin lo lee antes, y decide si cambia desp
     await admin.goto('/admin/revisar');
     const pendiente = admin.getByRole('list', { name: 'Encuentros por revisar' }).getByRole('listitem').filter({ hasText: ORIGINAL });
     await expect(pendiente.getByText(ANTES)).toBeVisible();
+    await expect(pendiente.getByRole('definition').filter({ hasText: /^hielera$/ })).toBeVisible();
     await expect(admin.getByRole('heading', { name: 'Cambiaron después de revisar' })).toHaveCount(0);
     await sinDesborde(admin);
     await capturar(admin, 'texto-revisado-1-antes-de-aprobar');
@@ -76,10 +78,12 @@ test('El texto que se revisó · una admin lo lee antes, y decide si cambia desp
     await edicion.getByLabel(/^De qué se trata/).fill(DESCRIPCION);
     await edicion.getByRole('button', { name: 'Guardar' }).click();
     await expect(edicion).toHaveCount(0);
+    expect((await base.from('eventos_hace_falta').update({ cosa: 'hielera, parlante' }).eq('evento_id', id)).error).toBeNull();
     const aprobar = admin.getByRole('button', { name: `Aprobar ${ORIGINAL}` });
     await aprobar.click();
-    await expect(pendiente.getByRole('alert')).toHaveText('Cambió el texto mientras lo leías. Leelo otra vez.');
+    await expect(pendiente.getByRole('alert')).toHaveText('Cambió el texto o lo que hace falta mientras lo leías. Leelo otra vez.');
     await expect(pendiente.getByText(DESCRIPCION)).toBeVisible();
+    await expect(pendiente.getByText('hielera, parlante')).toBeVisible();
     await sinDesborde(admin);
     await capturar(admin, 'texto-revisado-4-cambio-mientras-leia');
     await aprobar.click();

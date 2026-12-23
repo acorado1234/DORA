@@ -2,7 +2,7 @@
 /**
  * ADMIN · REVISAR (acciones): aprobar o rechazar el primer presencial de un organizador (regla de fuego 3)
  * o unas ganas en un lugar nuevo del mapa. Aprobar aprueba también el lugar; "Rechazar lugar" rechaza los dos.
- * Solo se aprueba el texto que estaba en pantalla: si cambió mientras se leía, se avisa y se muestra el nuevo.
+ * Solo se aprueba el texto (y lo que hace falta) que estaba en pantalla: si cambió mientras se leía, se avisa y se muestra el nuevo.
  * También decide sobre un texto que cambió después de aprobado: aceptarlo o volver al que se revisó.
  * Antes de pedirlo se revisa que quien pide sea admin; la base lo vuelve a revisar.
  */
@@ -34,7 +34,7 @@ export async function revisarEventoAccion(leido: TextoLeido, _previo: EstadoRevi
     return { error: 'No se pudo guardar. Puede que alguien más ya lo haya revisado: recargá la página.' };
   }
   refresh();
-  return esLoLeido ? {} : { error: 'Cambió el texto mientras lo leías. Leelo otra vez.' };
+  return esLoLeido ? {} : { error: 'Cambió el texto o lo que hace falta mientras lo leías. Leelo otra vez.' };
 }
 
 export async function decidirTextoAccion(_previo: EstadoRevisar, formulario: FormData): Promise<EstadoRevisar> {

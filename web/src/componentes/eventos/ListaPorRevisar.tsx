@@ -2,7 +2,7 @@
 /**
  * LISTA POR REVISAR (admin): los presenciales que esperan a una persona de DORA (regla de fuego 3),
  * con lo necesario para decidir y los botones Aprobar o Rechazar.
- * Aprobar manda el texto que se leyó: si cambió mientras tanto, no se aprueba y se ve el nuevo.
+ * Aprobar manda el texto y lo que hace falta que se leyeron: si cambiaron mientras tanto, no se aprueba y se ve el nuevo.
  * Si traen un lugar nuevo del mapa, se ve qué revisar y el enlace al mapa; Aprobar lo deja en el catálogo
  * y "Rechazar lugar" lo descarta.
  */
@@ -18,8 +18,8 @@ import estilos from './revisar.module.css';
 const INICIAL: EstadoRevisar = {};
 
 function Decision({ evento }: { evento: EventoPorRevisar }) {
-  const { titulo, descripcion } = evento;
-  const [{ error }, accion, enviando] = useActionState(revisarEventoAccion.bind(null, { titulo, descripcion }), INICIAL);
+  const { titulo, descripcion, haceFalta } = evento;
+  const [{ error }, accion, enviando] = useActionState(revisarEventoAccion.bind(null, { titulo, descripcion, haceFalta }), INICIAL);
   return (
     <form action={accion} className={estilos.botones}>
       <input type="hidden" name="eventoId" value={evento.id} />
@@ -71,6 +71,7 @@ function Tarjeta({ evento, ahora }: { evento: EventoPorRevisar; ahora: Date }) {
       <b className={estilos.titulo}>{evento.titulo}</b>
       <dl className={estilos.datos}>
         <dt>De qué se trata</dt><dd><DescripcionPorRevisar texto={evento.descripcion} /></dd>
+        {evento.haceFalta && (<><dt>Hace falta</dt><dd>{evento.haceFalta}</dd></>)}
         <dt>Cuándo</dt><dd>{fechaCorta(evento.iniciaEn)}</dd>
         <dt>Dónde</dt>
         <dd>

@@ -255,6 +255,8 @@ export type EventoPorRevisar = {
   lugar: LugarPorRevisar | null;
   comunidad: { nombre: string; slug: string } | null;
   organizador: string;
+  /** Lo que quien organiza pidió en "¿Hace falta algo?": la gente que va lo lee, así que también se revisa. */
+  haceFalta: string | null;
 };
 
 export type LugarPorRevisar = {
@@ -266,7 +268,7 @@ export async function eventosPorRevisar(limite = 50): Promise<EventoPorRevisar[]
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
     .from('eventos')
-    .select('id, titulo, descripcion, inicia_en, creado, proposito, lugar, lugares(nombre, direccion, zona, tipo, tipo_osm, osm_id, estado), comunidades(nombre, slug), perfiles!organizador_id(nombre)')
+    .select('id, titulo, descripcion, inicia_en, creado, proposito, lugar, lugares(nombre, direccion, zona, tipo, tipo_osm, osm_id, estado), comunidades(nombre, slug), perfiles!organizador_id(nombre), eventos_hace_falta(cosa)')
     .eq('revision', 'pendiente').eq('cancelado', false).gte('inicia_en', new Date().toISOString())
     .order('creado', { ascending: true }).limit(limite);
   if (error) fallo('leer lo que espera revisión', error);
@@ -275,10 +277,12 @@ export async function eventosPorRevisar(limite = 50): Promise<EventoPorRevisar[]
     lugares: Unido<{ nombre: string; direccion: string; zona: string | null; tipo: string; tipo_osm: string | null; osm_id: string | null; estado: string }>;
     comunidades: Unido<{ nombre: string; slug: string }>;
     perfiles: Unido<{ nombre: string }>;
+    eventos_hace_falta: Unido<{ cosa: string }>;
   };
   return (data as F[]).map((f) => ({
     id: f.id, titulo: f.titulo, descripcion: f.descripcion, iniciaEn: new Date(f.inicia_en), creado: new Date(f.creado), proposito: f.proposito,
     detalleLugar: f.lugar, lugar: aLugarPorRevisar(unido(f.lugares)), comunidad: unido(f.comunidades), organizador: unido(f.perfiles)?.nombre ?? 'Alguien',
+    haceFalta: unido(f.eventos_hace_falta)?.cosa ?? null,
   }));
 }
 
@@ -287,13 +291,15 @@ function aLugarPorRevisar(l: { nombre: string; direccion: string; zona: string |
   return { nombre: l.nombre, direccion: l.direccion, zona: l.zona, tipo: l.tipo, tipoOsm: l.tipo_osm, osmId: l.osm_id, nuevo: l.estado === 'en_revision' };
 }
 
-/** El título y la descripción que el admin tenía en pantalla al decidir. */
-export type TextoLeido = Pick<EventoPorRevisar, 'titulo' | 'descripcion'>;
+/** El título, la descripción y lo que hace falta que el admin tenía en pantalla al decidir. */
+export type TextoLeido = Pick<EventoPorRevisar, 'titulo' | 'descripcion' | 'haceFalta'>;
 
-/** Solo un admin: la base lo revisa otra vez y además apunta a quien organiza. false si el texto ya no es el que se leyó: hay que volver a leerlo. */
+/** Solo un admin: la base lo revisa otra vez y además apunta a quien organiza. false si el texto o lo que hace falta ya no es lo que se leyó: hay que volver a leerlo. */
 export async function aprobarEvento(id: string, leido: TextoLeido): Promise<boolean> {
   const supabase = await crearClienteServidor();
-  const { error } = await supabase.rpc('aprobar_evento_leido', { p_evento: id, p_titulo: leido.titulo, p_descripcion: leido.descripcion });
+  const { error } = await supabase.rpc('aprobar_evento_leido', {
+    p_evento: id, p_titulo: leido.titulo, p_descripcion: leido.descripcion, p_hace_falta: leido.haceFalta,
+  });
   if (!error) return true;
   if (error.message.startsWith('Cambió el texto')) return false;
   return fallo('aprobar las ganas', error);
