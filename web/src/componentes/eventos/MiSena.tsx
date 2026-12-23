@@ -2,17 +2,25 @@
 /**
  * MI SEÑA: una línea para que el grupo me encuentre ("camisa roja, mochila verde").
  * Las demás personas apuntadas la ven solo cerca de la hora. Sin fotos ni teléfonos.
+ * Si no cargó, no hay formulario: guardarlo vacío borraba la seña que había.
  */
 import { useActionState } from 'react';
 import { guardarSenaAccion, type EstadoSena } from '@/app/(con-sesion)/eventos/acciones';
+import type { DatoLeido } from '@/datos/eventos';
 import { SENA_MAX } from '@/dominio/llegadas';
+import { NoCargo } from '@/componentes/ui/NoCargo';
 import { Fallo, useCampos } from '@/componentes/formularios/campos';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './eventos.module.css';
 
 const INICIAL: EstadoSena = {};
 
-export function MiSena({ eventoId, actual }: { eventoId: string; actual: string | null }) {
+export function MiSena({ eventoId, actual }: { eventoId: string; actual: DatoLeido }) {
+  if (!actual.cargo) return <div className={estilos.punto}><NoCargo que="tu seña" href={`/eventos/${eventoId}`} /></div>;
+  return <FormularioSena eventoId={eventoId} actual={actual.texto} />;
+}
+
+function FormularioSena({ eventoId, actual }: { eventoId: string; actual: string | null }) {
   const [{ error, guardada }, accion, guardando] = useActionState(guardarSenaAccion, INICIAL);
   const { idDe, idDelFallo, campo } = useCampos({ sena: error });
   return (

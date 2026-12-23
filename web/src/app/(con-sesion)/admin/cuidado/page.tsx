@@ -10,6 +10,7 @@ import { Suspense } from 'react';
 import { NavegacionAdmin } from '@/componentes/navegacion/NavegacionAdmin';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
+import { SegunLoLeido } from '@/componentes/ui/SegunLoLeido';
 import { algoNoEstuvoBien, type AlgoNoBien } from '@/datos/eventos';
 import { soyAdmin } from '@/datos/lugares';
 import { salidasTempranasRecientes } from '@/datos/salidas';
@@ -61,9 +62,9 @@ async function Contenido() {
         </p>
         <NavegacionAdmin actual="/admin/cuidado" />
       </div>
-      {casos.length === 0
-        ? <div className={ui.tarjeta}><p className={ui.nota}>Nadie contó que algo no estuvo bien.</p></div>
-        : <ul className={estilos.lista} aria-label="Algo no estuvo bien">{casos.map((c, i) => <Fila key={`${c.eventoId}-${i}`} c={c} ahora={ahora} />)}</ul>}
+      <SegunLoLeido lista={casos} que="los casos de cuidado" href="/admin/cuidado" vacio="Nadie contó que algo no estuvo bien.">
+        {(filas) => <ul className={estilos.lista} aria-label="Algo no estuvo bien">{filas.map((c, i) => <Fila key={`${c.eventoId}-${i}`} c={c} ahora={ahora} />)}</ul>}
+      </SegunLoLeido>
       <section className={ui.columna} aria-labelledby="salidas-tempranas">
         <div>
           <h2 id="salidas-tempranas" className={ui.subtitulo}>Se fueron temprano</h2>
