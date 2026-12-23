@@ -99,7 +99,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261020020000_quitar_area.sql` | ✅ aplicada (19 oct 2026) · PR #3. Issue #1 cerrado |
 | `20261020030000_creador_es_miembro.sql` | ✅ aplicada (20 oct 2026) · PR de comunidades |
 | `20261020160000_reglas_de_fuego_eventos.sql` | ✅ aplicada (20 oct 2026) · PR #11 |
-| `20261020190000_decision_24h_y_tardios.sql` | ⏳ correr en SQL Editor y fusionar el PR de tardíos. Afloja una regla (48 h → 24 h) y no toca datos: es segura en vivo |
+| `20261020190000_decision_24h_y_tardios.sql` | ✅ cubierta por `20261226030000_regla_24h_asegurada.sql` (que la deja igual haya corrido o no). Afloja una regla (48 h → 24 h) y no toca datos |
 | `20261026150000_organizador_apuntado_al_aprobar.sql` | ✅ aplicada a mano (31 oct 2026) · PR #23 |
 | `20261031120000_registro_de_migraciones.sql` | ✅ aplicada a mano (31 oct 2026) · PR #25. Crea el registro `dora_ci.migraciones`. Desde aquí, las migraciones del equipo las corre la fusión automática y quedan anotadas en ese registro (las dos de arriba no lo necesitan: la fusión solo corre el SQL **nuevo** de cada PR) |
 | `20261031200000_prueba_fusion_automatica.sql` | ✅ aplicada sola por la fusión automática (31 oct 2026) · PR #26, primera prueba de punta a punta |
@@ -166,8 +166,9 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261222030000_ganas_solo_en_comunidad_nacida.sql` | ✅ aplicada sola por la fusión automática. Disparador `eventos_solo_comunidad_nacida`: con sesión ya nadie arma ganas en una comunidad abierta de menos de 3 (instituciones y ganas sin comunidad, igual; solo al crear). Solo agrega; no toca datos |
 | `20261222190000_numeros_ocultos_en_el_resto.sql` | ✅ aplicada sola por la fusión automática. "Aquí nadie ve tu número" en lo que faltaba: disparadores en `puntos_encuentro.texto` (oculta teléfonos y frena chats), `eventos_hace_falta.cosa` y `eventos_enlaces.url` (frenan chats y grupos; los números de un enlace de Zoom quedan igual). Misma lista de casos que la app (`dominio/contacto.casos.ts`). Solo agrega; no toca datos |
 | `20261223030000_que_dia_les_queda.sql` | ✅ corrida por la fusión automática (#269). ¿Qué día les queda? (1/3): tablas `votaciones_dia`, `votaciones_opciones` y `votaciones_votos` con RLS y permisos por columna; `proponer_dias`, `votar_dias` y `dias_de` (solo conteos, nunca quién votó qué). Votar no apunta a nadie. Solo agrega; no toca datos |
-| `20261224030000_que_dia_armar.sql` | ⏳ la corre la fusión automática. ¿Qué día les queda? (3/3): `ligar_votacion` (solo quien propuso, cerrada, a la hora de una opción, una vez) y el aviso `hay_dia` a quienes votaron ese horario (al publicarse o al aprobarse; menos quien organiza y sin bloqueos). Amplía la lista de tipos de aviso; no toca datos |
-| `20261225030000_revisar_lo_que_hace_falta.sql` | ⏳ la corre la fusión automática. Revisar un primer presencial compara también lo que hace falta (`aprobar_evento_leido` de 4 datos; la de 3 la llama con nada) y quita a `authenticated` el permiso de `aprobar_evento`. No toca datos |
+| `20261224030000_que_dia_armar.sql` | ✅ corrida por la fusión automática (#271). ¿Qué día les queda? (3/3): `ligar_votacion` (solo quien propuso, cerrada, a la hora de una opción, una vez) y el aviso `hay_dia` a quienes votaron ese horario (al publicarse o al aprobarse; menos quien organiza y sin bloqueos). Amplía la lista de tipos de aviso; no toca datos |
+| `20261225030000_revisar_lo_que_hace_falta.sql` | ✅ corrida por la fusión automática (#272). Revisar un primer presencial compara también lo que hace falta (`aprobar_evento_leido` de 4 datos; la de 3 la llama con nada) y quita a `authenticated` el permiso de `aprobar_evento`. No toca datos |
+| `20261226030000_regla_24h_asegurada.sql` | ⏳ la corre la fusión automática. Asegura que un presencial decide 24 h antes: quita la regla de 48 h y la de 24 h si existen y vuelve a poner la de 24 h (`not valid`); `ultima_inscripcion()` igual a la de hoy. No toca datos |
 
 ## Cambiar la base de datos
 
