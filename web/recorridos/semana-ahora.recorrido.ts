@@ -122,7 +122,7 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya 
     await expect(ahora(dos).getByRole('button', { name: /Me quedo/ })).toHaveCount(0);
     await ahora(dos).getByRole('button', { name: 'Me quiero ir' }).click();
     await expect(ahora(dos).getByRole('button', { name: 'Me voy, todo bien' })).toBeVisible();
-    await expect(ahora(dos).getByRole('link', { name: 'Avisar a mi contacto de confianza' })).toHaveAttribute('href', /wa\.me/);
+    await expect(ahora(dos).getByRole('button', { name: 'Avisar a mi contacto de confianza' })).toBeVisible();
     await capturar(dos, 'ahora-4-se-quedan-mas');
     await sinDesborde(dos);
 
