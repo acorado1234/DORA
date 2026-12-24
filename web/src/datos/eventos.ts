@@ -260,6 +260,7 @@ export type EventoPorRevisar = {
   lugar: LugarPorRevisar | null;
   comunidad: { nombre: string; slug: string } | null;
   organizador: string;
+  organizadorId: string;
   /** Lo que quien organiza pidió en "¿Hace falta algo?": la gente que va lo lee, así que también se revisa. */
   haceFalta: string | null;
 };
@@ -273,12 +274,12 @@ export async function eventosPorRevisar(limite = 50): Promise<EventoPorRevisar[]
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
     .from('eventos')
-    .select('id, titulo, descripcion, inicia_en, creado, proposito, lugar, lugares(nombre, direccion, zona, tipo, tipo_osm, osm_id, estado), comunidades(nombre, slug), perfiles!organizador_id(nombre), eventos_hace_falta(cosa)')
+    .select('id, organizador_id, titulo, descripcion, inicia_en, creado, proposito, lugar, lugares(nombre, direccion, zona, tipo, tipo_osm, osm_id, estado), comunidades(nombre, slug), perfiles!organizador_id(nombre), eventos_hace_falta(cosa)')
     .eq('revision', 'pendiente').eq('cancelado', false).gte('inicia_en', new Date().toISOString())
     .order('creado', { ascending: true }).limit(limite);
   if (error) fallo('leer lo que espera revisión', error);
   type F = {
-    id: string; titulo: string; descripcion: string | null; inicia_en: string; creado: string; proposito: string | null; lugar: string | null;
+    id: string; organizador_id: string; titulo: string; descripcion: string | null; inicia_en: string; creado: string; proposito: string | null; lugar: string | null;
     lugares: Unido<{ nombre: string; direccion: string; zona: string | null; tipo: string; tipo_osm: string | null; osm_id: string | null; estado: string }>;
     comunidades: Unido<{ nombre: string; slug: string }>;
     perfiles: Unido<{ nombre: string }>;
@@ -286,7 +287,7 @@ export async function eventosPorRevisar(limite = 50): Promise<EventoPorRevisar[]
   };
   return (data as F[]).map((f) => ({
     id: f.id, titulo: f.titulo, descripcion: f.descripcion, iniciaEn: new Date(f.inicia_en), creado: new Date(f.creado), proposito: f.proposito,
-    detalleLugar: f.lugar, lugar: aLugarPorRevisar(unido(f.lugares)), comunidad: unido(f.comunidades), organizador: unido(f.perfiles)?.nombre ?? 'Alguien',
+    detalleLugar: f.lugar, lugar: aLugarPorRevisar(unido(f.lugares)), comunidad: unido(f.comunidades), organizador: unido(f.perfiles)?.nombre ?? 'Alguien', organizadorId: f.organizador_id,
     haceFalta: unido(f.eventos_hace_falta)?.cosa ?? null,
   }));
 }
@@ -628,19 +629,19 @@ export async function pendientesDespuesDelEncuentro(perfilId: string): Promise<{
   return repartirDespuesDelEncuentro(sinContestar, llegue, ahora, salidas);
 }
 
-export type AlgoNoBien = { eventoId: string; titulo: string; iniciaEn: Date; nombre: string; detalle: string | null; creado: Date };
+export type AlgoNoBien = { eventoId: string; titulo: string; iniciaEn: Date; nombre: string; detalle: string | null; creado: Date; organizadorId: string | null };
 
 /** Para el equipo de DORA: cada "Algo no estuvo bien", lo más nuevo primero. La base solo se lo da a admins. */
 export async function algoNoEstuvoBien(): Promise<ListaLeida<AlgoNoBien>> {
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase
-    .from('todo_bien').select('evento_id, detalle, creado, perfiles(nombre), eventos(titulo, inicia_en)')
+    .from('todo_bien').select('evento_id, detalle, creado, perfiles(nombre), eventos(titulo, inicia_en, organizador_id)')
     .eq('bien', false).order('creado', { ascending: false }).limit(100);
   if (error) return NO_CARGO;
-  type F = { evento_id: string; detalle: string | null; creado: string; perfiles: Unido<{ nombre: string }>; eventos: Unido<{ titulo: string; inicia_en: string }> };
+  type F = { evento_id: string; detalle: string | null; creado: string; perfiles: Unido<{ nombre: string }>; eventos: Unido<{ titulo: string; inicia_en: string; organizador_id: string }> };
   return { cargo: true, filas: (data as F[]).map((f) => ({
     eventoId: f.evento_id, detalle: f.detalle, creado: new Date(f.creado), nombre: unido(f.perfiles)?.nombre ?? 'Alguien',
-    titulo: unido(f.eventos)?.titulo ?? 'Unas ganas', iniciaEn: new Date(unido(f.eventos)?.inicia_en ?? f.creado),
+    titulo: unido(f.eventos)?.titulo ?? 'Unas ganas', iniciaEn: new Date(unido(f.eventos)?.inicia_en ?? f.creado), organizadorId: unido(f.eventos)?.organizador_id ?? null,
   })) };
 }
 

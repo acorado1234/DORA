@@ -5,6 +5,7 @@
  * Si una regla cambia, se cambia aquí y en SEGURIDAD.md en el mismo PR.
  */
 import { MINIMO_DESCONOCIDOS } from './minimos';
+import { LINEA_PARA_FAMILIAS } from './revision-por-reporte';
 
 export const RUTA_FAMILIAS = '/familias';
 
@@ -28,7 +29,7 @@ export const FRASES_QUE_CUIDAN: readonly FraseQueCuida[] = [
   },
   {
     titulo: 'Una persona revisa el primer encuentro',
-    detalle: 'El primer encuentro en persona de cada organizador lo revisa una persona de DORA antes de que alguien se pueda sumar.',
+    detalle: `El primer encuentro en persona de cada organizador lo revisa una persona de DORA antes de que alguien se pueda sumar. ${LINEA_PARA_FAMILIAS}`,
     regla: 'Revisión del primer presencial',
   },
   {
