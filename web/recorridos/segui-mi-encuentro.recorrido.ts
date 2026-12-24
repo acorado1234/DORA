@@ -3,7 +3,7 @@
  * de confianza": se abre el WhatsApp de siempre con "Seguí cómo voy acá: <enlace>". Ese enlace se abre sin sesión y
  * muestra los tres estados (no llegó, llegó, en casa). Tras "Dejar de compartir", el mismo enlace ya no está activo.
  *   WhatsApp no se abre de verdad: la prueba atrapa la ida a wa.me y lee el mensaje.
- *   La hora se simula con inicia_en; mientras corre aparta los encuentros de las 3 h alrededor y al final los devuelve.
+ *   La hora se simula con inicia_en (se apunta a todas a 2 días y después se mueve a la hora); mientras corre aparta los encuentros de las 3 h alrededor y al final los devuelve.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { capturar, sinDesborde } from './capturas';
@@ -34,10 +34,10 @@ test('Seguí mi encuentro · el enlace muestra los tres estados y deja de servir
   expect(errorLugar).toBeNull();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
-  const inicia = Date.now() - 10 * 60_000;
+  // Se crea a 2 días (para poder apuntar a todas) y después se mueve a 10 min después de la hora.
   const { data: ganas, error } = await base.from('eventos').insert({
-    titulo: 'Caminata para seguir', modalidad: 'presencial', inicia_en: new Date(inicia).toISOString(),
-    cierra_en: new Date(inicia - 24 * 3_600_000).toISOString(), minimo: 5, lugar_id: lugar!.id, organizador_id: idDe(UNO),
+    titulo: 'Caminata para seguir', modalidad: 'presencial', inicia_en: enMinutos(48 * 60), cierra_en: enMinutos(23 * 60),
+    minimo: 5, lugar_id: lugar!.id, organizador_id: idDe(UNO),
   }).select('id').single();
   expect(error).toBeNull();
   expect((await base.from('eventos').update({ revision: 'aprobada' }).eq('id', ganas!.id).neq('revision', 'no_requiere')).error).toBeNull();
@@ -45,6 +45,9 @@ test('Seguí mi encuentro · el enlace muestra los tres estados y deja de servir
     const fila = { evento_id: ganas!.id, perfil_id: idDe(p), confirmado_en: new Date().toISOString() };
     expect((await base.from('inscripciones').upsert(fila, { onConflict: 'evento_id,perfil_id' })).error).toBeNull();
   }
+  const inicia = Date.now() - 10 * 60_000;
+  const aLaHora = { inicia_en: new Date(inicia).toISOString(), cierra_en: new Date(inicia - 24 * 3_600_000).toISOString() };
+  expect((await base.from('eventos').update(aLaHora).eq('id', ganas!.id)).error).toBeNull();
   const { data: cercanos } = await base.from('eventos').select('id').eq('cancelado', false).neq('id', ganas!.id)
     .gte('inicia_en', enMinutos(-180)).lte('inicia_en', enMinutos(180));
   const apartados = (cercanos ?? []).map((e) => e.id);
