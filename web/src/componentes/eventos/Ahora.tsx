@@ -49,7 +49,7 @@ function SeQuedanMas({ eventoId, salir }: { eventoId: string; salir: Salir }) {
   return (
     <>
       <p>{TEXTO_SE_QUEDAN_MAS}</p>
-      <MeQuieroIr eventoId={eventoId} yaMeFui={salir.yaMeFui} enlaceContacto={salir.enlaceContacto} />
+      <MeQuieroIr eventoId={eventoId} yaMeFui={salir.yaMeFui} enlaceContacto={salir.enlaceContacto} compartiendo={salir.compartiendo} />
     </>
   );
 }
@@ -57,7 +57,7 @@ function SeQuedanMas({ eventoId, salir }: { eventoId: string; salir: Salir }) {
 /** Si ya marcó "Ya llegué", `yaLlego` trae el interés del encuentro para la frase de "Para empezar". */
 type YaLlego = { interes: string | null };
 /** Para "por cerrar": si ya se fue temprano y el WhatsApp para su contacto de confianza. */
-type Salir = { yaMeFui: boolean; enlaceContacto: string | null };
+type Salir = { yaMeFui: boolean; enlaceContacto: string | null; compartiendo: boolean };
 /** Para "en camino", solo si puede avisar (confirmó): su último toque, para dejarlo marcado. */
 type AvisoEnCamino = { miEstado: EstadoEnCamino | null };
 

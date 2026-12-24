@@ -41,3 +41,37 @@ export function textoDelSeguimiento(estado: EstadoDeSeguimiento, hora: Date | nu
   if (estado === 'llego') return `Llegó${aLas}`;
   return 'Todavía no llegó';
 }
+
+// ===== La pantalla del enlace (s66-2) =====
+
+/** La ruta pública del enlace: /sigo/<código>. */
+export const RUTA_SEGUIMIENTO = '/sigo';
+
+export function rutaDeSeguimiento(codigo: string): string {
+  return `${RUTA_SEGUIMIENTO}/${codigo}`;
+}
+
+/** Lo que se suma al WhatsApp de "Avisar a alguien de confianza". */
+export function lineaDeSeguimiento(enlace: string): string {
+  return `Seguí cómo voy acá: ${enlace}`;
+}
+
+/**
+ * El WhatsApp de siempre con la línea del enlace al final. Solo acepta un WhatsApp de DORA (wa.me con texto);
+ * cualquier otra cosa da null, así nadie puede mandar a otra página.
+ */
+export function whatsAppConSeguimiento(enlaceWhatsApp: string, enlaceSeguimiento: string | null): string | null {
+  let url: URL;
+  try { url = new URL(enlaceWhatsApp); } catch { return null; }
+  const texto = url.searchParams.get('text');
+  if (url.origin !== 'https://wa.me' || url.pathname !== '/' || !texto) return null;
+  const completo = enlaceSeguimiento ? `${texto} ${lineaDeSeguimiento(enlaceSeguimiento)}` : texto;
+  return `https://wa.me/?text=${encodeURIComponent(completo)}`;
+}
+
+export const TEXTO_NO_ES_EMERGENCIA = 'DORA no es un servicio de emergencia. Si no tenés noticias y te preocupa, llamale o llamá al 110.';
+export const TEXTO_TODAVIA_NO_EN_CASA = 'Todavía no confirmó que llegó a casa. Escribile o llamale.';
+export const TEXTO_ENLACE_INACTIVO = 'Este enlace ya no está activo.';
+export const TEXTO_ENLACE_INACTIVO_DETALLE = 'Quien te lo mandó dejó de compartirlo o el encuentro terminó hace rato. Si te preocupa, escribile o llamale.';
+export const TEXTO_DEJAR_DE_COMPARTIR = 'Dejar de compartir';
+export const TEXTO_DEJASTE_DE_COMPARTIR = 'Listo: el enlace que mandaste ya no muestra nada.';

@@ -8,14 +8,15 @@
 import { useActionState, useState } from 'react';
 import { meQuieroIrAccion, type EstadoMeQuieroIr } from '@/app/(con-sesion)/eventos/acciones';
 import { ENLACE_EMERGENCIA, FRASE_PARA_IRSE, TEXTO_ENLACE_SALIR, TEXTO_YA_TE_FUISTE, TEXTOS_PARA_IRSE, VERDAD_EMERGENCIA } from '@/dominio/me-quiero-ir';
+import { AvisarConfianza } from './AvisarConfianza';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './eventos.module.css';
 
 const INICIAL: EstadoMeQuieroIr = {};
 
-type Props = { eventoId: string; yaMeFui: boolean; enlaceContacto: string | null };
+type Props = { eventoId: string; yaMeFui: boolean; enlaceContacto: string | null; compartiendo: boolean };
 
-export function MeQuieroIr({ eventoId, yaMeFui, enlaceContacto }: Props) {
+export function MeQuieroIr({ eventoId, yaMeFui, enlaceContacto, compartiendo }: Props) {
   const [abierta, setAbierta] = useState(false);
   const [{ error }, accion, enviando] = useActionState(meQuieroIrAccion, INICIAL);
 
@@ -35,9 +36,7 @@ export function MeQuieroIr({ eventoId, yaMeFui, enlaceContacto }: Props) {
             <button type="submit" disabled={enviando} className={`${ui.boton} ${ui.suave} ${ui.bloque}`}>{TEXTOS_PARA_IRSE.todo_bien}</button>
           </form>
           {enlaceContacto && (
-            <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={enlaceContacto} target="_blank" rel="noopener noreferrer">
-              {TEXTOS_PARA_IRSE.contacto}
-            </a>
+            <AvisarConfianza eventoId={eventoId} enlace={enlaceContacto} compartiendo={compartiendo} etiqueta={TEXTOS_PARA_IRSE.contacto} />
           )}
           <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={ENLACE_EMERGENCIA}>{TEXTOS_PARA_IRSE.emergencia}</a>
           <p className={ui.nota}>{VERDAD_EMERGENCIA}</p>

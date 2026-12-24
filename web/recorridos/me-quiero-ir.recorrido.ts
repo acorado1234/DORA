@@ -1,6 +1,6 @@
 /**
  * RECORRIDO "ME QUIERO IR" (s30-2): en un encuentro en persona, mientras pasa, quien está apuntada ve un enlace chico.
- *   10 min después de la hora: Dos abre la hoja (frase, contacto de confianza por WhatsApp, 110) y toca "Me voy, todo bien";
+ *   10 min después de la hora: Dos abre la hoja (frase, contacto de confianza por WhatsApp con su enlace, 110) y toca "Me voy, todo bien";
  *   queda guardado en privado y, al recargar, le toca "¿Ya estás en casa?" (s30-3). Uno (organiza) no ve nada de la salida
  *   de Dos ni esa pregunta. Cinco (admin) ve la salida en /admin/cuidado solo con el primer nombre; Uno entra ahí y no ve
  *   nada. 3 h antes nadie ve el enlace.
@@ -58,7 +58,7 @@ test('Me quiero ir · enlace chico, hoja con 3 opciones y salida privada', async
     await dos.goto(url);
     await enlace(dos).click();
     await expect(hoja(dos).getByText('Te podés ir cuando quieras. Un encuentro nunca se le debe a nadie.')).toBeVisible();
-    await expect(hoja(dos).getByRole('link', { name: 'Avisar a mi contacto de confianza' })).toHaveAttribute('href', /wa\.me/);
+    await expect(hoja(dos).getByRole('button', { name: 'Avisar a mi contacto de confianza' })).toBeVisible();
     await expect(hoja(dos).getByRole('link', { name: 'Es una emergencia' })).toHaveAttribute('href', 'tel:110');
     await expect(hoja(dos).getByText('DORA no es un servicio de emergencia: llamá al 110.')).toBeVisible();
     await expect(hoja(dos).getByRole('textbox')).toHaveCount(0);

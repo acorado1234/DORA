@@ -48,10 +48,12 @@ import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { ComoLlegar } from '@/componentes/eventos/ComoLlegar';
 import { EnCamino } from '@/componentes/eventos/EnCamino';
 import { MeQuieroIr } from '@/componentes/eventos/MeQuieroIr';
+import { AvisarConfianza } from '@/componentes/eventos/AvisarConfianza';
 import { AlguienQueBloqueaste } from '@/componentes/eventos/AlguienQueBloqueaste';
 import { bloqueadasPorMiEntre } from '@/datos/bloqueos';
 import { vaAlguienQueBloqueaste } from '@/dominio/bloqueos';
 import { cuandoMeFuiTemprano } from '@/datos/salidas';
+import { tengoSeguimientoVigente } from '@/datos/seguimientos';
 import { puedeSalir } from '@/dominio/me-quiero-ir';
 import { textoDeDuracion } from '@/dominio/duracion';
 import { PREGUNTA_COSTO, textoDelCosto } from '@/dominio/costo';
@@ -231,8 +233,9 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   const primeraVezDe = asistentes.filter((a) => nuevos.has(a.perfilId));
   // Señas: la mía siempre; las de las demás personas, solo cerca de la hora (lo decide la base).
   const conSena = voy && publicado && evento.modalidad === 'presencial' && !evento.cancelado && new Date() < terminaEn(evento);
-  // "Avisar a alguien de confianza": el mismo WhatsApp sirve antes y en "Me quiero ir" (DORA no guarda nada).
+  // "Avisar a alguien de confianza": el mismo WhatsApp sirve antes y en "Me quiero ir", con el enlace de "Seguí mi encuentro".
   const enlaceContacto = enlaceParaContactoDeConfianza(evento, lugar, new URL(RUTA_FAMILIAS, url).toString());
+  const compartiendo = conSena && enlaceContacto !== null && await tengoSeguimientoVigente(evento.id, perfil.id);
   // "Me quiero ir": en persona, para quien está apuntada, de 30 min antes hasta que termina. La salida es privada.
   const conMeQuieroIr = publicado && puedeSalir(new Date(), evento, voy);
   // "Va a estar alguien que bloqueaste": privado para quien bloqueó; "Quiénes van" no cambia (regla de fuego).
@@ -339,11 +342,8 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {conCalendario && <BotonCalendario eventoId={evento.id} />}
         {conSena && enlaceContacto && (
           <div className={estilos.punto}>
-            <a className={`${ui.boton} ${ui.suave} ${ui.bloque}`} target="_blank" rel="noopener noreferrer"
-              href={enlaceContacto}>
-              Avisar a alguien de confianza
-            </a>
-            <p className={ui.nota}>Le mandás por WhatsApp adónde vas, a qué hora termina y cómo cuida DORA. DORA no guarda nada.</p>
+            <AvisarConfianza eventoId={evento.id} enlace={enlaceContacto} compartiendo={compartiendo} etiqueta="Avisar a alguien de confianza" />
+            <p className={ui.nota}>Le mandás por WhatsApp adónde vas, a qué hora termina y un enlace para ver si ya llegaste. DORA no guarda el contacto ni el mensaje.</p>
           </div>
         )}
 
@@ -473,7 +473,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
             {yaEstan && <p className={ui.nota}>{yaEstan}</p>}
           </div>
         )}
-        {conMeQuieroIr && <MeQuieroIr eventoId={evento.id} yaMeFui={yaMeFui} enlaceContacto={enlaceContacto} />}
+        {conMeQuieroIr && <MeQuieroIr eventoId={evento.id} yaMeFui={yaMeFui} enlaceContacto={enlaceContacto} compartiendo={compartiendo} />}
 
         {conAlguienBloqueado && <AlguienQueBloqueaste eventoId={evento.id} url={url} puedeIrse={!horaDeLlegar} />}
 
