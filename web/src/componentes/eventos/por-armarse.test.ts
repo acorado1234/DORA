@@ -1,10 +1,11 @@
-/** PRUEBA · /SE-ARMA (pantalla): con ganas lleva a cada una; sin ganas invita a armar las primeras; si falla la base, lo dice. */
+/** PRUEBA · /SE-ARMA y /RECIEN-LLEGUE (pantallas): con ganas lleva a cada una; sin ganas invita a armar; si falla la base, lo dice. */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { GanasPublica } from '@/datos/publico';
 import { ideasParaPersona } from '@/dominio/ideas';
 import { PorArmarse } from './PorArmarse';
+import { RecienLlegue } from './RecienLlegue';
 
 const IDEAS = ideasParaPersona([], new Date('2026-11-27T23:00:00Z'));
 const dibujar = (ganas: GanasPublica[] | null, ideas = IDEAS) => renderToStaticMarkup(createElement(PorArmarse, { ganas, ideas }));
@@ -38,5 +39,26 @@ describe('lo que se está armando', () => {
     const html = dibujar(null);
     expect(html).toContain('No pudimos cargar las ganas');
     expect(html).not.toContain('Todavía no hay');
+  });
+});
+
+describe('recién llegué', () => {
+  const recien = (ganas: GanasPublica[] | null) => renderToStaticMarkup(createElement(RecienLlegue, { ganas }));
+
+  it('cada tarjeta lleva a esas ganas con "Yo también"', () => {
+    const html = recien([AJEDREZ]);
+    expect(html).toContain('href="/eventos/abc"');
+    for (const texto of ['Yo también', 'Ajedrez en el parque', 'Zona 10']) expect(html).toContain(texto);
+  });
+
+  it('sin ganas, "Armá la primera" y nunca ganas de ejemplo', () => {
+    const html = recien([]);
+    expect(html).toContain('Armá la primera');
+    expect(html).toContain('href="/ganas/nueva"');
+    for (const deGanas of ['Yo también', '/eventos/', 'Idea']) expect(html).not.toContain(deGanas);
+  });
+
+  it('si no se pudieron leer, lo dice', () => {
+    expect(recien(null)).toContain('No pudimos cargar las ganas');
   });
 });

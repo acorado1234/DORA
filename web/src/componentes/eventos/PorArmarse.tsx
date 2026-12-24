@@ -15,7 +15,8 @@ import { IdeasParaEstaSemana } from './IdeasParaEstaSemana';
 import { claseDeBarra } from './PiezasEvento';
 import estilos from './eventos.module.css';
 
-function FilaPorArmarse({ g }: { g: GanasPublica }) {
+/** Una fila de ganas abiertas. `llamado`: un texto de acción al pie (ej. "Yo también"); lleva a la misma página. */
+export function FilaPorArmarse({ g, llamado }: { g: GanasPublica; llamado?: string }) {
   const contador = contadorGrande(g.minimo, g.van);
   return (
     <Link href={`/eventos/${g.id}`} className={`${estilos.tarjeta} ${ui.encendida}`} style={luzDeInteres(null)}>
@@ -27,6 +28,7 @@ function FilaPorArmarse({ g }: { g: GanasPublica }) {
         </span>
         <span className={estilos.titulo}>{g.titulo}</span>
         <span className={estilos.donde}>{diaCorto(g.dia)} · {dondeEnVistaPublica(g)}</span>
+        {llamado ? <span className={`${ui.boton} ${ui.primario} ${ui.bloque}`}>{llamado}</span> : null}
       </span>
     </Link>
   );
