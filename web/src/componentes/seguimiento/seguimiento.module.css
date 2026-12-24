@@ -1,0 +1,6 @@
+/* "Seguí mi encuentro": la pantalla pública del enlace. Colores y medidas desde estilos/tokens.css. */
+.encabezado { display: flex; flex-direction: column; gap: 6px; }
+.encabezado p { margin: 0; }
+.estado { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: var(--radio); background: var(--surface); box-shadow: inset 0 0 0 1px var(--linea); }
+.estado p { margin: 0; }
+.frase { color: var(--tinta); font-size: 1.25rem; font-weight: 600; }

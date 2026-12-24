@@ -17,6 +17,8 @@ import { ligarVotacion } from '@/datos/que-dia';
 import { avisarEnCamino } from '@/datos/en-camino';
 import { guardarLoQueHaceFalta, llevarLoQueHaceFalta, soltarLoQueHaceFalta } from '@/datos/hace-falta';
 import { salirTemprano } from '@/datos/salidas';
+import { crearSeguimiento, dejarDeCompartir } from '@/datos/seguimientos';
+import { direccionPublica } from '@/datos/direccion';
 import { pausarRitmo, ponerRitmo, saltarSemanaDelRitmo } from '@/datos/ritmo';
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
 import { reportarRecuerdo, subirRecuerdo } from '@/datos/recuerdos';
@@ -26,6 +28,7 @@ import { destinoParaSumarme, entrarPara } from '@/dominio/acceso';
 import { esMotivoDeCancelacion } from '@/dominio/cancelar';
 import { nacio } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
+import { rutaDeSeguimiento, whatsAppConSeguimiento } from '@/dominio/seguimiento';
 import {
   aFechaGuatemala, faltanParaDespegar, fechaCorta, ganasParecidas, prepararEvento, prepararPuntoEncuentro, prepararQueYDeQue, validarEvento, validarPuntoEncuentro,
   validarQueYDeQue, type DatosEvento, type ErroresEvento, type ErroresQueYDeQue,
@@ -422,4 +425,29 @@ export async function reportarRecuerdoAccion(_previo: EstadoReportar, formulario
     return { error: mensajeDeTopePorHora(e) ?? 'No se pudo mandar. Probá otra vez en un momento.' };
   }
   return { enviado: true };
+}
+
+/**
+ * "Avisar a alguien de confianza" (s66-2): crea el enlace de "Seguí mi encuentro" y abre el mismo WhatsApp de
+ * siempre con "Seguí cómo voy acá: <enlace>" al final. Si la base no deja crearlo, abre el WhatsApp sin la línea.
+ */
+export async function avisarConfianzaAccion(formulario: FormData): Promise<void> {
+  await exigirPerfil();
+  const enlace = String(formulario.get('enlace') ?? '');
+  const codigo = await crearSeguimiento(idDelFormulario(formulario));
+  const sigo = codigo ? await direccionPublica(rutaDeSeguimiento(codigo)) : null;
+  const destino = whatsAppConSeguimiento(enlace, sigo);
+  if (!destino) return;
+  redirect(destino);
+}
+
+export type EstadoDejarDeCompartir = { listo?: boolean; error?: string };
+
+/** "Dejar de compartir": el enlace que se mandó ya no muestra nada. */
+export async function dejarDeCompartirAccion(_previo: EstadoDejarDeCompartir, formulario: FormData): Promise<EstadoDejarDeCompartir> {
+  await exigirPerfil();
+  const error = await dejarDeCompartir(idDelFormulario(formulario));
+  if (error) return { error };
+  refresh();
+  return { listo: true };
 }

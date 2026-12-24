@@ -12,15 +12,18 @@ import { confirmacionesDe, llegue, miTodoBien, misGanas, type Evento } from '@/d
 import { miAvisoEnCamino } from '@/datos/en-camino';
 import { lugaresDeEventos, type Lugar } from '@/datos/lugares';
 import { cuandoMeFuiTemprano } from '@/datos/salidas';
+import { tengoSeguimientoVigente } from '@/datos/seguimientos';
 import { candidatosParaAhora, encuentroDeAhora } from '@/dominio/ahora';
 import { puedeAvisarEnCamino } from '@/dominio/en-camino';
 import { RUTA_FAMILIAS } from '@/dominio/familias';
 import { enlaceParaContactoDeConfianza, tocaPreguntarSiYaEnCasa } from '@/dominio/llegadas';
 
-/** Para "¿Se quedan más?": si ya avisó que se fue y el WhatsApp para su contacto de confianza (como en el encuentro). */
+/** Para "¿Se quedan más?": si ya avisó que se fue, el WhatsApp para su contacto de confianza y si ya comparte su enlace (como en el encuentro). */
 async function paraSalir(evento: Evento, lugar: Lugar | null, perfilId: string) {
-  const [salida, familias] = await Promise.all([cuandoMeFuiTemprano(evento.id, perfilId), direccionPublica(RUTA_FAMILIAS)]);
-  return { yaMeFui: salida !== null, enlaceContacto: enlaceParaContactoDeConfianza(evento, lugar, familias) };
+  const [salida, familias, compartiendo] = await Promise.all([
+    cuandoMeFuiTemprano(evento.id, perfilId), direccionPublica(RUTA_FAMILIAS), tengoSeguimientoVigente(evento.id, perfilId),
+  ]);
+  return { yaMeFui: salida !== null, enlaceContacto: enlaceParaContactoDeConfianza(evento, lugar, familias), compartiendo };
 }
 
 /** El interés del encuentro (el área de su comunidad): la luz de su tarjeta y la frase de "Para empezar". */

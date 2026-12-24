@@ -1,7 +1,8 @@
 /** PRUEBAS DE "SEGUÍ MI ENCUENTRO": cuándo vence el enlace, qué código sirve y los textos de los tres estados. */
 import { describe, expect, it } from 'vitest';
 import {
-  esCodigoDeSeguimiento, leerEstadoDeSeguimiento, seguimientoVigente, textoDelSeguimiento, venceSeguimientoEn,
+  esCodigoDeSeguimiento, leerEstadoDeSeguimiento, lineaDeSeguimiento, rutaDeSeguimiento, seguimientoVigente,
+  textoDelSeguimiento, venceSeguimientoEn, whatsAppConSeguimiento,
 } from './seguimiento';
 
 const ENCUENTRO = { iniciaEn: new Date('2027-01-09T10:00:00-06:00'), duracionMin: 120 };
@@ -39,5 +40,33 @@ describe('seguí mi encuentro', () => {
     expect(textoDelSeguimiento('llego', a('10:05'))).toBe('Llegó a las 10:05');
     expect(textoDelSeguimiento('en_casa', a('13:20'))).toBe('Dijo que ya está en casa a las 13:20');
     expect(textoDelSeguimiento('llego', null)).toBe('Llegó');
+  });
+});
+
+describe('el enlace en el WhatsApp de confianza', () => {
+  const WA = `https://wa.me/?text=${encodeURIComponent('Voy a Caminata (DORA).')}`;
+  const SIGO = `https://dora.gt${rutaDeSeguimiento('a'.repeat(64))}`;
+
+  it('arma la ruta y la línea', () => {
+    expect(rutaDeSeguimiento('abc')).toBe('/sigo/abc');
+    expect(lineaDeSeguimiento(SIGO)).toBe(`Seguí cómo voy acá: ${SIGO}`);
+  });
+
+  it('suma la línea al final del mismo mensaje', () => {
+    const url = new URL(whatsAppConSeguimiento(WA, SIGO)!);
+    expect(url.origin).toBe('https://wa.me');
+    expect(url.searchParams.get('text')).toBe(`Voy a Caminata (DORA). Seguí cómo voy acá: ${SIGO}`);
+  });
+
+  it('sin enlace, deja el mensaje como estaba', () => {
+    expect(new URL(whatsAppConSeguimiento(WA, null)!).searchParams.get('text')).toBe('Voy a Caminata (DORA).');
+  });
+
+  it('solo acepta un WhatsApp con texto: nada de mandar a otra página', () => {
+    expect(whatsAppConSeguimiento('https://otro.com/?text=hola', SIGO)).toBeNull();
+    expect(whatsAppConSeguimiento('https://wa.me/50255555555?text=hola', SIGO)).toBeNull();
+    expect(whatsAppConSeguimiento('https://wa.me/', SIGO)).toBeNull();
+    expect(whatsAppConSeguimiento('javascript:alert(1)', SIGO)).toBeNull();
+    expect(whatsAppConSeguimiento('no es url', SIGO)).toBeNull();
   });
 });
