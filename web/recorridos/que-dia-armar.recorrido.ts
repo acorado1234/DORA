@@ -1,8 +1,9 @@
 /**
- * RECORRIDO "¿QUÉ DÍA LES QUEDA?" (3/3, s63-3): ganó el sábado, se arma y les avisa.
+ * RECORRIDO "¿QUÉ DÍA LES QUEDA?" (3/3 y 4/3, s63-3 y s63-4): ganó el sábado, se arma y les avisa.
  *   Una votación ya cerrada (cierra_en movido en la base local) donde el primer horario ganó con 3. Quien la propuso ve
  *   "Ganó el … les queda a 3 personas" y "Armarlas", que abre "Tengo ganas de…" con el título y el día ganador llenos
- *   y la votación escondida (solo falta el lugar). Quien votó no ve "Armarlas". Con unas ganas ya atadas, quien votó
+ *   y la votación escondida (solo falta el lugar). Quien votó no ve "Armarlas"… hasta 48 h después del cierre: ahí
+ *   ve "Nadie la armó todavía. ¿La armás vos?" y "Armarlas" con el mismo formulario. Con unas ganas ya atadas, quien votó
  *   ve el aviso "Ya hay día para …: ¿vas?", que lleva a las ganas con "Yo también".
  *   Atar las ganas y a quién le sale el aviso (una vez, sin bloqueos, al aprobarse) lo prueba
  *   supabase/pruebas/que-dia-armar.test.ts. Las cuentas y la comunidad nacen y se borran aquí.
@@ -78,6 +79,16 @@ test('¿Qué día les queda? · ganó un día: quien propuso lo arma y a quien v
     await abrirComunidad(deVoto, enLaComunidad);
     await expect(tarjeta(deVoto)).toContainText('les queda a 3 personas');
     await expect(tarjeta(deVoto).getByRole('link', { name: 'Armarlas' })).toHaveCount(0);
+
+    // A las 48 h del cierre sin armarse (s63-4): quien votó el día ganador ve "Nadie la armó todavía" y la puede tomar.
+    expect((await base.from('votaciones_dia').update({ cierra_en: new Date(Date.now() - 49 * HORA).toISOString() }).eq('id', votacion!.id)).error).toBeNull();
+    await abrirComunidad(deVoto, enLaComunidad);
+    await expect(tarjeta(deVoto)).toContainText('Nadie la armó todavía. ¿La armás vos?');
+    await sinDesborde(deVoto);
+    await capturar(deVoto, 'que-dia-tomarla');
+    await tarjeta(deVoto).getByRole('link', { name: 'Armarlas' }).click();
+    await expect(deVoto).toHaveURL(new RegExp(`${enLaComunidad}/eventos/nuevo\\?votacion=${votacion!.id}$`));
+    await expect(deVoto.getByLabel('Día', { exact: true })).toHaveValue(FECHA_GT.format(sabado));
 
     // Ya armadas (atadas a la votación): a quien votó le llega "Ya hay día" y lo lleva a las ganas con "Yo también".
     const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).limit(1).single();

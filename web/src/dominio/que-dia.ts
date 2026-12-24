@@ -142,9 +142,21 @@ export function validarVotacion(titulo: string, horarios: (Date | null)[], ahora
 
 // ===== Armar con el día ganador (s63-3) =====
 
-/** Solo quien la propuso arma, y solo mientras el día ganador todavía deja decidir a tiempo. */
+/** Quien propuso arma; si 48 h después del cierre nadie la armó, también quien votó el día ganador (s63-4). */
+export const HORAS_PARA_QUE_LA_TOME_OTRA = 48;
+export const NADIE_LA_ARMO = 'Nadie la armó todavía. ¿La armás vos?';
+
+/** ¿Ya me toca tomarla? Votaste el día ganador y pasaron 48 h del cierre sin que quien la propuso la armara. */
+export function puedoTomarVotacion(v: VotacionVista, ahora: Date = new Date()): boolean {
+  if (v.propuse || estadoDeVotacion(v, ahora) !== 'por_armar') return false;
+  const ganador = diaGanador(v);
+  const voteElGanador = v.opciones.some((o) => o.id === ganador?.id && o.mia);
+  return voteElGanador && ahora.getTime() >= v.cierraEn.getTime() + HORAS_PARA_QUE_LA_TOME_OTRA * HORA;
+}
+
+/** Arma quien la propuso, mientras el día ganador todavía deja decidir a tiempo; o quien la puede tomar. */
 export function puedeArmarVotacion(v: VotacionVista, ahora: Date = new Date()): boolean {
-  return v.propuse && estadoDeVotacion(v, ahora) === 'por_armar';
+  return (v.propuse && estadoDeVotacion(v, ahora) === 'por_armar') || puedoTomarVotacion(v, ahora);
 }
 
 /** "Tengo ganas de…" arranca con el título y el día ganador: solo falta el lugar. */

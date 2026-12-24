@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { startTransition, useOptimistic, useState } from 'react';
 import { votarDiasAccion } from '@/app/(con-sesion)/comunidades/[slug]/que-dia/acciones';
 import {
-  etiquetaDeOpcion, marcarOpcion, misOpciones, puedeArmarVotacion, textoDeCierre, textoDeVan, textoDeVotacionCerrada, VOTAR_NO_APUNTA, type VotacionVista,
+  etiquetaDeOpcion, marcarOpcion, NADIE_LA_ARMO, puedoTomarVotacion, misOpciones, puedeArmarVotacion, textoDeCierre, textoDeVan, textoDeVotacionCerrada, VOTAR_NO_APUNTA, type VotacionVista,
 } from '@/dominio/que-dia';
 import { diaDeFecha, horaCorta } from '@/dominio/eventos';
 import ui from '@/componentes/ui/ui.module.css';
@@ -45,6 +45,7 @@ export function VotacionDeDia({ votacion, slug, ahora }: { votacion: VotacionVis
         ? (
           <>
             <p className={ui.nota} aria-live="polite">{cerrada}</p>
+            {puedoTomarVotacion(votacion, ahora) && <p className={ui.nota}>{NADIE_LA_ARMO}</p>}
             {puedeArmarVotacion(votacion, ahora) && (
               <Link className={`${ui.boton} ${ui.primario} ${ui.bloque}`} href={`/comunidades/${slug}/eventos/nuevo?votacion=${votacion.id}`}>Armarlas</Link>
             )}

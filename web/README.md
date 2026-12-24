@@ -171,6 +171,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261226030000_regla_24h_asegurada.sql` | ⏳ la corre la fusión automática. Asegura que un presencial decide 24 h antes: quita la regla de 48 h y la de 24 h si existen y vuelve a poner la de 24 h (`not valid`); `ultima_inscripcion()` igual a la de hoy. No toca datos |
 | `20261227030000_segui_mi_encuentro.sql` | ⏳ la corre la fusión automática. "Seguí mi encuentro" (1/2): tabla `seguimientos` (solo el hash del código, vence 3 h después del fin, uno vigente por persona y encuentro), `crear_seguimiento()` (18+, va u organiza un presencial) y `leer_seguimiento()` para quien abre el enlace sin cuenta. Solo agrega; no toca datos |
 | `20261228030000_algo_no_estuvo_bien_revision.sql` | ⏳ la corre la fusión automática. "Si algo no estuvo bien" (1/2): `tiene_reporte_sin_revisar()` (interna) y `revisar_evento()` con `create or replace`: un "Algo no estuvo bien" de quien llegó manda a revisión el próximo presencial de quien organizó, hasta que una persona apruebe uno. Solo agrega lógica; no toca datos |
+| `20261229030000_que_dia_tomar_a_las_48h.sql` | ⏳ la corre la fusión automática. ¿Qué día les queda? (4/3): `dia_ganador_de()` (interna) y `ligar_votacion()` con `create or replace`: 48 h después del cierre sin armarse, quien votó el día ganador puede armarla a esa hora; sigue siendo una sola vez. Solo agrega lógica; no toca datos |
 
 ## Cambiar la base de datos
 
