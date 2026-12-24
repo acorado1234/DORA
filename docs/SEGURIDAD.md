@@ -34,6 +34,7 @@ Lo malo casi siempre pasa cuando se juntan tres cosas: **a solas**, en un **luga
 ### 3. El primer presencial se revisa
 - El **primer evento presencial** de cada organizador pide contar por qué y para quién es, y lo revisa una persona de DORA antes de publicarse.
 - Desde ahí, la confianza se gana por escalones: eventos más grandes solo con buen historial (eventos que sí se hicieron y sin reportes).
+- **Si algo no estuvo bien** (s67-1): si alguien que llegó a un presencial contesta "Algo no estuvo bien", el próximo presencial de quien lo armó vuelve a pasar por una persona de DORA antes de publicarse. No es sanción ni etiqueta pública, y nunca se dice quién reportó; al aprobarlo, todo sigue como antes (`revisar_evento`, migración `20261228030000`).
 - Asistir no pide nada extra: la seguridad del asistente la dan el lugar público, el grupo y el contacto de confianza.
 
 ---
