@@ -96,10 +96,10 @@ describe('ligar_votacion()', () => {
     expect(rows).toEqual([]);
   });
 
-  it('otra persona no puede ligar, aunque haya votado', async () => {
+  it('antes de 48 h del cierre, otra persona no puede ligar, aunque haya votado el ganador', async () => {
     const { votacion } = await votacionCerrada();
     const evento = await ganas(BETO, SABADO);
-    await expect(ligar(BETO, votacion, evento)).rejects.toThrow('Solo quien propuso');
+    await expect(ligar(BETO, votacion, evento)).rejects.toThrow('tiene 48 h');
   });
 
   it('con la votación abierta, no', async () => {
@@ -141,6 +141,62 @@ describe('ligar_votacion()', () => {
     } finally {
       await db.exec('reset role');
     }
+  });
+});
+
+describe('a las 48 h sin armarse (s63-4)', () => {
+  const pasaron48h = (votacion: string) =>
+    db.query(`update votaciones_dia set cierra_en = now() - interval '48 hours 1 minute' where id = $1`, [votacion]);
+
+  it('quien votó el día ganador la toma y avisa a quienes votaron ese horario, menos a sí misma', async () => {
+    const { votacion } = await votacionCerrada();
+    await pasaron48h(votacion);
+    const evento = await ganas(BETO, SABADO);
+    await ligar(BETO, votacion, evento);
+    const [v] = (await db.query<{ evento_id: string }>('select evento_id from votaciones_dia where id = $1', [votacion])).rows;
+    expect(v.evento_id).toBe(evento);
+    expect(await avisados(evento)).toEqual([ANA, CARLA]);
+  });
+
+  it('quien votó otro día, no', async () => {
+    const { votacion } = await votacionCerrada();
+    await pasaron48h(votacion);
+    await expect(ligar(DANI, votacion, await ganas(DANI, DOMINGO))).rejects.toThrow('Solo quien propuso');
+    await expect(ligar(DANI, votacion, await ganas(DANI, SABADO))).rejects.toThrow('Solo quien propuso');
+  });
+
+  it('quien votó el ganador solo a la hora del ganador, no a otra opción', async () => {
+    const { votacion } = await votacionCerrada();
+    await pasaron48h(votacion);
+    await expect(ligar(BETO, votacion, await ganas(BETO, DOMINGO))).rejects.toThrow('no son a la hora');
+  });
+
+  it('sigue siendo una sola vez: si ya la tomó alguien, ni quien propuso ni otra persona', async () => {
+    const { votacion } = await votacionCerrada();
+    await pasaron48h(votacion);
+    await ligar(BETO, votacion, await ganas(BETO, SABADO));
+    await expect(ligar(CARLA, votacion, await ganas(CARLA, SABADO))).rejects.toThrow('ya se armó');
+    await expect(ligar(ANA, votacion, await ganas(ANA, SABADO))).rejects.toThrow('ya se armó');
+  });
+
+  it('quien propuso todavía puede armarla después de las 48 h', async () => {
+    const { votacion } = await votacionCerrada();
+    await pasaron48h(votacion);
+    const evento = await ganas(ANA, SABADO);
+    await ligar(ANA, votacion, evento);
+    expect(await avisados(evento)).toEqual([BETO, CARLA]);
+  });
+
+  it('sin ganador (solo votó quien propuso), nadie más la toma', async () => {
+    const [fila] = await conSesion(ANA, 'select proponer_dias($1, $2, $3::timestamptz[]) as id', [COMUNIDAD, 'Ajedrez en el parque', [SABADO, DOMINGO]]);
+    const votacion = fila.id as string;
+    await pasaron48h(votacion);
+    await expect(ligar(BETO, votacion, await ganas(BETO, SABADO))).rejects.toThrow('Solo quien propuso');
+  });
+
+  it('dia_ganador_de no se llama desde la app', async () => {
+    const { votacion } = await votacionCerrada();
+    await expect(conSesion(BETO, 'select dia_ganador_de($1)', [votacion])).rejects.toThrow();
   });
 });
 

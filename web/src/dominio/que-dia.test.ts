@@ -1,7 +1,7 @@
 /** PRUEBAS DE "¿QUÉ DÍA LES QUEDA?": cuándo cierra, qué día gana y los 4 estados de una votación. */
 import { describe, expect, it } from 'vitest';
 import {
-  cierreDeVotacion, diaGanador, llenarDesdeVotacion, puedeArmarVotacion, estadoDeVotacion, etiquetaDeOpcion, marcarOpcion, misOpciones, textoDeCierre, textoDeVan, textoDeVotacionCerrada,
+  cierreDeVotacion, diaGanador, HORAS_PARA_QUE_LA_TOME_OTRA, llenarDesdeVotacion, puedeArmarVotacion, puedoTomarVotacion, estadoDeVotacion, etiquetaDeOpcion, marcarOpcion, misOpciones, textoDeCierre, textoDeVan, textoDeVotacionCerrada,
   validarVotacion, type OpcionDeDia, type VotacionDeDia, type VotacionVista,
 } from './que-dia';
 
@@ -140,5 +140,38 @@ describe('¿qué día les queda? armar con el día ganador (s63-3)', () => {
 
   it('cerrada y ganada, la tarjeta dice qué día ganó y a cuántas personas les queda', () => {
     expect(textoDeVotacionCerrada(cerrada(), AHORA)).toContain('les queda a 3 personas');
+  });
+
+  describe('a las 48 h sin armarse, la toma quien votó el día ganador (s63-4)', () => {
+    const deOtra = (cambios: Partial<VotacionVista> = {}) => cerrada({
+      propuse: false,
+      cierraEn: en(-HORAS_PARA_QUE_LA_TOME_OTRA),
+      opciones: [{ ...opcion('sabado', 120, 3), mia: true }, { ...opcion('domingo', 144, 1), mia: false }],
+      ...cambios,
+    });
+
+    it('quien votó el ganador la toma a las 48 h del cierre, no antes', () => {
+      expect(puedoTomarVotacion(deOtra(), AHORA)).toBe(true);
+      expect(puedeArmarVotacion(deOtra(), AHORA)).toBe(true);
+      expect(puedoTomarVotacion(deOtra({ cierraEn: en(-HORAS_PARA_QUE_LA_TOME_OTRA + 1) }), AHORA)).toBe(false);
+    });
+
+    it('quien votó otro día, no; quien propuso no "toma", arma', () => {
+      const votoOtroDia = [{ ...opcion('sabado', 120, 3), mia: false }, { ...opcion('domingo', 144, 1), mia: true }];
+      expect(puedoTomarVotacion(deOtra({ opciones: votoOtroDia }), AHORA)).toBe(false);
+      expect(puedeArmarVotacion(deOtra({ opciones: votoOtroDia }), AHORA)).toBe(false);
+      expect(puedoTomarVotacion(deOtra({ propuse: true }), AHORA)).toBe(false);
+      expect(puedeArmarVotacion(deOtra({ propuse: true }), AHORA)).toBe(true);
+    });
+
+    it('ya armada, sin ganador o sin tiempo para decidir, nadie la toma', () => {
+      expect(puedoTomarVotacion(deOtra({ eventoId: 'e1' }), AHORA)).toBe(false);
+      expect(puedoTomarVotacion(deOtra({ votaronOtros: false }), AHORA)).toBe(false);
+      expect(puedoTomarVotacion(deOtra({ opciones: [{ ...opcion('sabado', 2, 3), mia: true }] }), AHORA)).toBe(false);
+    });
+
+    it('el formulario arranca con el día ganador también para quien la toma', () => {
+      expect(llenarDesdeVotacion(deOtra(), AHORA)).toEqual({ modalidad: 'presencial', titulo: 'Ajedrez en zona 10', fecha: '2027-01-09', hora: '12:00' });
+    });
   });
 });
