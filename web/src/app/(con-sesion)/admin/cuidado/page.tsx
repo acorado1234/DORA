@@ -2,6 +2,7 @@
  * PÁGINA ADMIN · CUIDADO: cada "Algo no estuvo bien" que alguien contestó en privado después de
  * unas ganas en persona, con quién lo dijo y qué pasó (si lo contó), y las salidas tempranas
  * ("Me voy, todo bien") de los últimos 14 días, solo con el primer nombre. Quien organiza nunca lo ve.
+ * Arriba, si hay, los presenciales que volvieron a revisión por un reporte (s67-2), con el mismo Aprobar de /admin/revisar.
  * Solo admins (la base no se lo da a nadie más).
  */
 import type { Metadata } from 'next';
@@ -11,7 +12,8 @@ import { NavegacionAdmin } from '@/componentes/navegacion/NavegacionAdmin';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { SegunLoLeido } from '@/componentes/ui/SegunLoLeido';
-import { algoNoEstuvoBien, type AlgoNoBien } from '@/datos/eventos';
+import { ListaPorRevisar } from '@/componentes/eventos/ListaPorRevisar';
+import { algoNoEstuvoBien, eventosPorRevisar, type AlgoNoBien, type EventoPorRevisar } from '@/datos/eventos';
 import { soyAdmin } from '@/datos/lugares';
 import { salidasTempranasRecientes } from '@/datos/salidas';
 import { exigirPerfil } from '@/datos/sesion';
@@ -19,6 +21,7 @@ import { leerConfigSupabase } from '@/datos/supabase/config';
 import { fechaCorta } from '@/dominio/eventos';
 import { DIAS_DE_SALIDAS_EN_CUIDADO, TEXTOS_PARA_IRSE, textoCuandoSeFue, type SalidaParaCuidado } from '@/dominio/me-quiero-ir';
 import { haceCuanto } from '@/dominio/publicaciones';
+import { esperanPorReporte, TEXTO_ESPERA_POR_REPORTE } from '@/dominio/revision-por-reporte';
 import { NoDisponible } from '@/componentes/ui/NoDisponible';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './cuidado.module.css';
@@ -32,6 +35,22 @@ function Fila({ c, ahora }: { c: AlgoNoBien; ahora: Date }) {
       <span className={ui.nota}>{fechaCorta(c.iniciaEn)} · lo contó {c.nombre} · {haceCuanto(c.creado, ahora)}</span>
       {c.detalle ? <p className={estilos.detalle}>{c.detalle}</p> : <span className={ui.nota}>Sin detalle.</span>}
     </li>
+  );
+}
+
+/** Los presenciales que volvieron a revisión por un reporte: se aprueban aquí mismo, con el flujo de /admin/revisar. */
+function EsperanPorReporte({ eventos, ahora }: { eventos: EventoPorRevisar[]; ahora: Date }) {
+  if (eventos.length === 0) return null;
+  return (
+    <section className={ui.columna} aria-labelledby="espera-por-reporte">
+      <div>
+        <h2 id="espera-por-reporte" className={ui.subtitulo}>{TEXTO_ESPERA_POR_REPORTE}</h2>
+        <p className={ui.nota} style={{ marginTop: 4 }}>
+          Quien organiza solo sabe que una persona lo mira primero. Leé lo que contaron abajo antes de decidir.
+        </p>
+      </div>
+      <ListaPorRevisar eventos={eventos} ahora={ahora} porReporte={eventos.map((e) => e.id)} nombre="Esperan por un reporte" />
+    </section>
   );
 }
 
@@ -50,8 +69,10 @@ async function Contenido() {
   if (!(await soyAdmin())) {
     return <NoDisponible />;
   }
-  const [casos, salidas] = await Promise.all([algoNoEstuvoBien(), salidasTempranasRecientes()]);
+  const [casos, salidas, porRevisar] = await Promise.all([algoNoEstuvoBien(), salidasTempranasRecientes(), eventosPorRevisar()]);
   const ahora = new Date();
+  const reportados = casos.cargo ? casos.filas.flatMap((c) => (c.organizadorId ? [c.organizadorId] : [])) : [];
+  const esperan = esperanPorReporte(porRevisar, reportados);
   return (
     <div className={ui.columna}>
       <div>
@@ -62,6 +83,7 @@ async function Contenido() {
         </p>
         <NavegacionAdmin actual="/admin/cuidado" />
       </div>
+      <EsperanPorReporte eventos={esperan} ahora={ahora} />
       <SegunLoLeido lista={casos} que="los casos de cuidado" href="/admin/cuidado" vacio="Nadie contó que algo no estuvo bien.">
         {(filas) => <ul className={estilos.lista} aria-label="Algo no estuvo bien">{filas.map((c, i) => <Fila key={`${c.eventoId}-${i}`} c={c} ahora={ahora} />)}</ul>}
       </SegunLoLeido>

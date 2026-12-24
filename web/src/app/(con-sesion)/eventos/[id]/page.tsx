@@ -70,9 +70,10 @@ import { puedeGuardarEnCalendario } from '@/dominio/calendario';
 import { destinoDeFuimos, puedeCompartirLoQueFue, puedeSubirRecuerdo, recuerdosQueQuedan, textoFuimos } from '@/dominio/recuerdos';
 import {
   asistentesDe, bienvenidasDe, confirmacionesDe, contarRepetimos, enlaceDe, ganasDeLaComunidadSinMi, llegadasDe, llegue, miCodigoDeInvitacion, misGanas, miTodoBien, miVotoRepetir, obtenerEvento, primerasVeces,
-  puntoDeEncuentro, quienInvita, senasDe, type DatoLeido, type Evento, type ListaLeida, type Sena,
+  puntoDeEncuentro, quienInvita, senasDe, tienePresencialAprobado, type DatoLeido, type Evento, type ListaLeida, type Sena,
 } from '@/datos/eventos';
 import { lugaresActivos, obtenerLugar, soyAdmin, type Lugar } from '@/datos/lugares';
+import { porQueEspera, TEXTOS_MIENTRAS_ESPERA } from '@/dominio/revision-por-reporte';
 import { confianzaPublicaDeGanas, ganasParaCompartir, resultadoPublicoDeGanas, vistaPublicaDeGanas } from '@/datos/publico';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
@@ -198,6 +199,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
     haceFaltaDe(evento.id),
     organizo ? Promise.resolve(false) : soyAdmin(),
   ]);
+  const yaTeniaAprobado = organizo && evento.revision === 'pendiente' && !evento.cancelado ? await tienePresencialAprobado(perfil.id) : false;
   const voy = asistentes.some((a) => a.perfilId === perfil.id);
   if (ganasCerradasParaMi(evento, voy, organizo || admin)) return <GanasNoDisponibles />;
   const quien: QuienMira = { voy, organizo, soyAdmin: admin };
@@ -348,9 +350,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         )}
 
         {organizo && !evento.cancelado && evento.revision === 'pendiente' && (
-          <p className={estilos.aviso}>{lugar?.estado === 'en_revision'
-            ? 'El lugar es nuevo en DORA: una persona de DORA lo está revisando junto con tus ganas. Cuando se apruebe, se publica y se puede sumar gente.'
-            : 'Es tu primer encuentro en persona: una persona de DORA lo está revisando. Cuando se apruebe, se publica y se puede sumar gente.'}</p>
+          <p className={estilos.aviso}>{TEXTOS_MIENTRAS_ESPERA[porQueEspera(lugar?.estado === 'en_revision', yaTeniaAprobado)]}</p>
         )}
         {organizo && evento.revision === 'rechazada' && (
           <p className={estilos.aviso}>{lugar?.estado === 'rechazado'

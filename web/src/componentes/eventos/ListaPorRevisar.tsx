@@ -6,6 +6,7 @@
  * Si traen un lugar nuevo del mapa, se ve qué revisar y el enlace al mapa; Aprobar lo deja en el catálogo
  * y "Rechazar lugar" lo descarta.
  */
+import { TEXTO_ESPERA_POR_REPORTE } from '@/dominio/revision-por-reporte';
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { revisarEventoAccion, type EstadoRevisar } from '@/app/(con-sesion)/admin/revisar/acciones';
@@ -62,12 +63,13 @@ export function DescripcionPorRevisar({ texto }: { texto: string | null }) {
   return <p className={estilos.descripcion} data-vacia={!texto}>{texto || 'Sin descripción'}</p>;
 }
 
-function Tarjeta({ evento, ahora }: { evento: EventoPorRevisar; ahora: Date }) {
+function Tarjeta({ evento, ahora, porReporte }: { evento: EventoPorRevisar; ahora: Date; porReporte: boolean }) {
   const espera = esperaDeRevision(evento.creado, ahora);
   const { lugar } = evento;
   return (
     <li className={estilos.tarjeta}>
       <span className={estilos.espera} data-vencida={espera.vencida}>{espera.texto}</span>
+      {porReporte && <span className={estilos.porReporte}>{TEXTO_ESPERA_POR_REPORTE}</span>}
       <b className={estilos.titulo}>{evento.titulo}</b>
       <dl className={estilos.datos}>
         <dt>De qué se trata</dt><dd><DescripcionPorRevisar texto={evento.descripcion} /></dd>
@@ -90,7 +92,10 @@ function Tarjeta({ evento, ahora }: { evento: EventoPorRevisar; ahora: Date }) {
   );
 }
 
-export function ListaPorRevisar({ eventos, ahora }: { eventos: EventoPorRevisar[]; ahora: Date }) {
+/** `porReporte`: ids de las ganas que esperan por un "Algo no estuvo bien" (se marcan, el flujo de aprobar es el mismo). */
+export function ListaPorRevisar({ eventos, ahora, porReporte = [], nombre = 'Encuentros por revisar' }: {
+  eventos: EventoPorRevisar[]; ahora: Date; porReporte?: readonly string[]; nombre?: string;
+}) {
   if (eventos.length === 0) {
     return (
       <div className={ui.tarjeta}>
@@ -100,8 +105,8 @@ export function ListaPorRevisar({ eventos, ahora }: { eventos: EventoPorRevisar[
     );
   }
   return (
-    <ul className={estilos.lista} aria-label="Encuentros por revisar">
-      {eventos.map((e) => <Tarjeta key={e.id} evento={e} ahora={ahora} />)}
+    <ul className={estilos.lista} aria-label={nombre}>
+      {eventos.map((e) => <Tarjeta key={e.id} evento={e} ahora={ahora} porReporte={porReporte.includes(e.id)} />)}
     </ul>
   );
 }

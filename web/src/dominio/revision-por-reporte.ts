@@ -32,3 +32,36 @@ export function necesitaRevisionPorReporte(
 ): boolean {
   return modalidad === 'presencial' && reportes.some((r) => pideRevision(r, ultimaAprobadaEn));
 }
+
+// ===== Lo que se ve (s67-2) =====
+
+/** En /admin/cuidado y /admin/revisar, sobre el presencial que espera por un reporte. Nunca se le dice a quien organiza quién fue. */
+export const TEXTO_ESPERA_POR_REPORTE = 'Su próximo presencial espera tu revisión';
+
+/** Para /familias: la revisión no es solo la puerta de entrada. */
+export const LINEA_PARA_FAMILIAS = 'Si algo falla, una persona lo mira antes del próximo encuentro.';
+
+export type PorQueEspera = 'lugar_nuevo' | 'primer_presencial' | 'otra_mirada';
+
+/**
+ * Por qué quien organiza ve sus ganas en revisión. Si el lugar es nuevo, por eso; si nunca le aprobaron un
+ * presencial, es el primero; si ya tenía uno aprobado, la única razón que queda es un reporte: se le dice como
+ * "otra mirada", sin decir quién ni qué.
+ */
+export function porQueEspera(lugarNuevo: boolean, yaTeniaAprobado: boolean): PorQueEspera {
+  if (lugarNuevo) return 'lugar_nuevo';
+  return yaTeniaAprobado ? 'otra_mirada' : 'primer_presencial';
+}
+
+/** Lo que lee quien organiza mientras espera: siempre con un camino, nunca un "no" pelado. */
+export const TEXTOS_MIENTRAS_ESPERA: Record<PorQueEspera, string> = {
+  lugar_nuevo: 'El lugar es nuevo en DORA: una persona de DORA lo está revisando junto con tus ganas. Cuando se apruebe, se publica y se puede sumar gente.',
+  primer_presencial: 'Es tu primer encuentro en persona: una persona de DORA lo está revisando. Cuando se apruebe, se publica y se puede sumar gente.',
+  otra_mirada: 'Tu próximo encuentro en persona lo mira una persona de DORA primero (≈1 día). Mientras tanto podés armar unas ganas virtuales.',
+};
+
+/** De lo que espera revisión, lo que es de alguien con un "Algo no estuvo bien" en /admin/cuidado. */
+export function esperanPorReporte<T extends { organizadorId: string }>(pendientes: T[], organizadoresReportados: Iterable<string>): T[] {
+  const reportados = new Set(organizadoresReportados);
+  return pendientes.filter((p) => reportados.has(p.organizadorId));
+}
