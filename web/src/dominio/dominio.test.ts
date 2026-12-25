@@ -1919,6 +1919,18 @@ describe('de dónde llegan (?de=tiktok)', () => {
     for (const ruta of ['/', '/entrar', '/se-arma/otra', `${GANAS}/editar`]) expect(origenDeLaVisita(ruta, 'tiktok')).toBeNull();
   });
 
+  it('"Recién llegué" cuenta en /recien-llegue, aunque el enlace no lleve ?de; en otra ruta no', () => {
+    expect(leerOrigen('recien_llegue')).toBe('recien_llegue');
+    expect(origenDeLaVisita('/recien-llegue', 'recien_llegue')).toBe('recien_llegue');
+    expect(origenDeLaVisita('/recien-llegue', null)).toBe('recien_llegue');
+    expect(origenDeLaVisita('/recien-llegue', 'cualquiera')).toBe('recien_llegue');
+    expect(origenDeLaVisita('/recien-llegue', 'tiktok')).toBe('tiktok');
+    for (const ruta of ['/se-arma', GANAS, '/', '/recien-llegue/otra']) {
+      expect(origenDeLaVisita(ruta, null)).toBeNull();
+    }
+    expect(origenDeLaVisita('/', 'recien_llegue')).toBeNull();
+  });
+
   it('"whatsapp" no se confunde con un código de invitación', () => {
     expect(codigoInvitacionValido('whatsapp')).toBe(false);
     expect(codigoInvitacionValido('abcd2345')).toBe(true);

@@ -1,7 +1,8 @@
 /**
  * RECORRIDO "DE DÓNDE LLEGAN" (t05): alguien toca el enlace de la bio de TikTok (/se-arma?de=tiktok), crea su perfil
  *   y en /admin/cuaderno "Llegaron por TikTok" sube en 1. Quien no es admin no ve la tarjeta.
- *   También: las ganas con ?de=tiktok guardan el origen; un valor raro, no.
+ *   También: las ganas con ?de=tiktok guardan el origen; un valor raro, no. /recien-llegue guarda "recien_llegue" sin ?de
+ *   y el cuaderno tiene su tarjeta "Llegaron por Recién llegué" (s68-2).
  *   Las dos cuentas nacen y se borran aquí.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -49,6 +50,8 @@ test('De dónde llegan · entra por /se-arma?de=tiktok, crea su perfil y el cuad
     expect(await origenGuardado()).toBeUndefined();
     await nueva.goto('/eventos/00000000-0000-0000-0000-000000000000?de=tiktok');
     expect(await origenGuardado()).toBe('tiktok');
+    await nueva.goto('/recien-llegue');
+    expect(await origenGuardado()).toBe('recien_llegue');
     await contexto.clearCookies();
     await nueva.goto('/se-arma?de=tiktok');
     await expect(nueva.getByRole('heading', { name: '¿Se arma o no se arma?' })).toBeVisible();
@@ -68,6 +71,9 @@ test('De dónde llegan · entra por /se-arma?de=tiktok, crea su perfil y el cuad
     // El admin ve una persona más; todavía no se sumó a nada.
     expect(await perfilesPorTikTok(admin)).toBe(antes + 1);
     await expect(tarjeta(admin).getByRole('listitem')).toHaveCount(3);
+    const recienLlegue = admin.getByRole('region', { name: 'Llegaron por Recién llegué' });
+    await expect(recienLlegue.getByRole('listitem')).toHaveCount(3);
+    await expect(recienLlegue.getByRole('listitem').first()).toContainText('Crearon su perfil');
     await tarjeta(admin).scrollIntoViewIfNeeded();
     await capturarPantalla(admin, 'de-donde-llegan');
     await sinDesborde(admin);
