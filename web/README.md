@@ -175,6 +175,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261230030000_recien_llegue_origen.sql` | ⏳ la corre la fusión automática. "Recién llegué" (2/2): `origen_de_perfil.llego_de` acepta también `recien_llegue` (check nuevo `not valid` con la lista de antes más ese, y se quita el viejo). No toca datos |
 | `20261231030000_talleres.sql` | ⏳ la corre la fusión automática. "Ganas del taller" (1/2): tabla `talleres` (solo admin), `taller_por_codigo()` para la página pública, origen `taller` con `origen_de_perfil.taller_id` (check nuevo `not valid` y se quita el de la lista anterior) y `llegaron_por_taller()` (solo admin). Solo agrega. No toca datos |
 | `20270101030000_taller_para_anotar.sql` | ⏳ la corre la fusión automática. "Ganas del taller" (2/2): `taller_para_anotar(p_codigo)` (solo authenticated) da el id de un taller activo por su código, para anotar el origen `taller` al crear el perfil. Solo agrega una función. No toca datos |
+| `20270102030000_horas_dora.sql` | ⏳ la corre la fusión automática. "Horas de DORA" (1/2): tabla `horas_dora` (zona, día, hora; la lee quien tiene sesión, la cambia solo admin), máximo 4 activas por zona con un trigger. Arranca vacía. Solo agrega. No toca datos |
 
 ## Cambiar la base de datos
 
