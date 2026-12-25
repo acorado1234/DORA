@@ -1,0 +1,6 @@
+/** HORAS DE DORA (estilos): la lista por zona del panel de admin. Solo tokens de marca. */
+.zonas { display: flex; flex-direction: column; gap: 10px; }
+.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.texto { font-weight: 600; }
+.fila[data-activa='false'] .texto { color: var(--tenue); }
