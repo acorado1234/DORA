@@ -23,9 +23,11 @@ test('/admin/talleres · crea un taller, copia su enlace, lo apaga y el Cuaderno
   const perfil = { id: adminId, nombre: ADMIN.nombre, rol: 'Profesional', intereses: ['musica'], confirmo_mayoria_en: new Date().toISOString() };
   expect((await base.from('perfiles').insert(perfil)).error).toBeNull();
   expect((await base.from('admins').insert({ perfil_id: adminId })).error).toBeNull();
+  // Organiza Uno (ya pasó su primer presencial): el primero de una cuenta nueva pide motivo y revisión.
+  const { data: uno } = await base.from('perfiles').select('id').eq('nombre', PERSONAS[0].nombre).single();
   const { data: lugar } = await base.from('lugares').select('id').eq('nombre', LUGAR_DE_PRUEBA).limit(1).single();
   const { data: ganas, error } = await base.from('eventos').insert({
-    titulo: GANAS, modalidad: 'presencial', lugar_id: lugar!.id, inicia_en: enHoras(30), cierra_en: enHoras(2), minimo: 5, organizador_id: adminId,
+    titulo: GANAS, modalidad: 'presencial', lugar_id: lugar!.id, inicia_en: enHoras(30), cierra_en: enHoras(2), minimo: 5, organizador_id: uno!.id,
   }).select('id').single();
   expect(error).toBeNull();
 
