@@ -70,7 +70,7 @@ web/
    insert into public.admins (perfil_id)
    select id from auth.users where email = 'TU-CORREO';
    ```
-   Ya como admin, en `/admin/lugares` agregás los lugares públicos donde se pueden hacer los presenciales (y los apagás si dejan de servir). En `/admin/revisar` aprobás o rechazás el primer presencial de cada organizador (la promesa es responder en menos de 24 h); si después le cambian el título o la descripción, ahí mismo ves los dos textos y decidís: "Está bien" o "Volver al texto revisado".
+   Ya como admin, en `/admin/lugares` agregás los lugares públicos donde se pueden hacer los presenciales (y los apagás si dejan de servir). En `/admin/revisar` aprobás o rechazás el primer presencial de cada organizador (la promesa es responder en menos de 24 h); si después le cambian el título o la descripción, ahí mismo ves los dos textos y decidís: "Está bien" o "Volver al texto revisado". Para un taller con colegios, en `/admin/talleres` creás su enlace `/taller/CODIGO` (eligiendo unas ganas aprobadas), lo copiás y lo apagás cuando termina; cuántas llegaron por cada taller sale en `/admin/cuaderno`.
 
 ## Conectar Vercel (una vez)
 

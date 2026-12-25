@@ -1,0 +1,5 @@
+/** TALLERES (estilos): la lista del panel de admin, con el enlace que se copia. Solo tokens de marca. */
+.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.enlace { margin: 0; font-size: 13px; color: var(--tenue); overflow-wrap: anywhere; }
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+li[data-activo='false'] .enlace { text-decoration: line-through; }

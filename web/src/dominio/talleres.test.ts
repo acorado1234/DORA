@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codigoDeLaRuta, codigoDeTallerEnCookie, codigoDeTallerValido, textoTeInvito, valorDeTallerEnCookie } from './talleres';
+import { codigoDeLaRuta, codigoDeTallerEnCookie, codigoDeTallerValido, prepararTaller, rutaDeTaller, sugerirCodigoDeTaller, textoTeInvito, validarTaller, valorDeTallerEnCookie } from './talleres';
 
 describe('codigoDeTallerValido', () => {
   it('acepta de 6 a 8 letras o números, en mayúsculas o minúsculas', () => {
@@ -45,5 +45,43 @@ describe('cookie de origen del taller', () => {
 
   it('los otros orígenes y lo raro no son de un taller', () => {
     for (const valor of ['tiktok', 'recien_llegue', 'taller', 'taller:', 'taller:AB', 'taller:ABC-123', 'taller: ABC123', 'TALLER:ABC123', null, 123]) expect(codigoDeTallerEnCookie(valor)).toBeNull();
+  });
+});
+
+describe('sugerirCodigoDeTaller', () => {
+  it('da 6 letras o números válidos, sin 0, O, 1, I ni L', () => {
+    for (const azar of [() => 0, () => 0.5, () => 0.999999]) {
+      const codigo = sugerirCodigoDeTaller(azar);
+      expect(codigo).toHaveLength(6);
+      expect(codigoDeTallerValido(codigo)).toBe(true);
+      expect(codigo).not.toMatch(/[0O1IL]/);
+    }
+  });
+
+  it('cambia con el azar', () => {
+    expect(sugerirCodigoDeTaller(() => 0)).not.toBe(sugerirCodigoDeTaller(() => 0.9));
+  });
+});
+
+describe('prepararTaller y validarTaller', () => {
+  it('limpia el nombre y pasa el código a mayúsculas', () => {
+    expect(prepararTaller({ nombre: '  IA ·   Colegio X ', codigo: ' ia2027 ', eventoId: ' e1 ' })).toEqual({ nombre: 'IA · Colegio X', codigo: 'IA2027', eventoId: 'e1' });
+  });
+
+  it('acepta un taller completo', () => {
+    expect(validarTaller({ nombre: 'IA · Colegio X', codigo: 'IA2027', eventoId: 'e1' })).toEqual({});
+  });
+
+  it('pide nombre de 3 a 60, código de 6 a 8 y unas ganas', () => {
+    const errores = validarTaller({ nombre: 'IA', codigo: 'IA-27', eventoId: '' });
+    expect(Object.keys(errores).sort()).toEqual(['codigo', 'eventoId', 'nombre']);
+    expect(validarTaller({ nombre: 'x'.repeat(61), codigo: 'ABCDEF', eventoId: 'e1' }).nombre).toBeDefined();
+    expect(validarTaller({ nombre: 'x'.repeat(60), codigo: 'ABCDEF', eventoId: 'e1' })).toEqual({});
+  });
+});
+
+describe('rutaDeTaller', () => {
+  it('lleva a /taller/CODIGO en mayúsculas', () => {
+    expect(rutaDeTaller(' ia2027 ')).toBe('/taller/IA2027');
   });
 });
