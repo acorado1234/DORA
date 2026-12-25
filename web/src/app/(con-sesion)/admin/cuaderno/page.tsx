@@ -1,8 +1,8 @@
 /**
  * PÁGINA ADMIN · CUADERNO DE LA BETA: en qué paso se cae la gente nueva, de crear su cuenta a ir a
  * un segundo encuentro. Solo cantidades de todo DORA (1 y 2 se dicen "pocas"), nunca quién.
- * Resalta el paso donde más gente se queda. Abajo, "Llegaron por TikTok": de quienes entraron por ese enlace
- * en 30 días, cuántas crearon su perfil, se sumaron y llegaron. Solo admins.
+ * Resalta el paso donde más gente se queda. Abajo, "Llegaron por TikTok" y "Llegaron por Recién llegué": de quienes
+ * entraron por ese enlace en 30 días, cuántas crearon su perfil, se sumaron y llegaron. Solo admins.
  */
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -16,7 +16,7 @@ import { conteosDeOrigen } from '@/datos/origen';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { pasosDelCuaderno, type PasoCuaderno } from '@/dominio/cuaderno';
-import type { ConteosDeOrigen } from '@/dominio/origen';
+import type { ConteosDeOrigen, Origen } from '@/dominio/origen';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './cuaderno.module.css';
 
@@ -34,13 +34,19 @@ function Paso({ paso }: { paso: PasoCuaderno }) {
   );
 }
 
-function LlegaronPorTikTok({ conteos }: { conteos: ConteosDeOrigen | null }) {
+/** Los enlaces que el cuaderno cuenta, con su título y de dónde sale cada persona. */
+const ENLACES_CONTADOS: { origen: Origen; titulo: string; explicacion: string }[] = [
+  { origen: 'tiktok', titulo: 'Llegaron por TikTok', explicacion: 'Personas nuevas de los últimos 30 días que entraron por un enlace con «?de=tiktok».' },
+  { origen: 'recien_llegue', titulo: 'Llegaron por Recién llegué', explicacion: 'Personas nuevas de los últimos 30 días que entraron por la página «Recién llegué» (/recien-llegue).' },
+];
+
+function LlegaronPor({ id, titulo, explicacion, conteos }: { id: string; titulo: string; explicacion: string; conteos: ConteosDeOrigen | null }) {
   const filas = conteos && [['Crearon su perfil', conteos.perfiles], ['Se sumaron a unas ganas', conteos.seSumaron], ['Llegaron a un encuentro', conteos.llegaron]] as const;
   return (
-    <section aria-labelledby="por-tiktok" className={estilos.lista}>
+    <section aria-labelledby={id} className={estilos.lista}>
       <div>
-        <h2 id="por-tiktok" className={estilos.titulo}>Llegaron por TikTok</h2>
-        <p className={ui.nota}>Personas nuevas de los últimos 30 días que entraron por un enlace con «?de=tiktok». Aquí va el número exacto, nunca quién.</p>
+        <h2 id={id} className={estilos.titulo}>{titulo}</h2>
+        <p className={ui.nota}>{explicacion} Aquí va el número exacto, nunca quién.</p>
       </div>
       {filas
         ? <ul className={estilos.lista}>{filas.map(([nombre, cifra]) => (
@@ -54,7 +60,7 @@ function LlegaronPorTikTok({ conteos }: { conteos: ConteosDeOrigen | null }) {
 async function Contenido() {
   await exigirPerfil();
   if (!(await soyAdmin())) return <NoDisponible />;
-  const [conteos, porTikTok] = await Promise.all([conteosDelCuaderno(), conteosDeOrigen('tiktok')]);
+  const [conteos, ...porEnlace] = await Promise.all([conteosDelCuaderno(), ...ENLACES_CONTADOS.map((e) => conteosDeOrigen(e.origen))]);
   return (
     <div className={ui.columna}>
       <div>
@@ -69,7 +75,7 @@ async function Contenido() {
         ? <div className={ui.tarjeta}><p className={ui.nota}>No pudimos leer el cuaderno. Probá de nuevo en un momento.</p></div>
         : <ul className={estilos.lista} aria-label="Pasos del cuaderno">{pasosDelCuaderno(conteos).map((p) => <Paso key={p.nombre} paso={p} />)}</ul>}
       <p className={ui.nota}>En los pasos, el porcentaje es qué parte del paso anterior llegó a este. De 1 a 2 decimos «pocas» para que nadie se pueda reconocer.</p>
-      <LlegaronPorTikTok conteos={porTikTok} />
+      {ENLACES_CONTADOS.map((e, i) => <LlegaronPor key={e.origen} id={`por-${e.origen}`} titulo={e.titulo} explicacion={e.explicacion} conteos={porEnlace[i]} />)}
     </div>
   );
 }

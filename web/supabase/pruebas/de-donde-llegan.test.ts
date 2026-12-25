@@ -86,3 +86,19 @@ describe('llegaron_por()', () => {
     expect((await db.query('select 1 from origen_de_perfil where perfil_id = $1', [NUEVA])).rows).toHaveLength(0);
   });
 });
+
+describe('"Recién llegué" (s68-2): llego_de acepta recien_llegue', () => {
+  it('se anota y llegaron_por() lo cuenta aparte', async () => {
+    await expect(anotar(ADMIN, 'recién llegué')).rejects.toThrow(/check constraint/);
+    await expect(anotar(ADMIN, 'Recien_llegue')).rejects.toThrow(/check constraint/);
+    await anotar(ADMIN, 'recien_llegue');
+    expect(await con('authenticated', ADMIN, `select * from llegaron_por('recien_llegue')`)).toEqual([{ perfiles: 1, se_sumaron: 0, llegaron: 0 }]);
+    expect(await con('authenticated', ADMIN, `select * from llegaron_por('tiktok')`)).toEqual([{ perfiles: 3, se_sumaron: 3, llegaron: 1 }]);
+  });
+
+  it('queda un solo check en llego_de: el de la lista nueva', async () => {
+    const checks = await db.query<{ conname: string }>(
+      `select conname from pg_constraint where conrelid = 'public.origen_de_perfil'::regclass and contype = 'c'`);
+    expect(checks.rows.map((r) => r.conname)).toEqual(['origen_de_perfil_llego_de_lista']);
+  });
+});
