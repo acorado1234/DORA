@@ -6,12 +6,13 @@
  *    Next precarga ese botón y no se distingue de un toque, así que las guarda /entrar (destinoAlEntrar).
  *    La página de una comunidad sí se abre sin cuenta: muestra su vista previa para compartir.
  *    (Es solo un atajo: la seguridad real la ponen la base de datos y datos/sesion.ts.)
- * 3) Si alguien sin sesión llega con ?de=tiktok (bio o video), recuerda de dónde viene para contarlo al crear su perfil.
+ * 3) Si alguien sin sesión llega con ?de=tiktok (bio o video) o por /taller/CODIGO, recuerda de dónde viene para contarlo al crear su perfil.
  */
 import { NextResponse, type NextRequest } from 'next/server';
 import { renovarSesion } from '@/datos/supabase/proxy';
 import { COOKIE_DESTINO, destinoSeguro, entrarPara, esGanasNuevas, esVistaPreviaDeComunidad, opcionesCookieDeUnaHora } from '@/dominio/acceso';
 import { COOKIE_ORIGEN, origenDeLaVisita } from '@/dominio/origen';
+import { codigoDeLaRuta, valorDeTallerEnCookie } from '@/dominio/talleres';
 
 const PRIVADAS = ['/inicio', '/bienvenida', '/comunidades', '/ganas', '/admin'];
 
@@ -25,9 +26,15 @@ export async function proxy(request: NextRequest) {
     if (!esGanasNuevas(destino)) aEntrar.cookies.set(COOKIE_DESTINO, destino, opcionesCookieDeUnaHora(process.env.NODE_ENV === 'production'));
     return aEntrar;
   }
-  const origen = conectado ? null : origenDeLaVisita(ruta, request.nextUrl.searchParams.get('de'));
-  if (origen) respuesta.cookies.set(COOKIE_ORIGEN, origen, opcionesCookieDeUnaHora(process.env.NODE_ENV === 'production'));
+  if (!conectado) recordarOrigen(respuesta, ruta, request.nextUrl.searchParams.get('de'));
   return respuesta;
+}
+
+/** Guarda una hora de dónde viene la visita: el código de su taller o el ?de= de la bio o el video. */
+function recordarOrigen(respuesta: NextResponse, ruta: string, de: string | null) {
+  const taller = codigoDeLaRuta(ruta);
+  const origen = taller ? valorDeTallerEnCookie(taller) : origenDeLaVisita(ruta, de);
+  if (origen) respuesta.cookies.set(COOKIE_ORIGEN, origen, opcionesCookieDeUnaHora(process.env.NODE_ENV === 'production'));
 }
 
 export const config = {

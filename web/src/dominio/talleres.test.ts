@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codigoDeTallerValido, textoTeInvito } from './talleres';
+import { codigoDeLaRuta, codigoDeTallerEnCookie, codigoDeTallerValido, textoTeInvito, valorDeTallerEnCookie } from './talleres';
 
 describe('codigoDeTallerValido', () => {
   it('acepta de 6 a 8 letras o números, en mayúsculas o minúsculas', () => {
@@ -23,5 +23,27 @@ describe('textoTeInvito', () => {
 
   it('una palabra que solo empieza igual no cuenta como "taller"', () => {
     expect(textoTeInvito('Talleres del Sur')).toBe('Te invitó el taller de Talleres del Sur');
+  });
+});
+
+describe('codigoDeLaRuta', () => {
+  it('saca el código de /taller/CODIGO, en mayúsculas', () => {
+    expect(codigoDeLaRuta('/taller/ia2027')).toBe('IA2027');
+    expect(codigoDeLaRuta('/taller/TALLER01')).toBe('TALLER01');
+  });
+
+  it('nada fuera de /taller/CODIGO ni con códigos raros', () => {
+    for (const ruta of ['/taller', '/taller/', '/taller/ABC', '/taller/ABC-123', '/taller/ABC123/otra', '/se-arma', '/x/taller/ABC123']) expect(codigoDeLaRuta(ruta)).toBeNull();
+  });
+});
+
+describe('cookie de origen del taller', () => {
+  it('guarda "taller:CODIGO" y lo lee de vuelta', () => {
+    expect(valorDeTallerEnCookie('ia2027')).toBe('taller:IA2027');
+    expect(codigoDeTallerEnCookie(valorDeTallerEnCookie('ia2027'))).toBe('IA2027');
+  });
+
+  it('los otros orígenes y lo raro no son de un taller', () => {
+    for (const valor of ['tiktok', 'recien_llegue', 'taller', 'taller:', 'taller:AB', 'taller:ABC-123', 'taller: ABC123', 'TALLER:ABC123', null, 123]) expect(codigoDeTallerEnCookie(valor)).toBeNull();
   });
 });
