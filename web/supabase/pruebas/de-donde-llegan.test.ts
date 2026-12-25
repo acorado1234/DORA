@@ -96,9 +96,9 @@ describe('"Recién llegué" (s68-2): llego_de acepta recien_llegue', () => {
     expect(await con('authenticated', ADMIN, `select * from llegaron_por('tiktok')`)).toEqual([{ perfiles: 3, se_sumaron: 3, llegaron: 1 }]);
   });
 
-  it('queda un solo check en llego_de: el de la lista nueva', async () => {
-    const checks = await db.query<{ conname: string }>(
-      `select conname from pg_constraint where conrelid = 'public.origen_de_perfil'::regclass and contype = 'c'`);
-    expect(checks.rows.map((r) => r.conname)).toEqual(['origen_de_perfil_llego_de_lista']);
+  it('queda un solo check con la lista de llego_de: el más nuevo (desde s69-1, el que suma "taller")', async () => {
+    const checks = await db.query<{ conname: string }>(`select conname from pg_constraint
+      where conrelid = 'public.origen_de_perfil'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%tiktok%'`);
+    expect(checks.rows.map((r) => r.conname)).toEqual(['origen_de_perfil_llego_de_con_taller']);
   });
 });
