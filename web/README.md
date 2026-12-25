@@ -173,6 +173,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20261228030000_algo_no_estuvo_bien_revision.sql` | ⏳ la corre la fusión automática. "Si algo no estuvo bien" (1/2): `tiene_reporte_sin_revisar()` (interna) y `revisar_evento()` con `create or replace`: un "Algo no estuvo bien" de quien llegó manda a revisión el próximo presencial de quien organizó, hasta que una persona apruebe uno. Solo agrega lógica; no toca datos |
 | `20261229030000_que_dia_tomar_a_las_48h.sql` | ⏳ la corre la fusión automática. ¿Qué día les queda? (4/3): `dia_ganador_de()` (interna) y `ligar_votacion()` con `create or replace`: 48 h después del cierre sin armarse, quien votó el día ganador puede armarla a esa hora; sigue siendo una sola vez. Solo agrega lógica; no toca datos |
 | `20261230030000_recien_llegue_origen.sql` | ⏳ la corre la fusión automática. "Recién llegué" (2/2): `origen_de_perfil.llego_de` acepta también `recien_llegue` (check nuevo `not valid` con la lista de antes más ese, y se quita el viejo). No toca datos |
+| `20261231030000_talleres.sql` | ⏳ la corre la fusión automática. "Ganas del taller" (1/2): tabla `talleres` (solo admin), `taller_por_codigo()` para la página pública, origen `taller` con `origen_de_perfil.taller_id` (check nuevo `not valid` y se quita el de la lista anterior) y `llegaron_por_taller()` (solo admin). Solo agrega. No toca datos |
 
 ## Cambiar la base de datos
 
