@@ -5,6 +5,7 @@
  * (migración 20270102030000_horas_dora.sql). Un admin las carga en /admin/horas; arrancan vacías.
  */
 import { DESFASE_GUATEMALA_MS } from './calendario';
+import { horaCorta } from './duracion';
 import { leerZona } from './zonas';
 
 export type HoraDora = { diaSemana: number; hora: string };
@@ -94,4 +95,26 @@ export function ordenarHorasDora<T extends HoraDora>(horas: T[]): T[] {
 export function horasPorZona<T extends HoraDora & { zona: string }>(horas: T[]): { zona: string; horas: T[] }[] {
   const zonas = [...new Set(horas.map((h) => h.zona))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
   return zonas.map((zona) => ({ zona, horas: ordenarHorasDora(horas.filter((h) => h.zona === zona)) }));
+}
+
+/** Un botón del paso de fecha de "Tengo ganas de…": lo que llena (fecha y hora de Guatemala) y cómo se lee. */
+export type BotonDeHoraDora = { fecha: string; hora: string; texto: string };
+export const NOTA_HORAS_DORA = 'Aquí se junta más gente.';
+export const OTRA_HORA = 'Otra hora';
+
+/**
+ * Los botones de las horas de DORA de tu zona, con su próxima fecha ("Sábado 2 · 10 a. m."), de la más cercana a la más lejana.
+ * Las horas que no son válidas se saltan. Sin horas, ningún botón: el paso de fecha queda como siempre.
+ */
+export function botonesDeHorasDora(horas: HoraDora[], ahora: Date): BotonDeHoraDora[] {
+  return horas
+    .map((h) => proximaFechaDeHora(h, ahora))
+    .filter((f): f is Date => f !== null)
+    .sort((a, b) => a.getTime() - b.getTime())
+    .map((fecha) => {
+      const local = new Date(fecha.getTime() + DESFASE_GUATEMALA_MS);
+      const [dia, hora] = local.toISOString().slice(0, 16).split('T');
+      const texto = `${DIAS_DE_LA_SEMANA[local.getUTCDay()]} ${local.getUTCDate()} · ${horaCorta(local.getUTCHours(), local.getUTCMinutes())}`;
+      return { fecha: dia, hora, texto };
+    });
 }

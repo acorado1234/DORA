@@ -56,7 +56,7 @@ const DIAS: Record<string, string> = {
 };
 
 /** "7 p. m.", "7:30 p. m.", "12 m." (mediodía), en hora de Guatemala. */
-function horaCorta(horas: number, minutos: number): string {
+export function horaCorta(horas: number, minutos: number): string {
   if (horas === 12 && minutos === 0) return '12 m.';
   const sufijo = horas < 12 ? 'a. m.' : 'p. m.';
   const h12 = horas % 12 === 0 ? 12 : horas % 12;

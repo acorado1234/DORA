@@ -76,6 +76,13 @@
 .opcionesRato { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .opcionesRato .opcion { min-height: 44px; justify-content: center; padding: 10px; text-align: center; }
 .opcionesRato .opcion b { font-size: 13px; line-height: 1.25; }
+.horasDora { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.horaDora {
+  min-height: var(--toque); padding: 10px 12px; border: 0; border-radius: var(--radio); font: inherit; font-size: 14px; font-weight: 600;
+  color: var(--tinta); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); cursor: pointer;
+}
+.horaDora[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--acento); }
+.horaDora:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
 .opcion {
   position: relative; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--radio);
   background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); cursor: pointer;

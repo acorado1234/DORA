@@ -1,7 +1,7 @@
 /** PRUEBAS · HORAS DE DORA (s7-1): la próxima fecha de una hora, si una fecha cae en una hora y el formulario del panel. */
 import { describe, expect, it } from 'vitest';
 import {
-  caeEnHoraDora, horasPorZona, minutosDeHora, prepararHoraDora, proximaFechaDeHora, textoDeHoraDora, validarHoraDora,
+  botonesDeHorasDora, caeEnHoraDora, horasPorZona, minutosDeHora, prepararHoraDora, proximaFechaDeHora, textoDeHoraDora, validarHoraDora,
 } from './horas-dora';
 
 // Guatemala es UTC−6: sábado 10:00 en Guatemala = sábado 16:00 UTC. El 2 ene 2027 es sábado.
@@ -70,5 +70,24 @@ describe('formulario del panel', () => {
     ]);
     expect(grupos.map((g) => g.zona)).toEqual(['Zona 2', 'Zona 10']);
     expect(grupos[1].horas.map(textoDeHoraDora)).toEqual(['Lunes 18:00', 'Domingo 09:00']);
+  });
+});
+
+describe('botonesDeHorasDora', () => {
+  it('cada hora con su próxima fecha, la más cercana primero, lista para llenar el formulario', () => {
+    const botones = botonesDeHorasDora([SABADO_10, { diaSemana: 4, hora: '19:30' }], gt('2026-12-30T09:00'));
+    expect(botones).toEqual([
+      { fecha: '2026-12-31', hora: '19:30', texto: 'Jueves 31 · 7:30 p. m.' },
+      { fecha: '2027-01-02', hora: '10:00', texto: 'Sábado 2 · 10 a. m.' },
+    ]);
+  });
+
+  it('a menos de 2 h, la de la semana siguiente', () => {
+    expect(botonesDeHorasDora([SABADO_10], gt('2027-01-02T09:00'))[0]).toMatchObject({ fecha: '2027-01-09', hora: '10:00' });
+  });
+
+  it('sin horas (o con una que no es hora), ningún botón', () => {
+    expect(botonesDeHorasDora([], gt('2026-12-30T09:00'))).toEqual([]);
+    expect(botonesDeHorasDora([{ diaSemana: 6, hora: 'diez' }], gt('2026-12-30T09:00'))).toEqual([]);
   });
 });
