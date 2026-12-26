@@ -152,7 +152,8 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
           </div>
         </GrupoDeOpciones>
       )}
-      <div className={ui.dos} hidden={!otraHora && !errores.fecha}>
+      <div hidden={!otraHora && !errores.fecha}>
+      <div className={ui.dos}>
         <div className={ui.campo}>
           <label className={ui.etiqueta} htmlFor="fecha">Día</label>
           <input className={ui.entrada} id="fecha" name="fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)}
@@ -162,6 +163,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
           <label className={ui.etiqueta} htmlFor="hora">Hora</label>
           <input className={ui.entrada} id="hora" name="hora" type="time" value={hora} onChange={(e) => setHora(e.target.value)} aria-describedby={falloDelDia} />
         </div>
+      </div>
       </div>
       <Fallo id={falloDelDia} texto={errores.fecha} />
       <p className={ui.nota}>
