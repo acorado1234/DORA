@@ -59,8 +59,8 @@ test('Cerca · entre las de tu zona, primero las que caen en una hora de DORA; s
     organizador_id: organiza, comunidad_id: comunidad!.id,
   });
   const { data: ganas, error: errorGanas } = await base.from('eventos').insert([
-    presencial(ANTES, horas(50)),
-    { titulo: 'Mis ganas de prueba', modalidad: 'virtual', inicia_en: horas(60), cierra_en: horas(30), minimo: 2, organizador_id: id, comunidad_id: comunidad!.id },
+    presencial(ANTES, horas(60)),
+    { titulo: 'Mis ganas de prueba', modalidad: 'virtual', inicia_en: horas(70), cierra_en: horas(30), minimo: 2, organizador_id: id, comunidad_id: comunidad!.id },
   ]).select('id');
   expect(errorGanas).toBeNull();
   const { data: segunda, error: errorSegunda } = await base.from('eventos').insert(presencial(EN_HORA, enHora.toISOString())).select('id').single();
