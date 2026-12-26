@@ -76,3 +76,8 @@ export function validarTaller(d: DatosTaller): ErroresTaller {
 export function rutaDeTaller(codigo: string): string {
   return `/taller/${codigo.trim().toUpperCase()}`;
 }
+
+/** La pantalla que se proyecta en el salón: QR, contador y "Faltan N". */
+export function rutaDePantallaDelTaller(codigo: string): string {
+  return `${rutaDeTaller(codigo)}/pantalla`;
+}

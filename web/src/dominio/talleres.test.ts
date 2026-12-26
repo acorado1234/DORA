@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codigoDeLaRuta, codigoDeTallerEnCookie, codigoDeTallerValido, prepararTaller, rutaDeTaller, sugerirCodigoDeTaller, textoTeInvito, validarTaller, valorDeTallerEnCookie } from './talleres';
+import { codigoDeLaRuta, codigoDeTallerEnCookie, codigoDeTallerValido, prepararTaller, rutaDePantallaDelTaller, rutaDeTaller, sugerirCodigoDeTaller, textoTeInvito, validarTaller, valorDeTallerEnCookie } from './talleres';
 
 describe('codigoDeTallerValido', () => {
   it('acepta de 6 a 8 letras o números, en mayúsculas o minúsculas', () => {
@@ -83,5 +83,15 @@ describe('prepararTaller y validarTaller', () => {
 describe('rutaDeTaller', () => {
   it('lleva a /taller/CODIGO en mayúsculas', () => {
     expect(rutaDeTaller(' ia2027 ')).toBe('/taller/IA2027');
+  });
+});
+
+describe('rutaDePantallaDelTaller', () => {
+  it('es la ruta del taller más /pantalla, en mayúsculas', () => {
+    expect(rutaDePantallaDelTaller(' ia2027 ')).toBe('/taller/IA2027/pantalla');
+  });
+
+  it('no se confunde con el enlace que anota de dónde llegó la persona', () => {
+    expect(codigoDeLaRuta(rutaDePantallaDelTaller('IA2027'))).toBeNull();
   });
 });
