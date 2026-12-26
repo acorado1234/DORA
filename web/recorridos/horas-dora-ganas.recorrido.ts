@@ -26,7 +26,10 @@ test('Tengo ganas de… · la hora de DORA de la zona se elige con un toque; sin
   const { data: comunidad, error } = await base.from('comunidades')
     .insert({ slug, nombre: 'Horas de prueba', tipo: 'abierta', area: 'lenguaje', departamento: 'Guatemala', color: '#F28FB0', creada_por: id }).select('id').single();
   expect(error).toBeNull();
-  for (const p of [{ id }, ...otros!]) expect((await base.from('miembros').insert({ comunidad_id: comunidad!.id, perfil_id: p.id })).error).toBeNull();
+  for (const p of [{ id }, ...otros!]) {
+    const miembro = { comunidad_id: comunidad!.id, perfil_id: p.id };
+    expect((await base.from('miembros').upsert(miembro, { onConflict: 'comunidad_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
+  }
   expect((await base.from('horas_dora').insert({ zona: ZONA, dia_semana: SABADO_10.diaSemana, hora: SABADO_10.hora })).error).toBeNull();
 
   const contexto = await browser.newContext({ storageState: await iniciarSesion(PERSONA), viewport: { width: 390, height: 844 } });
