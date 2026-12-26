@@ -2,10 +2,12 @@
  * GANAS DEL TALLER (acceso a datos): lo que la página pública /taller/CODIGO puede saber de un taller
  * (su nombre y sus ganas) y el id que hace falta para anotar que alguien llegó por él.
  * La tabla de talleres solo la lee un admin; aquí se pasa por las funciones de la base.
+ * Para el proyector (/taller/CODIGO/pantalla): solo números y el título de sus ganas (pantalla_taller), nunca personas.
  * Para el panel de admin (/admin/talleres y el Cuaderno): la lista, crear, apagar y los conteos por taller.
  */
 import 'server-only';
 import type { ConteosDeOrigen } from '@/dominio/origen';
+import type { PantallaDelTaller } from '@/dominio/pantalla-taller';
 import { codigoDeTallerValido, type DatosTaller } from '@/dominio/talleres';
 import { crearClienteServidor } from './supabase/servidor';
 import { leerConfigSupabase } from './supabase/config';
@@ -21,6 +23,19 @@ export async function tallerPorCodigo(codigo: string): Promise<TallerPublico | n
   if (error) return 'error';
   const fila = (data as { nombre: string; evento_id: string }[] | null)?.[0];
   return fila ? { nombre: fila.nombre, eventoId: fila.evento_id } : null;
+}
+
+type FilaPantalla = { nombre: string; entrados: number | null; titulo: string; inicia_en: string; faltan: number | null; se_armo: boolean };
+
+/** Lo que se proyecta de ese taller; null si no está activo (o el código no existe); 'error' si la base no responde. */
+export async function pantallaDelTaller(codigo: string): Promise<PantallaDelTaller | null | 'error'> {
+  if (!codigoDeTallerValido(codigo)) return null;
+  if (!leerConfigSupabase()) return 'error';
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.rpc('pantalla_taller', { p_codigo: codigo });
+  if (error) return 'error';
+  const f = (data as FilaPantalla[] | null)?.[0];
+  return f ? { nombre: f.nombre, entrados: f.entrados, titulo: f.titulo, iniciaEn: f.inicia_en, faltan: f.faltan, seArmo: f.se_armo } : null;
 }
 
 /** El id del taller activo de ese código, para anotar el origen de un perfil nuevo; null si no hay. */

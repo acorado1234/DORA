@@ -1,11 +1,14 @@
 'use client';
 /**
  * LISTA DE TALLERES (admin): cada taller con sus ganas, su enlace para copiar y el botón para apagarlo o encenderlo.
+ * Activo, "Proyectar" abre la pantalla para el proyector del salón (/taller/CODIGO/pantalla).
  * Apagado, su enlace dice "Este enlace de taller ya no está activo" y ya no anota de dónde llegó nadie.
  */
+import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { cambiarTallerAccion, type EstadoCambiarTaller } from '@/app/(con-sesion)/admin/talleres/acciones';
 import type { TallerDeAdmin } from '@/datos/talleres';
+import { rutaDePantallaDelTaller } from '@/dominio/talleres';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './talleres.module.css';
 
@@ -66,6 +69,10 @@ export function ListaTalleres({ talleres }: { talleres: TallerConEnlace[] | null
           <p className={estilos.enlace}>{t.enlace}</p>
           <div className={estilos.acciones}>
             {t.activo && <CopiarEnlace taller={t} />}
+            {t.activo && (
+              <Link className={`${ui.boton} ${ui.suave}`} href={rutaDePantallaDelTaller(t.codigo)} target="_blank"
+                aria-label={`Proyectar ${t.nombre}`}>Proyectar</Link>
+            )}
             <BotonActivo taller={t} />
           </div>
         </li>

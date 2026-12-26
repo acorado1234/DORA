@@ -1,6 +1,6 @@
 /**
  * RECORRIDO "PANEL DE TALLERES" (s69-3): un admin abre /admin/talleres, crea un taller eligiendo unas ganas aprobadas,
- *   ve su enlace /taller/CODIGO para copiar y lo apaga; entonces /taller/CODIGO dice "Este enlace de taller ya no está activo".
+ *   ve su enlace /taller/CODIGO para copiar, "Proyectar" le abre /taller/CODIGO/pantalla, y lo apaga; entonces /taller/CODIGO dice "Este enlace de taller ya no está activo".
  *   En /admin/cuaderno, "Llegaron por taller" muestra los conteos de ese taller, sin nombres de personas.
  *   Una persona sin admin no ve ninguna de las dos páginas. Crea su propia cuenta de admin y sus ganas, y las borra al final.
  */
@@ -55,6 +55,10 @@ test('/admin/talleres · crea un taller, copia su enlace, lo apaga y el Cuaderno
     await expect(fila).toContainText(`/taller/${CODIGO}`);
     await expect(fila).toContainText(`lleva a «${GANAS}»`);
     await expect(fila.getByRole('button', { name: `Copiar el enlace de ${NOMBRE}` })).toBeVisible();
+    const [proyector] = await Promise.all([admin.waitForEvent('popup'), fila.getByRole('link', { name: `Proyectar ${NOMBRE}` }).click()]);
+    await expect(proyector).toHaveURL(new RegExp(`/taller/${CODIGO}/pantalla$`));
+    await expect(proyector.getByRole('heading', { name: NOMBRE })).toBeVisible();
+    await proyector.close();
     await capturarPantalla(admin, 'talleres-admin');
     await sinDesborde(admin);
 
@@ -72,6 +76,7 @@ test('/admin/talleres · crea un taller, copia su enlace, lo apaga y el Cuaderno
     await fila.getByRole('button', { name: `Apagar ${NOMBRE}` }).click();
     await expect(fila).toContainText('Apagado');
     await expect(fila.getByRole('button', { name: `Encender ${NOMBRE}` })).toBeVisible();
+    await expect(fila.getByRole('link', { name: `Proyectar ${NOMBRE}` })).toHaveCount(0);
     await visita.goto(`/taller/${CODIGO}`);
     await expect(visita.getByRole('heading', { name: 'Este enlace de taller ya no está activo' })).toBeVisible();
 
