@@ -3,7 +3,7 @@
  * crearlas y apagarlas o encenderlas solo un admin (RLS). Máximo 4 activas por zona: lo frena la base.
  */
 import 'server-only';
-import type { DatosHoraDora } from '@/dominio/horas-dora';
+import type { DatosHoraDora, HoraDora } from '@/dominio/horas-dora';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type HoraDoraGuardada = { id: string; zona: string; diaSemana: number; hora: string; activa: boolean };
@@ -17,6 +17,15 @@ export async function horasDora(): Promise<HoraDoraGuardada[] | null> {
   const { data, error } = await supabase.from('horas_dora').select('id, zona, dia_semana, hora, activa').limit(200);
   if (error) return null;
   return data.map((h) => ({ id: h.id, zona: h.zona, diaSemana: h.dia_semana, hora: String(h.hora).slice(0, 5), activa: h.activa }));
+}
+
+/** Las horas activas de una zona, para el paso de fecha de "Tengo ganas de…"; sin zona o si la base no responde, ninguna. */
+export async function horasDoraDeZona(zona: string | null): Promise<HoraDora[]> {
+  if (!zona) return [];
+  const supabase = await crearClienteServidor();
+  const { data, error } = await supabase.from('horas_dora').select('dia_semana, hora').eq('zona', zona).eq('activa', true).limit(10);
+  if (error) return [];
+  return data.map((h) => ({ diaSemana: h.dia_semana, hora: String(h.hora).slice(0, 5) }));
 }
 
 /** Crea una hora (ya validada en dominio/). 'repetida' si ya existe; 'tope' si la zona ya tiene 4 activas. */

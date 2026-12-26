@@ -14,6 +14,7 @@
  * de esas ganas (prellenadoDeGanas): ni lugar, ni fecha, ni descripción. El lugar lo elegís vos, del catálogo.
  * Con ?votacion=<id> ("¿Qué día les queda?" cerrada → "Armarlas", solo quien la propuso), arranca con el título y el día
  * ganador; solo falta el lugar. Al publicar, las ganas quedan atadas a la votación y se avisa a quienes votaron ese día.
+ * Si tu zona tiene horas de DORA, el paso de fecha las ofrece como botones con su próxima fecha (y "Otra hora").
  * Sin nada lleno, en una comunidad abierta y con 18+, ofrece "¿No sabés el día? Preguntá" (va a ./que-dia).
  * Con ?ritmo=<id> ("Todos los jueves" → "Sí, armalo"), arranca con el borrador de la semana: lo mismo que repetir, en la
  * próxima fecha del ritmo; si el lugar salió del catálogo, va sin lugar. Al publicar, el ritmo pasa a las ganas nuevas.
@@ -28,7 +29,9 @@ import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { obtenerComunidad } from '@/datos/comunidades';
 import { obtenerHueco } from '@/datos/huecos';
 import { llegue, obtenerEvento, tienePresencialAprobado } from '@/datos/eventos';
+import { horasDoraDeZona } from '@/datos/horas-dora';
 import { lugaresActivos } from '@/datos/lugares';
+import { leerMiZona } from '@/datos/perfiles';
 import { votacionDe } from '@/datos/que-dia';
 import { ritmoDe } from '@/datos/ritmo';
 import { exigirPerfil } from '@/datos/sesion';
@@ -37,6 +40,7 @@ import { nacio } from '@/dominio/comunidades';
 import { borradorDeOtraMesa, comoLlenarDesde, copiarGanasParaRepetir, puedeArmarOtraIgual } from '@/dominio/eventos';
 import { llenarDesdeHueco, queHacerConElHueco } from '@/dominio/huecos';
 import { esIdValido } from '@/dominio/ids';
+import { botonesDeHorasDora } from '@/dominio/horas-dora';
 import { buscarIdea, llenarDesdeIdea } from '@/dominio/ideas';
 import { prellenadoDeGanas } from '@/dominio/para-vos';
 import { llenarDesdeVotacion } from '@/dominio/que-dia';
@@ -73,8 +77,8 @@ async function Contenido({ params, busqueda }: { params: Promise<{ slug: string 
   const idLlenas = idAnterior ? null : idDeLaBusqueda(otra);
   const idInspirada = idAnterior || idHueco || idLlenas ? null : idDeLaBusqueda(inspirada);
   const idVotacion = idAnterior || idHueco || idLlenas || idInspirada ? null : idDeLaBusqueda(votacionPedida);
-  const [lugares, aprobado, anterior, llego, mesa, ritmoAnterior, llenas, deOtroLugar, votacion] = await Promise.all([
-    lugaresActivos(), tienePresencialAprobado(perfil.id),
+  const [lugares, aprobado, horasDeTuZona, anterior, llego, mesa, ritmoAnterior, llenas, deOtroLugar, votacion] = await Promise.all([
+    lugaresActivos(), tienePresencialAprobado(perfil.id), leerMiZona(perfil.id).then(horasDoraDeZona),
     idAnterior ? obtenerEvento(idAnterior) : Promise.resolve(null),
     idAnterior ? llegue(idAnterior, perfil.id) : Promise.resolve(false),
     idHueco ? obtenerHueco(idHueco) : Promise.resolve(null),
@@ -98,7 +102,8 @@ async function Contenido({ params, busqueda }: { params: Promise<{ slug: string 
   const inicial = delRitmo ?? deLasLlenas ?? (anterior && como ? copiarGanasParaRepetir(anterior) : mesa ? llenarDesdeHueco(mesa) : deOtroLugar ? prellenadoDeGanas(deOtroLugar) : delDiaGanador ?? (idea ? llenarDesdeIdea(idea) : undefined));
   return <FormularioEvento slug={slug} comunidad={comunidad.nombre} lugares={lugares} pideProposito={!aprobado} inicial={inicial} vieneDe={anterior && como === 'repetir' ? anterior.id : undefined} hueco={!anterior && mesa ? mesa.id : undefined}
     votacion={delDiaGanador && votacion ? votacion.id : undefined}
-    preguntarDia={!inicial && comunidad.tipo === 'abierta' && perfil.esAdulto} />;
+    preguntarDia={!inicial && comunidad.tipo === 'abierta' && perfil.esAdulto}
+    horasDora={botonesDeHorasDora(horasDeTuZona, new Date())} />;
 }
 
 export default function PaginaNuevoEncuentro({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Busqueda }) {
