@@ -2,7 +2,7 @@
  * PÁGINA INICIO · CERCA: lo primero que ves con sesión y perfil.
  * Arriba de todo, "Ahora" si tenés un encuentro armado en su momento (la misma tarjeta de Mi semana, AhoraDeHoy).
  * Arriba, "Cerca": cada tarjeta encendida con la luz de su interés (diseño "Noche viva"); hasta 10 ganas que todavía se pueden armar (~8 de tus comunidades e intereses
- * y 2 distintas, las de tu zona primero; regla elegirCerca en dominio/). Si todavía no tenés ganas (ni tiradas
+ * y 2 distintas, las de tu zona primero y, entre ellas, las que caen en una hora de DORA; regla elegirCerca en dominio/). Si todavía no tenés ganas (ni tiradas
  * ni sumadas), arriba van hasta 3 de tu zona que ya esperan gente, con "Yo también" a un toque (primerasDeTuZona).
  * Abajo, tu saludo, tus comunidades y salir.
  * "Ideas para esta semana" (sugerencias marcadas "Idea", dominio/ideas.ts, con las "Hay mesa" de la semana primero): arriba si hay pocas ganas reales
@@ -22,6 +22,7 @@ import { BotonVoy } from '@/componentes/eventos/BotonesEvento';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { idsDeMisComunidades, misComunidades, type Comunidad } from '@/datos/comunidades';
 import { ganasParaCerca, misGanas } from '@/datos/eventos';
+import { horasDoraDeZona } from '@/datos/horas-dora';
 import { huecosDeLaSemana } from '@/datos/huecos';
 import { lugaresActivos, type Lugar } from '@/datos/lugares';
 import { leerMiZona } from '@/datos/perfiles';
@@ -95,15 +96,17 @@ function EsperandoEnTuZona({ ganas, lugarDe, ahora }: { ganas: GanasDeCerca[]; l
 }
 
 async function Cerca({ perfilId, intereses, esAdulto }: { perfilId: string; intereses: string[]; esAdulto: boolean }) {
-  const [ganas, mias, lugares, zona, propias, huecos] = await Promise.all([
-    ganasParaCerca(perfilId), idsDeMisComunidades(perfilId), lugaresActivos(), leerMiZona(perfilId), misGanas(perfilId, 1), huecosDeLaSemana(),
+  const tuZona = leerMiZona(perfilId);
+  const [ganas, mias, lugares, zona, propias, huecos, horasDora] = await Promise.all([
+    ganasParaCerca(perfilId), idsDeMisComunidades(perfilId), lugaresActivos(), tuZona, misGanas(perfilId, 1), huecosDeLaSemana(),
+    tuZona.then(horasDoraDeZona),
   ]);
   const ahora = new Date();
   const lugarDe: LugarDe = (id) => (id ? lugares.find((l) => l.id === id) ?? null : null);
   const conZona = ganas.map((e) => ({ ...e, zona: lugarDe(e.lugarId)?.zona ?? null }));
   const primeras = propias.length === 0 ? primerasDeTuZona(conZona, zona, ahora) : [];
   const enElBloque = new Set(primeras.map((e) => e.id));
-  const elegidas = elegirCerca(conZona.filter((e) => !enElBloque.has(e.id)), { misComunidades: mias, intereses, zona }, ahora);
+  const elegidas = elegirCerca(conZona.filter((e) => !enElBloque.has(e.id)), { misComunidades: mias, intereses, zona, horasDora }, ahora);
   const ideasDeLaSemana = ideasParaPersona(intereses, ahora, esAdulto);
   const ideas = (
     <>
