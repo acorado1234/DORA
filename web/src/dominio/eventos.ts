@@ -16,6 +16,7 @@
  */
 
 import { esDeTuZona } from './zonas';
+import { caeEnHoraDora, type HoraDora } from './horas-dora';
 import { MINIMO_DESCONOCIDOS } from './minimos';
 import { avisoEnEnlace, avisoEnTexto, ocultarNumeros } from './contacto';
 import { esEnlaceValido, limpiarEnlace } from './enlaces';
@@ -344,7 +345,8 @@ export const CERCA_DISTINTAS = 2;
 /** `zona`: la del lugar de las ganas (si se sabe). */
 export type GanasParaCerca = EventoParaReglas & { comunidadId: string | null; area: string | null; zona?: string | null };
 /** `zona`: la que la persona eligió en su perfil (opcional). */
-export type AfinidadCerca = { misComunidades: Set<string>; intereses: string[]; zona?: string | null };
+/** horasDora: las horas de DORA de tu zona; entre las de tu zona, las que caen en una van primero (s7-3). */
+export type AfinidadCerca = { misComunidades: Set<string>; intereses: string[]; zona?: string | null; horasDora?: HoraDora[] };
 
 /** Cuánto te puede interesar: tu comunidad pesa más que tu interés, y ambos más que la fecha. */
 export function puntajeCerca(e: GanasParaCerca, afinidad: AfinidadCerca, ahora: Date = new Date()): number {
@@ -364,13 +366,15 @@ function sePuedenArmar<T extends EventoParaReglas>(ganas: T[], ahora: Date): T[]
 
 /**
  * Las ganas de Cerca: solo las que todavía se pueden armar, hasta 10, ~8 de lo tuyo y 2 distintas.
- * Si no hay suficientes de un lado, se completa con el otro. Dentro de cada lado, las de tu zona van primero.
+ * Si no hay suficientes de un lado, se completa con el otro. Dentro de cada lado, las de tu zona van primero
+ * y, entre esas, las que caen en una hora de DORA (sin esconder las demás; sin horas, igual que siempre).
  */
 export function elegirCerca<T extends GanasParaCerca>(ganas: T[], afinidad: AfinidadCerca, ahora: Date = new Date()): T[] {
   const conPuntaje = sePuedenArmar(ganas, ahora)
     .map((e) => ({ e, p: puntajeCerca(e, afinidad, ahora) }))
     .map((x) => ({ ...x, z: esDeTuZona(x.e.zona, afinidad.zona) ? 1 : 0 }))
-    .sort((a, b) => b.z - a.z || b.p - a.p || a.e.iniciaEn.getTime() - b.e.iniciaEn.getTime());
+    .map((x) => ({ ...x, h: x.z === 1 && caeEnHoraDora(x.e.iniciaEn, afinidad.horasDora ?? []) ? 1 : 0 }))
+    .sort((a, b) => b.z - a.z || b.h - a.h || b.p - a.p || a.e.iniciaEn.getTime() - b.e.iniciaEn.getTime());
   const esCercana = (e: T) => (e.comunidadId !== null && afinidad.misComunidades.has(e.comunidadId)) || (e.area !== null && afinidad.intereses.includes(e.area));
   const cercanas = conPuntaje.filter((x) => esCercana(x.e)).map((x) => x.e);
   const distintas = conPuntaje.filter((x) => !esCercana(x.e)).map((x) => x.e);

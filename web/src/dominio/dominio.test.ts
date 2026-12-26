@@ -698,6 +698,25 @@ describe('Cerca: ganas por armarse que te pueden gustar', () => {
     expect(elegirCerca([], afinidad, ahora)).toEqual([]);
   });
 
+  it('entre las de tu zona, primero las que caen en una hora de DORA, sin esconder las demás', () => {
+    const enZona = (e: ReturnType<typeof ganas>, zona: string) => ({ ...e, zona });
+    const sabado10 = new Date('2026-11-07T10:00:00-06:00');
+    const lista = [
+      enZona(ganas('antes', 'mia', null, 2), 'Zona 1'),
+      enZona(ganas('en-hora', 'mia', null, 0, 1, { iniciaEn: sabado10, cierraEn: enDias(4) }), 'Zona 1'),
+      enZona(ganas('otra-zona', 'mia', null, 0, 1, { iniciaEn: sabado10, cierraEn: enDias(4) }), 'Mixco'),
+    ];
+    const horasDora = [{ diaSemana: 6, hora: '10:00' }];
+    expect(elegirCerca(lista, { ...afinidad, zona: 'Zona 1', horasDora }, ahora).map((e) => e.id)).toEqual(['en-hora', 'antes', 'otra-zona']);
+  });
+
+  it('sin horas de DORA en tu zona, Cerca ordena igual que siempre', () => {
+    const lista = [ganas('pronto', 'mia', null, 2), ganas('luego', 'mia', null, 5)].map((e) => ({ ...e, zona: 'Zona 1' }));
+    const conAfinidad = { ...afinidad, zona: 'Zona 1' };
+    expect(elegirCerca(lista, { ...conAfinidad, horasDora: [] }, ahora)).toEqual(elegirCerca(lista, conAfinidad, ahora));
+    expect(elegirCerca(lista, conAfinidad, ahora).map((e) => e.id)).toEqual(['pronto', 'luego']);
+  });
+
   it('con tu zona, las ganas de tu zona salen primero; sin zona, el orden de antes', () => {
     const lista = [ganas('lejos', 'mia', null, 2), ganas('aqui', 'mia', null, 9, 1, { zona: 'zona 10' }), ganas('otra', 'otra', 'baile', 2, 1, { zona: 'Zona 10' })];
     expect(elegirCerca(lista, { ...afinidad, zona: 'Zona 10' }, ahora).map((e) => e.id)).toEqual(['aqui', 'lejos', 'otra']);
