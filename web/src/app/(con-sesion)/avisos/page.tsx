@@ -58,7 +58,7 @@ async function Lista({ parametros }: { parametros: Parametros }) {
     <ul className={estilos.lista} aria-label="Avisos">
       {avisos.map((a) => (
         <li key={a.id}>
-          <Link href={enlaceDeAviso(a.tipo, a.eventoId)} className={estilos.fila} data-nuevo={!a.leido}>
+          <Link href={enlaceDeAviso(a.tipo, a.eventoId, a.slugComunidad)} className={estilos.fila} data-nuevo={!a.leido}>
             <i aria-hidden="true" />
             <span><b>{textoDeAviso(a.tipo, a.titulo, a.quien ?? undefined)}</b><span>{haceCuanto(a.creado, ahora)}</span></span>
           </Link>

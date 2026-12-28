@@ -10,7 +10,7 @@ import { despuesDe } from './paginas';
 import { crearClienteServidor } from './supabase/servidor';
 
 export type Aviso = {
-  id: string; tipo: string; eventoId: string; titulo: string; creado: Date; leido: boolean; quien: string | null;
+  id: string; tipo: string; eventoId: string; titulo: string; creado: Date; leido: boolean; quien: string | null; slugComunidad: string | null;
   iniciaEn: Date | null; cancelado: boolean;
 };
 
@@ -25,21 +25,22 @@ export async function contarSinLeer(): Promise<number> {
 export async function misAvisos(desde: Cursor | null = null): Promise<Pagina<Aviso>> {
   const supabase = await crearClienteServidor();
   let consulta = supabase
-    .from('avisos').select('id, tipo, evento_id, creado, leido_en, eventos(titulo, inicia_en, cancelado), perfiles!sobre_perfil(nombre)')
+    .from('avisos').select('id, tipo, evento_id, creado, leido_en, eventos(titulo, inicia_en, cancelado, comunidades!comunidad_id(slug)), perfiles!sobre_perfil(nombre)')
     .order('creado', { ascending: false }).order('id', { ascending: false }).limit(TAMANO_PAGINA + 1);
   if (desde) consulta = consulta.or(despuesDe(desde));
   const { data, error } = await consulta;
   if (error) fallo('leer tus avisos', error);
   type Uno<T> = T | T[] | null;
-  type F = { id: string; tipo: string; evento_id: string; creado: string; leido_en: string | null; eventos: Uno<{ titulo: string; inicia_en: string; cancelado: boolean }>; perfiles: Uno<{ nombre: string }> };
+  type F = { id: string; tipo: string; evento_id: string; creado: string; leido_en: string | null; eventos: Uno<{ titulo: string; inicia_en: string; cancelado: boolean; comunidades: Uno<{ slug: string }> }>; perfiles: Uno<{ nombre: string }> };
   const { filas, siguiente } = cortarPagina(data as F[]);
   const avisos = filas.map((f) => {
     const ev = Array.isArray(f.eventos) ? f.eventos[0] : f.eventos;
     const sobre = Array.isArray(f.perfiles) ? f.perfiles[0] : f.perfiles;
+    const comunidad = Array.isArray(ev?.comunidades) ? ev.comunidades[0] : ev?.comunidades;
     return {
       id: f.id, tipo: f.tipo, eventoId: f.evento_id, titulo: ev?.titulo ?? 'unas ganas', creado: new Date(f.creado), leido: f.leido_en !== null,
       quien: sobre ? nombreConInicial(sobre.nombre) : null,
-      iniciaEn: ev ? new Date(ev.inicia_en) : null, cancelado: ev?.cancelado ?? false,
+      iniciaEn: ev ? new Date(ev.inicia_en) : null, cancelado: ev?.cancelado ?? false, slugComunidad: comunidad?.slug ?? null,
     };
   });
   return { filas: avisos, siguiente };

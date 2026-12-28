@@ -29,9 +29,14 @@ export function textoDeAviso(tipo: string, titulo: string, quien = 'Alguien'): s
   return texto ? texto(titulo, quien) : titulo;
 }
 
-/** Adónde lleva cada aviso: a sus ganas, o a Cuidado si es para el equipo de DORA. */
-export function enlaceDeAviso(tipo: string, eventoId: string): string {
-  return tipo === 'algo_no_bien' ? '/admin/cuidado' : `/eventos/${eventoId}`;
+/**
+ * Adónde lleva cada aviso: a sus ganas, o a Cuidado si es para el equipo de DORA.
+ * "¿Armamos otra vez…?" (comunidad callada) lleva a la tarjeta de su comunidad, si se sabe cuál.
+ */
+export function enlaceDeAviso(tipo: string, eventoId: string, slugComunidad: string | null = null): string {
+  if (tipo === 'algo_no_bien') return '/admin/cuidado';
+  if (tipo === 'comunidad_callada' && slugComunidad) return `/comunidades/${slugComunidad}#seguimos`;
+  return `/eventos/${eventoId}`;
 }
 
 /** "Van juntos · Mario R." (o varias personas). Sin conteos ni rankings. */
