@@ -480,12 +480,14 @@ export function debeProponerRepetir(quierenRepetir: number | null): boolean {
 }
 
 const DIA_SEMANA = new Intl.DateTimeFormat('es-GT', { weekday: 'long', timeZone: 'America/Guatemala' });
+/** "sábado": el día de la semana de una fecha, en hora de Guatemala. */
+export const diaDeLaSemana = (fecha: Date): string => DIA_SEMANA.format(fecha);
 export const FECHA_GT = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/Guatemala' });
 export const HORA_GT = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Guatemala' });
 
 /** "Varios quieren repetir. ¿Lo armamos el próximo sábado a la misma hora?" */
 export function textoPropuestaRepetir(iniciaEn: Date): string {
-  return `Varios quieren repetir. ¿Lo armamos el próximo ${DIA_SEMANA.format(iniciaEn)} a la misma hora?`;
+  return `Varios quieren repetir. ¿Lo armamos el próximo ${diaDeLaSemana(iniciaEn)} a la misma hora?`;
 }
 
 /**

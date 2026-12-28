@@ -177,6 +177,7 @@ Lista de lo que ya corrió en el Supabase real. Se actualiza en el mismo pull re
 | `20270101030000_taller_para_anotar.sql` | ⏳ la corre la fusión automática. "Ganas del taller" (2/2): `taller_para_anotar(p_codigo)` (solo authenticated) da el id de un taller activo por su código, para anotar el origen `taller` al crear el perfil. Solo agrega una función. No toca datos |
 | `20270102030000_horas_dora.sql` | ⏳ la corre la fusión automática. "Horas de DORA" (1/2): tabla `horas_dora` (zona, día, hora; la lee quien tiene sesión, la cambia solo admin), máximo 4 activas por zona con un trigger. Arranca vacía. Solo agrega. No toca datos |
 | `20270103030000_pantalla_taller.sql` | ⏳ la corre la fusión automática. "Pantalla del taller" (1/2): `pantalla_taller(p_codigo)` (anon y authenticated) da para el proyector el nombre del taller, `entrados` (vacío con menos de 5), título y hora de sus ganas, `faltan` (con `minimo_efectivo`, nunca menos de 0) y `se_armo`. Mismo filtro que `taller_por_codigo`. Nunca columnas de persona. Solo agrega una función. No toca datos |
+| `20270104030000_seguimos.sql` | ⏳ la corre la fusión automática. "¿Seguimos?" (1/2): tipo de aviso `comunidad_callada`, tabla `seguimos_ahora_no` (cada quien inserta y lee solo lo suyo), `organiza_la_comunidad()` y `avisar_si_esta_callada(p_comunidad)` (solo quien organiza; avisa una vez por silencio y máximo 1 por semana). Solo agrega. No toca datos |
 
 ## Cambiar la base de datos
 
