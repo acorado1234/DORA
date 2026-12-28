@@ -1,0 +1,4 @@
+.encabezado { display: flex; flex-direction: column; gap: 6px; text-align: center; }
+.dato { margin: 0; font-size: 1.15rem; font-weight: 600; color: var(--tinta); }
+.frase { margin: 0; font-weight: 600; text-align: center; color: var(--tinta); }
+.botones { display: flex; flex-direction: column; gap: 10px; }

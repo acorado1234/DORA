@@ -44,6 +44,9 @@ import { conFotos } from '@/datos/feed';
 import { SeguisYendo } from '@/componentes/eventos/SeguisYendo';
 import { AvisameCuandoSeArme } from '@/componentes/eventos/AvisameCuandoSeArme';
 import { AvisaleAlLugar } from '@/componentes/eventos/AvisaleAlLugar';
+import { ProbemosOtroLugar } from '@/componentes/eventos/ProbemosOtroLugar';
+import { respuestaDelLugar } from '@/datos/lugar-responde';
+import { lugaresAlternativos, textoDelLugar, tocaProbarOtroLugar } from '@/dominio/lugar-responde';
 import { BotonCalendario } from '@/componentes/eventos/BotonCalendario';
 import { ComoLlegar } from '@/componentes/eventos/ComoLlegar';
 import { EnCamino } from '@/componentes/eventos/EnCamino';
@@ -285,8 +288,13 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
   // "Con 8 llegan 5": quien organiza ve a cuántas conviene apuntar para que lleguen las que hacen falta (nunca baja el mínimo).
   const cuantosApuntar = publicado ? lineaCuantosApuntar(evento, organizo) : null;
   // "Avisale al lugar": ya armadas, quien organiza le pide al lugar que les guarde una mesa (solo cuántos, día, hora y lugar).
-  const avisoAlLugar = publicado && lugar && puedeAvisarAlLugar(evento, organizo)
+  // "El lugar responde" (s25-2): lo que respondió el lugar lo ven quien organiza y quienes van; ya respondido, no se vuelve a avisar.
+  const delLugar = publicado && lugar && (voy || organizo) ? await respuestaDelLugar(evento.id) : null;
+  const avisoAlLugar = publicado && lugar && !delLugar && puedeAvisarAlLugar(evento, organizo)
     ? textoAvisoLugar({ cantidad: evento.inscritos, iniciaEn: evento.iniciaEn, lugar: lugar.nombre }) : null;
+  // Con "Hoy no podemos", a quien organiza: hasta 3 lugares públicos del catálogo en la misma zona. Nada se cancela.
+  const otrosLugares = lugar && tocaProbarOtroLugar(delLugar, organizo)
+    ? lugaresAlternativos(lugar.zona, await lugaresActivos().then((ls) => ls.map((l) => ({ ...l, activo: true }))), lugar.id) : [];
   // "Guardar en mi calendario": ya armadas, para quien va u organiza (el .ics nunca lleva seña ni nombres).
   const conCalendario = publicado && puedeGuardarEnCalendario(evento, voy || organizo);
   // "Cómo llegar": quien va abre el lugar del catálogo en Maps o Waze (solo el lugar público, nunca la seña ni el punto).
@@ -378,7 +386,9 @@ async function Detalle({ params, busqueda }: { params: Promise<{ id: string }>; 
         {avisaste === '1' && !voy && <p className={estilos.aviso}>{TEXTO_GRACIAS_POR_AVISAR}</p>}
         {conPregunta && miRespuesta !== 'no_voy' && <SeguisYendo eventoId={evento.id} respuesta={miRespuesta} />}
         {textoContador && <p className={estilos.quierenRepetir}>{textoContador}</p>}
-        {avisoAlLugar && <AvisaleAlLugar texto={avisoAlLugar} />}
+        {avisoAlLugar && <AvisaleAlLugar eventoId={evento.id} texto={avisoAlLugar} />}
+        {delLugar && <p className={estilos.aviso} role="status">{textoDelLugar(delLugar)}</p>}
+        {tocaProbarOtroLugar(delLugar, organizo) && <ProbemosOtroLugar lugares={otrosLugares} />}
 
         {faltanPocas && (
           <div className={estilos.traeAAlguien}>

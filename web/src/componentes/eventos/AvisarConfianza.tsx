@@ -6,9 +6,9 @@
  * va "Dejar de compartir". Lo mismo antes del encuentro, en "Ahora" y en "Me quiero ir".
  */
 import { useActionState } from 'react';
-import { useFormStatus } from 'react-dom';
 import { avisarConfianzaAccion, dejarDeCompartirAccion, type EstadoDejarDeCompartir } from '@/app/(con-sesion)/eventos/acciones';
 import { TEXTO_DEJAR_DE_COMPARTIR, TEXTO_DEJASTE_DE_COMPARTIR } from '@/dominio/seguimiento';
+import { BotonEnviar } from '@/componentes/ui/BotonEnviar';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './eventos.module.css';
 
@@ -23,7 +23,7 @@ export function AvisarConfianza({ eventoId, enlace, compartiendo, etiqueta }: Pr
       <form action={avisarConfianzaAccion}>
         <input type="hidden" name="eventoId" value={eventoId} />
         <input type="hidden" name="enlace" value={enlace} />
-        <BotonAvisar etiqueta={etiqueta} />
+        <BotonEnviar className={`${ui.boton} ${ui.suave} ${ui.bloque}`}>{etiqueta}</BotonEnviar>
       </form>
       {compartiendo && !listo && (
         <form action={dejar}>
@@ -35,9 +35,4 @@ export function AvisarConfianza({ eventoId, enlace, compartiendo, etiqueta }: Pr
       {error && <p className={ui.error} role="alert">{error}</p>}
     </>
   );
-}
-
-function BotonAvisar({ etiqueta }: { etiqueta: string }) {
-  const { pending } = useFormStatus();
-  return <button type="submit" disabled={pending} className={`${ui.boton} ${ui.suave} ${ui.bloque}`}>{etiqueta}</button>;
 }
