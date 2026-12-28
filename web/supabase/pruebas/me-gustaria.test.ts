@@ -4,7 +4,7 @@
  */
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { MAXIMO_DE_QUERERES, MINIMO_PARA_JUNTAR } from '../../src/dominio/me-gustaria';
+import { DIAS_QUE_VALE, MAXIMO_DE_QUERERES, MINIMO_PARA_JUNTAR } from '../../src/dominio/me-gustaria';
 import { ZONAS } from '../../src/dominio/zonas';
 import { baseConTodasLasMigraciones } from './base-en-memoria';
 
@@ -66,11 +66,11 @@ describe('quereres_por_zona()', () => {
     expect(await conteo(ANA)).toEqual([]);
   });
 
-  it('lo de más de 30 días no cuenta', async () => {
+  it(`lo de más de ${DIAS_QUE_VALE} días no cuenta`, async () => {
     for (const id of [ANA, BETO, CARLA]) await marcar(id);
-    await envejecer(CARLA, 29);
+    await envejecer(CARLA, DIAS_QUE_VALE - 1);
     expect(await conteo(ANA)).toHaveLength(1);
-    await envejecer(CARLA, 31);
+    await envejecer(CARLA, DIAS_QUE_VALE + 1);
     expect(await conteo(ANA)).toEqual([]);
   });
 
@@ -123,13 +123,13 @@ describe('marcar y quitar', () => {
     await expect(marcar(ANA, 'Llamame al 5555')).rejects.toThrow(/check constraint/);
   });
 
-  it('hasta 10 por persona; al quitar una o vencerse, hay lugar otra vez', async () => {
+  it(`hasta ${MAXIMO_DE_QUERERES} por persona; al quitar una o vencerse, hay lugar otra vez`, async () => {
     for (let i = 1; i <= MAXIMO_DE_QUERERES; i++) await marcar(ANA, `idea-${i}`);
-    await expect(marcar(ANA, 'idea-11')).rejects.toThrow(/Ya marcaste 10/);
+    await expect(marcar(ANA, 'idea-11')).rejects.toThrow(`Ya marcaste ${MAXIMO_DE_QUERERES}.`);
     await marcar(BETO, 'idea-11');
     await con(ANA, `delete from quereres where idea = 'idea-1'`);
     await marcar(ANA, 'idea-11');
-    await envejecer(ANA, 31);
+    await envejecer(ANA, DIAS_QUE_VALE + 1);
     await marcar(ANA, 'idea-11');
     expect(await con(ANA, 'select idea from quereres')).toEqual([{ idea: 'idea-11' }]);
   });
