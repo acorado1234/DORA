@@ -5,7 +5,13 @@
  */
 import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { MAXIMO_DE_VOTACIONES_ABIERTAS, OPCIONES_DE_DIA } from '../../src/dominio/que-dia';
+import {
+  DIAS_MAXIMOS_DE_VOTACION,
+  HORAS_DE_CIERRE_ANTES_DEL_PRIMER_HORARIO,
+  HORAS_MINIMAS_AL_PRIMER_HORARIO,
+  MAXIMO_DE_VOTACIONES_ABIERTAS,
+  OPCIONES_DE_DIA,
+} from '../../src/dominio/que-dia';
 import { baseConTodasLasMigraciones } from './base-en-memoria';
 
 const [ANA, BETO, CARLA, DANI, MENOR] = [1, 2, 3, 4, 5].map((n) => `00000000-0000-0000-0000-00000000000${n}`);
@@ -83,12 +89,16 @@ describe('proponer_dias()', () => {
     await proponer(BETO, enHoras(100, 130));
   });
 
-  it('cierra a los 3 días, o 48 h antes del primer horario si eso pasa antes', async () => {
+  it(`cierra a los ${DIAS_MAXIMOS_DE_VOTACION} días, o ${HORAS_DE_CIERRE_ANTES_DEL_PRIMER_HORARIO} h antes del primer horario si eso pasa antes`, async () => {
+    const primeroCerca = HORAS_MINIMAS_AL_PRIMER_HORARIO + 8;
     const lejos = await proponer(ANA, enHoras(24 * 10, 24 * 12));
-    const cerca = await proponer(BETO, enHoras(80, 90));
+    const cerca = await proponer(BETO, enHoras(primeroCerca, primeroCerca + 10));
     const { rows } = await db.query<{ id: string; horas: number }>(
       `select id, round(extract(epoch from cierra_en - creado) / 3600)::int as horas from votaciones_dia`);
-    expect(Object.fromEntries(rows.map((r) => [r.id, r.horas]))).toEqual({ [lejos]: 72, [cerca]: 32 });
+    expect(Object.fromEntries(rows.map((r) => [r.id, r.horas]))).toEqual({
+      [lejos]: DIAS_MAXIMOS_DE_VOTACION * 24,
+      [cerca]: primeroCerca - HORAS_DE_CIERRE_ANTES_DEL_PRIMER_HORARIO,
+    });
   });
 
   it('1 o 4 horarios, o repetidos, fallan', async () => {
@@ -98,15 +108,17 @@ describe('proponer_dias()', () => {
     await expect(proponer(ANA, [mismo, mismo])).rejects.toThrow(/2 o 3 horarios distintos/);
   });
 
-  it('el primer horario a 71 h falla; a 73 h pasa', async () => {
-    await expect(proponer(ANA, enHoras(71, 120))).rejects.toThrow(/3 días o más/);
-    await proponer(ANA, enHoras(73, 120));
+  it(`el primer horario a ${HORAS_MINIMAS_AL_PRIMER_HORARIO - 1} h falla; a ${HORAS_MINIMAS_AL_PRIMER_HORARIO + 1} h pasa`, async () => {
+    const despues = HORAS_MINIMAS_AL_PRIMER_HORARIO + 48;
+    await expect(proponer(ANA, enHoras(HORAS_MINIMAS_AL_PRIMER_HORARIO - 1, despues)))
+      .rejects.toThrow(`${HORAS_MINIMAS_AL_PRIMER_HORARIO / 24} días o más`);
+    await proponer(ANA, enHoras(HORAS_MINIMAS_AL_PRIMER_HORARIO + 1, despues));
   });
 
   it(`la votación abierta número ${MAXIMO_DE_VOTACIONES_ABIERTAS + 1} de la misma persona falla`, async () => {
     const primera = await proponer(ANA);
-    await proponer(ANA);
-    await expect(proponer(ANA)).rejects.toThrow(/2 votaciones abiertas/);
+    for (let i = 1; i < MAXIMO_DE_VOTACIONES_ABIERTAS; i++) await proponer(ANA);
+    await expect(proponer(ANA)).rejects.toThrow(`${MAXIMO_DE_VOTACIONES_ABIERTAS} votaciones abiertas`);
     await cerrar(primera);
     await proponer(ANA);
   });
