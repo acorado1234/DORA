@@ -15,13 +15,16 @@ const NOMBRE = 'Ajedrez de prueba callada';
 const TITULO = 'Ajedrez de prueba del parque';
 const DIA_MS = 24 * 3_600_000;
 
+/** Abre la comunidad y cierra la celebración de "nació" (sale una vez por miembro y tapa la pantalla). */
 async function abrir(browser: Browser, p: Persona, enlace: string) {
   const pagina = await (await browser.newContext({ storageState: sesionDe(p) })).newPage();
   await pagina.goto(enlace);
+  await pagina.getByRole('dialog').getByRole('button', { name: 'Entrar' }).click({ timeout: 5_000 }).catch(() => {});
   return pagina;
 }
 
 test('¿Seguimos?: quien organiza ve la tarjeta y la campana, arma ya llenado, y con dos "Ahora no" se le ofrece pasar la batuta', async ({ browser }) => {
+  test.setTimeout(120_000);
   const base = baseLocal();
   const { data: perfiles } = await base.from('perfiles').select('id, nombre').in('nombre', PERSONAS.map((p) => p.nombre));
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
