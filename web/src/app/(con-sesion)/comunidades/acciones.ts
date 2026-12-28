@@ -1,7 +1,7 @@
 'use server';
 /**
  * COMUNIDADES (acciones): crear, unirse (también con el enlace de un miembro), salir, publicar en el muro,
- * reportar y (quien la creó) ocultar lo ajeno del muro. Preparan y validan con dominio/
+ * reportar, (quien la creó) ocultar lo ajeno del muro y (quien la organiza) decir "Ahora no" a "¿Seguimos?". Preparan y validan con dominio/
  * (los números salen como [número oculto]) y escriben vía datos/.
  * La base vuelve a revisar todo con RLS: aunque alguien llame estas acciones a mano,
  * no puede unir a otra persona ni crear comunidades con sello Oficial.
@@ -9,6 +9,7 @@
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { cambiarFormaDeEntrar, crearComunidad, editarComunidad, guardarRedes, obtenerComunidad, obtenerComunidadPorId, salir, unirme, unirmeConInvitacion } from '@/datos/comunidades';
+import { decirAhoraNoSeguimos } from '@/datos/seguimos';
 import { ocultarPublicacion, publicarEnMuro, reportarPublicacion } from '@/datos/publicaciones';
 import { exigirPerfil, exigirUsuario, guardarDestino } from '@/datos/sesion';
 import { entrarPara, esVistaPreviaDeComunidad } from '@/dominio/acceso';
@@ -206,4 +207,20 @@ export async function entrarAComunidadSinCuentaAccion(formulario: FormData): Pro
   const destino = `${ruta}${codigoInvitacionValido(de) ? `?de=${de}` : ''}`;
   if (esVistaPreviaDeComunidad(ruta)) await guardarDestino(destino);
   redirect(entrarPara(destino));
+}
+
+export type EstadoAhoraNoSeguimos = { error?: string };
+
+/** "¿Seguimos?" → "Ahora no": esconde la tarjeta una semana; con dos seguidos DORA ofrece que lo arme otra persona. */
+export async function ahoraNoSeguimosAccion(_previo: EstadoAhoraNoSeguimos, formulario: FormData): Promise<EstadoAhoraNoSeguimos> {
+  await exigirPerfil();
+  const comunidadId = String(formulario.get('comunidadId') ?? '');
+  if (!esIdValido(comunidadId)) return { error: 'No encontramos la comunidad.' };
+  try {
+    await decirAhoraNoSeguimos(comunidadId);
+  } catch {
+    return { error: 'No se pudo guardar. Probá otra vez.' };
+  }
+  refresh();
+  return {};
 }

@@ -10,6 +10,7 @@
  * (una vez por miembro), lo que viene (las ganas de la comunidad) y el muro, que solo ven y usan sus miembros:
  * de a 30, lo más nuevo primero; "Ver más" trae lo anterior (?antes=<cursor>#muro, ver dominio/paginas.ts).
  * En "Lo que viene", sus miembros 18+ ven y votan "¿Qué día les queda?" (QueDia).
+ * Arriba, a quien la organiza y solo si está callada, "¿Seguimos?" con "Armar" y "Ahora no" (Seguimos).
  * Quien creó una comunidad abierta tiene su "Enlace para la bio" (copiar y QR descargable).
  * Sin cuenta: la vista previa para compartir (cuántos son, nunca quiénes) y la tarjeta de WhatsApp. Nunca de una institución.
  */
@@ -22,6 +23,7 @@ import { EnlaceParaBio } from '@/componentes/comunidades/EnlaceParaBio';
 import { CelebracionNacimiento } from '@/componentes/comunidades/CelebracionNacimiento';
 import { Muro } from '@/componentes/comunidades/Muro';
 import { QueDia } from '@/componentes/comunidades/QueDia';
+import { Seguimos } from '@/componentes/comunidades/Seguimos';
 import { SalaDeEspera } from '@/componentes/comunidades/SalaDeEspera';
 import { ComunidadNoDisponible, VistaPublicaDeComunidad } from '@/componentes/comunidades/VistaPublica';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
@@ -135,6 +137,12 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
         {comunidad.descripcion && <p className={estilos.descripcion}>{comunidad.descripcion}</p>}
         <RedesDeLaComunidad redes={comunidad.redes} />
       </CabeceraDeComunidad>
+
+      {abierta && soyMiembro && (
+        <Suspense fallback={null}>
+          <Seguimos comunidadId={comunidad.id} slug={comunidad.slug} nombre={comunidad.nombre} esInstitucion={comunidad.tipo === 'institucion'} />
+        </Suspense>
+      )}
 
       <section className={ui.tarjeta}>
         <ProgresoNacer comunidad={comunidad} />
