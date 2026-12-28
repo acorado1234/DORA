@@ -34,7 +34,9 @@ test('¿Seguimos?: quien organiza ve la tarjeta y la campana, arma ya llenado, y
   const eventos: string[] = [];
   try {
     for (const p of PERSONAS) {
-      expect((await base.from('miembros').insert({ comunidad_id: comunidad!.id, perfil_id: idDe(p) })).error).toBeNull();
+      // Quien la crea ya entra como miembro: upsert para no chocar con esa fila.
+      const fila = { comunidad_id: comunidad!.id, perfil_id: idDe(p) };
+      expect((await base.from('miembros').upsert(fila, { onConflict: 'comunidad_id,perfil_id', ignoreDuplicates: true })).error).toBeNull();
     }
 
     // Dos encuentros virtuales de Uno, armados a futuro con los 5 y corridos al pasado: hace 22 y 15 días.
