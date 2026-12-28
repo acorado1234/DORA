@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { esRespuestaDelLugar, lugaresAlternativos, MAXIMO_DE_ALTERNATIVAS, textoDelLugar, type LugarDelCatalogo } from './lugar-responde';
+import {
+  esCodigoDelLugar, esRespuestaDelLugar, lugaresAlternativos, MAXIMO_DE_ALTERNATIVAS, rutaDelLugar, textoConEnlaceDelLugar, textoDelLugar,
+  textoYaRespondio, tocaProbarOtroLugar, type LugarDelCatalogo,
+} from './lugar-responde';
 
 const lugar = (id: string, zona: string | null, activo = true): LugarDelCatalogo => ({ id, nombre: `Lugar ${id}`, zona, activo });
 
@@ -43,5 +46,30 @@ describe('lugaresAlternativos', () => {
     expect(lugaresAlternativos('Antigua', catalogo)).toEqual([]);
     expect(lugaresAlternativos(null, catalogo)).toEqual([]);
     expect(lugaresAlternativos('Zona 1', catalogo, 'x')).toEqual([]);
+  });
+});
+
+describe('La página del lugar (s25-2)', () => {
+  const codigo = 'a'.repeat(64);
+  it('solo acepta códigos de 64 hexadecimales', () => {
+    expect(esCodigoDelLugar(codigo)).toBe(true);
+    expect(esCodigoDelLugar('A'.repeat(64))).toBe(false);
+    expect(esCodigoDelLugar('a'.repeat(63))).toBe(false);
+    expect(esCodigoDelLugar('../admin')).toBe(false);
+  });
+  it('el enlace va al final del mensaje; sin enlace queda el de siempre', () => {
+    expect(rutaDelLugar(codigo)).toBe(`/lugar/${codigo}`);
+    expect(textoConEnlaceDelLugar('Hola.', 'https://dora/lugar/x')).toBe('Hola. Para confirmar con un toque: https://dora/lugar/x');
+    expect(textoConEnlaceDelLugar('Hola.', null)).toBe('Hola.');
+  });
+  it('agradece según lo que respondió el lugar', () => {
+    expect(textoYaRespondio('los_esperamos')).toMatch(/los esperan/);
+    expect(textoYaRespondio('hoy_no')).toMatch(/hoy no pueden/);
+  });
+  it('"Probemos otro lugar" solo para quien organiza y solo con "Hoy no podemos"', () => {
+    expect(tocaProbarOtroLugar('hoy_no', true)).toBe(true);
+    expect(tocaProbarOtroLugar('hoy_no', false)).toBe(false);
+    expect(tocaProbarOtroLugar('los_esperamos', true)).toBe(false);
+    expect(tocaProbarOtroLugar(null, true)).toBe(false);
   });
 });

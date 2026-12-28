@@ -18,6 +18,7 @@ import { avisarEnCamino } from '@/datos/en-camino';
 import { guardarLoQueHaceFalta, llevarLoQueHaceFalta, soltarLoQueHaceFalta } from '@/datos/hace-falta';
 import { salirTemprano } from '@/datos/salidas';
 import { crearSeguimiento, dejarDeCompartir } from '@/datos/seguimientos';
+import { crearAvisoLugar } from '@/datos/lugar-responde';
 import { direccionPublica } from '@/datos/direccion';
 import { pausarRitmo, ponerRitmo, saltarSemanaDelRitmo } from '@/datos/ritmo';
 import { lugaresActivos, proponerLugar } from '@/datos/lugares';
@@ -29,6 +30,8 @@ import { esMotivoDeCancelacion } from '@/dominio/cancelar';
 import { nacio } from '@/dominio/comunidades';
 import { esIdValido } from '@/dominio/ids';
 import { rutaDeSeguimiento, whatsAppConSeguimiento } from '@/dominio/seguimiento';
+import { rutaDelLugar, textoConEnlaceDelLugar } from '@/dominio/lugar-responde';
+import { enlaceWhatsApp } from '@/dominio/enlaces';
 import {
   aFechaGuatemala, faltanParaDespegar, fechaCorta, ganasParecidas, prepararEvento, prepararPuntoEncuentro, prepararQueYDeQue, validarEvento, validarPuntoEncuentro,
   validarQueYDeQue, type DatosEvento, type ErroresEvento, type ErroresQueYDeQue,
@@ -450,4 +453,17 @@ export async function dejarDeCompartirAccion(_previo: EstadoDejarDeCompartir, fo
   if (error) return { error };
   refresh();
   return { listo: true };
+}
+
+/**
+ * "Avisale al lugar" (s25-2): crea el enlace de un solo encuentro para el lugar y abre WhatsApp con el mensaje de
+ * siempre más "Para confirmar con un toque: <enlace>". Si la base no deja crearlo, abre el mensaje sin el enlace.
+ */
+export async function avisarAlLugarAccion(formulario: FormData): Promise<void> {
+  await exigirPerfil();
+  const texto = String(formulario.get('texto') ?? '').trim();
+  if (!texto) return;
+  const codigo = await crearAvisoLugar(idDelFormulario(formulario));
+  const enlace = codigo ? await direccionPublica(rutaDelLugar(codigo)) : null;
+  redirect(enlaceWhatsApp(textoConEnlaceDelLugar(texto, enlace)));
 }
