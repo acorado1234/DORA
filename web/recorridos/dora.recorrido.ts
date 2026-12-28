@@ -1712,9 +1712,14 @@ test('32 · Avisale al lugar: Uno, que organiza, le pide una mesa al lugar cuand
   await aviso.scrollIntoViewIfNeeded();
   await capturar(uno, 'avisale-al-lugar');
   await sinDesborde(uno);
-  const href = await aviso.getByRole('link', { name: 'Avisale al lugar' }).getAttribute('href');
-  expect(href).toMatch(/^https:\/\/wa\.me\/\?text=/);
-  const texto = decodeURIComponent(new URL(href!).searchParams.get('text') ?? '');
+  // El botón crea el enlace para el lugar y abre WhatsApp (s25-2): la prueba atrapa la ida a wa.me y lee el mensaje.
+  await uno.context().route('https://wa.me/**', (r) => r.fulfill({ contentType: 'text/html', body: 'WhatsApp' }));
+  const ida = uno.waitForRequest((r) => r.url().startsWith('https://wa.me/'));
+  await aviso.getByRole('button', { name: 'Avisale al lugar' }).click();
+  const conEnlace = new URL((await ida).url()).searchParams.get('text') ?? '';
+  expect(conEnlace).toMatch(/ Para confirmar con un toque: \S+\/lugar\/[0-9a-f]{64}$/);
+  const texto = conEnlace.replace(/ Para confirmar con un toque: \S+$/, '');
+  await uno.goto(pagina);
   expect(texto).toMatch(/^Hola, somos 5 personas de DORA y nos vamos a juntar el .+ a las \d{2}:\d{2} en /);
   expect(texto).toContain(lugar!.nombre);
   expect(texto).toContain('¿Nos pueden guardar una mesa? Gracias.');
