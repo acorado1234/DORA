@@ -27,3 +27,24 @@ export function hitoTuyo(encuentrosVerificados: number): string | null {
   if (hito === null) return null;
   return hito === 1 ? 'Ya saliste en persona con DORA' : `Ya llegaste a ${hito} encuentros`;
 }
+
+// ===== compartir el hito (s72-2) =====
+
+/** Solo quien creó una comunidad abierta comparte su hito: nunca un miembro común ni una comunidad de institución (puede tener estudiantes). */
+export function puedeCompartirHitoDeComunidad(c: { esQuienLaCreo: boolean; tipo: 'abierta' | 'institucion' }): boolean {
+  return c.esQuienLaCreo && c.tipo === 'abierta';
+}
+
+/** El mensaje del hito de una comunidad: el escalón, el nombre, DORA y el enlace. Sin lema ni nombres de personas. */
+export function textoParaCompartirHitoDeComunidad(nombre: string, personasMovidas: number, url: string): string | null {
+  const hito = ultimoHito(personasMovidas, ESCALONES_COMUNIDAD);
+  return hito === null ? null : `«${nombre.trim()}» ya movió ${hito} personas con DORA. Sumate: ${url}`;
+}
+
+/** El mensaje del hito de tu perfil, con "Mis salidas" y el enlace a tu perfil. */
+export function textoParaCompartirHitoTuyo(encuentrosVerificados: number, url: string): string | null {
+  const hito = ultimoHito(encuentrosVerificados, ESCALONES_TUYOS);
+  if (hito === null) return null;
+  const logro = hito === 1 ? 'Ya salí en persona con DORA' : `Ya llegué a ${hito} encuentros con DORA`;
+  return `${logro}. Mirá Mis salidas: ${url}`;
+}

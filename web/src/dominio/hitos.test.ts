@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ESCALONES_TUYOS, hitoDeComunidad, hitoTuyo, ultimoHito } from './hitos';
+import {
+  ESCALONES_TUYOS, hitoDeComunidad, hitoTuyo, puedeCompartirHitoDeComunidad, textoParaCompartirHitoDeComunidad,
+  textoParaCompartirHitoTuyo, ultimoHito,
+} from './hitos';
 
 describe('ultimoHito', () => {
   it('de la comunidad: 9 → null, 10 → 10, 99 → 50, 100 → 100', () => {
@@ -31,5 +34,28 @@ describe('líneas celebradas', () => {
   });
   it('nunca compara con otras personas', () => {
     for (const texto of [hitoDeComunidad(300), hitoTuyo(30)]) expect(texto).not.toMatch(/ranking|puesto|más que|top/i);
+  });
+});
+
+describe('compartir el hito (s72-2)', () => {
+  const url = 'https://dora.gt/comunidades/cafe';
+  it('solo quien creó una comunidad abierta ve "Compartir"', () => {
+    expect(puedeCompartirHitoDeComunidad({ esQuienLaCreo: true, tipo: 'abierta' })).toBe(true);
+    expect(puedeCompartirHitoDeComunidad({ esQuienLaCreo: false, tipo: 'abierta' })).toBe(false);
+    expect(puedeCompartirHitoDeComunidad({ esQuienLaCreo: true, tipo: 'institucion' })).toBe(false);
+  });
+  it('el texto de la comunidad trae el escalón, el nombre, DORA y el enlace al final', () => {
+    expect(textoParaCompartirHitoDeComunidad(' Café y charla ', 27, url)).toBe(`«Café y charla» ya movió 25 personas con DORA. Sumate: ${url}`);
+    expect(textoParaCompartirHitoDeComunidad('Café', 9, url)).toBeNull();
+  });
+  it('el texto de tu perfil dice "Mis salidas" y lleva el enlace', () => {
+    expect(textoParaCompartirHitoTuyo(3, url)).toBe(`Ya salí en persona con DORA. Mirá Mis salidas: ${url}`);
+    expect(textoParaCompartirHitoTuyo(12, url)).toBe(`Ya llegué a 10 encuentros con DORA. Mirá Mis salidas: ${url}`);
+    expect(textoParaCompartirHitoTuyo(0, url)).toBeNull();
+  });
+  it('sin lema ni comparaciones', () => {
+    for (const t of [textoParaCompartirHitoDeComunidad('X', 300, url), textoParaCompartirHitoTuyo(30, url)]) {
+      expect(t).not.toMatch(/libera tu potencial|ranking|puesto|más que/i);
+    }
   });
 });
