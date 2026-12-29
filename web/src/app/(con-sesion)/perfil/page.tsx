@@ -2,7 +2,7 @@
  * PÁGINA PERFIL: tu tarjeta, como Tinder (5 dic): tus fotos (o la de tu cuenta), nombre, salidas verificadas, frase
  * e intereses, sin seguidores; se arma sola con 3 intereses. Debajo, editar tus fotos y tu frase, la tarjeta "Tu perfil" con los 4 logros de arranque
  * (desaparece al completarlos, con una celebración una sola vez), los números de lo que ha vivido
- * (solo cifras de 3 o más), con 0 salidas la tarjeta suave "Subí lo que ya hiciste" (s26-3), "Mis salidas" (subir lo que ya hiciste, ✓ Verificada y "Ver más" con ?salidas=), "Lo que quiero hacer" (tus ganas abiertas, 5 y "Ver más" con ?ganas=todas, y "Agregar"; s26-4), las comunidades abiertas que creó (con su marca "Creador"), el formulario precargado y, al final, "Borrar mi cuenta" (s45-2).
+ * (solo cifras de 3 o más) con su hito celebrado encima ("Ya llegaste a 5 encuentros", s72-1), con 0 salidas la tarjeta suave "Subí lo que ya hiciste" (s26-3), "Mis salidas" (subir lo que ya hiciste, ✓ Verificada y "Ver más" con ?salidas=), "Lo que quiero hacer" (tus ganas abiertas, 5 y "Ver más" con ?ganas=todas, y "Agregar"; s26-4), las comunidades abiertas que creó (con su marca "Creador"), el formulario precargado y, al final, "Borrar mi cuenta" (s45-2).
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -13,6 +13,7 @@ import { InvitarASubirSalidas } from '@/componentes/perfil/InvitarASubirSalidas'
 import { PersonasQueBloqueaste } from '@/componentes/perfil/PersonasQueBloqueaste';
 import { LoQueQuieroHacer } from '@/componentes/perfil/LoQueQuieroHacer';
 import { MisSalidas } from '@/componentes/perfil/MisSalidas';
+import { HitoCelebrado } from '@/componentes/hitos/HitoCelebrado';
 import { NumerosDelPerfil } from '@/componentes/perfil/NumerosDelPerfil';
 import { CelebracionPerfil } from '@/componentes/perfil/CelebracionPerfil';
 import { TarjetaTuPerfil } from '@/componentes/perfil/TarjetaTuPerfil';
@@ -31,6 +32,7 @@ import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { abiertasQueCreo } from '@/dominio/comunidades';
 import { cuantasGanasMostrar, ganasDelPerfil, tandaDeGanas } from '@/dominio/lo-que-quiero-hacer';
+import { hitoTuyo } from '@/dominio/hitos';
 import { cifrasParaMostrar } from '@/dominio/numeros-perfil';
 import { cuantasSalidasMostrar } from '@/dominio/salidas';
 import { logrosDeArranque, perfilCompleto } from '@/dominio/perfiles';
@@ -58,6 +60,7 @@ async function Contenido({ busqueda }: { busqueda: Busqueda }) {
       <TarjetaPersona nombre={perfil.nombre} fotos={fotosDeTarjeta} frase={frase} intereses={perfil.intereses}
         salidasVerificadas={numeros.encuentros} esMia />
       {completo ? <CelebracionPerfil perfilId={perfil.id} /> : <TarjetaTuPerfil logros={logros} />}
+      <HitoCelebrado texto={hitoTuyo(numeros.encuentros)} detalle="Contando solo los que marcaste con «Ya llegué»." />
       <NumerosDelPerfil cifras={cifrasParaMostrar(numeros, { esLaMismaPersona: true, perfilEsEstudiante: false })} />
       <InvitarASubirSalidas perfilId={perfil.id} salidas={salidas.salidas.length} />
       <MisSalidas salidas={salidas.salidas} hayMas={salidas.hayMas} />
