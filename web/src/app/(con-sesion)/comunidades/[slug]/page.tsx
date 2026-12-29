@@ -33,6 +33,7 @@ import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { miCodigoDeComunidad, miembrosDe, obtenerComunidad, quienInvitaAComunidad, type Comunidad } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
 import { eventosDeComunidad } from '@/datos/eventos';
+import { soyGestorVerificado } from '@/datos/resumen-colegio';
 import { lugaresActivos } from '@/datos/lugares';
 import { muroDe } from '@/datos/publicaciones';
 import { conFotos, fondoDeComunidad, laSigo, numerosDeComunidad, publicacionesDePerfil } from '@/datos/feed';
@@ -100,9 +101,10 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
   if (!comunidad) notFound();
 
   const esAbierta = comunidad.tipo === 'abierta';
-  const [miembros, direccion, numeros, fondo, sigo] = await Promise.all([
+  const [miembros, direccion, numeros, fondo, sigo, administro] = await Promise.all([
     miembrosDe(comunidad.id).then(conFotos), direccionPublica(`/comunidades/${comunidad.slug}`), numerosDeComunidad(comunidad.id),
     esAbierta ? fondoDeComunidad(comunidad.id) : Promise.resolve(null), esAbierta ? laSigo(comunidad.id, perfil.id) : Promise.resolve(false),
+    comunidad.tipo === 'institucion' ? soyGestorVerificado(comunidad.id) : Promise.resolve(false),
   ]);
   const soyMiembro = miembros.some((m) => m.perfilId === perfil.id);
   const conInvitacion = seEntraConInvitacion(comunidad);
@@ -159,6 +161,7 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
         {soyQuienLaCreo && comunidad.tipo === 'abierta' && <CambiarFormaDeEntrar comunidadId={comunidad.id} actual={comunidad.formaDeEntrar} />}
         {soyQuienLaCreo && <Link className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}/editar`}>Editar comunidad</Link>}
         {soyQuienLaCreo && comunidad.tipo === 'abierta' && <Link className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}/panel`}>Ver panel</Link>}
+        {administro && <Link className={`${ui.boton} ${ui.suave} ${ui.bloque}`} href={`/comunidades/${comunidad.slug}/mes`}>Lo que movió tu colegio</Link>}
         {!abierta && <SalaDeEspera faltan={faltan} />}
       </section>
 
