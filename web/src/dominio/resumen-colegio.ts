@@ -58,3 +58,29 @@ export function primerDiaDelMes(fecha: Date): string {
     .split('-');
   return `${anio}-${mes}-01`;
 }
+
+/** El nombre del mes en español ("diciembre"), en hora de Guatemala. */
+export function nombreDelMes(fecha: Date): string {
+  return new Intl.DateTimeFormat('es-GT', { timeZone: 'America/Guatemala', month: 'long' }).format(fecha);
+}
+
+/** Por tipo de ganas, con el nombre del área ("Deporte") en vez de su id. Lo que no está en el catálogo dice "Otro". */
+export function tiposConNombre(tipos: TipoDelMes[] | null, nombreDeArea: (id: string) => string | undefined): TipoDelMes[] {
+  return (tipos ?? []).map((t) => ({ area: nombreDeArea(t.area) ?? 'Otro', encuentros: t.encuentros }));
+}
+
+/** El mensaje de la tarjeta para WhatsApp: solo las cifras que se muestran, con DORA y sin lema. */
+export function textoParaCompartirElMes(comunidad: string, mes: string, cifras: CifraDelMes[]): string {
+  const lista = cifras.map((c) => `${c.numero} ${c.texto}`).join(' · ');
+  return `Lo que movió ${comunidad} en ${mes} con DORA: ${lista}.`;
+}
+
+export type GanasQueVienen = { id: string; titulo: string; iniciaEn: Date };
+
+/** "Lo que viene": las ganas de la comunidad que todavía se están armando (a futuro, sin cancelar), las 3 más cercanas. */
+export function loQueViene<T extends GanasQueVienen & { cancelado: boolean; seArmo?: boolean }>(eventos: T[], ahora: Date): T[] {
+  return eventos
+    .filter((e) => !e.cancelado && !e.seArmo && e.iniciaEn.getTime() > ahora.getTime())
+    .sort((a, b) => a.iniciaEn.getTime() - b.iniciaEn.getTime())
+    .slice(0, 3);
+}

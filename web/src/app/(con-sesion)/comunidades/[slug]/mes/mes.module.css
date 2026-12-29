@@ -1,0 +1,3 @@
+/* LO QUE MOVIÓ TU COLEGIO: las cifras usan el vidrio del panel (panel.module.css); aquí, las listas. */
+.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.fila { display: flex; justify-content: space-between; gap: 12px; min-height: 44px; align-items: center; overflow-wrap: anywhere; }
