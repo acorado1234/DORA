@@ -4,6 +4,7 @@
  * con este mes vacío la base esconde todo (menos de 5), así que ve el texto de "todavía pocos" y no la tarjeta
  * para compartir. Dos no ve el enlace y, si escribe la ruta, solo lee que es para quien administra.
  * Ningún nombre de persona en la pantalla. Foto a 390 px: colegio-mes. Lo deja todo como estaba.
+ * Va después de dora.recorrido.ts (orden alfabético), que es quien les pone nombre a las personas de prueba.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { capturarPantalla, sinDesborde } from './capturas';
