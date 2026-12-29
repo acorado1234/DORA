@@ -2,6 +2,7 @@
  * RECORRIDO NÚMEROS DEL PERFIL (s17-1): Cinco abre su perfil.
  *   Con 2 llegadas verificadas no ve la cifra de encuentros; con 3 ve "Encuentros 3" en grande.
  *   Una llegada sin verificar no suma. Sin rankings ni comparaciones con otras personas.
+ *   Encima, el hito celebrado (s72-1): "Ya saliste en persona con DORA" (la base da la cifra desde 3), el escalón y nunca el puesto.
  *   Los encuentros de prueba son pasados y, al final, se cancelan: un cancelado no cuenta, así queda todo como estaba.
  *   Corre después de dora.recorrido.ts (orden alfabético): usa a sus personas y su lugar de prueba.
  */
@@ -58,6 +59,10 @@ test('Números del perfil · la cifra aparece desde 3 llegadas verificadas', asy
     await expect(numeros.getByText('Encuentros', { exact: true })).toBeVisible();
     await expect(numeros.getByText(String(esperado), { exact: true }).first()).toBeVisible();
     await expect(numeros.getByText(/ranking|puesto|más que/i)).toHaveCount(0);
+    const hito = cinco.getByText(/^(Ya saliste en persona con DORA|Ya llegaste a \d+ encuentros)$/);
+    await expect(hito).toBeVisible();
+    await expect(hito).toHaveText(esperado >= 5 ? /\d+ encuentros/ : 'Ya saliste en persona con DORA');
+    await capturar(cinco, 'hitos');
     await capturar(cinco, 'numeros-perfil-1');
     await sinDesborde(cinco);
   } finally {
