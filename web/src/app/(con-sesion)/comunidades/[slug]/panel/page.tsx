@@ -2,7 +2,8 @@
  * PÁGINA PANEL DE LA COMUNIDAD: quien creó una comunidad abierta ve su convocatoria real de los
  * últimos 90 días en 3 cifras grandes (se apuntaron, llegaron, volvieron). Cifras que no se
  * inflan: la base no cuenta a quien organiza, ni cuentas nuevas, ni llegadas sin verificar.
- * De 1 a 2 se dice "pocas". Nunca quién. Sin gráficos todavía. Desde 10 que llegaron, el hito celebrado (s72-1).
+ * De 1 a 2 se dice "pocas". Nunca quién. Sin gráficos todavía. Desde 10 que llegaron, el hito celebrado (s72-1)
+ * con "Compartir" (s72-2): solo quien la creó lo ve, y nunca en una comunidad de institución.
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -12,10 +13,11 @@ import { HitoCelebrado } from '@/componentes/hitos/HitoCelebrado';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { obtenerComunidad } from '@/datos/comunidades';
+import { direccionPublica } from '@/datos/direccion';
 import { conteosDelPanel } from '@/datos/panel';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
-import { hitoDeComunidad } from '@/dominio/hitos';
+import { hitoDeComunidad, puedeCompartirHitoDeComunidad, textoParaCompartirHitoDeComunidad } from '@/dominio/hitos';
 import { cifrasDelPanel, tasaDelPanel, tituloDelPanel } from '@/dominio/panel';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './panel.module.css';
@@ -31,7 +33,8 @@ async function Contenido({ params }: { params: Promise<{ slug: string }> }) {
   if (comunidad.creadaPor !== perfil.id || comunidad.tipo !== 'abierta') {
     return <div className={ui.columna}><div className={ui.tarjeta}><p className={ui.titulo}>Solo quien creó la comunidad ve su panel</p></div>{volver}</div>;
   }
-  const conteos = await conteosDelPanel(comunidad.id);
+  const [conteos, direccion] = await Promise.all([conteosDelPanel(comunidad.id), direccionPublica(`/comunidades/${comunidad.slug}`)]);
+  const comparte = puedeCompartirHitoDeComunidad({ esQuienLaCreo: comunidad.creadaPor === perfil.id, tipo: comunidad.tipo });
   const tasa = conteos && tasaDelPanel(conteos);
   return (
     <div className={ui.columna}>
@@ -52,7 +55,10 @@ async function Contenido({ params }: { params: Promise<{ slug: string }> }) {
             ))}
           </ul>
         )}
-      {conteos && <HitoCelebrado texto={hitoDeComunidad(conteos.llegaron)} detalle="En los últimos 90 días, con «Ya llegué» verificado." />}
+      {conteos && (
+        <HitoCelebrado texto={hitoDeComunidad(conteos.llegaron)} detalle="En los últimos 90 días, con «Ya llegué» verificado."
+          compartir={comparte ? textoParaCompartirHitoDeComunidad(comunidad.nombre, conteos.llegaron, direccion) : null} />
+      )}
       {tasa !== null && <p className={ui.nota}>De cada 100 que se apuntaron, llegaron {tasa}.</p>}
       <p className={ui.nota}>
         Últimos 90 días. Cuenta solo quien llegó con «Ya llegué» verificado, sin quien organiza ni cuentas nuevas.
