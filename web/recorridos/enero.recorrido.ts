@@ -98,6 +98,8 @@ test('Enero de punta a punta · del taller y el propósito a "¡Se armó!" y el 
     const tres = await conSesion.newPage();
     await tres.goto('/inicio');
     const ideas = tres.getByRole('region', { name: 'Ideas para esta semana' });
+    // La sección llega en streaming (Suspense): se espera su primer "Armarlas" antes de leerlas todas.
+    await expect(ideas.getByRole('link', { name: /^Armarlas: / }).first()).toBeVisible();
     const etiquetas = await ideas.getByRole('link', { name: /^Armarlas: / }).evaluateAll((enlaces) => enlaces.map((e) => e.getAttribute('aria-label') ?? ''));
     expect(etiquetas.length, 'Tres no ve ninguna idea para armar').toBeGreaterThan(0);
     const idea = nombreDeLaIdea(etiquetas.map((e) => e.replace(/^Armarlas: /, '')));
