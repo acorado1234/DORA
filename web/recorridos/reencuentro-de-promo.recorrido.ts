@@ -45,7 +45,7 @@ test('Reencuentro de promo · arma el nombre en una comunidad abierta y no sale 
     await expect(uno.getByLabel('Nombre')).toHaveValue('Reencuentro promo 2014 · Colegio X');
     await expect(uno.getByRole('radio', { name: /En persona/ })).toBeChecked();
     await expect(uno.getByLabel('Se arma con')).toHaveValue('5');
-    await expect(uno.getByLabel('Lugar')).toBeVisible();
+    await expect(uno.getByRole('searchbox', { name: 'Lugar' })).toBeVisible();
     await sinDesborde(uno);
     await capturar(uno, 'reencuentro-de-promo');
 
