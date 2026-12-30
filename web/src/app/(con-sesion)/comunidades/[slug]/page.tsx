@@ -10,6 +10,7 @@
  * (una vez por miembro), lo que viene (las ganas de la comunidad) y el muro, que solo ven y usan sus miembros:
  * de a 30, lo más nuevo primero; "Ver más" trae lo anterior (?antes=<cursor>#muro, ver dominio/paginas.ts).
  * En "Lo que viene", sus miembros 18+ ven y votan "¿Qué día les queda?" (QueDia).
+ * En la cabecera, a sus miembros, el hito celebrado ("Esta comunidad ya movió 25 personas", solo el escalón, s72-1b).
  * Arriba, a quien la organiza y solo si está callada, "¿Seguimos?" con "Armar" y "Ahora no" (Seguimos).
  * Quien creó una comunidad abierta tiene su "Enlace para la bio" (copiar y QR descargable).
  * Sin cuenta: la vista previa para compartir (cuántos son, nunca quiénes) y la tarjeta de WhatsApp. Nunca de una institución.
@@ -30,6 +31,8 @@ import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { MarcaCreador, PildoraArea, ProgresoNacer, RedesDeLaComunidad, SelloOficial } from '@/componentes/comunidades/PiezasComunidad';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
+import { HitoCelebrado } from '@/componentes/hitos/HitoCelebrado';
+import { hitoDeLaComunidad } from '@/datos/hitos';
 import { miCodigoDeComunidad, miembrosDe, obtenerComunidad, quienInvitaAComunidad, type Comunidad } from '@/datos/comunidades';
 import { direccionPublica } from '@/datos/direccion';
 import { eventosDeComunidad } from '@/datos/eventos';
@@ -45,6 +48,7 @@ import { qrDeEnlace } from '@/datos/qr';
 import { exigirPerfil, obtenerUsuario } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { colorDeComunidad } from '@/dominio/catalogos';
+import { hitoDeComunidad } from '@/dominio/hitos';
 import { descripcionDeComunidadParaCompartir, faltanParaNacer, nombreArchivoQr, puedeLlevarEnlaceABio, puedeUnirseDirecto, seEntraConInvitacion, textoFormaDeEntrar } from '@/dominio/comunidades';
 import { codigoInvitacionValido, enlaceConInvitacion, textoTeInvito } from '@/dominio/invitaciones';
 import { CarasDePersonas } from '@/componentes/perfil/CarasDePersonas';
@@ -73,6 +77,12 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
 async function VistaSinCuenta({ slug, codigo }: { slug: string; codigo: string | null }) {
   const [vista, ganas] = await Promise.all([vistaPublicaDeComunidad(slug, codigo), ganasPublicasDeComunidad(slug)]);
   return vista ? <VistaPublicaDeComunidad slug={slug} codigo={codigo} vista={vista} ganas={ganas} /> : <ComunidadNoDisponible />;
+}
+
+/** El hito celebrado para sus miembros ("Esta comunidad ya movió 25 personas"): la base solo entrega el escalón. */
+async function HitoParaMiembros({ comunidadId }: { comunidadId: string }) {
+  const escalon = await hitoDeLaComunidad(comunidadId);
+  return <HitoCelebrado texto={escalon === null ? null : hitoDeComunidad(escalon)} detalle="Personas que llegaron, con «Ya llegué» verificado." />;
 }
 
 /** Cómo entra quien todavía no es parte: Unirme, el enlace de un miembro, o el texto de cómo se entra. */
@@ -138,6 +148,11 @@ async function Detalle({ params, busqueda }: { params: Promise<{ slug: string }>
       )}>
         {comunidad.descripcion && <p className={estilos.descripcion}>{comunidad.descripcion}</p>}
         <RedesDeLaComunidad redes={comunidad.redes} />
+        {soyMiembro && (
+          <Suspense fallback={null}>
+            <HitoParaMiembros comunidadId={comunidad.id} />
+          </Suspense>
+        )}
       </CabeceraDeComunidad>
 
       {abierta && soyMiembro && (
