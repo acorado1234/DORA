@@ -153,3 +153,8 @@
 /* "Tengo ganas de…" (Noche viva): Publicar se queda a la vista, arriba de la barra flotante, mientras se llena el formulario. */
 .publicar { position: sticky; bottom: var(--sobre-la-barra); z-index: 6; }
 .preguntarDia { align-self: flex-start; min-height: var(--toque); display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--tinta); }
+/* Reencuentro de promo: la plantilla cerrada es una línea; abierta, dos campos y un botón. */
+.plantilla { display: flex; flex-direction: column; gap: 10px; padding: 0 12px; border-radius: var(--radio); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); }
+.plantilla > summary { min-height: var(--toque); display: flex; align-items: center; font-size: 14px; font-weight: 600; cursor: pointer; }
+.plantilla[open] { padding-bottom: 12px; }
+.plantilla p { margin: 0; }
