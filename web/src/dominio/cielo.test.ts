@@ -1,0 +1,46 @@
+/** PRUEBA · TU CIELO (s18-1): brillo, título, líneas solo con 2+ en común y un cielo que no es ranking. */
+import { describe, expect, it } from 'vitest';
+import { armarCielo, brilloDe, posicionDeEstrella, tituloDelCielo } from './cielo';
+
+const c = (id: string, nombre: string, llegaronEstaSemana = 0) => ({ id, nombre, llegaronEstaSemana });
+
+describe('Tu cielo (s18-1)', () => {
+  it('el brillo sale de las llegadas de la semana: 0 tenue, 1 a 4 media, 5 o más viva', () => {
+    expect([0, 1, 4, 5, 30].map(brilloDe)).toEqual(['tenue', 'media', 'media', 'viva', 'viva']);
+    expect(brilloDe(-1)).toBe('tenue');
+  });
+
+  it('con 0 o 1 comunidad dice "Tus primeras estrellas"', () => {
+    expect(tituloDelCielo(0)).toBe('Tus primeras estrellas');
+    expect(tituloDelCielo(1)).toBe('Tus primeras estrellas');
+    expect(tituloDelCielo(2)).toBe('Tu cielo');
+    expect(armarCielo([], []).pocas).toBe(true);
+    expect(armarCielo([c('a', 'Ajedrez')], []).pocas).toBe(true);
+  });
+
+  it('las líneas exigen 2 o más en común, salen una vez por par y solo entre estrellas del cielo', () => {
+    const cielo = armarCielo([c('a', 'Ajedrez'), c('b', 'Bici'), c('d', 'Dibujo')], [
+      { a: 'a', b: 'b', enComun: 2 }, { a: 'b', b: 'a', enComun: 3 },
+      { a: 'a', b: 'd', enComun: 1 }, { a: 'a', b: 'x', enComun: 9 }, { a: 'd', b: 'd', enComun: 5 },
+    ]);
+    expect(cielo.lineas).toEqual([{ desde: 'a', hasta: 'b' }]);
+  });
+
+  it('ordena por nombre, no por brillo, y nada lleva datos de personas', () => {
+    const cielo = armarCielo([c('z', 'Zumba', 12), c('a', 'Ajedrez', 0)], []);
+    expect(cielo.estrellas.map((e) => e.nombre)).toEqual(['Ajedrez', 'Zumba']);
+    expect(Object.keys(cielo.estrellas[0]).sort()).toEqual(['brillo', 'id', 'nombre', 'x', 'y']);
+  });
+
+  it('cada estrella cae dentro del cielo y siempre en el mismo lugar', () => {
+    for (let total = 1; total <= 24; total++) {
+      for (let i = 0; i < total; i++) {
+        const { x, y } = posicionDeEstrella(i, total);
+        expect(x).toBeGreaterThanOrEqual(5); expect(x).toBeLessThanOrEqual(95);
+        expect(y).toBeGreaterThanOrEqual(5); expect(y).toBeLessThanOrEqual(95);
+      }
+    }
+    expect(posicionDeEstrella(3, 7)).toEqual(posicionDeEstrella(3, 7));
+    expect(posicionDeEstrella(0, 1)).toEqual({ x: 50, y: 50 });
+  });
+});

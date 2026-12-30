@@ -1,6 +1,7 @@
 /**
  * RECORRIDO "PANEL DE TALLERES" (s69-3): un admin abre /admin/talleres, crea un taller eligiendo unas ganas aprobadas,
- *   ve su enlace /taller/CODIGO para copiar, "Proyectar" le abre /taller/CODIGO/pantalla, y lo apaga; entonces /taller/CODIGO dice "Este enlace de taller ya no está activo".
+ *   ve su enlace /taller/CODIGO para copiar, "Proyectar" le abre /taller/CODIGO/pantalla, "Imprimir hoja" /taller/CODIGO/hoja,
+ *   "Copiar mensaje para el colegio" copia un texto con los enlaces de la pantalla y de la hoja, y lo apaga; entonces /taller/CODIGO dice "Este enlace de taller ya no está activo".
  *   En /admin/cuaderno, "Llegaron por taller" muestra los conteos de ese taller, sin nombres de personas.
  *   Una persona sin admin no ve ninguna de las dos páginas. Crea su propia cuenta de admin y sus ganas, y las borra al final.
  */
@@ -59,6 +60,17 @@ test('/admin/talleres · crea un taller, copia su enlace, lo apaga y el Cuaderno
     await expect(proyector).toHaveURL(new RegExp(`/taller/${CODIGO}/pantalla$`));
     await expect(proyector.getByRole('heading', { name: NOMBRE })).toBeVisible();
     await proyector.close();
+    const [hoja] = await Promise.all([admin.waitForEvent('popup'), fila.getByRole('link', { name: `Imprimir la hoja de ${NOMBRE}` }).click()]);
+    await expect(hoja).toHaveURL(new RegExp(`/taller/${CODIGO}/hoja$`));
+    await hoja.close();
+    await contextoAdmin.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const copiarMensaje = fila.getByRole('button', { name: `Copiar el mensaje para el colegio de ${NOMBRE}` });
+    await copiarMensaje.click();
+    await expect(copiarMensaje).toHaveText('Copiado');
+    const mensaje = await admin.evaluate(() => navigator.clipboard.readText());
+    expect(mensaje).toContain(`/taller/${CODIGO}/pantalla`);
+    expect(mensaje).toContain(`/taller/${CODIGO}/hoja`);
+    expect(mensaje).toContain('lugar público');
     await capturarPantalla(admin, 'talleres-admin');
     await sinDesborde(admin);
 
@@ -77,6 +89,8 @@ test('/admin/talleres · crea un taller, copia su enlace, lo apaga y el Cuaderno
     await expect(fila).toContainText('Apagado');
     await expect(fila.getByRole('button', { name: `Encender ${NOMBRE}` })).toBeVisible();
     await expect(fila.getByRole('link', { name: `Proyectar ${NOMBRE}` })).toHaveCount(0);
+    await expect(fila.getByRole('link', { name: `Imprimir la hoja de ${NOMBRE}` })).toHaveCount(0);
+    await expect(fila.getByRole('button', { name: `Copiar el mensaje para el colegio de ${NOMBRE}` })).toHaveCount(0);
     await visita.goto(`/taller/${CODIGO}`);
     await expect(visita.getByRole('heading', { name: 'Este enlace de taller ya no está activo' })).toBeVisible();
 

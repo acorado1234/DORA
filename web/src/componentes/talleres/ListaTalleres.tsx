@@ -1,35 +1,52 @@
 'use client';
 /**
  * LISTA DE TALLERES (admin): cada taller con sus ganas, su enlace para copiar y el botón para apagarlo o encenderlo.
- * Activo, "Proyectar" abre la pantalla para el proyector del salón (/taller/CODIGO/pantalla).
+ * Activo, "Proyectar" abre la pantalla para el proyector del salón (/taller/CODIGO/pantalla), "Imprimir hoja" la hoja
+ * para pegar en el salón (/taller/CODIGO/hoja) y "Copiar mensaje para el colegio" copia los dos enlaces para quien coordina.
  * Apagado, su enlace dice "Este enlace de taller ya no está activo" y ya no anota de dónde llegó nadie.
  */
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { cambiarTallerAccion, type EstadoCambiarTaller } from '@/app/(con-sesion)/admin/talleres/acciones';
 import type { TallerDeAdmin } from '@/datos/talleres';
-import { rutaDePantallaDelTaller } from '@/dominio/talleres';
+import { rutaDeHojaDelTaller, rutaDePantallaDelTaller } from '@/dominio/talleres';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './talleres.module.css';
 
-export type TallerConEnlace = TallerDeAdmin & { enlace: string };
+export type TallerConEnlace = TallerDeAdmin & { enlace: string; mensaje: string };
 
 const INICIAL: EstadoCambiarTaller = {};
 
-function CopiarEnlace({ taller }: { taller: TallerConEnlace }) {
+/** Copia un texto al portapapeles y dice "Copiado" cuando lo logra. */
+function BotonCopiar({ texto, etiqueta, descripcion }: { texto: string; etiqueta: string; descripcion: string }) {
   const [copiado, setCopiado] = useState(false);
   async function copiar() {
     try {
-      await navigator.clipboard.writeText(taller.enlace);
+      await navigator.clipboard.writeText(texto);
       setCopiado(true);
     } catch {
       setCopiado(false);
     }
   }
   return (
-    <button type="button" className={`${ui.boton} ${ui.suave}`} onClick={copiar} aria-label={`Copiar el enlace de ${taller.nombre}`}>
-      {copiado ? 'Copiado' : 'Copiar enlace'}
+    <button type="button" className={`${ui.boton} ${ui.suave}`} onClick={copiar} aria-label={descripcion}>
+      {copiado ? 'Copiado' : etiqueta}
     </button>
+  );
+}
+
+/** Lo que solo tiene sentido con el taller activo: copiar, proyectar, imprimir y el mensaje para el colegio. */
+function AccionesDeTallerActivo({ taller }: { taller: TallerConEnlace }) {
+  return (
+    <>
+      <BotonCopiar texto={taller.enlace} etiqueta="Copiar enlace" descripcion={`Copiar el enlace de ${taller.nombre}`} />
+      <Link className={`${ui.boton} ${ui.suave}`} href={rutaDePantallaDelTaller(taller.codigo)} target="_blank"
+        aria-label={`Proyectar ${taller.nombre}`}>Proyectar</Link>
+      <Link className={`${ui.boton} ${ui.suave}`} href={rutaDeHojaDelTaller(taller.codigo)} target="_blank"
+        aria-label={`Imprimir la hoja de ${taller.nombre}`}>Imprimir hoja</Link>
+      <BotonCopiar texto={taller.mensaje} etiqueta="Copiar mensaje para el colegio"
+        descripcion={`Copiar el mensaje para el colegio de ${taller.nombre}`} />
+    </>
   );
 }
 
@@ -68,11 +85,7 @@ export function ListaTalleres({ talleres }: { talleres: TallerConEnlace[] | null
           </div>
           <p className={estilos.enlace}>{t.enlace}</p>
           <div className={estilos.acciones}>
-            {t.activo && <CopiarEnlace taller={t} />}
-            {t.activo && (
-              <Link className={`${ui.boton} ${ui.suave}`} href={rutaDePantallaDelTaller(t.codigo)} target="_blank"
-                aria-label={`Proyectar ${t.nombre}`}>Proyectar</Link>
-            )}
+            {t.activo && <AccionesDeTallerActivo taller={t} />}
             <BotonActivo taller={t} />
           </div>
         </li>
