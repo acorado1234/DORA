@@ -24,7 +24,7 @@ test('Reencuentro de promo · arma el nombre en una comunidad abierta y no sale 
   const idDe = (p: Persona) => perfiles!.find((f) => f.nombre === p.nombre)!.id;
   const hoy = Date.now();
   const { data: comunidades, error } = await base.from('comunidades').insert([
-    { slug: `promo-abierta-${hoy}`, nombre: 'Promo de prueba', tipo: 'abierta', area: 'juegos', departamento: 'Guatemala', creada_por: idDe(UNO) },
+    { slug: `promo-abierta-${hoy}`, nombre: 'Promo de prueba', tipo: 'abierta', area: 'juegos', departamento: 'Guatemala', verificada: false, creada_por: idDe(UNO) },
     { slug: `promo-colegio-${hoy}`, nombre: 'Colegio de prueba', tipo: 'institucion', area: 'arte', verificada: true, creada_por: idDe(UNO) },
   ]).select('id, slug, tipo');
   expect(error).toBeNull();
