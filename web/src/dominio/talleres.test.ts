@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PASOS_DE_LA_HOJA, codigoDeLaRuta, codigoDeTallerEnCookie, codigoDeTallerValido, prepararTaller, rutaDeHojaDelTaller, rutaDePantallaDelTaller, rutaDeTaller, sugerirCodigoDeTaller, textoTeInvito, validarTaller, valorDeTallerEnCookie } from './talleres';
+import { MENSAJE_PARA_EL_COLEGIO_MAX, PASOS_DE_LA_HOJA, codigoDeLaRuta, codigoDeTallerEnCookie, codigoDeTallerValido, prepararTaller, rutaDeHojaDelTaller, rutaDePantallaDelTaller, rutaDeTaller, sugerirCodigoDeTaller, textoParaElColegio, textoTeInvito, validarTaller, valorDeTallerEnCookie } from './talleres';
 
 describe('codigoDeTallerValido', () => {
   it('acepta de 6 a 8 letras o números, en mayúsculas o minúsculas', () => {
@@ -118,5 +118,35 @@ describe('PASOS_DE_LA_HOJA', () => {
 
   it('no usa el lema', () => {
     expect(PASOS_DE_LA_HOJA.join(' ').toLowerCase()).not.toContain('potencial');
+  });
+});
+
+describe('textoParaElColegio', () => {
+  const sitio = 'https://dora-eight-sable.vercel.app';
+  const texto = textoParaElColegio({ nombre: ' IA · Colegio Las Rosas ', codigo: 'ia2027' }, sitio);
+
+  it('lleva los dos enlaces: la pantalla y la hoja, en mayúsculas', () => {
+    expect(texto).toContain(`${sitio}/taller/IA2027/pantalla`);
+    expect(texto).toContain(`${sitio}/taller/IA2027/hoja`);
+    expect(texto).toContain('«IA · Colegio Las Rosas»');
+  });
+
+  it('no pasa del máximo aunque el nombre sea el más largo', () => {
+    expect(texto.length).toBeLessThanOrEqual(MENSAJE_PARA_EL_COLEGIO_MAX);
+    const largo = textoParaElColegio({ nombre: 'x'.repeat(60), codigo: 'ABCDEFGH' }, sitio);
+    expect(largo.length).toBeLessThanOrEqual(MENSAJE_PARA_EL_COLEGIO_MAX);
+  });
+
+  it('habla en voseo y repite las reglas de fuego: nunca a solas, 5 o más, lugar público', () => {
+    expect(texto).toContain('proyectala');
+    expect(texto).toContain('imprimila');
+    expect(texto).toContain('a solas');
+    expect(texto).toContain('5 o más');
+    expect(texto).toContain('lugar público');
+  });
+
+  it('no pide datos de estudiantes ni usa el lema', () => {
+    const minusculas = texto.toLowerCase();
+    for (const palabra of ['potencial', 'nombre completo', 'teléfono', 'whatsapp']) expect(minusculas).not.toContain(palabra);
   });
 });

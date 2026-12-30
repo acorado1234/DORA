@@ -1,6 +1,6 @@
 /**
  * PÁGINA ADMIN · TALLERES: los enlaces /taller/CODIGO de los talleres con colegios (Ganas del taller, s69).
- * Crear uno eligiendo unas ganas aprobadas, copiar su enlace y apagarlo cuando el taller termina.
+ * Crear uno eligiendo unas ganas aprobadas, copiar su enlace o el mensaje para el colegio, y apagarlo cuando el taller termina.
  * Cuántas llegaron por cada taller está en el Cuaderno. Solo un admin la ve.
  */
 import type { Metadata } from 'next';
@@ -16,7 +16,7 @@ import { soyAdmin } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { ganasParaTaller, talleresDeAdmin } from '@/datos/talleres';
-import { rutaDeTaller, sugerirCodigoDeTaller } from '@/dominio/talleres';
+import { rutaDeTaller, sugerirCodigoDeTaller, textoParaElColegio } from '@/dominio/talleres';
 import ui from '@/componentes/ui/ui.module.css';
 
 export const metadata: Metadata = { title: 'Talleres' };
@@ -26,7 +26,7 @@ async function Contenido() {
   if (!(await soyAdmin())) return <NoDisponible />;
   const [talleres, ganas] = await Promise.all([talleresDeAdmin(), ganasParaTaller()]);
   const sitio = await direccionPublica('');
-  const conEnlace = talleres && talleres.map((t) => ({ ...t, enlace: sitio + rutaDeTaller(t.codigo) }));
+  const conEnlace = talleres && talleres.map((t) => ({ ...t, enlace: sitio + rutaDeTaller(t.codigo), mensaje: textoParaElColegio(t, sitio) }));
   return (
     <div className={ui.columna}>
       <div>

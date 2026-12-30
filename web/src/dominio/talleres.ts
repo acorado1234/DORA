@@ -93,3 +93,19 @@ export const PASOS_DE_LA_HOJA = [
   'Tocá «Yo también» en las ganas del taller.',
   'Si se arma con 5, nos vemos en un lugar público.',
 ] as const;
+
+export const MENSAJE_PARA_EL_COLEGIO_MAX = 400;
+
+/**
+ * El mensaje que el admin copia para la persona adulta que coordina en el colegio (docente o coordinación):
+ * qué es la pantalla y qué es la hoja, con sus dos enlaces. Sin nombres de estudiantes ni datos de menores.
+ * `sitio` es la dirección pública sin barra final, ej. "https://dora.gt".
+ */
+export function textoParaElColegio(taller: { nombre: string; codigo: string }, sitio: string): string {
+  return [
+    `Hola. Para el taller «${taller.nombre.trim()}» hay dos enlaces de DORA:`,
+    `· Pantalla: proyectala en clase. ${sitio}${rutaDePantallaDelTaller(taller.codigo)}`,
+    `· Hoja: imprimila y pegala en el salón. ${sitio}${rutaDeHojaDelTaller(taller.codigo)}`,
+    'Basta con escanear el QR. Nadie se junta a solas: si se arma, es con 5 o más y en un lugar público.',
+  ].join('\n');
+}
