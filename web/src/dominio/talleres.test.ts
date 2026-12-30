@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codigoDeLaRuta, codigoDeTallerEnCookie, codigoDeTallerValido, prepararTaller, rutaDePantallaDelTaller, rutaDeTaller, sugerirCodigoDeTaller, textoTeInvito, validarTaller, valorDeTallerEnCookie } from './talleres';
+import { PASOS_DE_LA_HOJA, codigoDeLaRuta, codigoDeTallerEnCookie, codigoDeTallerValido, prepararTaller, rutaDeHojaDelTaller, rutaDePantallaDelTaller, rutaDeTaller, sugerirCodigoDeTaller, textoTeInvito, validarTaller, valorDeTallerEnCookie } from './talleres';
 
 describe('codigoDeTallerValido', () => {
   it('acepta de 6 a 8 letras o números, en mayúsculas o minúsculas', () => {
@@ -93,5 +93,30 @@ describe('rutaDePantallaDelTaller', () => {
 
   it('no se confunde con el enlace que anota de dónde llegó la persona', () => {
     expect(codigoDeLaRuta(rutaDePantallaDelTaller('IA2027'))).toBeNull();
+  });
+});
+
+describe('rutaDeHojaDelTaller', () => {
+  it('es la ruta del taller más /hoja, en mayúsculas', () => {
+    expect(rutaDeHojaDelTaller(' ia2027 ')).toBe('/taller/IA2027/hoja');
+  });
+
+  it('no anota de dónde llegó nadie: solo /taller/CODIGO lo hace', () => {
+    expect(codigoDeLaRuta(rutaDeHojaDelTaller('IA2027'))).toBeNull();
+  });
+});
+
+describe('PASOS_DE_LA_HOJA', () => {
+  it('son 3 pasos cortos, en voseo y sin cifras de personas fuera del mínimo de 5', () => {
+    expect(PASOS_DE_LA_HOJA).toHaveLength(3);
+    for (const paso of PASOS_DE_LA_HOJA) expect(paso.length).toBeLessThanOrEqual(60);
+    expect(PASOS_DE_LA_HOJA[0]).toMatch(/^Escaneá/);
+    expect(PASOS_DE_LA_HOJA.join(' ')).toContain('Yo también');
+    expect(PASOS_DE_LA_HOJA.join(' ')).toContain('lugar público');
+    expect(PASOS_DE_LA_HOJA.join(' ').match(/\d+/g)).toEqual(['5']);
+  });
+
+  it('no usa el lema', () => {
+    expect(PASOS_DE_LA_HOJA.join(' ').toLowerCase()).not.toContain('potencial');
   });
 });

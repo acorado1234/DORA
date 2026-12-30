@@ -81,3 +81,15 @@ export function rutaDeTaller(codigo: string): string {
 export function rutaDePantallaDelTaller(codigo: string): string {
   return `${rutaDeTaller(codigo)}/pantalla`;
 }
+
+/** La hoja para imprimir y pegar en el salón: QR, enlace y 3 pasos. */
+export function rutaDeHojaDelTaller(codigo: string): string {
+  return `${rutaDeTaller(codigo)}/hoja`;
+}
+
+/** Los 3 pasos de la hoja del taller: cortos, en voseo y sin prometer nada que las reglas de fuego no permitan. */
+export const PASOS_DE_LA_HOJA = [
+  'Escaneá el QR con la cámara del teléfono.',
+  'Tocá «Yo también» en las ganas del taller.',
+  'Si se arma con 5, nos vemos en un lugar público.',
+] as const;
