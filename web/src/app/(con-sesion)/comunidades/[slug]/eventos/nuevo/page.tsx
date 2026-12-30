@@ -18,6 +18,7 @@
  * Sin nada lleno, en una comunidad abierta y con 18+, ofrece "¿No sabés el día? Preguntá" (va a ./que-dia).
  * Con ?ritmo=<id> ("Todos los jueves" → "Sí, armalo"), arranca con el borrador de la semana: lo mismo que repetir, en la
  * próxima fecha del ritmo; si el lugar salió del catálogo, va sin lugar. Al publicar, el ritmo pasa a las ganas nuevas.
+ * Sin nada lleno, en una comunidad abierta y con 18+, también ofrece "¿Reencuentro de promo?" (dominio/reencuentro-de-promo.ts).
  */
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -44,6 +45,7 @@ import { botonesDeHorasDora } from '@/dominio/horas-dora';
 import { buscarIdea, llenarDesdeIdea } from '@/dominio/ideas';
 import { prellenadoDeGanas } from '@/dominio/para-vos';
 import { llenarDesdeVotacion } from '@/dominio/que-dia';
+import { puedeUsarPlantillaDePromo } from '@/dominio/reencuentro-de-promo';
 import { borradorDelRitmo } from '@/dominio/ritmo';
 import ui from '@/componentes/ui/ui.module.css';
 import { NACE } from '@/dominio/catalogos';
@@ -103,6 +105,7 @@ async function Contenido({ params, busqueda }: { params: Promise<{ slug: string 
   return <FormularioEvento slug={slug} comunidad={comunidad.nombre} lugares={lugares} pideProposito={!aprobado} inicial={inicial} vieneDe={anterior && como === 'repetir' ? anterior.id : undefined} hueco={!anterior && mesa ? mesa.id : undefined}
     votacion={delDiaGanador && votacion ? votacion.id : undefined}
     preguntarDia={!inicial && comunidad.tipo === 'abierta' && perfil.esAdulto}
+    plantillaDePromo={!inicial && puedeUsarPlantillaDePromo({ esAdulto: perfil.esAdulto, tipoDeComunidad: comunidad.tipo })}
     horasDora={botonesDeHorasDora(horasDeTuZona, new Date())} />;
 }
 

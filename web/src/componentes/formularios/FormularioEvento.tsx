@@ -8,11 +8,13 @@
  * Sin día fijo, "¿No sabés el día? Preguntá" lleva a proponer 2 o 3 horarios (¿Qué día les queda?).
  * Con `horasDora` (las de tu zona), el día y la hora se eligen con un toque; "Otra hora" abre el selector de siempre.
  * En persona, la duración se elige con 3 chips y nace en "Un rato (1 h)": con desconocidos se empieza corto.
+ * Con `plantillaDePromo` (solo 18+ en una comunidad abierta), "¿Reencuentro de promo?" arma el nombre y deja "En persona".
  */
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { AvisoContacto } from './AvisoContacto';
 import { Fallo, GrupoDeOpciones, useCampos } from './campos';
+import { PlantillaDePromo } from './PlantillaDePromo';
 import { BuscadorLugar } from '@/componentes/lugares/BuscadorLugar';
 import { crearEventoAccion, sumarmeAParecidaAccion, type EstadoCrearEvento } from '@/app/(con-sesion)/eventos/acciones';
 import type { Lugar } from '@/datos/lugares';
@@ -28,7 +30,7 @@ import estilos from '@/componentes/eventos/eventos.module.css';
 
 const INICIAL: EstadoCrearEvento = { errores: {} };
 
-export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inicial, vieneDe, hueco, votacion, preguntarDia, horasDora = [] }: {
+export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inicial, vieneDe, hueco, votacion, preguntarDia, plantillaDePromo, horasDora = [] }: {
   slug: string; comunidad: string; lugares: Lugar[]; pideProposito: boolean;
   /** Para repetir unas ganas: el formulario arranca lleno (editable). */
   inicial?: Partial<DatosEvento>;
@@ -39,6 +41,8 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
   votacion?: string;
   /** "¿No sabés el día? Preguntá": lleva a proponer 2 o 3 horarios (solo comunidades abiertas y 18+). */
   preguntarDia?: boolean;
+  /** "¿Reencuentro de promo?": solo si puedeUsarPlantillaDePromo (18+ y comunidad abierta). */
+  plantillaDePromo?: boolean;
   /** Las horas de DORA de tu zona, con su próxima fecha: botones grandes en el paso de fecha. */
   horasDora?: BotonDeHoraDora[];
 }) {
@@ -47,6 +51,7 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
   const falloDelDia = errores.fecha ? idDelFallo('fecha') : undefined;
   const falloDeCuantos = errores.minimo || errores.maximo ? idDelFallo('minimo') : undefined;
   const datos = enviados ?? inicial;
+  const [titulo, setTitulo] = useState(datos?.titulo ?? '');
   const [descripcion, setDescripcion] = useState(datos?.descripcion ?? '');
   const [modalidad, setModalidad] = useState(datos?.modalidad || 'presencial');
   const presencial = modalidad === 'presencial';
@@ -66,6 +71,11 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
   function cambiarModalidad(nueva: 'presencial' | 'virtual') {
     setModalidad(nueva);
     if (!duracionElegida) setDuracion(String(duracionPorDefecto(nueva, true)));
+  }
+  /** El reencuentro de promo es en persona: el título armado entra y la modalidad pasa a presencial. */
+  function usarTituloDePromo(armado: string) {
+    setTitulo(armado);
+    cambiarModalidad('presencial');
   }
   function elegirDuracion(minutos: string) {
     setDuracion(minutos);
@@ -87,9 +97,10 @@ export function FormularioEvento({ slug, comunidad, lugares, pideProposito, inic
       <div className={ui.campo}>
         <label className={ui.etiqueta} htmlFor={idDe('titulo')}>Nombre</label>
         <input className={ui.entrada} {...campo('titulo')} maxLength={TITULO_EVENTO_MAX} placeholder="Ej. Práctica de guitarra"
-          defaultValue={datos?.titulo} />
+          value={titulo} onChange={(e) => setTitulo(e.target.value)} />
         <Fallo id={idDelFallo('titulo')} texto={errores.titulo} />
       </div>
+      {plantillaDePromo && <PlantillaDePromo alUsar={usarTituloDePromo} />}
 
       <GrupoDeOpciones titulo="¿Dónde?" error={errores.modalidad}>
         <div className={estilos.opciones}>
