@@ -1,0 +1,14 @@
+/* TU CIELO (s18-1): estrellas con luz blanca, sin arcoíris. Colores solo de tokens.css. */
+.cielo { display: block; width: 100%; aspect-ratio: 1; margin: 10px 0 4px; border-radius: var(--radio); background: var(--luz-centro), var(--surface-2); }
+.linea { stroke: var(--halo-tenue); stroke-width: 0.4; }
+.halo { fill: var(--lavanda-tenue); }
+.punto { fill: var(--halo-medio); }
+.media .punto { fill: var(--halo-fuerte); }
+.viva .halo { fill: var(--halo-tenue); }
+.viva .punto { fill: var(--blanco); }
+.nombres { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.nombres li { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; overflow-wrap: anywhere; color: var(--tinta); }
+.marca { flex: none; width: 8px; height: 8px; border-radius: var(--pildora); background: var(--halo-medio); align-self: center; }
+.media .marca { background: var(--halo-fuerte); }
+.viva .marca { background: var(--blanco); box-shadow: 0 0 8px var(--halo-vivo); }
+.estado { font-size: 12.5px; color: var(--tenue); }
