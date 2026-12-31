@@ -31,8 +31,9 @@ function contarPorEncuentro(filas: { evento_id: string }[] | null): Map<string, 
   return cuenta;
 }
 
-async function cerradasDe(supabase: Supabase, tipo: TipoDeTarjeta): Promise<Set<string>> {
-  const { data } = await supabase.from('tarjetas_cerradas').select('clave').eq('tipo', tipo);
+/** Las claves de mis tarjetas cerradas con la X de ese tipo ("Hace un mes", "Tu segunda vez"). Si falla, ninguna. */
+export async function cerradasDe(tipo: TipoDeTarjeta, supabase?: Supabase): Promise<Set<string>> {
+  const { data } = await (supabase ?? (await crearClienteServidor())).from('tarjetas_cerradas').select('clave').eq('tipo', tipo);
   return new Set((data ?? []).map((f) => f.clave));
 }
 
@@ -77,7 +78,7 @@ export async function miRecuerdoDeHaceUnMes(perfilId: string, ahora: Date = new 
   const supabase = await crearClienteServidor();
   const [llegadas, cerradas] = await Promise.all([
     misLlegadasParaRecuerdo(supabase, perfilId, ahora),
-    cerradasDe(supabase, 'hace_un_mes'),
+    cerradasDe('hace_un_mes', supabase),
   ]);
   return recuerdoDeHaceUnMes(llegadas, cerradas, ahora);
 }

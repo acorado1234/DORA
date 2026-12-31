@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONOCIDOS_MINIMOS, debeMostrarSegundaVez, textoDeSegundaVez, type GanaParaSegundaVez } from './segunda-vez';
+import { claveDeSegundaVez, CONOCIDOS_MINIMOS, debeMostrarSegundaVez, GANAS_MAXIMAS, ganasDeLaTarjeta, textoDeSegundaVez, type GanaParaSegundaVez } from './segunda-vez';
 
 const gana = (conocidos: number | null, apuntados = 4): GanaParaSegundaVez => ({
   eventoId: 'e1', titulo: 'Ajedrez', iniciaEn: new Date('2027-01-05T22:00:00Z'), lugar: 'Café Luna', apuntados, conocidos,
@@ -18,12 +18,36 @@ describe('tu segunda vez · texto', () => {
   });
 });
 
+const NADA = new Set<string>();
+
 describe('tu segunda vez · cuándo hay tarjeta', () => {
   it('con 0 ganas no hay tarjeta', () => {
-    expect(debeMostrarSegundaVez([])).toBe(false);
+    expect(debeMostrarSegundaVez([], 'l1', NADA)).toBe(false);
   });
 
   it('con 1 sola ganas sí, aunque nadie conocido vaya', () => {
-    expect(debeMostrarSegundaVez([gana(null, 1)])).toBe(true);
+    expect(debeMostrarSegundaVez([gana(null, 1)], 'l1', NADA)).toBe(true);
+  });
+
+  it('si la cerró con la X para esa llegada, no vuelve', () => {
+    expect(debeMostrarSegundaVez([gana(2)], 'l1', new Set(['l1']))).toBe(false);
+    expect(debeMostrarSegundaVez([gana(2)], 'l1', new Set(['otra']))).toBe(true);
+  });
+
+  it('sin clave (no es su primera llegada) no hay tarjeta', () => {
+    expect(debeMostrarSegundaVez([gana(2)], null, NADA)).toBe(false);
+  });
+});
+
+describe('tu segunda vez · clave y tope', () => {
+  it('la clave es el encuentro de la única llegada verificada; con 0 o 2, null', () => {
+    expect(claveDeSegundaVez(['l1'])).toBe('l1');
+    expect(claveDeSegundaVez([])).toBeNull();
+    expect(claveDeSegundaVez(['l1', 'l2'])).toBeNull();
+  });
+
+  it(`nunca entran más de ${GANAS_MAXIMAS} ganas y se respeta el orden de la base`, () => {
+    const lista = [1, 2, 3, 4].map((n) => ({ ...gana(null), eventoId: `e${n}` }));
+    expect(ganasDeLaTarjeta(lista).map((g) => g.eventoId)).toEqual(['e1', 'e2', 'e3']);
   });
 });
