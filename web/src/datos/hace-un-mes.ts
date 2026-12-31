@@ -2,7 +2,7 @@
  * HACE UN MES (acceso a datos, s77-1): junta lo que la base ya me deja ver (mis llegadas, las fotos
  * visibles y las llegadas verificadas de esos encuentros, mis tarjetas cerradas) y deja que
  * dominio/hace-un-mes.ts decida si vuelve un recuerdo. Cerrar la tarjeta guarda una fila en
- * tarjetas_cerradas (migración 20270109030000_tarjetas_cerradas.sql). Sin pantalla todavía.
+ * tarjetas_cerradas (migración 20270109030000_tarjetas_cerradas.sql). La tarjeta: componentes/recuerdos/HaceUnMes.tsx.
  */
 import 'server-only';
 import { DIAS_HASTA, recuerdoDeHaceUnMes, type LlegadaParaRecuerdo, type TipoDeTarjeta } from '@/dominio/hace-un-mes';
