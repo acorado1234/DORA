@@ -1,6 +1,7 @@
 /**
  * PÁGINA INICIO · CERCA: lo primero que ves con sesión y perfil.
  * Arriba de todo, "Ahora" si tenés un encuentro armado en su momento (la misma tarjeta de Mi semana, AhoraDeHoy).
+ * Debajo, "Hace un mes" si tu último encuentro fue hace un mes: su foto, "Repetirlo" y la X (componentes/recuerdos/HaceUnMes).
  * Arriba, "Cerca": cada tarjeta encendida con la luz de su interés (diseño "Noche viva"); hasta 10 ganas que todavía se pueden armar (~8 de tus comunidades e intereses
  * y 2 distintas, las de tu zona primero y, entre ellas, las que caen en una hora de DORA; regla elegirCerca en dominio/). Si todavía no tenés ganas (ni tiradas
  * ni sumadas), arriba van hasta 3 de tu zona que ya esperan gente, con "Yo también" a un toque (primerasDeTuZona).
@@ -18,6 +19,7 @@ import { EstadoVacio } from '@/componentes/ui/EstadoVacio';
 import { AhoraEnInicio } from '@/componentes/eventos/AhoraDeHoy';
 import { IdeasParaEstaSemana } from '@/componentes/eventos/IdeasParaEstaSemana';
 import { MeGustaria } from '@/componentes/eventos/MeGustaria';
+import { HaceUnMes } from '@/componentes/recuerdos/HaceUnMes';
 import { BotonVoy } from '@/componentes/eventos/BotonesEvento';
 import { TarjetaEvento } from '@/componentes/eventos/PiezasEvento';
 import { idsDeMisComunidades, misComunidades, type Comunidad } from '@/datos/comunidades';
@@ -151,6 +153,9 @@ async function Saludo({ busqueda }: { busqueda: Busqueda }) {
     <>
       <Suspense fallback={null}>
         <AhoraEnInicio perfilId={perfil.id} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <HaceUnMes perfilId={perfil.id} />
       </Suspense>
       <Cerca perfilId={perfil.id} intereses={perfil.intereses} esAdulto={perfil.esAdulto} />
       <section className={ui.tarjeta}>

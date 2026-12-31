@@ -4,6 +4,7 @@
  * y sin estudiantes de por medio. Si nada cumple, null: nunca una tarjeta vacía. Sin React ni Supabase.
  */
 import { diaEnGuatemala } from './salidas';
+import { rutaParaSeguir } from './seguimos';
 
 /** Las tarjetas que se pueden cerrar con la X (la misma lista que la migración 20270109030000_tarjetas_cerradas). */
 export const TIPOS_DE_TARJETA = ['hace_un_mes', 'segunda_vez'] as const;
@@ -62,4 +63,9 @@ export function textoDeHaceUnMes(recuerdo: Pick<LlegadaParaRecuerdo, 'titulo' | 
   const donde = recuerdo.lugar ? ` en ${recuerdo.lugar}` : '';
   const cuantos = recuerdo.llegaron >= MINIMO_PARA_CONTAR ? ` (fueron ${recuerdo.llegaron})` : '';
   return `Hace un mes: ${recuerdo.titulo}${donde}${cuantos}`;
+}
+
+/** "Repetirlo": el mismo "Tengo ganas de…" ya llenado de ¿Seguimos? (mínimos, lugar del catálogo y revisión de siempre). Sin comunidad, null y no hay tarjeta. */
+export function rutaParaRepetirlo(recuerdo: Pick<LlegadaParaRecuerdo, 'eventoId' | 'comunidadSlug'>): string | null {
+  return recuerdo.comunidadSlug ? rutaParaSeguir(recuerdo.comunidadSlug, recuerdo.eventoId) : null;
 }

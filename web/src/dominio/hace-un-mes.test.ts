@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recuerdoDeHaceUnMes, textoDeHaceUnMes, type LlegadaParaRecuerdo } from './hace-un-mes';
+import { recuerdoDeHaceUnMes, rutaParaRepetirlo, textoDeHaceUnMes, type LlegadaParaRecuerdo } from './hace-un-mes';
 
 // 30 dic 2026, 10:00 hora de Guatemala.
 const AHORA = new Date('2026-12-30T16:00:00Z');
@@ -71,5 +71,14 @@ describe('textoDeHaceUnMes', () => {
     const texto = textoDeHaceUnMes(haceDias(30));
     expect(texto).not.toMatch(/libera|potencial/i);
     expect(texto).not.toMatch(/\b(tú|tienes|puedes)\b/i);
+  });
+});
+
+describe('rutaParaRepetirlo', () => {
+  it('lleva al "Tengo ganas de…" de su comunidad, ya llenado con ese encuentro', () => {
+    expect(rutaParaRepetirlo(haceDias(30))).toBe('/comunidades/ajedrez-z10/eventos/nuevo?repetir=e30');
+  });
+  it('sin comunidad no hay a dónde repetirlo: null', () => {
+    expect(rutaParaRepetirlo({ ...haceDias(30), comunidadSlug: null })).toBeNull();
   });
 });

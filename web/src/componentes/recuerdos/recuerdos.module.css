@@ -1,0 +1,11 @@
+/* HACE UN MES (s77-2): la foto del encuentro arriba y la X sobre ella. Colores y medidas solo de tokens.css. */
+.haceUnMes { position: relative; }
+.foto { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radio); background: var(--fondo-foto); }
+.cerrar { position: absolute; top: 18px; right: 18px; margin: 0; }
+.x {
+  width: var(--toque); height: var(--toque); display: grid; place-items: center;
+  border: 0; border-radius: var(--pildora); background: var(--vidrio-barra); box-shadow: var(--vidrio-filo);
+  backdrop-filter: var(--vidrio-desenfoque); color: var(--blanco); font-size: 24px; line-height: 1; cursor: pointer;
+}
+.x:active { transform: var(--presionado); }
+.x:disabled { opacity: 0.6; }
