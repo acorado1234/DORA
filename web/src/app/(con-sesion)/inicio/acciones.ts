@@ -5,13 +5,12 @@
  * "Hace un mes": la X guarda que esa tarjeta no vuelva (tarjetas_cerradas, solo lo propio).
  */
 import { refresh } from 'next/cache';
-import { cerrarTarjeta } from '@/datos/hace-un-mes';
 import { marcarIdea, quitarIdea } from '@/datos/me-gustaria';
 import { guardarMiZona } from '@/datos/perfiles';
 import { exigirPerfil } from '@/datos/sesion';
 import { buscarIdea } from '@/dominio/ideas';
-import { esIdValido } from '@/dominio/ids';
 import { leerZona } from '@/dominio/zonas';
+import { cerrarTarjetaDelFormulario, type EstadoCerrarTarjeta } from '../cerrar-tarjeta';
 
 export type ToqueMeGustaria = { idea: string; zona: string; marcar: boolean; guardarZona?: boolean };
 
@@ -30,18 +29,9 @@ export async function meGustariaAccion(toque: ToqueMeGustaria): Promise<{ error?
   }
 }
 
-export type EstadoCerrarTarjeta = { error?: string };
+export type { EstadoCerrarTarjeta };
 
 /** "Hace un mes" → la X: no volver a mostrar el recuerdo de ese encuentro. */
 export async function cerrarHaceUnMesAccion(_previo: EstadoCerrarTarjeta, formulario: FormData): Promise<EstadoCerrarTarjeta> {
-  await exigirPerfil();
-  const eventoId = String(formulario.get('eventoId') ?? '');
-  if (!esIdValido(eventoId)) return { error: 'No encontramos ese encuentro.' };
-  try {
-    await cerrarTarjeta('hace_un_mes', eventoId);
-  } catch {
-    return { error: 'No se pudo guardar. Probá otra vez.' };
-  }
-  refresh();
-  return {};
+  return cerrarTarjetaDelFormulario('hace_un_mes', formulario);
 }

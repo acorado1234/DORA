@@ -1,0 +1,13 @@
+/* TU SEGUNDA VEZ (s78-2): título con la X a la derecha y una fila por ganas. Colores y medidas solo de tokens.css. */
+.encabezado { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.encabezado h2 { margin: 0; }
+.cerrar { margin: 0; }
+.x {
+  width: var(--toque); height: var(--toque); display: grid; place-items: center;
+  border: 0; border-radius: var(--pildora); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea);
+  color: var(--tinta); font-size: 24px; line-height: 1; cursor: pointer;
+}
+.x:active { transform: var(--presionado); }
+.x:disabled { opacity: 0.6; }
+.gana { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radio); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); }
+.gana p { margin: 0; overflow-wrap: anywhere; }

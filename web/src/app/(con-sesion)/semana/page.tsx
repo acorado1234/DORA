@@ -1,6 +1,6 @@
 /**
  * PÁGINA MI SEMANA: las ganas de la persona desde hoy (las que organiza y a las que dijo
- * "Yo también"), en dos grupos (cada una en la tarjeta encendida con la luz de su interés, diseño "Noche viva"): "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba de todo, "Ahora" (AhoraDeHoy, la misma de Inicio: el encuentro que está por pasar, con Cómo llegar, Voy en camino o Ya llegué; cerca del final, "¿Se quedan más?" con "Me quiero ir"; después, "¿Ya estás en casa?"). Debajo de los grupos, desde el 2.º "Yo también", "Todo en tu calendario" (s39-2). Luego, "¿Ya estás en casa?" y el
+ * "Yo también"), en dos grupos (cada una en la tarjeta encendida con la luz de su interés, diseño "Noche viva"): "Se armó" (cada una con "Guardar en mi calendario") y "Por armarse". Arriba de todo, "Ahora" (AhoraDeHoy, la misma de Inicio: el encuentro que está por pasar, con Cómo llegar, Voy en camino o Ya llegué; cerca del final, "¿Se quedan más?" con "Me quiero ir"; después, "¿Ya estás en casa?"). Debajo de los grupos, desde el 2.º "Yo también", "Todo en tu calendario" (s39-2). Luego, a quien ya fue una vez y no está apuntado a nada, "Tu segunda vez" (s78-2, hasta 3 ganas donde van personas con las que coincidió, en cifras, con "Yo también" y la X), "¿Ya estás en casa?" y el
  * "¿Todo bien?" privado de los encuentros recientes, "Se repite el jueves: ¿vas?" (ganas semanales que vienen de unas a las que llegó, con "Voy"), si varias personas quieren repetir unas ganas suyas, la
  * propuesta de armarlas otra vez y, en las comunidades donde ya llegó varias veces y nunca organizó, "¿Armás el próximo?". Al final, "Tus sellos" (uno por cada "Ya llegué"), con 0 salidas la tarjeta suave "Subí lo que ya hiciste" y, a quien ya hizo algo, la invitación discreta a instalar DORA. Nunca queda vacía.
  */
@@ -17,6 +17,7 @@ import { TodoEnCalendario } from '@/componentes/eventos/TodoEnCalendario';
 import { TusSellos } from '@/componentes/eventos/TusSellos';
 import { InvitarASubirSalidas } from '@/componentes/perfil/InvitarASubirSalidas';
 import { InvitarAInstalar } from '@/componentes/instalable/InvitarAInstalar';
+import { TuSegundaVez } from '@/componentes/semana/TuSegundaVez';
 import { YaEnCasa } from '@/componentes/eventos/YaEnCasa';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
@@ -179,6 +180,7 @@ async function Contenido() {
   const paraRepetir = (
     <>
       <TodoBienPendientes perfilId={perfil.id} enAhora={enAhora} />
+      <TuSegundaVez perfilId={perfil.id} ahora={ahora} />
       <SeRepitenParaMi perfilId={perfil.id} yaEstoy={new Set(eventos.map((e) => e.id))} ahora={ahora} />
       <Propuestas perfilId={perfil.id} />
     </>

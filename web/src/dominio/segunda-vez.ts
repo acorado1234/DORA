@@ -1,7 +1,8 @@
 /**
  * TU SEGUNDA VEZ (dominio, s78-1): qué dice la tarjeta que invita a quien ya fue una vez a unas ganas
  * donde van personas con las que coincidió. Solo cifras, nunca quiénes; con menos de 2 conocidos no se
- * dice nada de ellos (la misma regla que la migración 20270110030000_tu_segunda_vez). Sin React ni Supabase.
+ * dice nada de ellos (la misma regla que la migración 20270110030000_tu_segunda_vez). La X la cierra para esa
+ * primera llegada (tarjetas_cerradas, tipo 'segunda_vez'). Sin React ni Supabase.
  */
 
 /** Desde cuántos conocidos la tarjeta los menciona (con 1 se sabría quién es). */
@@ -27,7 +28,17 @@ export function textoDeSegundaVez(gana: Pick<GanaParaSegundaVez, 'apuntados' | '
     : van;
 }
 
-/** Hay tarjeta solo si viene al menos unas ganas; si no, Mi semana queda como siempre. */
-export function debeMostrarSegundaVez(lista: readonly GanaParaSegundaVez[]): boolean {
-  return lista.length > 0;
+/** La clave de la tarjeta: el encuentro de la única llegada verificada. Con 0 o con 2 o más, null (no hay tarjeta). */
+export function claveDeSegundaVez(llegadasVerificadas: readonly string[]): string | null {
+  return llegadasVerificadas.length === 1 ? llegadasVerificadas[0] : null;
+}
+
+/** Hay tarjeta si viene al menos unas ganas, hay clave y no la cerró con la X; si no, Mi semana queda como siempre. */
+export function debeMostrarSegundaVez(lista: readonly GanaParaSegundaVez[], clave: string | null, cerradas: ReadonlySet<string>): boolean {
+  return lista.length > 0 && clave !== null && !cerradas.has(clave);
+}
+
+/** Lo que entra en la tarjeta: las primeras GANAS_MAXIMAS, en el orden que ya trae la base. */
+export function ganasDeLaTarjeta(lista: readonly GanaParaSegundaVez[]): GanaParaSegundaVez[] {
+  return lista.slice(0, GANAS_MAXIMAS);
 }
