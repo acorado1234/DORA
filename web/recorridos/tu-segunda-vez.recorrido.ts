@@ -62,7 +62,7 @@ test('Tu segunda vez: quien fue una vez ve ganas donde van conocidos, se apunta 
     // Dos encuentros virtuales de Uno, armados a futuro y corridos al pasado: hace 5 días (el primero) y hace 8.
     for (const dias of [5, 8]) {
       const { data: ganas, error: alCrear } = await base.from('eventos').insert({
-        titulo: `${TITULO} (hace ${dias} días)`, modalidad: 'virtual', inicia_en: horas(96), cierra_en: horas(72), minimo: 2,
+        titulo: `${TITULO} (hace ${dias} días)`, modalidad: 'virtual', inicia_en: horas(96), cierra_en: horas(72), minimo: 5,
         duracion_min: 60, organizador_id: idDe(UNO), comunidad_id: comunidad!.id,
       }).select('id').single();
       expect(alCrear).toBeNull();
