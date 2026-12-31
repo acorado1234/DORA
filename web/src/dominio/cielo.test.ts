@@ -1,6 +1,6 @@
 /** PRUEBA · TU CIELO (s18-1): brillo, título, líneas solo con 2+ en común y un cielo que no es ranking. */
 import { describe, expect, it } from 'vitest';
-import { armarCielo, brilloDe, posicionDeEstrella, tituloDelCielo } from './cielo';
+import { armarCielo, brilloDe, notaDelCielo, posicionDeEstrella, textoDelBrillo, tituloDelCielo } from './cielo';
 
 const c = (id: string, nombre: string, llegaronEstaSemana = 0) => ({ id, nombre, llegaronEstaSemana });
 
@@ -42,5 +42,17 @@ describe('Tu cielo (s18-1)', () => {
     }
     expect(posicionDeEstrella(3, 7)).toEqual(posicionDeEstrella(3, 7));
     expect(posicionDeEstrella(0, 1)).toEqual({ x: 50, y: 50 });
+  });
+
+  it('cada estrella dice cómo está con palabras, sin cifras ni comparaciones', () => {
+    const textos = (['tenue', 'media', 'viva'] as const).map(textoDelBrillo);
+    expect(textos).toEqual(['tranquila esta semana', 'se movió esta semana', 'brilla esta semana']);
+    for (const t of textos) expect(t).not.toMatch(/\d|más que|puesto|ranking/i);
+  });
+
+  it('la nota invita a sumar una estrella cuando hay pocas y explica la luz cuando hay más', () => {
+    expect(notaDelCielo(true)).toMatch(/estrella nueva/);
+    expect(notaDelCielo(false)).toMatch(/gente en común/);
+    for (const t of [notaDelCielo(true), notaDelCielo(false)]) expect(t).not.toMatch(/libera tu potencial/i);
   });
 });

@@ -70,3 +70,16 @@ export function armarCielo(comunidades: ComunidadDelCielo[], lazos: LazoDelCielo
     pocas: estrellas.length <= 1,
   };
 }
+
+/** Lo que dice cada estrella junto a su nombre: sin cifras, para no comparar comunidades. */
+export function textoDelBrillo(brillo: Brillo): string {
+  if (brillo === 'viva') return 'brilla esta semana';
+  return brillo === 'media' ? 'se movió esta semana' : 'tranquila esta semana';
+}
+
+/** La nota bajo el cielo: con pocas estrellas invita a sumar otra; con más, explica qué es la luz. */
+export function notaDelCielo(pocas: boolean): string {
+  return pocas
+    ? 'Cada comunidad a la que te unís es una estrella nueva.'
+    : 'Brillan con cada encuentro de la semana. Las líneas unen comunidades con gente en común.';
+}
