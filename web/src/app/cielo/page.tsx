@@ -17,7 +17,7 @@ const TITULO = 'DORA · El cielo de Guatemala';
 const DESCRIPCION = 'Cuánta gente se juntó esta semana en Guatemala, en persona, departamento por departamento.';
 
 export const metadata: Metadata = {
-  title: TITULO,
+  title: { absolute: TITULO },
   description: DESCRIPCION,
   openGraph: { title: TITULO, description: DESCRIPCION, siteName: 'DORA', locale: 'es_GT', type: 'website' },
 };
