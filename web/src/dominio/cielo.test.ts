@@ -1,7 +1,7 @@
 /** PRUEBA · TU CIELO (s18-1): brillo, título, líneas solo con 2+ en común y un cielo que no es ranking. */
 import { describe, expect, it } from 'vitest';
 import {
-  armarCielo, brilloDe, notaDelCielo, ordenarDepartamentos, posicionDeEstrella, textoDelBrillo, textoDelCieloDeGuatemala, tituloDelCielo,
+  armarCielo, brilloDe, estrellasDeGuatemala, notaDelCielo, ordenarDepartamentos, posicionDeEstrella, textoDelBrillo, textoDelCieloDeGuatemala, textoDePersonas, tituloDelCielo,
 } from './cielo';
 
 const c = (id: string, nombre: string, llegaronEstaSemana = 0) => ({ id, nombre, llegaronEstaSemana });
@@ -79,5 +79,32 @@ describe('Cielo de Guatemala (s18-2a)', () => {
     ];
     expect(ordenarDepartamentos(lista).map((d) => d.departamento)).toEqual(['Alta Verapaz', 'Guatemala', 'Sacatepéquez']);
     expect(lista[0].departamento).toBe('Sacatepéquez');
+  });
+});
+
+describe('Estrellas del cielo de Guatemala (s18-2b)', () => {
+  const d = (departamento: string, personas: number) => ({ departamento, comunidades: 1, personas });
+
+  it('dice la cifra en palabras, con miles de Guatemala', () => {
+    expect(textoDePersonas(1)).toBe('1 persona');
+    expect(textoDePersonas(7)).toBe('7 personas');
+    expect(textoDePersonas(1240)).toBe(`${(1240).toLocaleString('es-GT')} personas`);
+  });
+
+  it('ordena por nombre y no por cifra, con posiciones fijas dentro del cielo', () => {
+    const lista = [d('Sololá', 40), d('Alta Verapaz', 5), d('Guatemala', 900)];
+    const estrellas = estrellasDeGuatemala(lista);
+    expect(estrellas.map((e) => e.departamento)).toEqual(['Alta Verapaz', 'Guatemala', 'Sololá']);
+    expect(estrellasDeGuatemala(lista)).toEqual(estrellas);
+    for (const e of estrellas) {
+      expect(e.x).toBeGreaterThanOrEqual(0); expect(e.x).toBeLessThanOrEqual(100);
+      expect(e.y).toBeGreaterThanOrEqual(0); expect(e.y).toBeLessThanOrEqual(100);
+    }
+    expect(lista[0].departamento).toBe('Sololá');
+  });
+
+  it('sin departamentos no hay estrellas; con uno, va al centro', () => {
+    expect(estrellasDeGuatemala([])).toEqual([]);
+    expect(estrellasDeGuatemala([d('Petén', 6)])[0]).toMatchObject({ x: 50, y: 50, texto: '6 personas' });
   });
 });

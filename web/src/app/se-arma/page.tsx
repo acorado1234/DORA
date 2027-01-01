@@ -46,6 +46,9 @@ export default function SeArma() {
         <p className={ui.nota} style={{ textAlign: 'center' }}>
           Solo para mayores de 18. <Link href="/familias">Cómo cuida DORA</Link>
         </p>
+        <p className={ui.nota} style={{ textAlign: 'center' }}>
+          <Link href="/cielo">El cielo de Guatemala</Link>
+        </p>
         <PieLegal />
       </main>
     </>

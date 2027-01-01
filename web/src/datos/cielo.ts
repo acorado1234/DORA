@@ -7,6 +7,7 @@
 import 'server-only';
 import { armarCielo, ordenarDepartamentos, type Cielo, type DepartamentoDelCielo, type LazoDelCielo } from '@/dominio/cielo';
 import { misComunidades } from './comunidades';
+import { leerConfigSupabase } from './supabase/config';
 import { crearClienteServidor } from './supabase/servidor';
 
 /** Hasta cuántas estrellas entran en el cielo del perfil. */
@@ -39,8 +40,9 @@ export async function miCielo(perfilId: string): Promise<Cielo> {
 type FilaCieloDeGuatemala = { departamento: string | null; comunidades: number | null; personas: number | null };
 export type CieloDeGuatemala = { total: number | null; departamentos: DepartamentoDelCielo[] };
 
-/** El cielo de Guatemala de esta semana. Si la base falla, queda como "las primeras estrellas" (total null, sin lista). */
+/** El cielo de Guatemala de esta semana. Si la base falla o no está configurada, queda como "las primeras estrellas" (total null, sin lista). */
 export async function cieloDeGuatemala(): Promise<CieloDeGuatemala> {
+  if (!leerConfigSupabase()) return { total: null, departamentos: [] };
   const supabase = await crearClienteServidor();
   const { data, error } = await supabase.rpc('cielo_de_guatemala');
   if (error || !Array.isArray(data)) return { total: null, departamentos: [] };
