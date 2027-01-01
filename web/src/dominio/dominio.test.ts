@@ -12,8 +12,8 @@ import { minimoDeGanas, MINIMO_DESCONOCIDOS, TEXTO_SOMOS_EN_PERSONA, yaCoincidie
 import { palabrasQueNoVan, textosVisibles } from './palabras';
 import { AVISO_CHAT_PRIVADO, enlaceDeRed, limpiarRed, limpiarRedes, textoDeRed } from './redes';
 import { DURACIONES_DE_RATO } from './duracion';
-import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
-import { borradorDeOtraMesa, ganasCerradasParaMi, horaCorta, lugarLiberado, puedeArmarOtraIgual, textoSeLiberoUnLugar, textoSiNoSeCompleta } from './eventos';
+import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, esTipoDeFoto, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
+import { borradorDeOtraMesa, faltanEnNumero, ganasCerradasParaMi, horaCorta, lugarLiberado, puedeArmarOtraIgual, textoSeLiberoUnLugar, textoSiNoSeCompleta } from './eventos';
 import { destinoAlEntrar, destinoParaSumarme, destinoSeguro, entrarPara, esGanasNuevas, tocaConfirmarSumarme, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { IDEAS } from './ideas';
 import { IDEAS_DE_MOMENTOS } from './momentos';
@@ -1954,5 +1954,20 @@ describe('de dónde llegan (?de=tiktok)', () => {
   it('"whatsapp" no se confunde con un código de invitación', () => {
     expect(codigoInvitacionValido('whatsapp')).toBe(false);
     expect(codigoInvitacionValido('abcd2345')).toBe(true);
+  });
+});
+
+describe('faltanEnNumero', () => {
+  it('"Falta 1" en singular y "Faltan N" en plural', () => {
+    expect(faltanEnNumero(1)).toBe('Falta 1');
+    expect(faltanEnNumero(4)).toBe('Faltan 4');
+  });
+});
+
+describe('esTipoDeFoto', () => {
+  it('solo viajan JPEG y WebP', () => {
+    expect(esTipoDeFoto('image/jpeg')).toBe(true);
+    expect(esTipoDeFoto('image/webp')).toBe(true);
+    for (const tipo of ['image/png', 'image/heic', 'image/gif', 'application/pdf', '']) expect(esTipoDeFoto(tipo)).toBe(false);
   });
 });

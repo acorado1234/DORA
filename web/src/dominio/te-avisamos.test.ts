@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  esDeNoche, esSuscripcionValida, horaEnGuatemala, queOfrecerDeAviso, quePushSeEnvia, seOcultoHoy, TIPOS_QUE_LLEGAN_AL_TELEFONO,
+  esDeNoche, esSuscripcionValida, gastaElMaximo, horaEnGuatemala, queOfrecerDeAviso, quePushSeEnvia, seOcultoHoy, TIPOS_QUE_LLEGAN_AL_TELEFONO,
 } from './te-avisamos';
 
 /** Una hora de Guatemala (UTC−6) del viernes 11 dic 2026. */
@@ -131,5 +131,12 @@ describe('Te avisamos: la suscripción se revisa antes de ir a la base', () => {
     expect(esSuscripcionValida({ ...buena, endpoint: 'https://x.y' })).toBe(false);
     expect(esSuscripcionValida({ ...buena, p256dh: 'con espacio' })).toBe(false);
     expect(esSuscripcionValida({ ...buena, auth: '' })).toBe(false);
+  });
+});
+
+describe('gastaElMaximo', () => {
+  it('"Se canceló" no gasta el máximo del día; los demás avisos sí', () => {
+    expect(gastaElMaximo('cancelada')).toBe(false);
+    for (const tipo of TIPOS_QUE_LLEGAN_AL_TELEFONO.filter((t) => t !== 'cancelada')) expect(gastaElMaximo(tipo)).toBe(true);
   });
 });

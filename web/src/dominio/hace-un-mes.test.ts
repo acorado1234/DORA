@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recuerdoDeHaceUnMes, rutaParaRepetirlo, textoDeHaceUnMes, type LlegadaParaRecuerdo } from './hace-un-mes';
+import { diasDesde, recuerdoDeHaceUnMes, rutaParaRepetirlo, textoDeHaceUnMes, type LlegadaParaRecuerdo } from './hace-un-mes';
 
 // 30 dic 2026, 10:00 hora de Guatemala.
 const AHORA = new Date('2026-12-30T16:00:00Z');
@@ -80,5 +80,18 @@ describe('rutaParaRepetirlo', () => {
   });
   it('sin comunidad no hay a dónde repetirlo: null', () => {
     expect(rutaParaRepetirlo({ ...haceDias(30), comunidadSlug: null })).toBeNull();
+  });
+});
+
+describe('diasDesde', () => {
+  it('cuenta días de calendario de Guatemala, no horas', () => {
+    // 29 dic a las 11:59 p. m. de Guatemala: ayer, aunque falten 10 horas para las 24.
+    expect(diasDesde(new Date('2026-12-30T05:59:00Z'), AHORA)).toBe(1);
+    // 30 dic a las 12:01 a. m. de Guatemala: hoy.
+    expect(diasDesde(new Date('2026-12-30T06:01:00Z'), AHORA)).toBe(0);
+  });
+
+  it('un mes atrás da 30', () => {
+    expect(diasDesde(new Date('2026-11-30T22:00:00Z'), AHORA)).toBe(30);
   });
 });
