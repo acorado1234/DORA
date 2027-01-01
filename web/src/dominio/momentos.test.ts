@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TITULO_EVENTO_MAX } from './eventos';
 import { ideasDelMomento, ideasParaPersona } from './ideas';
-import { FECHAS_DEL_ANIO, IDEAS_DE_MOMENTOS, MOMENTOS, momentosActivos, textoMiProposito } from './momentos';
+import { diaEnGuatemala, esQuincena, FECHAS_DEL_ANIO, IDEAS_DE_MOMENTOS, MOMENTOS, momentosActivos, textoMiProposito } from './momentos';
 
 /** Una hora de Guatemala (UTC-6) como instante real. */
 const gt = (fechaHora: string) => new Date(`${fechaHora}:00-06:00`);
@@ -108,5 +108,22 @@ describe('"Mi propósito 2027" al compartir (s40-2)', () => {
     for (const i of MOMENTOS.find((m) => m.id === 'proposito')!.ideas) {
       expect(texto(gt('2026-12-28T10:00'), { titulo: i.titulo }), i.id).not.toMatch(/peso|kilo|cuerpo|salud|dieta/i);
     }
+  });
+});
+
+describe('esQuincena', () => {
+  const quincena = (fecha: string) => esQuincena(diaEnGuatemala(gt(`${fecha}T12:00`)));
+
+  it('el 15 y los dos días que le siguen', () => {
+    expect(['2027-01-15', '2027-01-16', '2027-01-17'].map(quincena)).toEqual([true, true, true]);
+    expect(quincena('2027-01-14')).toBe(false);
+    expect(quincena('2027-01-18')).toBe(false);
+  });
+
+  it('el último día del mes (aunque sea 28 o 30) y los dos que le siguen', () => {
+    expect(['2027-02-28', '2027-03-01', '2027-03-02'].map(quincena)).toEqual([true, true, true]);
+    expect(quincena('2027-04-30')).toBe(true);
+    expect(quincena('2027-04-29')).toBe(false);
+    expect(quincena('2027-03-03')).toBe(false);
   });
 });

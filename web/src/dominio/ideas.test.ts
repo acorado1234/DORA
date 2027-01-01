@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AREAS } from './catalogos';
 import { DURACIONES_DE_RATO } from './duracion';
 import { TITULO_EVENTO_MAX } from './eventos';
-import { buscarIdea, fechaSugerida, IDEAS, IDEAS_EN_CARRUSEL, ideasDelMomento, ideasParaPersona, llenarDesdeIdea } from './ideas';
+import { buscarIdea, fechaSugerida, ordenarPorIntereses, type Idea, IDEAS, IDEAS_EN_CARRUSEL, ideasDelMomento, ideasParaPersona, llenarDesdeIdea } from './ideas';
 import { IDEAS_DE_MOMENTOS } from './momentos';
 
 // Viernes 20 nov 2026, 9:00 p. m. en Guatemala (UTC-6).
@@ -93,5 +93,23 @@ describe('Ideas para esta semana', () => {
         titulo: 'Correr 5 km los sábados', modalidad: 'presencial', fecha: '2027-01-02', hora: '07:00', duracionMin: '60',
       });
     });
+  });
+});
+
+describe('ordenarPorIntereses', () => {
+  const idea = (id: string, area: string | null): Idea => ({ id, area, titulo: id, dia: 'sabado', hora: '10:00', duracionMin: 60 });
+  const lista = [idea('cafe', 'cafe'), idea('siempre', null), idea('futbol', 'deporte'), idea('ajedrez', 'juegos')];
+  const ids = (ideas: Idea[]) => ideas.map((i) => i.id);
+
+  it('primero las tuyas en tu orden, después las de cualquiera y luego las demás', () => {
+    expect(ids(ordenarPorIntereses(lista, ['juegos', 'cafe'], 3))).toEqual(['ajedrez', 'cafe', 'siempre', 'futbol']);
+  });
+
+  it('respeta el máximo de tuyas y no repite intereses ni ideas', () => {
+    expect(ids(ordenarPorIntereses(lista, ['juegos', 'juegos', 'cafe'], 1))).toEqual(['ajedrez', 'siempre', 'cafe', 'futbol']);
+  });
+
+  it('sin intereses: las de cualquiera primero y no se pierde ninguna', () => {
+    expect(ids(ordenarPorIntereses(lista, [], 3))).toEqual(['siempre', 'cafe', 'futbol', 'ajedrez']);
   });
 });

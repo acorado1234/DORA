@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  conteoDeFilas, cuentaComoConfirmacion, esEstadoEnCamino, listaParaQuienRecibe, NOTAS_EN_CAMINO, puedeAvisarEnCamino, resumenEnCamino, type EventoEnCamino,
+  conteoDeFilas, cuentaComoConfirmacion, esEstadoEnCamino, estaEnVentanaDeEnCamino, listaParaQuienRecibe, NOTAS_EN_CAMINO, puedeAvisarEnCamino, resumenEnCamino, type EventoEnCamino,
 } from './en-camino';
 
 const HORA = new Date('2026-12-03T01:00:00Z');
@@ -88,5 +88,18 @@ describe('Voy en camino: lo que se ve en pantalla', () => {
       expect(nota.length).toBeLessThan(70);
       expect(nota).not.toMatch(/escrib|mensaje|número|teléfono/i);
     }
+  });
+});
+
+describe('estaEnVentanaDeEnCamino', () => {
+  it('de 2 h antes a 1 h después, con los bordes adentro', () => {
+    expect(estaEnVentanaDeEnCamino(HORA, minutosDesdeLaHora(-120))).toBe(true);
+    expect(estaEnVentanaDeEnCamino(HORA, minutosDesdeLaHora(60))).toBe(true);
+    expect(estaEnVentanaDeEnCamino(HORA, minutosDesdeLaHora(0))).toBe(true);
+  });
+
+  it('un minuto antes o después de la ventana, ya no', () => {
+    expect(estaEnVentanaDeEnCamino(HORA, minutosDesdeLaHora(-121))).toBe(false);
+    expect(estaEnVentanaDeEnCamino(HORA, minutosDesdeLaHora(61))).toBe(false);
   });
 });
