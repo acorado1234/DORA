@@ -1651,12 +1651,13 @@ test('30 · Primeras ganas de tu zona: Ocho, sin ganas, elige su zona y se suma 
   await ocho.context().close();
 });
 
-test('31 · Cuaderno de la beta: la admin ve los 7 pasos con cifras; Dos abre la misma página y no ve nada', async ({ browser }) => {
+test('31 · Cuaderno de la beta: la admin ve los 7 pasos con cifras y «Del 1.º al 2.º»; Dos abre la misma página y no ve nada', async ({ browser }) => {
   const [, DOS] = PERSONAS;
   const dos = await abrirComo(browser, DOS);
   await dos.goto('/admin/cuaderno');
   await expect(dos.getByText('Esta página no está disponible')).toBeVisible();
   await expect(dos.getByRole('list', { name: 'Pasos del cuaderno' })).toHaveCount(0);
+  await expect(dos.getByRole('region', { name: 'Del primero al segundo encuentro' })).toHaveCount(0);
   await dos.context().close();
 
   const quitarAdmin = await hacerAdmin(PERSONAS[4]);
@@ -1670,6 +1671,14 @@ test('31 · Cuaderno de la beta: la admin ve los 7 pasos con cifras; Dos abre la
     await expect(pasos.first()).toContainText('Crearon su cuenta');
     await expect(pasos.first()).toContainText(/\d+/);
     await capturar(admin, 'admin-cuaderno-beta');
+    await sinDesborde(admin);
+    // "Del 1.º al 2.º" (s79-2): con pocos datos locales dice que son pocos, nunca un 0.
+    const segundo = admin.getByRole('region', { name: 'Del primero al segundo encuentro' });
+    await expect(segundo.getByRole('listitem')).toHaveCount(2);
+    await expect(segundo).toContainText('Todavía pocos para sacar un porcentaje');
+    await expect(segundo).not.toContainText(/(^|\s)0(\s|$)/);
+    await segundo.scrollIntoViewIfNeeded();
+    await capturar(admin, 'admin-cuaderno-del-primero-al-segundo');
     await sinDesborde(admin);
     await admin.context().close();
   } finally {
