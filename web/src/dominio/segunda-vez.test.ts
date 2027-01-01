@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claveDeSegundaVez, CONOCIDOS_MINIMOS, debeMostrarSegundaVez, GANAS_MAXIMAS, ganasDeLaTarjeta, textoDeSegundaVez, type GanaParaSegundaVez } from './segunda-vez';
+import { claveDeSegundaVez, CONOCIDOS_MINIMOS, debeMostrarSegundaVez, GANAS_MAXIMAS, ganasDeLaTarjeta, porcentajeDelSegundo, PRIMERAS_PARA_PORCENTAJE, textoDeSegundaVez, type GanaParaSegundaVez } from './segunda-vez';
 
 const gana = (conocidos: number | null, apuntados = 4): GanaParaSegundaVez => ({
   eventoId: 'e1', titulo: 'Ajedrez', iniciaEn: new Date('2027-01-05T22:00:00Z'), lugar: 'Café Luna', apuntados, conocidos,
@@ -49,5 +49,20 @@ describe('tu segunda vez · clave y tope', () => {
   it(`nunca entran más de ${GANAS_MAXIMAS} ganas y se respeta el orden de la base`, () => {
     const lista = [1, 2, 3, 4].map((n) => ({ ...gana(null), eventoId: `e${n}` }));
     expect(ganasDeLaTarjeta(lista).map((g) => g.eventoId)).toEqual(['e1', 'e2', 'e3']);
+  });
+});
+
+describe('del 1.º al 2.º · porcentaje del Cuaderno', () => {
+  it('sin cifra o con menos de 20 primeras llegadas no hay porcentaje', () => {
+    expect(porcentajeDelSegundo(null, 5)).toBeNull();
+    expect(porcentajeDelSegundo(PRIMERAS_PARA_PORCENTAJE - 1, 10)).toBeNull();
+    expect(porcentajeDelSegundo(25, null)).toBeNull();
+  });
+
+  it('desde 20 es un entero de 0 a 100', () => {
+    expect(porcentajeDelSegundo(PRIMERAS_PARA_PORCENTAJE, 0)).toBe(0);
+    expect(porcentajeDelSegundo(20, 7)).toBe(35);
+    expect(porcentajeDelSegundo(30, 10)).toBe(33);
+    expect(porcentajeDelSegundo(20, 20)).toBe(100);
   });
 });
