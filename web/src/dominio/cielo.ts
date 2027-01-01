@@ -1,5 +1,5 @@
 /**
- * TU CIELO (reglas, s18-1): tus comunidades como estrellas. El brillo sale de cuántas personas
+ * TU CIELO (reglas, s18-1) y CIELO DE GUATEMALA (s18-2a): tus comunidades como estrellas, y el país por departamento. El brillo sale de cuántas personas
  * llegaron (con «Ya llegué» verificado) esta semana; las líneas unen comunidades con 2 o más
  * personas en común. Solo conteos: nunca quiénes, nunca rankings entre personas.
  * Función pura: no sabe de pantallas ni de base de datos.
@@ -82,4 +82,18 @@ export function notaDelCielo(pocas: boolean): string {
   return pocas
     ? 'Cada comunidad a la que te unís es una estrella nueva.'
     : 'Brillan con cada encuentro de la semana. Las líneas unen comunidades con gente en común.';
+}
+
+/** Un departamento en el cielo de Guatemala: solo cantidades de la semana (la base ya esconde los de menos de 5). */
+export type DepartamentoDelCielo = { departamento: string; comunidades: number; personas: number };
+
+/** La frase de arriba del cielo de Guatemala. Con null (menos de 5 en todo el país), nunca un 0: "las primeras estrellas". */
+export function textoDelCieloDeGuatemala(total: number | null): string {
+  if (total === null || total < 5) return 'Las primeras estrellas de Guatemala';
+  return `Esta semana se movieron ${total.toLocaleString('es-GT')} personas en Guatemala`;
+}
+
+/** Departamentos por nombre, no por cifra: el cielo no es un ranking. No cambia la lista que recibe. */
+export function ordenarDepartamentos(departamentos: DepartamentoDelCielo[]): DepartamentoDelCielo[] {
+  return [...departamentos].sort((x, y) => x.departamento.localeCompare(y.departamento, 'es'));
 }

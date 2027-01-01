@@ -1,6 +1,8 @@
 /** PRUEBA · TU CIELO (s18-1): brillo, título, líneas solo con 2+ en común y un cielo que no es ranking. */
 import { describe, expect, it } from 'vitest';
-import { armarCielo, brilloDe, notaDelCielo, posicionDeEstrella, textoDelBrillo, tituloDelCielo } from './cielo';
+import {
+  armarCielo, brilloDe, notaDelCielo, ordenarDepartamentos, posicionDeEstrella, textoDelBrillo, textoDelCieloDeGuatemala, tituloDelCielo,
+} from './cielo';
 
 const c = (id: string, nombre: string, llegaronEstaSemana = 0) => ({ id, nombre, llegaronEstaSemana });
 
@@ -54,5 +56,28 @@ describe('Tu cielo (s18-1)', () => {
     expect(notaDelCielo(true)).toMatch(/estrella nueva/);
     expect(notaDelCielo(false)).toMatch(/gente en común/);
     for (const t of [notaDelCielo(true), notaDelCielo(false)]) expect(t).not.toMatch(/libera tu potencial/i);
+  });
+});
+
+describe('Cielo de Guatemala (s18-2a)', () => {
+  it('con null o menos de 5 dice "Las primeras estrellas", nunca un 0', () => {
+    expect(textoDelCieloDeGuatemala(null)).toBe('Las primeras estrellas de Guatemala');
+    expect(textoDelCieloDeGuatemala(0)).toBe('Las primeras estrellas de Guatemala');
+    expect(textoDelCieloDeGuatemala(4)).toBe('Las primeras estrellas de Guatemala');
+  });
+
+  it('con número dice cuántas personas se movieron, con coma de miles', () => {
+    expect(textoDelCieloDeGuatemala(5)).toBe('Esta semana se movieron 5 personas en Guatemala');
+    expect(textoDelCieloDeGuatemala(1240)).toBe('Esta semana se movieron 1,240 personas en Guatemala');
+  });
+
+  it('ordena por nombre y no por cifra, sin cambiar la lista original', () => {
+    const lista = [
+      { departamento: 'Sacatepéquez', comunidades: 3, personas: 40 },
+      { departamento: 'Alta Verapaz', comunidades: 1, personas: 5 },
+      { departamento: 'Guatemala', comunidades: 9, personas: 120 },
+    ];
+    expect(ordenarDepartamentos(lista).map((d) => d.departamento)).toEqual(['Alta Verapaz', 'Guatemala', 'Sacatepéquez']);
+    expect(lista[0].departamento).toBe('Sacatepéquez');
   });
 });
