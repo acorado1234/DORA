@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claveDeSegundaVez, CONOCIDOS_MINIMOS, debeMostrarSegundaVez, GANAS_MAXIMAS, ganasDeLaTarjeta, porcentajeDelSegundo, PRIMERAS_PARA_PORCENTAJE, textoDeSegundaVez, type GanaParaSegundaVez } from './segunda-vez';
+import { cifraDelSegundo, claveDeSegundaVez, CONOCIDOS_MINIMOS, debeMostrarSegundaVez, GANAS_MAXIMAS, ganasDeLaTarjeta, porcentajeDelSegundo, PRIMERAS_PARA_PORCENTAJE, textoDelPorcentajeDelSegundo, textoDeSegundaVez, type GanaParaSegundaVez } from './segunda-vez';
 
 const gana = (conocidos: number | null, apuntados = 4): GanaParaSegundaVez => ({
   eventoId: 'e1', titulo: 'Ajedrez', iniciaEn: new Date('2027-01-05T22:00:00Z'), lugar: 'Café Luna', apuntados, conocidos,
@@ -64,5 +64,18 @@ describe('del 1.º al 2.º · porcentaje del Cuaderno', () => {
     expect(porcentajeDelSegundo(20, 7)).toBe(35);
     expect(porcentajeDelSegundo(30, 10)).toBe(33);
     expect(porcentajeDelSegundo(20, 20)).toBe(100);
+  });
+});
+
+describe('del 1.º al 2.º · cómo se ve en el Cuaderno', () => {
+  it('una cifra escondida dice "Pocos todavía", nunca 0 ni vacío', () => {
+    expect(cifraDelSegundo(null)).toBe('Pocos todavía');
+    expect(cifraDelSegundo(12)).toBe('12');
+  });
+
+  it('el porcentaje solo se dice cuando existe', () => {
+    expect(textoDelPorcentajeDelSegundo(null)).toBe('Todavía pocos para sacar un porcentaje');
+    expect(textoDelPorcentajeDelSegundo(35)).toBe('35% volvió');
+    expect(textoDelPorcentajeDelSegundo(porcentajeDelSegundo(20, 7))).toBe('35% volvió');
   });
 });

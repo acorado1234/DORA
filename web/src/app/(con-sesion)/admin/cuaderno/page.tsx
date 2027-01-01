@@ -3,7 +3,9 @@
  * un segundo encuentro. Solo cantidades de todo DORA (1 y 2 se dicen "pocas"), nunca quién.
  * Resalta el paso donde más gente se queda. Abajo, "Llegaron por TikTok" y "Llegaron por Recién llegué": de quienes
  * entraron por ese enlace en 30 días, cuántas crearon su perfil, se sumaron y llegaron. Y "Llegaron por taller":
- * lo mismo por cada taller con colegios, de por vida y con "pocas" de 1 a 2 (un taller es un grupo chico). Solo admins.
+ * lo mismo por cada taller con colegios, de por vida y con "pocas" de 1 a 2 (un taller es un grupo chico).
+ * Y "Del primero al segundo encuentro" (s79-2): cuántos fueron por primera vez y cuántos volvieron en 21 días, en su
+ * propio <Suspense>: si falla, dice "No cargó" y el resto sigue. Solo admins.
  */
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -11,7 +13,7 @@ import { NavegacionAdmin } from '@/componentes/navegacion/NavegacionAdmin';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { NoDisponible } from '@/componentes/ui/NoDisponible';
-import { conteosDelCuaderno } from '@/datos/cuaderno';
+import { conteosDelCuaderno, segundaVezDelCuaderno } from '@/datos/cuaderno';
 import { soyAdmin } from '@/datos/lugares';
 import { conteosDeOrigen } from '@/datos/origen';
 import { conteosPorTaller, type ConteosDeTaller } from '@/datos/talleres';
@@ -19,6 +21,7 @@ import { exigirPerfil } from '@/datos/sesion';
 import { leerConfigSupabase } from '@/datos/supabase/config';
 import { cifraDelCuaderno, pasosDelCuaderno, type PasoCuaderno } from '@/dominio/cuaderno';
 import type { ConteosDeOrigen, Origen } from '@/dominio/origen';
+import { cifraDelSegundo, porcentajeDelSegundo, textoDelPorcentajeDelSegundo } from '@/dominio/segunda-vez';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './cuaderno.module.css';
 
@@ -87,6 +90,38 @@ function LlegaronPorTaller({ talleres }: { talleres: ConteosDeTaller[] | null })
   );
 }
 
+/** "Del 1.º al 2.º": lee su propia función; si no carga, solo esta sección lo dice. */
+async function DelPrimeroAlSegundo() {
+  const datos = await segundaVezDelCuaderno();
+  if (!datos) return <p className={ui.nota}>No cargó. Probá de nuevo en un momento.</p>;
+  const filas = [['Fueron por primera vez', datos.primerasLlegadas], ['Volvieron en 21 días', datos.conSegunda]] as const;
+  return (
+    <>
+      <ul className={estilos.lista} aria-label="Del primero al segundo">{filas.map(([nombre, n]) => (
+        <li key={nombre} className={estilos.paso}><span className={estilos.nombre}>{nombre}</span><b className={estilos.cifra}>{cifraDelSegundo(n)}</b></li>
+      ))}</ul>
+      <p className={estilos.titulo}>{textoDelPorcentajeDelSegundo(porcentajeDelSegundo(datos.primerasLlegadas, datos.conSegunda))}</p>
+      <p className={ui.nota}>
+        Cerraron «Tu segunda vez»: {cifraDelSegundo(datos.segundaVezCerradas)} · Cerraron «Hace un mes»: {cifraDelSegundo(datos.haceUnMesCerradas)}
+      </p>
+    </>
+  );
+}
+
+function SeccionDelPrimeroAlSegundo() {
+  return (
+    <section aria-labelledby="del-primero-al-segundo" className={estilos.lista}>
+      <div>
+        <h2 id="del-primero-al-segundo" className={estilos.titulo}>Del primero al segundo encuentro</h2>
+        <p className={ui.nota}>De quienes llegaron a su primer encuentro, cuántos fueron a otro en los 21 días siguientes. Con menos de 3 decimos «pocos todavía»: nunca quién.</p>
+      </div>
+      <Suspense fallback={<Esqueleto alto={140} />}>
+        <DelPrimeroAlSegundo />
+      </Suspense>
+    </section>
+  );
+}
+
 async function Contenido() {
   await exigirPerfil();
   if (!(await soyAdmin())) return <NoDisponible />;
@@ -105,6 +140,7 @@ async function Contenido() {
         ? <div className={ui.tarjeta}><p className={ui.nota}>No pudimos leer el cuaderno. Probá de nuevo en un momento.</p></div>
         : <ul className={estilos.lista} aria-label="Pasos del cuaderno">{pasosDelCuaderno(conteos).map((p) => <Paso key={p.nombre} paso={p} />)}</ul>}
       <p className={ui.nota}>En los pasos, el porcentaje es qué parte del paso anterior llegó a este. De 1 a 2 decimos «pocas» para que nadie se pueda reconocer.</p>
+      <SeccionDelPrimeroAlSegundo />
       {ENLACES_CONTADOS.map((e, i) => <LlegaronPor key={e.origen} id={`por-${e.origen}`} titulo={e.titulo} explicacion={e.explicacion} conteos={porEnlace[i]} />)}
       <LlegaronPorTaller talleres={porTaller} />
     </div>

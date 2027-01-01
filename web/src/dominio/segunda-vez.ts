@@ -54,3 +54,13 @@ export function porcentajeDelSegundo(primeras: number | null, conSegunda: number
   if (primeras === null || conSegunda === null || primeras < PRIMERAS_PARA_PORCENTAJE) return null;
   return Math.min(100, Math.max(0, Math.round((conSegunda / primeras) * 100)));
 }
+
+/** Cómo se ve una cifra de "Del 1.º al 2.º" en el Cuaderno: la escondida (null) dice "Pocos todavía", nunca 0 ni vacío. */
+export function cifraDelSegundo(n: number | null): string {
+  return n === null ? 'Pocos todavía' : String(n);
+}
+
+/** La línea del porcentaje: "35% volvió" o, si todavía no hay porcentaje, que son pocos para sacarlo. */
+export function textoDelPorcentajeDelSegundo(porcentaje: number | null): string {
+  return porcentaje === null ? 'Todavía pocos para sacar un porcentaje' : `${porcentaje}% volvió`;
+}
