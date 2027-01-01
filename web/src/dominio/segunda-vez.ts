@@ -42,3 +42,15 @@ export function debeMostrarSegundaVez(lista: readonly GanaParaSegundaVez[], clav
 export function ganasDeLaTarjeta(lista: readonly GanaParaSegundaVez[]): GanaParaSegundaVez[] {
   return lista.slice(0, GANAS_MAXIMAS);
 }
+
+/** Desde cuántas primeras llegadas el Cuaderno saca un porcentaje (con menos, es ruido). */
+export const PRIMERAS_PARA_PORCENTAJE = 20;
+
+/**
+ * "Del 1.º al 2.º" (s79-1): qué parte de quienes fueron por primera vez volvió en 21 días, entero de 0 a 100.
+ * null si todavía son menos de 20 primeras llegadas o si alguna cifra vino escondida (null) desde la base.
+ */
+export function porcentajeDelSegundo(primeras: number | null, conSegunda: number | null): number | null {
+  if (primeras === null || conSegunda === null || primeras < PRIMERAS_PARA_PORCENTAJE) return null;
+  return Math.min(100, Math.max(0, Math.round((conSegunda / primeras) * 100)));
+}
