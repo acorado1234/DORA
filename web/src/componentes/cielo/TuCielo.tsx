@@ -5,18 +5,10 @@
  * "Tus primeras estrellas" y el camino a "Ver comunidades cerca". Colores solo de tokens.css.
  */
 import Link from 'next/link';
-import { notaDelCielo, textoDelBrillo, type Cielo, type Estrella } from '@/dominio/cielo';
+import { notaDelCielo, textoDelBrillo, type Cielo } from '@/dominio/cielo';
+import { EstrellaDelCielo } from './EstrellaDelCielo';
 import ui from '@/componentes/ui/ui.module.css';
 import estilos from './cielo.module.css';
-
-function EstrellaDelCielo({ estrella }: { estrella: Estrella }) {
-  return (
-    <g className={estilos[estrella.brillo]}>
-      <circle className={estilos.halo} cx={estrella.x} cy={estrella.y} r={estrella.brillo === 'viva' ? 6 : 4} />
-      <circle className={estilos.punto} cx={estrella.x} cy={estrella.y} r={estrella.brillo === 'tenue' ? 1.4 : 2} />
-    </g>
-  );
-}
 
 export function TuCielo({ cielo }: { cielo: Cielo }) {
   const dondeEsta = new Map(cielo.estrellas.map((e) => [e.id, e]));
@@ -30,7 +22,7 @@ export function TuCielo({ cielo }: { cielo: Cielo }) {
             const b = dondeEsta.get(l.hasta)!;
             return <line key={`${l.desde}-${l.hasta}`} className={estilos.linea} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
           })}
-          {cielo.estrellas.map((e) => <EstrellaDelCielo key={e.id} estrella={e} />)}
+          {cielo.estrellas.map((e) => <EstrellaDelCielo key={e.id} x={e.x} y={e.y} brillo={e.brillo} />)}
         </svg>
       )}
       {cielo.estrellas.length > 0 && (

@@ -97,3 +97,17 @@ export function textoDelCieloDeGuatemala(total: number | null): string {
 export function ordenarDepartamentos(departamentos: DepartamentoDelCielo[]): DepartamentoDelCielo[] {
   return [...departamentos].sort((x, y) => x.departamento.localeCompare(y.departamento, 'es'));
 }
+
+/** Una estrella del cielo de Guatemala: un departamento, su cifra ya dicha en palabras y su lugar en el cielo. */
+export type EstrellaDeDepartamento = DepartamentoDelCielo & { texto: string; x: number; y: number };
+
+/** "1 persona" o "N personas", con separador de miles de Guatemala. */
+export function textoDePersonas(personas: number): string {
+  return personas === 1 ? '1 persona' : `${personas.toLocaleString('es-GT')} personas`;
+}
+
+/** Arma las estrellas del cielo de Guatemala: por nombre (no por cifra) y con la misma espiral fija que Tu cielo. */
+export function estrellasDeGuatemala(departamentos: DepartamentoDelCielo[]): EstrellaDeDepartamento[] {
+  const ordenados = ordenarDepartamentos(departamentos);
+  return ordenados.map((d, i) => ({ ...d, texto: textoDePersonas(d.personas), ...posicionDeEstrella(i, ordenados.length) }));
+}
