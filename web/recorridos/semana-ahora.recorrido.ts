@@ -3,6 +3,8 @@
  *   1 h 30 min antes → "Ahora" con Cómo llegar. 10 min antes (ventana de "Ya llegué") → "Ahora" con "Ya llegué".
  *   Ya marcó "Ya llegué" → "Para empezar" con una frase y "Otra" (s33-1). A los 20 min de 1 h, sin "¿Se quedan más?";
  *   a los 55 min, "¿Se quedan más?" con "Me quiero ir" al lado (s35-2). 5 h antes → no hay "Ahora".
+ *   A los 20 min de 1 h, sin "Cómo volvés"; a los 55 min, Dos (que llegó) lo ve, toca "Uber o taxi" y ve su consejo
+ *   con "Avisar a alguien de confianza" (s80-1).
  *   45 min antes, Dos (que confirmó) ve "Voy en camino" y lo toca desde Inicio (s29-1, parte 3).
  *   45 min después del fin, Dos (que llegó) ve "¿Ya estás en casa?" una sola vez en Mi semana, y también en Inicio.
  *   La misma tarjeta sale arriba de Inicio (1 h 30 antes sí; 5 h antes no).
@@ -114,12 +116,24 @@ test('Ahora · Dos ve Cómo llegar 1 h 30 antes (en Mi semana y en Inicio), "Ya 
     await dos.reload();
     await expect(ahora(dos).getByRole('group', { name: 'Para empezar' })).toBeVisible();
     await expect(seQuedanMas(dos)).toHaveCount(0);
+    const comoVolves = (pagina: Page) => ahora(pagina).getByRole('group', { name: 'Cómo volvés' });
+    await expect(comoVolves(dos)).toHaveCount(0);
 
     // A los 55 min: "¿Se quedan más?" con "Me quiero ir" al lado. Nada que contar ni "Me quedo".
     await moverA(-55);
     await dos.reload();
     await expect(seQuedanMas(dos)).toBeVisible();
     await expect(ahora(dos).getByRole('button', { name: /Me quedo/ })).toHaveCount(0);
+
+    // A los 55 min (5 antes del fin), Dos ya llegó: "Cómo volvés" con 3 toques; "Uber o taxi" da su consejo y el aviso.
+    await expect(comoVolves(dos).getByRole('button')).toHaveCount(3);
+    await expect(comoVolves(dos).getByRole('button', { name: 'Avisar a alguien de confianza' })).toHaveCount(0);
+    await comoVolves(dos).getByRole('button', { name: 'Uber o taxi' }).click();
+    await expect(comoVolves(dos).getByRole('button', { name: 'Uber o taxi' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(comoVolves(dos).getByText(/mandá la placa a tu contacto de confianza/)).toBeVisible();
+    await expect(comoVolves(dos).getByRole('button', { name: 'Avisar a alguien de confianza' })).toBeVisible();
+    await capturar(dos, 'como-volves');
+    await sinDesborde(dos);
     await ahora(dos).getByRole('button', { name: 'Me quiero ir' }).click();
     await expect(ahora(dos).getByRole('button', { name: 'Me voy, todo bien' })).toBeVisible();
     await expect(ahora(dos).getByRole('button', { name: 'Avisar a mi contacto de confianza' })).toBeVisible();

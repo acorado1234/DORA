@@ -83,6 +83,11 @@
 }
 .horaDora[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--acento); }
 .horaDora:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+.tresToques { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tresToques .horaDora { padding: 10px 6px; font-size: 13px; }
+.comoVolves { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; }
+.comoVolves legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.comoVolves p { margin: 0; font-size: 14px; }
 .opcion {
   position: relative; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--radio);
   background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--linea); cursor: pointer;
