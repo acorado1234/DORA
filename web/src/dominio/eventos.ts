@@ -479,6 +479,24 @@ export function debeProponerRepetir(quierenRepetir: number | null): boolean {
   return quierenRepetir !== null && quierenRepetir >= UMBRAL_REPETIR;
 }
 
+/** En qué momento están unas ganas para su portada "Noche viva": armándose, ya armadas o ninguno (portada de siempre). */
+export type MomentoDeGanas = 'armandose' | 'armada' | null;
+
+/** Solo las publicadas se encienden: armándose mientras faltan, armadas con el mínimo o llenas. */
+export function momentoDeGanas(estado: EstadoEvento, publicado: boolean): MomentoDeGanas {
+  if (!publicado) return null;
+  if (estado === 'despegando') return 'armandose';
+  if (estado === 'confirmado' || estado === 'lleno') return 'armada';
+  return null;
+}
+
+/** "Café Barista · Zona 10", "Virtual" o "Lugar por confirmar": dónde es, sin dirección. */
+export function dondeEs(evento: { modalidad: string }, lugar: { nombre: string; zona: string | null } | null): string {
+  if (evento.modalidad === 'virtual') return 'Virtual';
+  if (!lugar) return 'Lugar por confirmar';
+  return lugar.zona ? `${lugar.nombre} · ${lugar.zona}` : lugar.nombre;
+}
+
 const DIA_SEMANA = new Intl.DateTimeFormat('es-GT', { weekday: 'long', timeZone: 'America/Guatemala' });
 /** "sábado": el día de la semana de una fecha, en hora de Guatemala. */
 export const diaDeLaSemana = (fecha: Date): string => DIA_SEMANA.format(fecha);

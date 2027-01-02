@@ -13,9 +13,10 @@ import { palabrasQueNoVan, textosVisibles } from './palabras';
 import { AVISO_CHAT_PRIVADO, enlaceDeRed, limpiarRed, limpiarRedes, textoDeRed } from './redes';
 import { DURACIONES_DE_RATO } from './duracion';
 import { BYTES_MAXIMOS_RECUERDO, comprimirRecuerdo, destinoDeFuimos, esTipoDeFoto, puedeCompartirLoQueFue, textoFuimos, estaEnVentanaDeRecuerdos, medidasParaRecuerdo, puedeSubirRecuerdo, recuerdosQueQuedan, rutaDeRecuerdo } from './recuerdos';
-import { borradorDeOtraMesa, faltanEnNumero, ganasCerradasParaMi, horaCorta, lugarLiberado, puedeArmarOtraIgual, textoSeLiberoUnLugar, textoSiNoSeCompleta } from './eventos';
+import { borradorDeOtraMesa, diaDeLaSemana, dondeEs, faltanEnNumero, momentoDeGanas, ganasCerradasParaMi, horaCorta, lugarLiberado, puedeArmarOtraIgual, textoSeLiberoUnLugar, textoSiNoSeCompleta } from './eventos';
 import { destinoAlEntrar, destinoParaSumarme, destinoSeguro, entrarPara, esGanasNuevas, tocaConfirmarSumarme, esCodigoValido, esVistaPreviaDeComunidad, esCorreoValido, limpiarCodigo, limpiarCorreo } from './acceso';
 import { IDEAS } from './ideas';
+import { textoDeCuantos, textoDePocos } from './me-gustaria';
 import { IDEAS_DE_MOMENTOS } from './momentos';
 import { enlaceDeAviso, numeroDeCampana, textoDeAviso, textoVanJuntos } from './avisos';
 import { COLORES_COMUNIDAD, NACE } from './catalogos';
@@ -1969,5 +1970,46 @@ describe('esTipoDeFoto', () => {
     expect(esTipoDeFoto('image/jpeg')).toBe(true);
     expect(esTipoDeFoto('image/webp')).toBe(true);
     for (const tipo of ['image/png', 'image/heic', 'image/gif', 'application/pdf', '']) expect(esTipoDeFoto(tipo)).toBe(false);
+  });
+});
+
+describe('momentoDeGanas', () => {
+  it('solo las publicadas se encienden: armándose mientras faltan, armadas con el mínimo o llenas', () => {
+    expect(momentoDeGanas('despegando', true)).toBe('armandose');
+    expect(momentoDeGanas('confirmado', true)).toBe('armada');
+    expect(momentoDeGanas('lleno', true)).toBe('armada');
+  });
+  it('sin publicar, o ya pasadas, apagadas o canceladas, va la portada de siempre', () => {
+    for (const estado of ['despegando', 'confirmado', 'lleno'] as const) expect(momentoDeGanas(estado, false)).toBeNull();
+    for (const estado of ['falta_uno', 'apagado', 'realizado', 'cancelado'] as const) expect(momentoDeGanas(estado, true)).toBeNull();
+  });
+});
+
+describe('dondeEs', () => {
+  const lugar = { nombre: 'Café del Parque', zona: 'Zona 10' };
+  it('presencial con lugar: nombre y zona, sin dirección', () => {
+    expect(dondeEs({ modalidad: 'presencial' }, lugar)).toBe('Café del Parque · Zona 10');
+    expect(dondeEs({ modalidad: 'presencial' }, { nombre: 'Café del Parque', zona: null })).toBe('Café del Parque');
+  });
+  it('virtual nunca dice un lugar; presencial sin lugar lo dice claro', () => {
+    expect(dondeEs({ modalidad: 'virtual' }, lugar)).toBe('Virtual');
+    expect(dondeEs({ modalidad: 'presencial' }, null)).toBe('Lugar por confirmar');
+  });
+});
+
+describe('diaDeLaSemana', () => {
+  it('usa la hora de Guatemala, no la del servidor', () => {
+    // Sábado 2 ene 2027, 11:30 p. m. en Guatemala = domingo 05:30 UTC.
+    expect(diaDeLaSemana(new Date('2027-01-03T05:30:00Z'))).toBe('sábado');
+    expect(diaDeLaSemana(new Date('2027-01-03T06:00:00Z'))).toBe('domingo');
+  });
+});
+
+describe('textoDePocos', () => {
+  it('con menos de 3 nunca dice un número, y cambia si ya la marcaste', () => {
+    expect(textoDePocos(true)).toBe('Sos de los primeros');
+    expect(textoDePocos(false)).toBe('Sé de los primeros');
+    expect(textoDeCuantos({ titulo: 'Jugar ajedrez' }, 'Zona 10', 2, true)).toBe(textoDePocos(true));
+    expect(textoDeCuantos({ titulo: 'Jugar ajedrez' }, 'Zona 10', 2, false)).not.toMatch(/\d/);
   });
 });

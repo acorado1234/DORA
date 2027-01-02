@@ -7,7 +7,7 @@ import type { CSSProperties } from 'react';
 import type { Evento } from '@/datos/eventos';
 import type { Lugar } from '@/datos/lugares';
 import { conDuracion, textoDeDuracion } from '@/dominio/duracion';
-import { estadoEvento, faltanParaDespegar, textoFaltanPersonas, textoSeLiberoUnLugar, type EstadoEvento } from '@/dominio/eventos';
+import { dondeEs, estadoEvento, faltanParaDespegar, textoFaltanPersonas, textoSeLiberoUnLugar, type EstadoEvento, type MomentoDeGanas } from '@/dominio/eventos';
 import { textoDelCosto } from '@/dominio/costo';
 import { luzDeInteres } from '@/componentes/ui/luz';
 import ui from '@/componentes/ui/ui.module.css';
@@ -33,16 +33,6 @@ function textoDelEstado(e: Evento, estado: EstadoEvento): { texto: string; tono:
 export function EstadoDelEvento({ evento }: { evento: Evento }) {
   const { texto, tono } = textoDelEstado(evento, estadoEvento(evento));
   return <span className={estilos.estado} data-tono={tono}><i aria-hidden="true" />{texto}</span>;
-}
-
-/** En qué momento están unas ganas para su portada "Noche viva": armándose, ya armadas o ninguno (portada de siempre). */
-export type MomentoDeGanas = 'armandose' | 'armada' | null;
-
-export function momentoDeGanas(estado: EstadoEvento, publicado: boolean): MomentoDeGanas {
-  if (!publicado) return null;
-  if (estado === 'despegando') return 'armandose';
-  if (estado === 'confirmado' || estado === 'lleno') return 'armada';
-  return null;
 }
 
 /**
@@ -87,12 +77,6 @@ export function ProgresoEvento({ evento, fina = false }: { evento: Evento; fina?
 
 const DIA = new Intl.DateTimeFormat('es-GT', { day: 'numeric', timeZone: 'America/Guatemala' });
 const MES = new Intl.DateTimeFormat('es-GT', { month: 'short', timeZone: 'America/Guatemala' });
-
-export function dondeEs(evento: Evento, lugar: Lugar | null): string {
-  if (evento.modalidad === 'virtual') return 'Virtual';
-  if (!lugar) return 'Lugar por confirmar';
-  return lugar.zona ? `${lugar.nombre} · ${lugar.zona}` : lugar.nombre;
-}
 
 /**
  * Una fila de unas ganas para listas. Arriba, cuánto dura y cuándo ("Una hora · jueves 7 p. m.");
