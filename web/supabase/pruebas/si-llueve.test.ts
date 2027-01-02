@@ -112,6 +112,17 @@ describe('si llueve: plan B', () => {
     }
   });
 
+  it('eventos sigue con una sola llave hacia lugares (si hubiera dos, eventos(lugares(...)) se rompe en la app)', async () => {
+    const [fila] = await sinReglas(
+      `select count(*)::int as llaves from pg_constraint where contype = 'f' and conrelid = 'public.eventos'::regclass and confrelid = 'public.lugares'::regclass`,
+    );
+    expect(fila.llaves).toBe(1);
+  });
+
+  it('rechaza un plan B que no existe', async () => {
+    await expect(ponerPlanB(await encuentroEnElParque(), '00000000-0000-0000-0000-0000000000ff')).rejects.toThrow('catálogo');
+  });
+
   it('el plan B se declara al crear: se puede poner en el insert, pero no cambiar después', async () => {
     const [permisos] = await sinReglas(
       `select has_column_privilege('authenticated', 'public.eventos', 'plan_b_lugar_id', 'INSERT') as crear,

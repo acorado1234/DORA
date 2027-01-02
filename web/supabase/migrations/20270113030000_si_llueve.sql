@@ -23,8 +23,11 @@ comment on column public.lugares.techado is 'true si el lugar tiene techo: sirve
 
 grant select (techado), update (techado) on public.lugares to authenticated;
 
-alter table public.eventos add column plan_b_lugar_id uuid references public.lugares (id);
-comment on column public.eventos.plan_b_lugar_id is 'Si llueve (s52-1): lugar techado de la misma zona al que se pasan. Se declara al crear.';
+-- Sin "references" a propósito: una segunda llave de eventos a lugares deja ambiguo el
+-- eventos(..., lugares(...)) que la app ya usa y lo rompe en vivo. El trigger de abajo revisa
+-- que el lugar exista (y los lugares nunca se borran: se apagan).
+alter table public.eventos add column plan_b_lugar_id uuid;
+comment on column public.eventos.plan_b_lugar_id is 'Si llueve (s52-1): id del lugar techado de la misma zona al que se pasan. Se declara al crear. Lo revisa el trigger eventos_plan_b (sin llave foránea para no duplicar la relación con lugares).';
 
 grant insert (plan_b_lugar_id) on public.eventos to authenticated;
 
