@@ -3,11 +3,13 @@
  * (Cómo llegar 2 h antes, Voy en camino 1 h antes, Ya llegué en su ventana, ¿Ya estás en casa? después).
  * Reusa ComoLlegar, EnCamino, BotonYaLlegue y YaEnCasa: lo que se toca aquí es lo mismo que desde el encuentro. Cuando ya llegaste, en vez del botón sale "Para empezar". Cerca del final,
  * "¿Se quedan más?" con "Me quiero ir" al lado (s35-2): nada se guarda ni se cuenta, nadie queda presionado.
- * Reglas en dominio/ahora.ts y dominio/cierre.ts.
+ * Desde 30 min antes del fin, a quien ya llegó, "Cómo volvés" (s80-1) debajo, hasta que toca "¿Ya estás en casa?".
+ * Reglas en dominio/ahora.ts, dominio/cierre.ts y dominio/como-volves.ts.
  */
 import Link from 'next/link';
 import { BotonYaLlegue } from './BotonesEvento';
 import { ComoLlegar } from './ComoLlegar';
+import { ComoVolves, type AvisoParaVolver } from './ComoVolves';
 import { EnCamino } from './EnCamino';
 import { MeQuieroIr } from './MeQuieroIr';
 import { ParaEmpezar } from './ParaEmpezar';
@@ -63,6 +65,9 @@ type AvisoEnCamino = { miEstado: EstadoEnCamino | null };
 
 type Extras = { yaLlego?: YaLlego | null; salir?: Salir | null; enCamino?: AvisoEnCamino | null };
 
+/** Si toca "Cómo volvés" (dominio/como-volves.ts), lo que necesita su aviso de confianza. */
+type Volver = { volver?: AvisoParaVolver | null };
+
 function Contenido({ evento, lugar, momento, ahora, yaLlego = null, salir = null, enCamino = null }: {
   evento: Evento; lugar: Lugar | null; momento: MomentoDelEncuentro; ahora: Date;
 } & Extras) {
@@ -73,15 +78,16 @@ function Contenido({ evento, lugar, momento, ahora, yaLlego = null, salir = null
 }
 
 /** `interes`: el área de su comunidad, para encender la tarjeta con su luz ("Noche viva"). */
-export function Ahora({ evento, lugar, interes, momento, ahora, ...extras }: {
+export function Ahora({ evento, lugar, interes, momento, ahora, volver = null, ...extras }: {
   evento: Evento; lugar: Lugar | null; interes: string | null; momento: MomentoDelEncuentro; ahora: Date;
-} & Extras) {
+} & Extras & Volver) {
   return (
     <section className={ui.tarjeta} aria-label="Ahora">
       <h2 className={ui.titulo}>Ahora</h2>
       <TarjetaEvento evento={evento} lugar={lugar} cuando={cuandoEs(evento.iniciaEn, ahora)} extra={textoYaVan(evento.inscritos, evento.maximo)} area={interes} />
       <div className={estilos.llegada}>
         <Contenido evento={evento} lugar={lugar} momento={momento} ahora={ahora} {...extras} />
+        {volver && momento !== 'después' && <ComoVolves {...volver} />}
       </div>
       <Link className={ui.nota} href={`/eventos/${evento.id}`}>Ver el encuentro</Link>
     </section>
