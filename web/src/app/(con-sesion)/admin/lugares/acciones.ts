@@ -1,12 +1,12 @@
 'use server';
 /**
- * ADMIN · LUGARES (acciones): agregar un lugar al catálogo y apagarlo o encenderlo;
+ * ADMIN · LUGARES (acciones): agregar un lugar al catálogo, apagarlo o encenderlo y marcarlo techado (plan B "Si llueve");
  * y "Hay mesa": cargar una mesa guardada en un lugar aprobado y quitarla.
  * Antes de escribir se revisa que quien pide sea admin; la base lo vuelve a revisar (RLS).
  */
 import { refresh } from 'next/cache';
 import { agregarHueco, quitarHueco } from '@/datos/huecos';
-import { agregarLugar, cambiarActivoLugar, obtenerLugar, soyAdmin } from '@/datos/lugares';
+import { agregarLugar, cambiarActivoLugar, cambiarTechadoLugar, obtenerLugar, soyAdmin } from '@/datos/lugares';
 import { exigirPerfil } from '@/datos/sesion';
 import { leerLugarDelFormulario, prepararLugar, validarLugar, type DatosLugar, type ErroresLugar } from '@/dominio/lugares';
 import { huecoDelFormulario, leerHuecoDelFormulario, problemaDelHueco, type DatosHueco } from '@/dominio/huecos';
@@ -33,18 +33,27 @@ export async function agregarLugarAccion(_previo: EstadoAgregarLugar, formulario
 
 export type EstadoCambiarLugar = { error?: string };
 
-export async function cambiarLugarAccion(_previo: EstadoCambiarLugar, formulario: FormData): Promise<EstadoCambiarLugar> {
+/** Revisa que sea admin y que el lugar sea válido, y aplica `cambio`; el error que ve la persona es siempre corto. */
+async function cambiarUnLugar(formulario: FormData, cambio: (id: string) => Promise<void>): Promise<EstadoCambiarLugar> {
   await exigirPerfil();
   if (!(await soyAdmin())) return { error: NO_DISPONIBLE };
   const id = String(formulario.get('lugarId') ?? '');
   if (!esIdValido(id)) return { error: 'Ese lugar no existe.' };
   try {
-    await cambiarActivoLugar(id, formulario.get('activo') === 'si');
+    await cambio(id);
   } catch {
     return { error: 'No pudimos cambiar el lugar. Probá otra vez.' };
   }
   refresh();
   return {};
+}
+
+export async function cambiarLugarAccion(_previo: EstadoCambiarLugar, formulario: FormData): Promise<EstadoCambiarLugar> {
+  return cambiarUnLugar(formulario, (id) => cambiarActivoLugar(id, formulario.get('activo') === 'si'));
+}
+
+export async function cambiarTechadoAccion(_previo: EstadoCambiarLugar, formulario: FormData): Promise<EstadoCambiarLugar> {
+  return cambiarUnLugar(formulario, (id) => cambiarTechadoLugar(id, formulario.get('techado') === 'si'));
 }
 
 export type EstadoAgregarHueco = { datos?: DatosHueco; error?: string; agregado?: string };
