@@ -1,11 +1,12 @@
 'use client';
 /**
- * LISTA DE LUGARES (admin): el catálogo con su estado y un botón para apagar o encender cada uno.
+ * LISTA DE LUGARES (admin): el catálogo con su estado, un botón para apagar o encender cada uno y el interruptor
+ * "Techado" (un lugar techado se puede ofrecer como plan B "Si llueve", ver dominio/si-llueve.ts).
  * Apagado = ya no aparece al armar un encuentro. De a 30, el más nuevo primero; "Ver más" trae los anteriores.
  */
 import Link from 'next/link';
 import { useActionState } from 'react';
-import { cambiarLugarAccion, type EstadoCambiarLugar } from '@/app/(con-sesion)/admin/lugares/acciones';
+import { cambiarLugarAccion, cambiarTechadoAccion, type EstadoCambiarLugar } from '@/app/(con-sesion)/admin/lugares/acciones';
 import type { LugarConEstado } from '@/datos/lugares';
 import { nombreDeTipo } from '@/dominio/lugares';
 import { cursorATexto, type Pagina } from '@/dominio/paginas';
@@ -23,6 +24,22 @@ function BotonActivo({ lugar }: { lugar: LugarConEstado }) {
       <button type="submit" className={`${ui.boton} ${ui.suave}`} disabled={enviando}
         aria-label={`${lugar.activo ? 'Apagar' : 'Encender'} ${lugar.nombre}`}>
         {lugar.activo ? 'Apagar' : 'Encender'}
+      </button>
+      {error && <p className={ui.error} role="alert">{error}</p>}
+    </form>
+  );
+}
+
+function InterruptorTechado({ lugar }: { lugar: LugarConEstado }) {
+  const [{ error }, accion, enviando] = useActionState(cambiarTechadoAccion, INICIAL);
+  return (
+    <form action={accion} className={estilos.techado}>
+      <input type="hidden" name="lugarId" value={lugar.id} />
+      <input type="hidden" name="techado" value={lugar.techado ? 'no' : 'si'} />
+      <button type="submit" role="switch" aria-checked={lugar.techado} className={estilos.interruptor} disabled={enviando}
+        aria-label={`Techado: ${lugar.nombre}`}>
+        <span className={estilos.perilla} aria-hidden="true" />
+        Techado
       </button>
       {error && <p className={ui.error} role="alert">{error}</p>}
     </form>
@@ -49,6 +66,7 @@ export function ListaLugares({ pagina, desdeElPrincipio }: { pagina: Pagina<Luga
               <span>{nombreDeTipo(l.tipo)}{l.zona ? ` · ${l.zona}` : ''}{l.seConsume ? ' · se consume' : ''}</span>
               <span>{l.direccion}</span>
               {!l.activo && <span className={estilos.apagado}>Apagado</span>}
+              <InterruptorTechado lugar={l} />
             </div>
             <BotonActivo lugar={l} />
           </li>

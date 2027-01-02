@@ -14,3 +14,22 @@
 .info .apagado { font-weight: 600; color: var(--tinta); }
 .accion { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .accion button { padding: 0 16px; }
+
+/* "Techado" (s52-1): un interruptor chico dentro de la fila. Encendido = perilla a la derecha y con luz plena. */
+.techado { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.interruptor {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; min-height: var(--toque); padding: 0 4px 0 0;
+  background: none; border: 0; color: var(--tinta); font: inherit; font-size: 13.5px; cursor: pointer;
+}
+.perilla {
+  position: relative; width: 40px; height: 24px; border-radius: 999px; flex-shrink: 0;
+  background: var(--surface-3); box-shadow: var(--vidrio-filo); transition: background 0.2s;
+}
+.perilla::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--apagado); transition: transform 0.2s, background 0.2s;
+}
+.interruptor[aria-checked='true'] .perilla { background: var(--halo-medio); }
+.interruptor[aria-checked='true'] .perilla::after { transform: translateX(16px); background: var(--blanco); }
+.interruptor:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: var(--radio-sm); }
+.interruptor:disabled { opacity: 0.6; }

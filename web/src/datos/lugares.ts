@@ -13,21 +13,23 @@ import { crearClienteServidor } from './supabase/servidor';
 
 export type Lugar = {
   id: string; nombre: string; tipo: string; direccion: string; zona: string | null; seConsume: boolean;
+  /** Con techo: puede ser el plan B "Si llueve" (dominio/si-llueve.ts). Solo un admin lo cambia. */
+  techado: boolean;
   osmId: string | null; tipoOsm: string | null; estado: EstadoLugar;
   /** Coordenadas del LUGAR (nunca de personas): para verificar "Ya llegué" en el teléfono. */
   latitud: number | null; longitud: number | null;
 };
 export type LugarConEstado = Lugar & { activo: boolean };
 
-const CAMPOS_LUGAR = 'id, nombre, tipo, direccion, zona, se_consume, activo, estado, osm_id, tipo_osm, latitud, longitud';
+const CAMPOS_LUGAR = 'id, nombre, tipo, direccion, zona, se_consume, techado, activo, estado, osm_id, tipo_osm, latitud, longitud';
 type FilaLugar = {
-  id: string; nombre: string; tipo: string; direccion: string; zona: string | null; se_consume: boolean; activo: boolean;
+  id: string; nombre: string; tipo: string; direccion: string; zona: string | null; se_consume: boolean; techado: boolean; activo: boolean;
   estado: string; osm_id: string | null; tipo_osm: string | null; latitud: number | null; longitud: number | null;
 };
 
 function aLugar(l: FilaLugar): LugarConEstado {
   return {
-    id: l.id, nombre: l.nombre, tipo: l.tipo, direccion: l.direccion, zona: l.zona, seConsume: l.se_consume, activo: l.activo,
+    id: l.id, nombre: l.nombre, tipo: l.tipo, direccion: l.direccion, zona: l.zona, seConsume: l.se_consume, techado: l.techado, activo: l.activo,
     osmId: l.osm_id, tipoOsm: l.tipo_osm, estado: l.estado as EstadoLugar, latitud: l.latitud, longitud: l.longitud,
   };
 }
@@ -94,6 +96,13 @@ export async function cambiarActivoLugar(id: string, activo: boolean): Promise<v
   const supabase = await crearClienteServidor();
   const { error } = await supabase.from('lugares').update({ activo }).eq('id', id);
   if (error) fallo('cambiar el lugar', error);
+}
+
+/** Marcar o quitar "Techado": decide si el lugar se ofrece como plan B "Si llueve". La base deja solo a admins. */
+export async function cambiarTechadoLugar(id: string, techado: boolean): Promise<void> {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.from('lugares').update({ techado }).eq('id', id);
+  if (error) fallo('cambiar el techo del lugar', error);
 }
 
 const AVISO_DE_LA_BASE = 'P0001';

@@ -52,6 +52,7 @@ import { esDeTuZona, leerZona, ZONAS } from './zonas';
 import { cifraDelCuaderno, pasosDelCuaderno } from './cuaderno';
 import { cifrasDelPanel, tasaDelPanel, tituloDelPanel } from './panel';
 import { haceCuanto, limpiarTexto, mensajeDeTopePorHora, MOTIVOS_REPORTE, motivoDeReporte, muroAbierto, prepararPublicacion, TEXTO_PUBLICACION_MAX, validarPublicacion } from './publicaciones';
+import { cambiarAPlanB, mismaZona, opcionesDePlanB, puedeSerPlanB, type LugarParaPlanB } from './si-llueve';
 
 describe('comunidades', () => {
   it('una comunidad abierta nace al llegar a NACE miembros', () => {
@@ -2011,5 +2012,39 @@ describe('textoDePocos', () => {
     expect(textoDePocos(false)).toBe('Sé de los primeros');
     expect(textoDeCuantos({ titulo: 'Jugar ajedrez' }, 'Zona 10', 2, true)).toBe(textoDePocos(true));
     expect(textoDeCuantos({ titulo: 'Jugar ajedrez' }, 'Zona 10', 2, false)).not.toMatch(/\d/);
+  });
+});
+
+describe('si llueve: plan B (s52-1)', () => {
+  const parque: LugarParaPlanB = { id: 'parque', activo: true, estado: 'aprobado', techado: false, zona: 'Zona 1' };
+  const biblioteca: LugarParaPlanB = { id: 'biblioteca', activo: true, estado: 'aprobado', techado: true, zona: ' zona  1 ' };
+
+  it('un lugar techado, aprobado y de la misma zona sí puede ser plan B', () => {
+    expect(puedeSerPlanB(parque, biblioteca)).toBe(true);
+  });
+
+  it('no puede sin techo, sin aprobar, apagado, de otra zona, sin zona o si es el mismo lugar', () => {
+    expect(puedeSerPlanB(parque, { ...biblioteca, techado: false })).toBe(false);
+    expect(puedeSerPlanB(parque, { ...biblioteca, estado: 'en_revision' })).toBe(false);
+    expect(puedeSerPlanB(parque, { ...biblioteca, activo: false })).toBe(false);
+    expect(puedeSerPlanB(parque, { ...biblioteca, zona: 'Zona 10' })).toBe(false);
+    expect(puedeSerPlanB({ ...parque, zona: null }, { ...biblioteca, zona: null })).toBe(false);
+    expect(puedeSerPlanB({ ...parque, techado: true }, { ...parque, techado: true })).toBe(false);
+  });
+
+  it('la zona se compara sin mayúsculas ni espacios de más; vacía nunca coincide', () => {
+    expect(mismaZona('Zona 1', 'zona   1')).toBe(true);
+    expect(mismaZona('Zona 1', 'Zona 10')).toBe(false);
+    expect(mismaZona('  ', '  ')).toBe(false);
+  });
+
+  it('opcionesDePlanB deja solo los que pueden, en el mismo orden', () => {
+    const otra = { ...biblioteca, id: 'salon' };
+    expect(opcionesDePlanB(parque, [otra, parque, { ...biblioteca, techado: false }, biblioteca]).map((l) => l.id)).toEqual(['salon', 'biblioteca']);
+  });
+
+  it('cambiarAPlanB pasa el encuentro al lugar techado y ya no deja otro plan B; sin plan B no cambia', () => {
+    expect(cambiarAPlanB({ lugarId: 'parque', planBLugarId: 'biblioteca' })).toEqual({ lugarId: 'biblioteca', planBLugarId: null });
+    expect(cambiarAPlanB({ lugarId: 'parque', planBLugarId: null })).toBeNull();
   });
 });
