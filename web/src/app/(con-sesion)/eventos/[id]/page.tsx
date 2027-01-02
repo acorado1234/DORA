@@ -14,7 +14,7 @@ import { Esqueleto } from '@/componentes/ui/Esqueleto';
 import { misSellos } from '@/datos/sellos';
 import { numeroDeSello, textoLlegaste } from '@/dominio/sellos';
 import { BotonVoy, BotonYaLlegue, BotonYaNoVoy } from '@/componentes/eventos/BotonesEvento';
-import { dondeEs, EstadoDelEvento, momentoDeGanas, portadaDeGanas, ProgresoEvento } from '@/componentes/eventos/PiezasEvento';
+import { EstadoDelEvento, portadaDeGanas, ProgresoEvento } from '@/componentes/eventos/PiezasEvento';
 import { AvisoSinConfig } from '@/componentes/ui/AvisoSinConfig';
 import { datosParaInvitarAOrganizar, miCodigoDeComunidad, obtenerComunidadPorId, type Comunidad } from '@/datos/comunidades';
 import { tocaInvitarAOrganizar } from '@/dominio/comunidades';
@@ -83,7 +83,7 @@ import { leerConfigSupabase } from '@/datos/supabase/config';
 import { dominioDe } from '@/dominio/enlaces';
 import { BotonCompartir } from '@/componentes/compartir/BotonCompartir';
 import {
-  aceptaInscripciones, debeProponerRepetir, ganasCerradasParaMi, ganasParecidas, puedeArmarOtraIgual, descripcionParaCompartir, diaDeFecha, estadoEvento, estaPublicada, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, lugarLiberado, textoSeLiberoUnLugar, textoSiNoSeCompleta, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
+  aceptaInscripciones, debeProponerRepetir, dondeEs, momentoDeGanas, ganasCerradasParaMi, ganasParecidas, puedeArmarOtraIgual, descripcionParaCompartir, diaDeFecha, estadoEvento, estaPublicada, puedeVotarRepetir, textoPropuestaRepetir, textoQuierenRepetir, faltanParaDespegar, fechaCorta, horaCorta, puedeAvisarAlLugar, textoAvisoLugar, tarjetaFaltanPocas, terminaEn, lugarLiberado, textoSeLiberoUnLugar, textoSiNoSeCompleta, textoCuantosVan, textoFaltanPersonas, textoTraeAAlguien,
 } from '@/dominio/eventos';
 import {
   estaCercaDeLaHora, estaEnVentanaDeLlegada, nombreConInicial, puedeDecirTodoBien, enlaceParaContactoDeConfianza, tocaPreguntarSiYaEnCasa, textoPrimeraVez, textoTeRecibe,
